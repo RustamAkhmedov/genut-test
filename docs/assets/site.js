@@ -106,7 +106,7 @@
   if (feld) {
     // „Schlüssel“, „Schluessel“ und „Schlussel“ finden dasselbe
     const norm = (t) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ß/g, 'ss').replace(/([aou])e/g, '$1');
-    const eintraege = $$('[data-suche]').map((e) => [e, norm(e.textContent)]);
+    const eintraege = $$('[data-suche]').map((e) => [e, norm(`${e.textContent} ${e.dataset.worte || ''}`)]);
     const suchen = () => {
       const woerter = norm(feld.value).split(/\s+/).filter(Boolean); let n = 0;
       for (const [e, t] of eintraege) { e.hidden = !woerter.every((w) => t.includes(w)); n += !e.hidden; }

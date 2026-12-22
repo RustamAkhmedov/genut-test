@@ -58,6 +58,9 @@ def test_karten_abschluss_und_von_vorn(pg):
         assert pg.inner_text("#cardKnown") == f"{i} gewusst"
         pg.click("#cardOk")
     assert "Geschafft" in pg.inner_text("#cardFront")
+    pg.reload()   # alles gewusst: nach dem Neuladen steht der Abschluss da, nicht „1 / 5 · 5 gewusst“
+    pg.evaluate("location.hash = 'karten'")
+    assert "Geschafft" in pg.inner_text("#cardFront") and pg.inner_text("#cardAgain") == "Von vorn"
 
 
 def test_hell_dunkel_gilt_fuer_die_naechste_seite(pg, adresse):
@@ -70,8 +73,10 @@ def test_hell_dunkel_gilt_fuer_die_naechste_seite(pg, adresse):
     assert pg.evaluate("document.documentElement.dataset.theme") is None
 
 
-@pytest.mark.parametrize("breite", [360, 390, 700, 768, 899, 1280])
+@pytest.mark.parametrize("breite", [360, 390, 700, 768, 899, 900, 1023, 1280])
 def test_kopfzeile_passt(pg, breite):
     pg.set_viewport_size({"width": breite, "height": 800})
     assert pg.evaluate("document.documentElement.scrollWidth") <= breite
-    assert pg.evaluate("""() => { const t = document.querySelector('.topbar .brand-t'); return t.getBoundingClientRect().width }""") >= 90
+    for titel in ("Integralrechnung", "Reaktionen und Moleküle", "Umsatzsteuer und Kalkulation"):
+        assert pg.evaluate("""titel => { const t = document.querySelector('.topbar .brand-t'); t.textContent = titel;
+            return t.scrollWidth <= t.clientWidth && t.scrollHeight <= t.clientHeight + 1 }""", titel), titel

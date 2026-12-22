@@ -234,7 +234,7 @@ def test_update_fragt_nicht_nach_der_ki(bauen, tmp_path):
     n.s.evaluate("""window.titel = []; new MutationObserver(() => titel.push(document.querySelector('#arbeit-titel').textContent))
         .observe(document.querySelector('#arbeit-titel'), {childList: true})""")
     n.knopf("Aktualisieren").click()
-    n.titel("genUt ist eingerichtet")
+    n.titel("genUt ist aktualisiert")
     assert n.s.evaluate("titel.at(-1)") == "genUt wird aktualisiert"
     assert "0.6.0" in n.lesen("pyproject.toml") and n.lesen("projekte/mathe/dokument.json") == "{}"
 

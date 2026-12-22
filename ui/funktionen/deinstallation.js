@@ -141,8 +141,8 @@ function fragenZeichnen() {
     warnung.hidden = !(loescht && !z.zip);
     const entfernte = zu.entfernt_wird.map((pfad) => code(pfad));
     if (loescht) entfernte.push([`Deine Projekte (${pr.anzahl}) in `, code(pr.pfad)]);
-    entfernt.replaceChildren(el('h3', {}, 'Das wird entfernt'), liste('entfernt', entfernte),
-      hat && !loescht && pr.innen ? el('p', { class: 'klein muted' }, 'Der Ordner mit deinen Projekten bleibt erhalten, alles andere im genUt-Ordner wird entfernt.') : null);
+    entfernt.replaceChildren(el('h3', {}, 'Das wird entfernt'), liste('entfernt', entfernte));
+    if (hat && !loescht && pr.innen) entfernt.append(el('p', { class: 'klein muted' }, 'Der Ordner mit deinen Projekten bleibt erhalten, alles andere im genUt-Ordner wird entfernt.'));
     bleibt.replaceChildren(el('h3', {}, 'Das bleibt'),
       liste('bleibt', [
         ...(hat && !loescht ? [['Deine Projekte in ', code(pr.pfad)]] : []),

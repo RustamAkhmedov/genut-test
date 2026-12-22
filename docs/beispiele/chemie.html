@@ -89,12 +89,14 @@ mjx-container svg{max-width:none}
 .iconbtn:hover{border-color:var(--muted)}
 .schema-l{position:relative;padding:0 4px 0 12px}
 .schema-l select{font:inherit;font-size:.85rem;min-height:40px;border:0;background:transparent;color:var(--text);cursor:pointer;max-width:9.5em;padding:0 4px;text-overflow:ellipsis}
+.schema-l option{background:var(--surface);color:var(--text)}   /* sonst im Dunkeln helle Schrift auf Weiß (Chrome unter Linux) */
 .schema-l select:focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-radius:999px}
 .schema-pkt{width:14px;height:14px;border-radius:50%;background:var(--accent);border:1px solid var(--rand-feld);flex:none}
 /* 700–899 px (Tablet, Vorschau in der App): sonst ist die Leiste breiter als die Seite */
-@media (max-width:899px){.theme-l{display:none}.schema-l{padding:0;width:44px;justify-content:center}.schema-l select{position:absolute;inset:0;width:100%;max-width:none;opacity:0}.schema-l:focus-within{outline:3px solid var(--accent);outline-offset:2px}}   /* nur der Farbpunkt: Platz für den Titel */
+@media (max-width:1023px){.theme-l{display:none}.schema-l{padding:0;width:44px;justify-content:center}.schema-l select{position:absolute;inset:0;width:100%;max-width:none;opacity:0}.schema-l:focus-within{outline:3px solid var(--accent);outline-offset:2px}}   /* nur der Farbpunkt: Platz für den Titel */
 @media (min-width:700px){.topnav{display:flex}}
-@media (min-width:700px) and (max-width:899px){.topbar-in{gap:8px}.topnav a{padding:8px}}
+@media (min-width:700px) and (max-width:1023px){.topbar-in{gap:8px}.topnav a{padding:8px 7px}.brand-s{display:none}.brand-t{font-size:.95rem;line-height:1.25}}
+@media (max-width:1023px){.brand-t{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;hyphens:auto;overflow-wrap:break-word}}   /* lange Titel in zwei Zeilen statt abgeschnitten */
 .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:20;display:grid;grid-template-columns:repeat(6,1fr);background:var(--surface);border-top:1px solid var(--border);padding-bottom:env(safe-area-inset-bottom)}
 .tabbar a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:60px;text-decoration:none;color:var(--muted);font-size:.72rem;font-weight:600}
 .tabbar svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round}
@@ -283,6 +285,7 @@ tr:last-child td{border-bottom:0}
 @media (min-width:900px){.spick{columns:2}}
 .spick-t{break-inside:avoid-column;margin-bottom:22px}
 .spick-t:only-child{break-inside:auto}   /* ein einziges Thema füllt beide Spalten */
+.spick:has(>.spick-t:only-child>h2+.blk:last-child){columns:1!important}   /* außer es ist nur eine Karte: sonst stünde links bloß die Überschrift */
 .spick .bs-wrap{grid-template-columns:minmax(0,1fr)}
 .spick .bs-an{padding:2px 0 10px}
 .spick-t h2{font-size:1.15rem;border-bottom:2px solid var(--accent);padding-bottom:4px;margin:0 0 10px}
@@ -1526,7 +1529,7 @@ Q 105.2 101.4, 107.0 101.4
   function buildDeck() {
     const t = $('#kartThema') ? $('#kartThema').value : '';
     deck = bank.filter(c => !t || c.dataset.thema === t);
-    pos = 0; stapelFertig = false; runde = null;
+    pos = 0; runde = null; stapelFertig = deck.length > 0 && deck.every(gewusst);   // alles gewusst: gleich der Abschluss mit „Von vorn“
     showCard();
   }
   const gewusst = (c) => (runde ? runde.has(c.dataset.k) : store.gewusst[c.dataset.k]);

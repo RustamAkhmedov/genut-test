@@ -50,7 +50,9 @@ function zeichnen() {
     $("ziel").value = z.ziel;
     $("aktionen").replaceChildren(...knoepfe(neu));
     document.querySelector(`[data-ansicht="${neu}"] h1`)?.focus();
-    document.title = {arbeit: "genUt wird eingerichtet", fertig: "genUt ist eingerichtet", fehler: "Fehler – genUt-Installer"}[neu] || "genUt-Installer";
+    const fertig = z.modus === "aktualisieren" ? "genUt ist aktualisiert" : "genUt ist eingerichtet";
+    document.querySelector('[data-ansicht="fertig"] h1').textContent = fertig;
+    document.title = {arbeit: z.modus === "aktualisieren" ? "genUt wird aktualisiert" : "genUt wird eingerichtet", fertig, fehler: "Fehler – genUt-Installer"}[neu] || "genUt-Installer";
     if (neu === "fehler") $("fehler-text").textContent = z.fehler?.text || "";
     if (neu === "abgebrochen") $("abgebrochen-text").textContent = z.version_alt
       ? `genUt ${z.version_alt} ist unverändert da.` : "Alles, was der Installer angelegt hat, ist wieder weg.";

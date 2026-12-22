@@ -20,12 +20,12 @@ export const uhr = (s) => {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 };
 
-/** „Verbrauch: 20.000 Eingabe-Token, 9.800 Ausgabe-Token (2 Anfragen)“; fehlende Zahlen entfallen, ohne beide keine Zeile. */
+/** „Verbrauch: 20.000 Eingabe-Token, 9.800 Ausgabe-Token (2 Anfragen)“; fehlende Zahlen entfallen, ohne Verbrauch keine Zeile. */
 export function verbrauchText(v) {
   if (!v) return '';
   const zahl = (n) => (typeof n === 'number' && Number.isFinite(n) ? n : null);
   const ein = zahl(v.eingabe), aus = zahl(v.ausgabe), n = zahl(v.aufrufe);
-  if (ein === null && aus === null) return '';
+  if (!ein && !aus) return '';   // auch 0 und 0: der Vorgang brauchte keine KI
   const teile = [];
   if (ein !== null) teile.push(`${ein.toLocaleString('de-DE')} Eingabe-Token`);
   if (aus !== null) teile.push(`${aus.toLocaleString('de-DE')} Ausgabe-Token`);

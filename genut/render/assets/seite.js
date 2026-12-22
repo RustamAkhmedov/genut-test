@@ -203,7 +203,7 @@
   function buildDeck() {
     const t = $('#kartThema') ? $('#kartThema').value : '';
     deck = bank.filter(c => !t || c.dataset.thema === t);
-    pos = 0; stapelFertig = false; runde = null;
+    pos = 0; runde = null; stapelFertig = deck.length > 0 && deck.every(gewusst);   // alles gewusst: gleich der Abschluss mit „Von vorn“
     showCard();
   }
   const gewusst = (c) => (runde ? runde.has(c.dataset.k) : store.gewusst[c.dataset.k]);

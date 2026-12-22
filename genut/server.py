@@ -56,7 +56,7 @@ async def _lebenslauf(_app: FastAPI):
 app = FastAPI(title="genUt", docs_url="/api/docs", redoc_url=None, lifespan=_lebenslauf)
 UI = WURZEL / "ui"
 VERSION_AKTIV = WURZEL / "versionen" / "AKTIV"  # Name der Version, fehlt auf master
-UI_STAND = 16  # steht auch in ui/index.html; nur nötig, um einmal alte Einträge im Browser-Cache zu umgehen
+UI_STAND = 17  # steht auch in ui/index.html; nur nötig, um einmal alte Einträge im Browser-Cache zu umgehen
 MATHJAX = WURZEL / "node_modules" / "mathjax-full" / "es5" / "tex-svg-full.js"
 
 

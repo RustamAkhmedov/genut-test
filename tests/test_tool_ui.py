@@ -2540,7 +2540,7 @@ def test_tour_startet_nicht_bei_offenem_dialog(seite):
     _tour_mock(pg, start_ok=True, tour=True)
     pg.click("#neuBtn")
     pg.wait_for_selector("#dlg[open]")
-    gestartet = pg.evaluate("import('/ui/tour.js?v=16').then(m => m.tourStarten())")
+    gestartet = pg.evaluate("import('/ui/tour.js?v=17').then(m => m.tourStarten())")
     assert gestartet is False and pg.locator(".driver-popover").count() == 0
 
 
@@ -3405,7 +3405,7 @@ def test_browser_leiste_paketverwaltung_nur_unter_linux(seite, plattform, linux)
 def test_hinweise_nochmal_lesen_mit_spracherkennung(seite):
     """013 US7: Hinweise der Module sind nachlesbar; die Leiste hat keinen eigenen Text und fehlt dort."""
     pg, *_ = seite
-    pg.evaluate("import('/ui/hinweise.js?v=16').then(m => { m.hinweiseLesen(); })")
+    pg.evaluate("import('/ui/hinweise.js?v=17').then(m => { m.hinweiseLesen(); })")
     pg.wait_for_selector("#hinweis[open]")
     text = pg.inner_text("#hinweis")
     assert "Spracherkennung: wohin deine Stimme geht" in text and "Hinweis zum Browser" not in text
@@ -3490,6 +3490,11 @@ def test_fortschritt_kommt_nach_neuem_profil_zurueck(seite):
     pg.evaluate("localStorage.clear()")                           # wie ein neues Browserprofil
     pg.reload()
     pg.wait_for_function("slug => localStorage.getItem('genut:' + slug) === '{\"gelesen\":[\"a\"]}'", arg=slug, timeout=8000)
+    # Projekt im laufenden Betrieb zurückkopiert: schon der nächste Seitenwechsel holt den Stand, auch wenn die Lernseite
+    # offen war und einen leeren angelegt hat. Der leere überschreibt die Sicherung nie.
+    pg.evaluate("""slug => { localStorage.setItem('genut:' + slug, '{"gelesen":{},"quiz":{},"letztesThema":"t"}'); location.hash = '#/p/' + slug; }""", slug)
+    pg.wait_for_function("slug => localStorage.getItem('genut:' + slug) === '{\"gelesen\":[\"a\"]}'", arg=slug, timeout=8000)
+    assert _api(basis, "GET", "/fortschritt")[slug] == {"gelesen": ["a"]}
 
 
 def test_ganz_neu_erzeugen_fragt_vorher(mseite):

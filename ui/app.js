@@ -1,11 +1,11 @@
 // gen_Ut – Werkzeug-UI (Vanilla JS, kein Build).
-import { vorgangZeigen, vorgangHelfer, alleStoppen, laufendeVorgaenge } from './vorgang.js?v=16';
-import { HILFE, hilfeEinsetzen, hilfeErgaenzen, leer } from './hilfe.js?v=16';
-import { einstellungenStart, seiteEinstellungen } from './einstellungen.js?v=16';
-import { hinweiseStart, popupPruefen, hinweiseVorAuftrag, hinweisModul, mitHinweis } from './hinweise.js?v=16';
-import { faecherStart, schuleBeimStart, fachAuswahlHtml, fachMerken } from './faecher.js?v=16';
-import { fortschrittStart } from './fortschritt.js?v=16';
-import { anzahl as markierungenZahl, ohneKennzeichenZeile, umschalten as markierungUmschalten, blockZeilen } from './markierung.js?v=16';
+import { vorgangZeigen, vorgangHelfer, alleStoppen, laufendeVorgaenge } from './vorgang.js?v=17';
+import { HILFE, hilfeEinsetzen, hilfeErgaenzen, leer } from './hilfe.js?v=17';
+import { einstellungenStart, seiteEinstellungen } from './einstellungen.js?v=17';
+import { hinweiseStart, popupPruefen, hinweiseVorAuftrag, hinweisModul, mitHinweis } from './hinweise.js?v=17';
+import { faecherStart, schuleBeimStart, fachAuswahlHtml, fachMerken } from './faecher.js?v=17';
+import { fortschrittStart, fortschrittAbgleichen } from './fortschritt.js?v=17';
+import { anzahl as markierungenZahl, ohneKennzeichenZeile, umschalten as markierungUmschalten, blockZeilen } from './markierung.js?v=17';
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
 const app = $('#app');
@@ -284,7 +284,7 @@ async function route() {
   const hinweis = $('[data-bereich="kopf-hinweis"]');
   hinweis.replaceChildren();
   bereichFuellen('kopf-hinweis', hinweis, { slug: aktuellesProjekt() });
-  await faecherLaden();
+  await Promise.all([faecherLaden(), fortschrittAbgleichen()]);   // erst zurückholen, dann kann sich eine Vorschau öffnen
   const teile = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean);
   $$('header.kopf nav a').forEach(a => {   // aktuelle Seite im Menü; Projekte gehören zu „Projekte“
     const ort = a.getAttribute('href').replace(/^#\/?/, '').split('/')[0];
@@ -546,7 +546,7 @@ async function seiteProjekte() {
       <a class="karte projekt" href="#/p/${esc(p.slug)}">
         <span class="eyebrow">${esc(fachName(p.fach))}</span>
         <h3>${esc(p.name)}</h3>
-        <span class="projekt-inhalt">${p.zahlen ? `${p.zahlen.themen} Themen · ${p.zahlen.aufgaben} Aufgaben · ${p.zahlen.quiz || 0} Quizfragen` : fotosText(p.fotos)}</span>
+        <span class="projekt-inhalt">${p.zahlen ? `${zahlWort(p.zahlen.themen, 'Thema', 'Themen')} · ${zahlWort(p.zahlen.aufgaben, 'Aufgabe', 'Aufgaben')} · ${zahlWort(p.zahlen.quiz || 0, 'Quizfrage', 'Quizfragen')}` : fotosText(p.fotos)}</span>
         <div class="reihe projekt-chips">${p.pages.veroeffentlicht ? '<span class="chip ok">online</span>' : ''}${p.laeuft ? '<span class="chip akz">läuft …</span>' : ''}<span data-bereich="projekt-chips" data-slug="${esc(p.slug)}"></span></div>
         <span class="projekt-stand" data-fertig="${stand.fertig}"><span class="striche" aria-hidden="true"><i></i><i></i><i></i><i></i></span><strong>${stand.text}</strong></span>
         <span class="projekt-fuss"><label class="gruppen-wahl">Gruppe<select data-slug="${esc(p.slug)}" data-alt="${esc(p.gruppe || '')}">${gruppenOptionen(gruppen, p.gruppe || '')}</select></label>
@@ -633,8 +633,10 @@ async function seiteProjekte() {
   $$('[data-bereich="projekt-chips"]', liste).forEach(el => bereichFuellen('projekt-chips', el, jeSlug.get(el.dataset.slug)));
 }
 
+const zahlWort = (n, eins, viele) => `${n} ${n === 1 ? eins : viele}`;
+
 /** Auswahl der Karteikarten: automatisch oder 1 bis 10 je Thema. */
-const kartenOptionen = (gewaehlt) => `<option value="auto" ${gewaehlt === 'auto' ? 'selected' : ''}>automatisch</option>`
+const kartenOptionen = (gewaehlt) => `<option value="auto" ${gewaehlt === 'auto' ? 'selected' : ''}>automatisch</option>${gewaehlt === 0 ? '<option value="0" selected>keine Vorgabe</option>' : ''}`
   + Array.from({ length: 10 }, (_, i) => `<option value="${i + 1}" ${gewaehlt === i + 1 ? 'selected' : ''}>${i + 1} je Thema</option>`).join('');
 
 async function neuesProjekt() {
@@ -765,7 +767,7 @@ async function projektEinstellungen(p) {
     <fieldset class="block"><legend>Übungen je Thema</legend><div class="raster raster-3">
       <label class="feld"><span class="feld-kopf">Probeaufgaben<span data-hilfe="feld.probeaufgaben"></span></span><input type="number" name="probe" min="0" max="5" value="${e.probeaufgaben_pro_thema}"></label>
       <label class="feld"><span class="feld-kopf">Quizfragen<span data-hilfe="feld.quiz"></span></span><input type="number" name="quiz" min="0" max="10" value="${e.quiz_pro_thema ?? 5}"></label>
-      <label class="feld"><span class="feld-kopf">Karteikarten<span data-hilfe="feld.karten"></span></span><input type="text" name="karten" value="${esc(e.karten)}"><span class="feld-hinweis">„auto“ oder Zahl je Thema</span></label></div></fieldset>
+      <label class="feld"><span class="feld-kopf">Karteikarten<span data-hilfe="feld.karten"></span></span><select name="karten">${kartenOptionen(e.karten)}</select></label></div></fieldset>
     <fieldset class="block"><legend>Lernseite</legend><div class="raster raster-2">
       <label class="feld"><span class="feld-kopf">Erklärstil<span data-hilfe="feld.erklaerstil"></span></span><select name="stil"><option value="knapp" ${e.erklaerstil === 'knapp' ? 'selected' : ''}>knapp</option><option value="ausfuehrlich" ${e.erklaerstil === 'ausfuehrlich' ? 'selected' : ''}>ausführlich</option></select></label>
       ${schemata.length ? `<label class="feld"><span class="feld-kopf">Farbschema der Lernseite<span data-hilfe="feld.farbschema"></span></span><select name="farbschema">
@@ -1454,4 +1456,5 @@ faecherStart({ api, esc, toast, frage });
 hinweiseStart({ api, toast, nachStart: schuleBeimStart });
 MODULE_BEREIT.then(popupPruefen);
 
-fortschrittStart({ api }).then(route);   // erst zurückholen, dann kann sich eine Vorschau öffnen
+fortschrittStart({ api });
+route();

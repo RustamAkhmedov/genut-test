@@ -37,7 +37,7 @@ var texte = map[string]eintrag{
 	"E_SCHREIBEN": {"In diesen Ordner darf der Installer nicht schreiben. Wähle einen Ordner in deinem Benutzerkonto.", true},
 	"E_PLATZ":     {"Zu wenig freier Speicher (mindestens 1,5 GB).", true},
 	"E_ROOT":      {"Bitte nicht als Administrator ausführen.", false},
-	"E_LAEUFT":    {"genUt läuft gerade. Schließe es und klicke „Erneut prüfen“.", true},
+	"E_LAEUFT":    {"genUt läuft noch. Schließe das genUt-Fenster und alle offenen Lernseiten, warte eine Minute und klicke „Erneut prüfen“.", true},
 	"E_NEUER":     {"In diesem Ordner ist schon eine neuere genUt-Version installiert. Es gibt nichts zu tun.", false},
 	"E_DATEI":     {"Eine Datei ließ sich nicht ersetzen. Schließe genUt und offene Fenster dieses Ordners und versuche es nochmal. Dein alter Stand ist unverändert.", true},
 	"E_REST":      {"Von einem früheren, abgebrochenen Versuch liegen noch Dateien da, die sich nicht aufräumen lassen. Sieh in den technischen Details nach.", true},

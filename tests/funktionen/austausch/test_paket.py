@@ -79,7 +79,7 @@ def test_fusszeile_mit_link():
     neu = einbetten(SEITE, {})
     fuss = re.search(r'<footer class="genut-austausch">.*?</footer>', neu, re.S).group(0)
     assert "Diese Datei kann in genUt als Projekt importiert werden." in fuss
-    assert '<a href="https://github.com/RustamAkhmedov/genut-test">genut auf GitHub</a>' in fuss
+    assert '<a href="https://github.com/RustamAkhmedov/genut-test">genUt auf GitHub</a>' in fuss
     assert "<style>" in fuss and "var(--muted," in fuss
 
 
