@@ -1,0 +1,10 @@
+# Diese Pfade ersetzt oder löscht der Installer beim Aktualisieren nie (Feature 015, eine Zeile je Pfad).
+# Der Installer schützt sie auch ohne diese Datei; neue Versionen dürfen hier weitere ergänzen.
+projekte
+.env
+config.toml
+config.toml.bak
+.werkzeuge
+.venv
+node_modules
+versionen/AKTIV

@@ -1,0 +1,133 @@
+"""Adapter für die Claude-Code-CLI (`claude -p`), läuft über das Abo des Nutzers.
+
+Verifiziert mit Claude Code 2.1.x: Bei --output-format json und
+--json-schema liegt das Ergebnis im Feld `structured_output`, der Text in `result`.
+Bilder werden nicht angehängt, sondern per absolutem Pfad genannt und mit dem Read-Tool gelesen.
+
+Abbrechbar (008, research R2): Der Prozess läuft in eigener Prozessgruppe, `communicate` mit 1 s Takt; bei Abbruch
+oder Zeitgrenze endet der ganze Prozessbaum.
+"""
+from __future__ import annotations
+
+import json
+import os
+import shutil  # noqa: F401  (Tests stellen `claude_code.shutil.which` um)
+import subprocess  # noqa: F401  (Tests stellen `claude_code.subprocess.Popen` um)
+from pathlib import Path
+
+from . import lauf, prozess
+from .base import ModellFehler, bild_hinweis_einsetzen, json_aus_text, schema_im_prompt
+
+TIMEOUT = 900
+
+# Fehlerarten aus der Ausgabe der CLI (research R9), Muster in Kleinbuchstaben, von oben nach unten geprüft.
+# Gefunden als Zeichenketten in Claude Code 2.1.x.
+FEHLERMUSTER: tuple[tuple[str, str], ...] = (
+    ("credit balance is too low", "guthaben"),
+    ("not logged in", "nicht_angemeldet"),
+    ("please run /login", "nicht_angemeldet"),
+    ("invalid api key", "nicht_angemeldet"),
+    ("rate_limit_error", "zu_viele_anfragen"),
+    ("overloaded_error", "ueberlastet"),
+    ("usage limit", "tageslimit"),
+    ("hit your limit", "tageslimit"),
+    ("limit reached", "tageslimit"),
+)
+
+
+def _fehlerart(ausgabe: str) -> str | None:
+    klein = ausgabe.lower()
+    for muster, art in FEHLERMUSTER:
+        if muster in klein:
+            return art
+    return None
+
+
+def _verbrauch_melden(daten: dict) -> None:
+    usage = daten.get("usage")
+    if not isinstance(usage, dict):
+        return
+    teile = [usage.get(k) for k in ("input_tokens", "cache_read_input_tokens", "cache_creation_input_tokens")]
+    teile = [t for t in teile if isinstance(t, int)]
+    ausgabe = usage.get("output_tokens")
+    lauf.aktuell().verbrauch(sum(teile) if teile else None, ausgabe if isinstance(ausgabe, int) else None)
+
+
+_zeile_passt = prozess.zeile_passt
+
+
+def _befehl_finden(befehl: str) -> str:
+    """Gibt es `befehl` nicht, dann `claude` im Suchpfad, sonst der Ort des offiziellen Installers
+    (~/.local/bin): dieselbe Reihenfolge wie die Erkennung (Feature 005b), damit „bereit“ auch stimmt."""
+    if prozess.befehl_finden(befehl):
+        return befehl
+    if befehl != "claude" and prozess.befehl_finden("claude"):
+        return "claude"
+    lokal = Path.home() / ".local" / "bin" / ("claude.exe" if os.name == "nt" else "claude")
+    return str(lokal) if lokal.is_file() else befehl
+
+
+class ClaudeCode:
+    name = "claude_code"
+
+    def __init__(self, cfg: dict):
+        self.befehl = _befehl_finden(cfg.get("befehl") or "claude")
+        self.modell = cfg.get("modell") or ""
+
+    def _hinweis(self, bilder: list[Path]) -> str:
+        if not bilder:
+            return ""
+        zeilen = "\n".join(f"- {b.resolve()}" for b in bilder)
+        return ("Lies zuerst diese Fotos (in dieser Reihenfolge) mit dem Read-Tool. "
+                "Benutze sonst keine Werkzeuge.\n" + zeilen)
+
+    def _aufruf(self, prompt: str, bilder: list[Path], schema: dict | None) -> dict:
+        prompt = bild_hinweis_einsetzen(prompt, self._hinweis(bilder))
+        # Der Prompt geht über stdin, nie als Argument: Transkripte machen ihn leicht größer,
+        # als eine Kommandozeile sein darf (Errno 7 „Argument list too long“).
+        cmd = [self.befehl, "-p", "--output-format", "json",
+               # Fotos sind fremde Daten: keine schreibenden oder ausführenden Werkzeuge
+               "--disallowedTools", "Bash,Edit,Write,NotebookEdit,WebFetch,WebSearch,Agent"]
+        if bilder:
+            cmd += ["--allowedTools", "Read"]
+            for d in sorted({str(b.resolve().parent) for b in bilder}):
+                cmd += ["--add-dir", d]
+        if self.modell:
+            cmd += ["--model", self.modell]
+        if schema is not None:
+            # --json-schema nimmt nur JSON, keinen Dateipfad. Passt es nicht auf die Zeile (Windows:
+            # das Patch-Schema allein hat maskiert rund 31 500 Zeichen), steht es im Prompt.
+            mit_schema = cmd + ["--json-schema", json.dumps(schema, ensure_ascii=False)]
+            if _zeile_passt(mit_schema):
+                cmd = mit_schema
+            else:
+                prompt = schema_im_prompt(prompt, schema)
+        cwd = bilder[0].resolve().parent if bilder else None
+        stdout, stderr, returncode = self._ausfuehren(cmd, prompt, cwd)
+        try:
+            daten = json.loads(stdout)
+        except json.JSONDecodeError as e:
+            ausgabe = stderr or stdout
+            raise ModellFehler(f"Claude Code (Exit {returncode}): {ausgabe[-800:]}", art=_fehlerart(ausgabe)) from e
+        if not isinstance(daten, dict):
+            raise ModellFehler(f"Claude Code (Exit {returncode}): {stdout[-800:]}")
+        _verbrauch_melden(daten)
+        if returncode != 0 or daten.get("is_error"):
+            meldung = str(daten.get("result") or stderr)
+            raise ModellFehler(f"Claude Code meldet Fehler: {meldung[-800:]}",
+                               art=_fehlerart(meldung + "\n" + (stderr or "")))
+        return daten
+
+    def _ausfuehren(self, cmd: list[str], prompt: str, cwd: Path | None) -> tuple[str, str, int]:
+        """Startet die CLI über das gemeinsame Prozessmodul (Prompt über stdin, Abbruch, Zeitgrenze, Lebenszeichen)."""
+        return prozess.ausfuehren(cmd, prompt, cwd, None, TIMEOUT, "Claude arbeitet", "Claude Code",
+                                  fehlt_text=f"Claude-Code-CLI nicht gefunden ({self.befehl})")
+
+    def text(self, prompt: str, bilder: list[Path]) -> str:
+        return (self._aufruf(prompt, bilder, None).get("result") or "").strip()
+
+    def json(self, prompt: str, schema: dict, bilder: list[Path]) -> dict:
+        daten = self._aufruf(prompt, bilder, schema)
+        if isinstance(daten.get("structured_output"), dict):
+            return daten["structured_output"]
+        return json_aus_text(daten.get("result") or "")

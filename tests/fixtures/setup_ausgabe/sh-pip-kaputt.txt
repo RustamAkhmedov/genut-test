@@ -1,0 +1,9 @@
+gen_Ut – Einrichtung (Linux)
+
+== Python ==
+✓ Python-Umgebung .venv ist schon da (Python <V>)
+▸ Installiere die Python-Pakete (beim ersten Mal ein paar Minuten) …
+ERROR: pip-Attrappe kaputt
+✗ pip install ist fehlgeschlagen (ganzes Protokoll: .werkzeuge/pip.log).
+
+Exit 1

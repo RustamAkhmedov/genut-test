@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Auf Windows installieren · genUt</title>
+<meta name="description" content="genUt auf Windows 10 oder 11 installieren: laden, SmartScreen-Warnung, Installer, erstes Öffnen. Mit Bildern.">
+<meta name="robots" content="noindex, nofollow">
+<meta name="color-scheme" content="light dark">
+<meta property="og:title" content="Auf Windows installieren">
+<meta property="og:description" content="genUt auf Windows 10 oder 11 installieren: laden, SmartScreen-Warnung, Installer, erstes Öffnen. Mit Bildern.">
+<meta property="og:image" content="https://rustamakhmedov.github.io/genut-test/bilder/teilen.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="de_AT">
+<script>(function(d){d.className='js';try{var m=localStorage.getItem('genut-modus');if(m==='hell'||m==='dunkel')d.dataset.modus=m}catch(e){}})(document.documentElement)</script>
+<link rel="preload" href="../assets/schriften/newsreader.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../assets/site.css?v=a7c52ff7">
+<link rel="icon" href="../assets/symbol.svg" type="image/svg+xml">
+<script src="../assets/site.js?v=120bd062" defer></script>
+</head>
+<body class="seite-tutorials">
+<a class="sprung" href="#inhalt">Zum Inhalt</a>
+<p style="margin:0;padding:.6rem 1rem;text-align:center;background:#7a1f1f;color:#fff">Testversion: nur zum Ausprobieren, nicht weitergeben.</p>
+<header class="leiste">
+<div class="breite">
+  <a class="marke" href="../index.html">genUt</a>
+  <button class="menue" type="button" aria-expanded="false" aria-controls="nav">Menü</button>
+  <nav id="nav" aria-label="Hauptmenü">
+    <ul>
+      <li><a href="../index.html">Start</a></li>
+      <li><a href="../download.html">Download</a></li>
+      <li><a href="../tutorials/index.html" aria-current="page">Tutorials<span class="strich"></span></a></li>
+      <li><a href="../beispiele/index.html">Beispiele</a></li>
+      <li><a href="../hilfe.html">Hilfe</a></li>
+    </ul>
+  </nav>
+  <button class="modus" type="button" aria-label="Hell oder dunkel" title="Hell oder dunkel"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><circle cx="10" cy="10" r="7.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 2.75a7.25 7.25 0 0 1 0 14.5z" fill="currentColor"/></svg></button>
+  <a class="knopf voll laden" href="../download.html">Herunterladen</a>
+</div>
+</header>
+<main id="inhalt" tabindex="-1">
+<article class="breite artikel">
+  <header class="artikel-kopf">
+<p class="pfad"><a href="../tutorials/index.html">Tutorials</a></p>    <h1>Auf Windows installieren. <span>Ohne Administrator-Passwort.</span></h1>
+  </header>
+  <nav class="verzeichnis" aria-label="Auf dieser Seite"><p>Auf dieser Seite</p><ol><li><a href="#laden">Laden und öffnen</a></li><li><a href="#ablauf">Im Installer</a></li><li><a href="#starten">Später starten</a></li><li><a href="#hakt">Wenn es hakt</a></li></ol></nav>
+  <div class="text">
+<h2 id="laden">Laden und öffnen</h2>
+<ol class="schritte">
+  <li><p>Lade <a href="https://github.com/RustamAkhmedov/genut-test/releases/latest/download/genUt-Installer-windows-x64.exe" rel="noopener">genUt-Installer-windows-x64.exe</a>. Du brauchst Windows 10 oder 11 mit 64 Bit und rund 1,5 GB Platz.</p></li>
+  <li><p>Doppelklicke die Datei in deinem Download-Ordner.</p></li>
+  <li><p>Windows zeigt „Der Computer wurde durch Windows geschützt“. Klicke auf <strong>Weitere Informationen</strong> und dann auf <strong>Trotzdem ausführen</strong>. Warum das kommt und wie du die Datei prüfst, steht beim <a href="../download.html#warnungen">Download</a>.</p>
+<figure class="bild schmal" style="--b:532px"><img src="../bilder/system/smartscreen.webp" alt="Blaue Warnung von Windows SmartScreen nach dem Klick auf Weitere Informationen: App genUt-Installer-windows-x64.exe, Herausgeber unbekannt, Knöpfe Trotzdem ausführen und Nicht ausführen" width="532" height="498" loading="lazy" decoding="async"><figcaption>So sieht es nach „Weitere Informationen“ aus, hier auf einem englischen Windows. „Run anyway“ heißt bei dir „Trotzdem ausführen“.</figcaption></figure></li>
+</ol>
+<h2 id="ablauf">Im Installer</h2>
+<ol class="schritte">
+  <li><p>Klicke auf <strong>Installieren</strong>. Willst du einen anderen Ordner, klappe vorher <strong>Ordner</strong> auf. Vorgeschlagen ist <code>%LOCALAPPDATA%\genUt</code>.</p>
+  <figure class="bild " style="--b:760px"><img src="../bilder/installer/willkommen.webp" alt="Erstes Fenster des Installers: genUt installieren" width="760" height="456" loading="lazy" decoding="async"></figure></li>
+  <li><p>Warte ein paar Minuten. Der Installer lädt genUt, prüft die Datei und richtet alles ein. Fehlt Python oder Node.js, holt er es in den genUt-Ordner oder in deinen Benutzerordner.</p>
+  <figure class="bild " style="--b:760px"><img src="../bilder/installer/fortschritt.webp" alt="Fortschritt: Herunterladen, Prüfen und Entpacken sind fertig, Einrichten läuft" width="760" height="498" loading="lazy" decoding="async"></figure></li>
+  <li><p>Dann kommen Fragen zu <a href="claude.html">Claude</a>, <a href="gemini.html">Gemini</a> und <a href="lokal.html">Lokal</a>. Richte ein, was du hast, und überspring den Rest. Du kannst alles später in genUt nachholen.</p></li>
+  <li><p>Hast du mehrere KIs, wählst du eine als Standard für neue Projekte.</p>
+  <figure class="bild " style="--b:760px"><img src="../bilder/installer/standard-ki.webp" alt="Auswahl der Standard-KI im Installer" width="760" height="572" loading="lazy" decoding="async"></figure></li>
+  <li><p>Klicke auf <strong>genUt öffnen</strong>. Den Installer kannst du danach löschen.</p>
+  <figure class="bild " style="--b:760px"><img src="../bilder/installer/fertig.webp" alt="Letztes Fenster: genUt ist eingerichtet, mit dem Knopf genUt öffnen" width="760" height="388" loading="lazy" decoding="async"></figure></li>
+</ol><h2 id="starten">Später starten</h2>
+<p>genUt steht im Startmenü und auf dem Desktop. Es öffnet sich in einem eigenen Fenster. Schließt du das Fenster, ist genUt beendet.</p>
+<h2 id="hakt">Wenn es hakt</h2>
+<p>Der Installer sagt dir, was los ist, und bietet <strong>Nochmal versuchen</strong> an. Dein alter Stand bleibt dabei unverändert. Alle Meldungen mit Erklärung stehen in der <a href="../hilfe.html#installieren">Hilfe</a>. Kommst du gar nicht weiter, nimm den <a href="../download.html#ohne-installer">Weg ohne Installer</a>.</p>
+<figure class="bild " style="--b:760px"><img src="../bilder/installer/fehler.webp" alt="Fenster: Das hat nicht geklappt, mit Nochmal versuchen, Technische Details kopieren und genUt als Zip laden" width="760" height="348" loading="lazy" decoding="async"></figure><p>Meldet dein Virenschutz etwas, gib die Datei nicht blind frei. Vergleiche zuerst die <a href="../download.html#pruefsummen">Prüfsumme</a>.</p>
+    <p class="weiter"><span>Weiter mit</span> <a href="index.html#welche">Welche KI passt zu mir?</a></p>
+  </div>
+</article>
+</main>
+<footer class="fuss">
+<div class="breite">
+  <p><span class="marke">genUt</span> Version 0.4.0. Kostenlos, quelloffen, MIT-Lizenz.</p>
+  <ul>
+    <li><a href="../datenschutz.html">Datenschutz</a></li>
+    <li><a href="../offenlegung.html">Offenlegung</a></li>
+    <li><a href="../lizenzen.html">Lizenzen</a></li>
+    <li><a href="https://github.com/RustamAkhmedov/genut-test" rel="noopener">GitHub</a></li>
+  </ul>
+</div>
+</footer>
+</body>
+</html>

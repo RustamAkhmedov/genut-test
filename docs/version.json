@@ -1,0 +1,27 @@
+{
+ "version": "0.4.0",
+ "datum": "2026-12-22",
+ "pfad": "https://github.com/RustamAkhmedov/genut-test/releases/latest/download/",
+ "dateien": {
+  "windows": {
+   "name": "genUt-Installer-windows-x64.exe",
+   "bytes": 8529408,
+   "sha256": "863d036b09869de11adfcfc3e528a9b66f552cc8477a02450b1c3133446c4ae1"
+  },
+  "macos": {
+   "name": "genUt-Installer-macos.zip",
+   "bytes": 6922154,
+   "sha256": "658a880d3d93c681c5d5a853bf1b3075dbec93f7051a49f0837fb92cb2fa92cc"
+  },
+  "linux": {
+   "name": "genUt-Installer-linux-x64.tar.gz",
+   "bytes": 3465318,
+   "sha256": "101b49ecb433a49690ddd9d12a09c6910393c64aeabcce0c0114e324dc5db904"
+  }
+ },
+ "zip": {
+  "name": "genut-v0.4.0.zip",
+  "bytes": 5453555,
+  "sha256": "24558af13ae333a0ddbbfc06265eed93288f1a2a1b461295351066d444b06b0b"
+ }
+}

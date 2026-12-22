@@ -1,0 +1,418 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Andere KIs mit API-Schlüssel · genUt</title>
+<meta name="description" content="OpenAI, OpenRouter, Groq, xAI, DeepSeek, Mistral, LM Studio oder einen eigenen Anbieter mit genUt verbinden: Konto, Guthaben, Schlüssel, Verbindungstest.">
+<meta name="robots" content="noindex, nofollow">
+<meta name="color-scheme" content="light dark">
+<meta property="og:title" content="Andere KIs mit API-Schlüssel">
+<meta property="og:description" content="OpenAI, OpenRouter, Groq, xAI, DeepSeek, Mistral, LM Studio oder einen eigenen Anbieter mit genUt verbinden: Konto, Guthaben, Schlüssel, Verbindungstest.">
+<meta property="og:image" content="https://rustamakhmedov.github.io/genut-test/bilder/teilen.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="de_AT">
+<script>(function(d){d.className='js';try{var m=localStorage.getItem('genut-modus');if(m==='hell'||m==='dunkel')d.dataset.modus=m}catch(e){}})(document.documentElement)</script>
+<link rel="preload" href="../assets/schriften/newsreader.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../assets/site.css?v=a7c52ff7">
+<link rel="icon" href="../assets/symbol.svg" type="image/svg+xml">
+<script src="../assets/site.js?v=120bd062" defer></script>
+</head>
+<body class="seite-tutorials">
+<a class="sprung" href="#inhalt">Zum Inhalt</a>
+<p style="margin:0;padding:.6rem 1rem;text-align:center;background:#7a1f1f;color:#fff">Testversion: nur zum Ausprobieren, nicht weitergeben.</p>
+<header class="leiste">
+<div class="breite">
+  <a class="marke" href="../index.html">genUt</a>
+  <button class="menue" type="button" aria-expanded="false" aria-controls="nav">Menü</button>
+  <nav id="nav" aria-label="Hauptmenü">
+    <ul>
+      <li><a href="../index.html">Start</a></li>
+      <li><a href="../download.html">Download</a></li>
+      <li><a href="../tutorials/index.html" aria-current="page">Tutorials<span class="strich"></span></a></li>
+      <li><a href="../beispiele/index.html">Beispiele</a></li>
+      <li><a href="../hilfe.html">Hilfe</a></li>
+    </ul>
+  </nav>
+  <button class="modus" type="button" aria-label="Hell oder dunkel" title="Hell oder dunkel"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><circle cx="10" cy="10" r="7.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 2.75a7.25 7.25 0 0 1 0 14.5z" fill="currentColor"/></svg></button>
+  <a class="knopf voll laden" href="../download.html">Herunterladen</a>
+</div>
+</header>
+<main id="inhalt" tabindex="-1">
+<article class="breite artikel">
+  <header class="artikel-kopf">
+<p class="pfad"><a href="../tutorials/index.html">Tutorials</a></p>    <h1>Andere KIs mit API-Schlüssel. <span>OpenAI, OpenRouter, Groq und mehr.</span></h1>
+  </header>
+  <nav class="verzeichnis" aria-label="Auf dieser Seite"><p>Auf dieser Seite</p><ol><li><a href="#kurz">Kurz gesagt</a></li><li><a href="#brauchst">Was du brauchst</a></li><li><a href="#schritte">So geht es bei jedem Anbieter</a></li><li><a href="#eintragen">In genUt eintragen</a></li><li><a href="#pruefen">Prüfen, ob es klappt</a></li><li><a href="#openai">OpenAI</a></li><li><a href="#openrouter">OpenRouter</a></li><li><a href="#groq">Groq</a></li><li><a href="#xai">xAI</a></li><li><a href="#deepseek">DeepSeek</a></li><li><a href="#mistral">Mistral</a></li><li><a href="#lmstudio">LM Studio</a></li><li><a href="#eigen">Eigener Anbieter</a></li><li><a href="#hakt">Wenn es hakt</a></li><li><a href="#quellen">Quellen</a></li></ol></nav>
+  <div class="text">
+<h2 id="kurz">Kurz gesagt</h2>
+<p>Eine API ist der Zugang für Programme. Du legst beim Anbieter ein Konto an, lädst meistens Guthaben auf und gibst genUt einen Schlüssel. Bezahlt wird nach Verbrauch direkt beim Anbieter.</p>
+<p>Willst du nichts zahlen, ist <a href="gemini.html">Gemini</a> einfacher. Hast du ein Abo bei ChatGPT, Grok oder Mistral, lies <a href="abo-programme.html">Mit deinem Abo</a>, denn ein Abo enthält kein API-Guthaben.</p>
+<div class="kasten" role="note">
+  <p><strong>Du bist noch nicht 18?</strong> Diese Wege sind laut den Anbietern möglich:</p>
+  <ul>
+    <li><a href="../tutorials/abo-programme.html#codex">Codex</a> (unsere Empfehlung) mit einem ChatGPT-Konto, laut OpenAI auch gratis: ab 13, unter 18 mit Erlaubnis der Eltern.</li>
+    <li><a href="../tutorials/andere-apis.html#lmstudio">LM Studio</a>: läuft ganz auf deinem Computer. Ein Mindestalter haben wir in den Bedingungen nicht gefunden.</li>
+    <li><a href="../tutorials/abo-programme.html#vibe">Mistral Vibe</a>: ab 13, unter 18 mit Erlaubnis der Eltern.</li>
+  </ul>
+  <p>Oder jemand über 18 aus deiner Familie erstellt die Lernseite mit dem eigenen Konto. Zum Lernen mit der fertigen Datei brauchst du keine KI und kein Konto.</p>
+</div>
+<h2 id="brauchst">Was du brauchst</h2>
+<ul>
+  <li>ein Konto beim Anbieter, oft mit bestätigter E-Mail oder Handynummer</li>
+  <li>etwas Guthaben, meist ab 5 Dollar</li>
+  <li>ein Modell, das Bilder lesen kann</li>
+</ul>
+<h2 id="schritte">So geht es bei jedem Anbieter</h2>
+<ol class="schritte">
+  <li><p>Lege beim Anbieter ein Konto an und lade einen kleinen Betrag auf. Schalte automatisches Aufladen aus, wenn du es nicht willst.</p></li>
+  <li><p>Erstelle auf der Schlüsselseite einen neuen Schlüssel und kopiere ihn sofort. Viele Anbieter zeigen ihn nur einmal.</p></li>
+</ol>
+<h2 id="eintragen">In genUt eintragen</h2>
+<ol class="schritte">
+  <li><p>Klicke in genUt oben auf <strong>Weitere Anbieter</strong> und wähle unter <strong>Mit API-Schlüssel</strong> deinen Anbieter.</p></li>
+  <li><p>Füge den Schlüssel ein. Er bleibt auf deinem Computer in der Datei <code>.env</code> und geht nur an diesen Anbieter.</p></li>
+  <li><p>Nimm das empfohlene Modell oder such ein anderes aus.</p></li>
+</ol>
+<h2 id="pruefen">Prüfen, ob es klappt</h2>
+<p>Klicke auf <strong>Verbindung testen</strong>. genUt schickt drei kleine Anfragen und prüft Verbindung, Bilder und Format. Erst wenn alles besteht, erscheint die KI im Schalter.</p>
+<h2 id="openai">OpenAI</h2>
+<dl class="kurz">
+  <div><dt>Kosten</dt><dd>Guthaben ab 5 Dollar. Ein ChatGPT-Abo zählt dafür nicht.</dd></div>
+  <div><dt>Alter</dt><dd>Kein festes Mindestalter genannt, Minderjährige brauchen die Zustimmung der Eltern. <a href="https://openai.com/policies/services-agreement/" rel="noopener">Quelle</a></dd></div>
+  <div><dt>Deine Daten</dt><dd>Gehen an OpenAI.</dd></div>
+  <div><dt>Dauer</dt><dd>Rund 10 Minuten zum Einrichten.</dd></div>
+</dl>
+<p>Laut OpenAI werden Daten, die über die API kommen, nicht zum Training genutzt (außer du stimmst zu) und bis zu 30 Tage zur Missbrauchserkennung gespeichert. <a href="https://developers.openai.com/api/docs/guides/your-data" rel="noopener">Datenschutz bei OpenAI</a></p>
+<ol>
+  <li>Melde dich unter <a href="https://platform.openai.com" rel="noopener">platform.openai.com</a> an. Das ist eine andere Seite als ChatGPT, dein Konto gilt aber für beide.</li>
+  <li>Lade unter <strong>Billing</strong> mindestens 5 Dollar auf. Automatisches Aufladen ist voreingestellt. Das Guthaben verfällt nach einem Jahr.</li>
+  <li>Erstelle den Schlüssel unter <a href="https://platform.openai.com/api-keys" rel="noopener">platform.openai.com/api-keys</a>. Beim ersten Mal will OpenAI deine Handynummer.</li>
+</ol>
+<figure class="bild schmal" style="--b:440px"><img src="../bilder/anbieter/openai-anmelden.webp" alt="Anmeldeseite von OpenAI" width="440" height="504" loading="lazy" decoding="async"></figure>
+<h2 id="openrouter">OpenRouter</h2>
+<dl class="kurz">
+  <div><dt>Kosten</dt><dd>Guthaben ab 5 Dollar plus Gebühr. Modelle mit „:free“ sind gratis, mit wenigen Anfragen pro Tag.</dd></div>
+  <div><dt>Alter</dt><dd>Ab 18 Jahren. <a href="https://openrouter.ai/terms" rel="noopener">Quelle</a></dd></div>
+  <div><dt>Deine Daten</dt><dd>Gehen an OpenRouter und von dort an den Anbieter des Modells.</dd></div>
+  <div><dt>Dauer</dt><dd>Rund 5 Minuten zum Einrichten.</dd></div>
+</dl>
+<p>In den Datenschutzeinstellungen von OpenRouter lässt sich das einschränken. <a href="https://openrouter.ai/docs/guides/privacy/logging" rel="noopener">Datenschutz bei OpenRouter</a></p>
+<ol>
+  <li>Melde dich unter <a href="https://openrouter.ai" rel="noopener">openrouter.ai</a> an und lade unter <strong>Credits</strong> Guthaben auf. Mit Karte kommen 5,5 % Gebühr dazu, mindestens 0,80 Dollar.</li>
+  <li>Erstelle den Schlüssel unter <a href="https://openrouter.ai/settings/keys" rel="noopener">openrouter.ai/settings/keys</a>. Dort kannst du gleich eine Obergrenze setzen.</li>
+  <li>Schau unter <a href="https://openrouter.ai/settings/privacy" rel="noopener">Privacy</a> nach, ob Anbieter mit deinen Daten trainieren dürfen.</li>
+</ol>
+<figure class="bild schmal" style="--b:354px"><img src="../bilder/anbieter/openrouter-anmelden.webp" alt="Anmeldeseite von OpenRouter" width="354" height="408" loading="lazy" decoding="async"></figure>
+<h2 id="groq">Groq</h2>
+<dl class="kurz">
+  <div><dt>Kosten</dt><dd>Es gibt einen kostenlosen Zugang mit Limits und einen bezahlten.</dd></div>
+  <div><dt>Alter</dt><dd>Ab 18 Jahren. <a href="https://console.groq.com/docs/legal/services-agreement" rel="noopener">Quelle</a></dd></div>
+  <div><dt>Deine Daten</dt><dd>Gehen an Groq.</dd></div>
+  <div><dt>Dauer</dt><dd>Rund 5 Minuten zum Einrichten.</dd></div>
+</dl>
+<p>Laut Groq werden Anfragen standardmäßig nicht gespeichert und nicht zum Training genutzt. <a href="https://console.groq.com/docs/your-data" rel="noopener">Daten bei Groq</a></p>
+<ol>
+  <li>Melde dich unter <a href="https://console.groq.com" rel="noopener">console.groq.com</a> an.</li>
+  <li>Erstelle den Schlüssel unter <a href="https://console.groq.com/keys" rel="noopener">console.groq.com/keys</a>.</li>
+  <li>Deine Limits stehen unter <a href="https://console.groq.com/settings/limits" rel="noopener">Settings → Limits</a>.</li>
+</ol>
+<p>Groq ist nicht Grok. Grok gehört zu xAI.</p>
+<figure class="bild schmal" style="--b:350px"><img src="../bilder/anbieter/groq-anmelden.webp" alt="Anmeldeseite von Groq" width="350" height="330" loading="lazy" decoding="async"></figure>
+<h2 id="xai">xAI</h2>
+<dl class="kurz">
+  <div><dt>Kosten</dt><dd>Du zahlst Guthaben direkt bei xAI.</dd></div>
+  <div><dt>Alter</dt><dd>Ab 18 Jahren. <a href="https://x.ai/legal/terms-of-service-enterprise" rel="noopener">Quelle</a></dd></div>
+  <div><dt>Deine Daten</dt><dd>Gehen an xAI.</dd></div>
+  <div><dt>Dauer</dt><dd>Rund 10 Minuten zum Einrichten.</dd></div>
+</dl>
+<p>Laut xAI werden Anfragen 30 Tage zur Missbrauchserkennung gespeichert. Training findet laut xAI nicht ohne Hinweis oder Zustimmung statt. <a href="https://docs.x.ai/docs/faq/security" rel="noopener">Sicherheit bei xAI</a></p>
+<ol>
+  <li>Melde dich unter <a href="https://console.x.ai" rel="noopener">console.x.ai</a> an und lade Guthaben auf.</li>
+  <li>Klicke auf <strong>Create API key</strong> und kopiere den Schlüssel.</li>
+</ol>
+<figure class="bild schmal" style="--b:1057px"><img src="../bilder/anbieter/xai-anmelden.webp" alt="Anmeldeseite von xAI" width="1057" height="232" loading="lazy" decoding="async"></figure>
+<h2 id="deepseek">DeepSeek</h2>
+<dl class="kurz">
+  <div><dt>Kosten</dt><dd>Du lädst Guthaben auf und zahlst davon.</dd></div>
+  <div><dt>Alter</dt><dd>Keine feste Altersgrenze, Minderjährige sollen die Bedingungen mit den Eltern lesen. <a href="https://cdn.deepseek.com/policies/en-US/deepseek-open-platform-terms-of-service.html" rel="noopener">Quelle</a></dd></div>
+  <div><dt>Deine Daten</dt><dd>Gehen an DeepSeek und liegen auf Servern in China.</dd></div>
+  <div><dt>Dauer</dt><dd>Rund 10 Minuten zum Einrichten.</dd></div>
+</dl>
+<p>Sei besonders vorsichtig mit persönlichen Daten. <a href="https://cdn.deepseek.com/policies/en-US/deepseek-privacy-policy.html" rel="noopener">Datenschutzerklärung von DeepSeek</a></p>
+<ol>
+  <li>Melde dich unter <a href="https://platform.deepseek.com" rel="noopener">platform.deepseek.com</a> an und lade unter <strong>Top up</strong> Guthaben auf, zum Beispiel mit Karte oder PayPal.</li>
+  <li>Erstelle den Schlüssel unter <a href="https://platform.deepseek.com/api_keys" rel="noopener">API keys</a>.</li>
+  <li>Nimm das Modell <code>deepseek-flash</code>. Es liest Bilder, das Pro-Modell nicht.</li>
+</ol>
+<figure class="bild schmal" style="--b:334px"><img src="../bilder/anbieter/deepseek-anmelden.webp" alt="Anmeldeseite von DeepSeek" width="334" height="351" loading="lazy" decoding="async"></figure>
+<h2 id="mistral">Mistral</h2>
+<dl class="kurz">
+  <div><dt>Kosten</dt><dd>Die API kostet Geld. Eine kostenlose gibt es nicht mehr.</dd></div>
+  <div><dt>Alter</dt><dd>Die API ist nur für Geschäftskunden gedacht. <a href="https://legal.mistral.ai" rel="noopener">Quelle</a></dd></div>
+  <div><dt>Deine Daten</dt><dd>Gehen an Mistral.</dd></div>
+  <div><dt>Dauer</dt><dd>Rund 10 Minuten zum Einrichten.</dd></div>
+</dl>
+<p>Laut Mistral ist die API nur für Geschäftskunden gedacht. Als Privatperson nimm <a href="abo-programme.html#vibe">Mistral Vibe</a>.</p>
+<ol>
+  <li>Mit einem Geschäftskonto erstellst du den Schlüssel unter <a href="https://console.mistral.ai/api-keys" rel="noopener">console.mistral.ai/api-keys</a>.</li>
+</ol>
+<figure class="bild schmal" style="--b:404px"><img src="../bilder/anbieter/mistral-anmelden.webp" alt="Anmeldeseite von Mistral" width="404" height="410" loading="lazy" decoding="async"></figure>
+<h2 id="lmstudio">LM Studio</h2>
+<dl class="kurz">
+  <div><dt>Kosten</dt><dd>Gratis. Du brauchst nur genug Speicher.</dd></div>
+  <div><dt>Alter</dt><dd>In den Bedingungen von LM Studio haben wir kein Mindestalter gefunden. <a href="https://lmstudio.ai/app-terms" rel="noopener">Quelle</a></dd></div>
+  <div><dt>Deine Daten</dt><dd>Bleiben auf deinem Computer.</dd></div>
+  <div><dt>Dauer</dt><dd>Der Download des Modells dauert je nach Internet.</dd></div>
+</dl>
+<ol>
+  <li>Lade LM Studio von <a href="https://lmstudio.ai/download" rel="noopener">lmstudio.ai/download</a>. Es läuft unter Windows, Linux und auf Macs mit Apple Chip ab macOS 14. Empfohlen sind 16 GB Arbeitsspeicher.</li>
+  <li>Such in LM Studio ein Modell, das Bilder versteht, und lade es.</li>
+  <li>Öffne den Reiter <strong>Developer</strong> und schalte <strong>Start server</strong> ein.</li>
+  <li>Wähle in genUt <strong>Weitere Anbieter → LM Studio (lokal)</strong>. Das Feld für den Schlüssel bleibt leer.</li>
+</ol>
+<figure class="bild schmal" style="--b:680px"><img src="../bilder/anbieter/lmstudio-download.webp" alt="Download-Seite von LM Studio mit Auswahl des Systems" width="680" height="316" loading="lazy" decoding="async"></figure>
+<h2 id="eigen">Eigener Anbieter</h2>
+<dl class="kurz">
+  <div><dt>Kosten</dt><dd>Hängt von deinem Anbieter ab.</dd></div>
+  <div><dt>Alter</dt><dd>Steht in den Bedingungen deines Anbieters.</dd></div>
+  <div><dt>Deine Daten</dt><dd>Gehen an den Anbieter, den du einträgst.</dd></div>
+  <div><dt>Dauer</dt><dd>Ein paar Minuten, wenn du die Zugangsdaten hast.</dd></div>
+</dl>
+<p>Das ist für Server, die dieselbe Schnittstelle wie OpenAI haben, zum Beispiel an deiner Schule. Du brauchst die Adresse (meist mit <code>/v1</code> am Ende), den Namen des Modells und vielleicht einen Schlüssel. Beginnt die Adresse mit <code>http://</code> statt <code>https://</code>, kann unterwegs jemand mitlesen. genUt warnt dich dann.</p>
+<h2 id="hakt">Wenn es hakt</h2>
+<h3>Konto</h3>
+<details class="frage" id="p-land" data-suche>
+  <summary>„Not available in your region“ oder „Country not supported“</summary>
+  <div>
+    <p>Österreich, Deutschland und die Schweiz sind bei Google, Anthropic und OpenAI freigegeben. Kommt die Meldung trotzdem, sieht der Anbieter meist ein anderes Land, weil ein VPN läuft.</p>
+<ol><li>Schalte VPN, iCloud Private Relay und ähnliche Dienste aus.</li><li>Schließe den Browser, öffne ihn neu und melde dich noch einmal an.</li><li>Probier es im Hotspot deines Handys, falls das Schulnetz selbst über ein anderes Land läuft.</li></ol><p><strong>Klappt es nicht?</strong> Bist du gerade in einem Land, das der Anbieter nicht unterstützt, nimm dort ein <a href="../tutorials/lokal.html">lokales Modell</a>.</p><p class="quelle">Quelle: <a href="https://aistudio.google.com/docs/available-regions" rel="noopener">aistudio.google.com</a>, <a href="https://www.anthropic.com/legal/supported-regions" rel="noopener">www.anthropic.com</a>, <a href="https://developers.openai.com/api/docs/guides/error-codes" rel="noopener">developers.openai.com</a></p>
+  </div>
+</details>
+<details class="frage" id="p-alter-openai" data-suche>
+  <summary>ChatGPT hält mich für jünger, als ich bin</summary>
+  <div>
+    <p>OpenAI schätzt das Alter und stellt manche Konten auf einen Modus für Jugendliche. Das Konto bleibt offen.</p>
+<ol><li>Öffne in ChatGPT <strong>Settings → Account → Age → Verify age</strong> oder direkt <a href="https://chatgpt.com/verify_age" rel="noopener">chatgpt.com/verify_age</a>.</li><li>Bestätige dein Alter beim Prüfdienst Persona.</li></ol><p><strong>Klappt es nicht?</strong> Hast du ein falsches Geburtsdatum angegeben und lässt es sich nicht ändern, hilft der Support von OpenAI.</p><p class="quelle">Quelle: <a href="https://help.openai.com/en/articles/12652064" rel="noopener">help.openai.com</a></p>
+  </div>
+</details>
+<details class="frage" id="p-zu-jung-openai" data-suche>
+  <summary>Darf ich OpenAI unter 18 verwenden?</summary>
+  <div>
+    <p>ChatGPT und Codex sind laut OpenAI ab 13. Unter 18 brauchst du die Erlaubnis deiner Eltern. Für die API müssen sie ebenfalls zustimmen.</p>
+<p>Frag deine Eltern und lest die Bedingungen gemeinsam.</p><p class="quelle">Quelle: <a href="https://openai.com/policies/eu-terms-of-use/" rel="noopener">openai.com</a>, <a href="https://openai.com/policies/services-agreement/" rel="noopener">openai.com</a></p>
+  </div>
+</details>
+<details class="frage" id="p-handy-openai" data-suche>
+  <summary>OpenAI will vor dem ersten Schlüssel eine Handynummer</summary>
+  <div>
+    <p>Den ersten API-Schlüssel gibt es nur mit bestätigter Nummer. Der Code kommt per SMS oder WhatsApp. Festnetz und Internet-Nummern gehen nicht.</p>
+<ol><li>Gib deine echte Handynummer mit +43 ein.</li><li>Schau auch in WhatsApp nach dem Code.</li><li>Kommt nichts, warte ein paar Minuten und fordere ihn neu an.</li></ol><p class="quelle">Quelle: <a href="https://help.openai.com/en/articles/8983040" rel="noopener">help.openai.com</a></p>
+  </div>
+</details>
+<details class="frage" id="p-zu-jung-api" data-suche>
+  <summary>OpenRouter, Groq oder xAI unter 18</summary>
+  <div>
+    <p>OpenRouter, Groq und die API von xAI sind laut ihren Bedingungen ab 18.</p>
+<p>Nimm eine KI, die in deinem Alter erlaubt ist: <a href="../tutorials/alter-bestaetigen.html#unter-18">Wege unter 18</a>.</p><p class="quelle">Quelle: <a href="https://openrouter.ai/terms" rel="noopener">openrouter.ai</a>, <a href="https://console.groq.com/docs/legal/services-agreement" rel="noopener">console.groq.com</a>, <a href="https://x.ai/legal/terms-of-service-enterprise" rel="noopener">x.ai</a></p>
+  </div>
+</details>
+<details class="frage" id="p-zu-jung-deepseek" data-suche>
+  <summary>DeepSeek unter 18</summary>
+  <div>
+    <p>DeepSeek nennt kein festes Mindestalter. Minderjährige sollen die Bedingungen mit ihren Eltern lesen.</p>
+<p>Sprich mit deinen Eltern, auch weil die Daten in China gespeichert werden.</p><p class="quelle">Quelle: <a href="https://cdn.deepseek.com/policies/en-US/deepseek-open-platform-terms-of-service.html" rel="noopener">cdn.deepseek.com</a></p>
+  </div>
+</details>
+<details class="frage" id="p-zu-jung-mistral" data-suche>
+  <summary>Mistral unter 18</summary>
+  <div>
+    <p>Ein Mistral-Konto gibt es laut Mistral ab 13, unter 18 mit Erlaubnis der Eltern. Die API ist nur für Geschäftskunden, privat nimmst du Mistral Vibe.</p>
+<p>Lass deine Eltern zustimmen und folge der Anleitung für <a href="../tutorials/abo-programme.html#vibe">Mistral Vibe</a>.</p><p class="quelle">Quelle: <a href="https://help.mistral.ai/en/articles/347631" rel="noopener">help.mistral.ai</a></p>
+  </div>
+</details>
+<details class="frage" id="p-schulkonto-andere" data-suche>
+  <summary>Ich habe mich mit dem Schulkonto angemeldet und darf nichts</summary>
+  <div>
+    <p>Ist deine Adresse mit einer Organisation verbunden, bestimmt deren Administration, was du verwenden darfst.</p>
+<p>Melde dich ab und lege das Konto mit deiner privaten E-Mail-Adresse an.</p><p class="quelle">Dazu haben wir beim Anbieter nichts Offizielles gefunden.</p>  </div>
+</details>
+<details class="frage" id="p-code-mail" data-suche>
+  <summary>Der Code oder die Bestätigungs-Mail kommt nicht an</summary>
+  <div>
+    <p>Oft liegt die Mail im Spam, oder die Adresse hat einen Tippfehler.</p>
+<ol><li>Schau in den Spam-Ordner.</li><li>Warte ein paar Minuten und fordere die Mail neu an. Es zählt immer nur der neueste Code.</li><li>Melde dich mit Google oder GitHub an, wenn der Anbieter das anbietet. Dann brauchst du keinen Code.</li></ol><p class="quelle">Dazu haben wir beim Anbieter nichts Offizielles gefunden.</p>  </div>
+</details>
+<h3>Schlüssel</h3>
+<details class="frage" id="p-knopf-fehlt-api" data-suche>
+  <summary>Ich finde den Knopf für den Schlüssel nicht</summary>
+  <div>
+    <p>Die meisten Anbieter zeigen ihn erst nach der Anmeldung und manche erst, wenn die E-Mail oder Handynummer bestätigt ist.</p>
+<ol><li>Öffne die Schlüsselseite aus der Anleitung oben direkt. genUt verlinkt sie auch im Dialog.</li><li>Bestätige E-Mail und Handynummer, falls oben ein Hinweis steht.</li><li>Fragt der Anbieter nach einem Projekt oder Workspace, nimm das vorhandene („Default“).</li></ol><p class="quelle">Dazu haben wir beim Anbieter nichts Offizielles gefunden.</p>  </div>
+</details>
+<details class="frage" id="p-nur-einmal" data-suche>
+  <summary>Ich habe das Fenster geschlossen und sehe den Schlüssel nicht mehr</summary>
+  <div>
+    <p>Viele Anbieter zeigen den ganzen Schlüssel nur direkt nach dem Erstellen.</p>
+<p>Lösche den alten Eintrag und erstelle einen neuen Schlüssel. Das kostet nichts. Füge ihn gleich in genUt ein.</p><p class="quelle">Dazu haben wir beim Anbieter nichts Offizielles gefunden.</p>  </div>
+</details>
+<details class="frage" id="p-schluessel-ungueltig" data-suche>
+  <summary>„… nimmt den Schlüssel nicht an“</summary>
+  <div>
+    <p>Beim Kopieren ist ein Stück verloren gegangen, oder der Schlüssel wurde gelöscht. Ein ganz neuer Gemini-Schlüssel braucht manchmal bis zu einer Minute, bis er gilt.</p>
+<ol><li>Kopiere den Schlüssel noch einmal mit dem Kopieren-Knopf des Anbieters und nicht mit der Maus.</li><li>Füge ihn in genUt unter <strong>Einstellungen → KI</strong> neu ein. Der alte wird ersetzt.</li><li>Schau beim Anbieter nach, ob der Schlüssel noch in der Liste steht. Wenn nicht, erstelle einen neuen.</li></ol><p class="quelle">Quelle: <a href="https://aistudio.google.com/docs/api-key" rel="noopener">aistudio.google.com</a>, <a href="https://developers.openai.com/api/docs/guides/error-codes" rel="noopener">developers.openai.com</a></p>
+  </div>
+</details>
+<details class="frage" id="p-schluessel-fehlt" data-suche>
+  <summary>„Für … fehlt der Schlüssel“</summary>
+  <div>
+    <p>genUt hat für diese KI noch keinen Schlüssel gespeichert, zum Beispiel weil du ihn beim Installieren übersprungen hast.</p>
+<p>Klicke oben im KI-Schalter auf die KI und füge den Schlüssel ein.</p>  </div>
+</details>
+<details class="frage" id="p-geteilt" data-suche>
+  <summary>Ich habe meinen Schlüssel aus Versehen jemandem geschickt</summary>
+  <div>
+    <p>Wer den Schlüssel hat, kann auf deine Rechnung und dein Kontingent Anfragen schicken.</p>
+<ol><li>Erstelle beim Anbieter einen neuen Schlüssel.</li><li>Trage ihn in genUt ein.</li><li>Lösche den alten Schlüssel beim Anbieter. Erst dann ist er wertlos.</li></ol><p class="quelle">Quelle: <a href="https://aistudio.google.com/docs/api-key" rel="noopener">aistudio.google.com</a>, <a href="https://platform.openai.com/api-keys" rel="noopener">platform.openai.com</a></p>
+  </div>
+</details>
+<details class="frage" id="p-schluessel-eigen" data-suche>
+  <summary>Braucht mein eigener Anbieter oder LM Studio einen Schlüssel?</summary>
+  <div>
+    <p>LM Studio braucht normalerweise keinen. Bei einem eigenen Anbieter hängt es von ihm ab.</p>
+<p>Lass das Feld leer. Kommt dann „nimmt den Schlüssel nicht an“, trag den Schlüssel ein, den der Anbieter oder deine Schule vergeben hat.</p>  </div>
+</details>
+<h3>Geld und Limits</h3>
+<details class="frage" id="p-zu-viele" data-suche>
+  <summary>„… bekommt gerade zu viele Anfragen“</summary>
+  <div>
+    <p>Pro Minute ist nur eine bestimmte Zahl an Anfragen erlaubt. Mehrere Fotos hintereinander können das schon sein.</p>
+<p>Warte ein, zwei Minuten und starte den Schritt noch einmal. Fertige Fotos liest genUt nicht doppelt.</p><p class="quelle">Quelle: <a href="https://aistudio.google.com/docs/rate-limits" rel="noopener">aistudio.google.com</a>, <a href="https://openrouter.ai/docs/api_reference/limits" rel="noopener">openrouter.ai</a>, <a href="https://developers.openai.com/api/docs/guides/error-codes" rel="noopener">developers.openai.com</a></p>
+  </div>
+</details>
+<details class="frage" id="p-guthaben" data-suche>
+  <summary>„Das Guthaben bei … ist aufgebraucht“</summary>
+  <div>
+    <p>Diese Anbieter arbeiten mit Guthaben, das du vorher auflädst. Ein Abo wie ChatGPT Plus zählt dafür nicht. Auch ein ganz neues Konto hat oft 0 Dollar.</p>
+<ol><li>Lade beim Anbieter Guthaben auf. Bei OpenAI und OpenRouter sind es mindestens 5 Dollar.</li><li>Schau bei mehreren Konten, ob das Guthaben auf dem Konto liegt, zu dem der Schlüssel gehört.</li><li>Schalte bei OpenAI das automatische Aufladen aus, wenn du das nicht willst. Es ist voreingestellt.</li></ol><p><strong>Klappt es nicht?</strong> Oder wechsle in genUt auf Gemini oder ein lokales Modell.</p><p class="quelle">Quelle: <a href="https://help.openai.com/en/articles/8264644" rel="noopener">help.openai.com</a>, <a href="https://openrouter.ai/docs/faq" rel="noopener">openrouter.ai</a>, <a href="https://api-docs.deepseek.com/quick_start/error_codes" rel="noopener">api-docs.deepseek.com</a></p>
+  </div>
+</details>
+<details class="frage" id="p-limit-api" data-suche>
+  <summary>Ein Gratis-Modell geht nach ein paar Seiten nicht mehr</summary>
+  <div>
+    <p>Kostenlose Modelle haben ein Tageslimit. Bei OpenRouter sind es 50 Anfragen am Tag, ab 10 gekauften Dollar 1.000. Groq zeigt deine Limits in der Konsole.</p>
+<p>Warte bis morgen, wähle ein bezahltes Modell oder wechsle in genUt die KI.</p><p class="quelle">Quelle: <a href="https://openrouter.ai/docs/api_reference/limits" rel="noopener">openrouter.ai</a>, <a href="https://console.groq.com/settings/limits" rel="noopener">console.groq.com</a></p>
+  </div>
+</details>
+<details class="frage" id="p-ausgabengrenze" data-suche>
+  <summary>Wie verhindere ich, dass es zu teuer wird?</summary>
+  <div>
+    <p>Bezahlt wird nach Verbrauch. Eine Lernseite kostet meist wenige Cent, viele Fotos und große Modelle kosten mehr.</p>
+<ol><li>Lade nur einen kleinen Betrag auf und lass das automatische Aufladen aus.</li><li>Setze eine Grenze: bei OpenAI unter <strong>Project settings → Limits</strong>, bei OpenRouter direkt beim Erstellen des Schlüssels. Bei Groq gibt es sie im bezahlten Plan.</li><li>Nach jedem Vorgang zeigt genUt, wie viele Tokens er gebraucht hat.</li></ol><p><strong>Klappt es nicht?</strong> Zahlungsdaten gibst du nur auf der Seite des Anbieters ein, nie in genUt.</p><p class="quelle">Quelle: <a href="https://openrouter.ai/docs/faq" rel="noopener">openrouter.ai</a>, <a href="https://console.groq.com/docs/spend-limits" rel="noopener">console.groq.com</a></p>
+  </div>
+</details>
+<h3>Programm</h3>
+<details class="frage" id="p-lmstudio-aus" data-suche>
+  <summary>LM Studio ist nicht erreichbar</summary>
+  <div>
+    <p>LM Studio ist offen, aber sein Server läuft nicht, oder es ist kein Modell geladen.</p>
+<ol><li>Öffne in LM Studio den Reiter <strong>Developer</strong> und schalte <strong>Start server</strong> ein.</li><li>Lade ein Modell, das Bilder versteht.</li><li>Prüfe, ob dort die Adresse <code>localhost:1234</code> steht. Die erwartet genUt.</li></ol><p class="quelle">Quelle: <a href="https://lmstudio.ai/docs/developer/core/server" rel="noopener">lmstudio.ai</a></p>
+  </div>
+</details>
+<details class="frage" id="p-speicher" data-suche>
+  <summary>Alles hängt, oder es ist zu wenig Speicher da</summary>
+  <div>
+    <p>Ein lokales Modell muss ganz in den Arbeitsspeicher passen. Ist es zu groß, wird der Computer sehr langsam oder bricht ab.</p>
+<ol><li>Nimm ein kleineres Modell. genUt schlägt drei vor und sagt dazu, wie gut sie bei dir laufen.</li><li>Schließe andere große Programme und viele Browser-Tabs.</li><li>Für den Download brauchst du freien Platz: 3,4 GB für <code>gemma3:4b</code>, 8,2 GB für <code>gemma3:12b</code>, 17 GB für <code>gemma3:27b</code>.</li></ol><p><strong>Klappt es nicht?</strong> Läuft auch das kleinste nicht gut, ist Gemini die bessere Wahl, wenn du 18 bist.</p><p class="quelle">Quelle: <a href="https://ollama.com/library/gemma3" rel="noopener">ollama.com</a></p>
+  </div>
+</details>
+<details class="frage" id="p-download-bricht" data-suche>
+  <summary>Der Download des Modells bricht ab</summary>
+  <div>
+    <p>Die Dateien sind mehrere Gigabyte groß. Ein kurzer Aussetzer im WLAN reicht.</p>
+<p>Starte den Download noch einmal. Ollama macht dort weiter, wo es aufgehört hat. Am besten zu Hause und mit Strom.</p><p><strong>Klappt es nicht?</strong> In vielen Schulnetzen sind große Downloads gesperrt. Lade das Modell daheim.</p><p class="quelle">Quelle: <a href="https://docs.ollama.com/troubleshooting" rel="noopener">docs.ollama.com</a></p>
+  </div>
+</details>
+<h3>Antwort</h3>
+<details class="frage" id="p-ueberlastet" data-suche>
+  <summary>„… ist gerade überlastet“</summary>
+  <div>
+    <p>Beim Anbieter ist zu viel los. Es liegt nicht an dir und nicht an deinem Schlüssel. genUt versucht es von selbst mehrmals.</p>
+<p>Warte ein paar Minuten und starte den Schritt noch einmal. Abends geht es oft langsamer als in der Früh.</p><p><strong>Klappt es nicht?</strong> Eilt es, wechsle oben auf eine andere KI.</p><p class="quelle">Quelle: <a href="https://aistudio.google.com/docs/troubleshooting" rel="noopener">aistudio.google.com</a>, <a href="https://developers.openai.com/api/docs/guides/error-codes" rel="noopener">developers.openai.com</a></p>
+  </div>
+</details>
+<details class="frage" id="p-dauert" data-suche>
+  <summary>„… hat zu lange gebraucht“</summary>
+  <div>
+    <p>Viele Fotos oder Themen auf einmal ergeben eine lange Antwort. Lokale Modelle rechnen auf deinem Computer und brauchen besonders lang.</p>
+<ol><li>Versuch es noch einmal.</li><li>Teile große Projekte auf: lieber ein Kapitel pro Lernseite.</li><li>Wie früh genUt nachfragt, stellst du unter <strong>Einstellungen → Daten, Module und Info</strong> ein.</li></ol>  </div>
+</details>
+<details class="frage" id="p-abgeschnitten" data-suche>
+  <summary>„Die Antwort war zu lang und wurde abgeschnitten“</summary>
+  <div>
+    <p>Jede KI hat eine Höchstlänge für eine Antwort.</p>
+<p>Wähle beim Kontrollieren in der <strong>Themenauswahl</strong> weniger Abschnitte oder verteile die Fotos auf zwei Projekte. Fehlendes holst du später mit <strong>Ergänzen …</strong> nach.</p>  </div>
+</details>
+<details class="frage" id="p-unbrauchbar" data-suche>
+  <summary>„… hat keine brauchbare Antwort geliefert“</summary>
+  <div>
+    <p>genUt erwartet die Antwort in einem festen Format. Kleine Modelle halten es nicht immer ein.</p>
+<p>Versuch es einfach noch einmal. Kommt es öfter vor, nimm ein größeres Modell oder eine andere KI.</p>  </div>
+</details>
+<details class="frage" id="p-modell-weg" data-suche>
+  <summary>„… kennt das eingestellte Modell nicht“</summary>
+  <div>
+    <p>Anbieter nehmen alte Modelle nach einiger Zeit vom Netz. Bei Ollama kann das Modell auch noch nicht geladen sein.</p>
+<ol><li>Öffne <strong>Einstellungen → KI</strong> und wähle ein anderes Modell.</li><li>Bei Ollama lädst du es über <strong>Lokal → Einrichten</strong> neu.</li><li>Sieh nach, ob es eine neue Version von genUt gibt. Sie kennt die neuen Modelle.</li></ol>  </div>
+</details>
+<details class="frage" id="p-keine-bilder" data-suche>
+  <summary>„Dieses Modell nimmt keine Bilder an“</summary>
+  <div>
+    <p>Nicht jedes Modell kann Fotos lesen. Ohne das kann genUt dein Heft nicht abschreiben.</p>
+<p>Wähle ein Modell mit Bildverständnis. Im Dialog steht es bei jedem Modell dabei, und der Verbindungstest prüft es. Lokal geht <code>gemma3</code> ab der Größe 4b. Groq nimmt höchstens drei Bilder pro Anfrage, darum kümmert sich genUt.</p>  </div>
+</details>
+<details class="frage" id="p-keine-verbindung" data-suche>
+  <summary>„Es gibt keine Verbindung zu …“</summary>
+  <div>
+    <p>Dein Computer erreicht den Anbieter nicht.</p>
+<ol><li>Öffne eine beliebige Seite im Browser. Geht das nicht, liegt es am Internet.</li><li>Im Gast-WLAN musst du dich oft zuerst auf einer Startseite anmelden.</li><li>Schalte VPN und Werbeblocker auf Netzwerkebene kurz aus.</li><li>Bei einem eigenen Anbieter prüfe die Adresse. Sie endet meistens auf <code>/v1</code>.</li></ol>  </div>
+</details>
+<details class="frage" id="p-firewall" data-suche>
+  <summary>Daheim geht es, in der Schule nicht</summary>
+  <div>
+    <p>Viele Schulnetze sperren KI-Dienste. Das ist Absicht und liegt nicht an genUt.</p>
+<p>Transkribiere und generiere daheim oder über den Hotspot deines Handys. Die fertige Lernseite braucht kein Internet und geht auch in der Schule.</p><p><strong>Klappt es nicht?</strong> Mit einem <a href="../tutorials/lokal.html">lokalen Modell</a> arbeitest du ganz ohne Internet.</p>  </div>
+</details>
+<details class="frage" id="p-profil-fehlt" data-suche>
+  <summary>„Das API-Profil dieses Projekts gibt es nicht mehr“</summary>
+  <div>
+    <p>Das Projekt war mit einer KI verbunden, die du gelöscht hast, oder es kommt von einem anderen Computer.</p>
+<p>Wähle oben im KI-Schalter eine andere KI für das Projekt. Alles Fertige bleibt.</p>  </div>
+</details>
+<details class="frage" id="p-neustart" data-suche>
+  <summary>„Das Programm wurde zwischendurch beendet“ oder „Etwas ist schiefgegangen“</summary>
+  <div>
+    <p>genUt oder der Computer wurde während der Arbeit geschlossen, oder es kam ein Fehler, den genUt nicht kennt.</p>
+<p>Starte den Schritt noch einmal. Gespeichertes bleibt. Kommt derselbe Fehler wieder, klappe die technischen Details auf und melde ihn auf <a href="https://github.com/RustamAkhmedov/genut-test/issues" rel="noopener">GitHub</a>, ohne Schlüssel und ohne private Fotos.</p>  </div>
+</details>
+    <h2 id="quellen">Quellen</h2>
+    <p class="quelle">Stand Dezember 2026. Anbieter ändern Preise, Limits und Seiten oft. Stimmt etwas nicht mehr, <a href="https://github.com/RustamAkhmedov/genut-test/issues" rel="noopener">sag uns Bescheid</a>.</p>
+    <ul class="quellen"><li><a href="https://developers.openai.com/api/docs/guides/error-codes" rel="noopener">OpenAI: Fehlercodes</a></li><li><a href="https://help.openai.com/en/articles/8264644" rel="noopener">OpenAI: Guthaben</a></li><li><a href="https://openrouter.ai/docs/faq" rel="noopener">OpenRouter: Fragen und Antworten</a></li><li><a href="https://console.groq.com/docs/your-data" rel="noopener">Groq: Daten</a></li><li><a href="https://docs.x.ai/docs/faq/security" rel="noopener">xAI: Sicherheit</a></li><li><a href="https://api-docs.deepseek.com/quick_start/error_codes" rel="noopener">DeepSeek: Fehlercodes</a></li><li><a href="https://legal.mistral.ai" rel="noopener">Bedingungen von Mistral</a></li><li><a href="https://lmstudio.ai/docs/developer/core/server" rel="noopener">LM Studio: Server</a></li></ul>
+    <p class="weiter"><span>Weiter mit</span> <a href="erste-lernseite.html">Deine erste Lernseite</a></p>
+  </div>
+</article>
+</main>
+<footer class="fuss">
+<div class="breite">
+  <p><span class="marke">genUt</span> Version 0.4.0. Kostenlos, quelloffen, MIT-Lizenz.</p>
+  <ul>
+    <li><a href="../datenschutz.html">Datenschutz</a></li>
+    <li><a href="../offenlegung.html">Offenlegung</a></li>
+    <li><a href="../lizenzen.html">Lizenzen</a></li>
+    <li><a href="https://github.com/RustamAkhmedov/genut-test" rel="noopener">GitHub</a></li>
+  </ul>
+</div>
+</footer>
+</body>
+</html>

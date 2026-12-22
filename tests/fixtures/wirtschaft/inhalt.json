@@ -1,0 +1,236 @@
+{
+ "schema_version": 1,
+ "projekt": {
+  "titel": "Umsatzsteuer und Kalkulation",
+  "untertitel": "Rechnungswesen",
+  "fach": "rechnungswesen",
+  "sprache": "de"
+ },
+ "themen": [
+  {
+   "id": "t-00000701",
+   "titel": "Wareneinkauf, Umsatzsteuer und Kalkulation",
+   "kurz": "Buchungssätze und Verkaufspreis",
+   "quelle": "foto",
+   "bloecke": [
+    {
+     "id": "b-00000701",
+     "typ": "definition",
+     "quelle": "foto",
+     "begriff": "Vorsteuer",
+     "md": "Die Umsatzsteuer, die ein Unternehmer beim Einkauf zahlt und vom Finanzamt zurückbekommt.",
+     "spick": true
+    },
+    {
+     "id": "b-00000702",
+     "typ": "buchungssatz",
+     "quelle": "foto",
+     "text": "Wareneinkauf auf Ziel, 20 % Umsatzsteuer",
+     "beleg": "ER 2026/014",
+     "soll": [
+      {
+       "konto": "5010 Handelswareneinsatz",
+       "betrag": "1000,00"
+      },
+      {
+       "konto": "2500 Vorsteuer",
+       "betrag": "200,00"
+      }
+     ],
+     "haben": [
+      {
+       "konto": "3300 Verbindlichkeiten aus Lieferungen und Leistungen",
+       "betrag": "1200,00"
+      }
+     ],
+     "spick": true
+    },
+    {
+     "id": "b-00000703",
+     "typ": "buchungssatz",
+     "quelle": "ki",
+     "text": "Bankeinzahlung eines Kunden",
+     "soll": [
+      {
+       "konto": "2800 Bank",
+       "betrag": "600"
+      }
+     ],
+     "haben": [
+      {
+       "konto": "2000 Forderungen aus Lieferungen und Leistungen",
+       "betrag": "600,00"
+      }
+     ]
+    },
+    {
+     "id": "b-00000704",
+     "typ": "kalkulation",
+     "quelle": "foto",
+     "titel": "Vorwärtskalkulation",
+     "zeilen": [
+      {
+       "bezeichnung": "Bezugspreis",
+       "betrag": "100,00"
+      },
+      {
+       "bezeichnung": "Handlungskosten",
+       "prozent": "25 %",
+       "betrag": "25,00",
+       "rechenweg": "100 · 0,25"
+      },
+      {
+       "bezeichnung": "Selbstkosten",
+       "betrag": "125,00"
+      },
+      {
+       "bezeichnung": "Gewinn",
+       "prozent": "20 %",
+       "betrag": "25,00",
+       "rechenweg": "125 · 0,20"
+      },
+      {
+       "bezeichnung": "Nettoverkaufspreis",
+       "betrag": "150,00",
+       "ergebnis": true
+      }
+     ]
+    },
+    {
+     "id": "b-00000705",
+     "typ": "buchungssatz",
+     "quelle": "ki",
+     "text": "Absichtlich falsch (Testfall)",
+     "soll": [
+      {
+       "konto": "2800 Bank",
+       "betrag": "100,00"
+      }
+     ],
+     "haben": [
+      {
+       "konto": "4000 Umsatzerlöse",
+       "betrag": "90,00"
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "aufgaben": [
+  {
+   "id": "a-00000701",
+   "art": "foto",
+   "quelle": "foto",
+   "thema_id": "t-00000701",
+   "titel": "Wareneinkauf buchen",
+   "schwierigkeit": 2,
+   "angabe_md": "Wir kaufen Waren um 500 € netto auf Ziel (20 % USt). Buche.",
+   "rechenaufgabe": true,
+   "schritte": [
+    {
+     "titel": "Netto und Steuer",
+     "quelle": "ki",
+     "bloecke": [
+      {
+       "id": "b-00000721",
+       "typ": "text",
+       "quelle": "ki",
+       "md": "Netto 500,00, USt 100,00, brutto 600,00."
+      }
+     ]
+    }
+   ],
+   "ergebnis": {
+    "md": "5010 und 2500 an 3300",
+    "check": {
+     "art": "buchung",
+     "soll": [
+      {
+       "konto": "5010 Handelswareneinsatz",
+       "betrag": "500,00"
+      },
+      {
+       "konto": "2500 Vorsteuer",
+       "betrag": "100,00"
+      }
+     ],
+     "haben": [
+      {
+       "konto": "3300 Verbindlichkeiten aus Lieferungen und Leistungen",
+       "betrag": "600,00"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "a-00000702",
+   "art": "foto",
+   "quelle": "foto",
+   "thema_id": "t-00000701",
+   "titel": "Nettoverkaufspreis",
+   "schwierigkeit": 2,
+   "angabe_md": "Berechne den Nettoverkaufspreis bei Selbstkosten von 125,00 und 20 % Gewinn.",
+   "rechenaufgabe": true,
+   "schritte": [
+    {
+     "titel": "Gewinnzuschlag",
+     "quelle": "ki",
+     "bloecke": [
+      {
+       "id": "b-00000722",
+       "typ": "text",
+       "quelle": "ki",
+       "md": "125 · 1,2"
+      }
+     ]
+    }
+   ],
+   "ergebnis": {
+    "md": "150,00",
+    "check": {
+     "art": "numerisch",
+     "ausdruck": "125*1.2",
+     "erwartet": 150,
+     "toleranz": 0.005
+    }
+   }
+  }
+ ],
+ "karten": [
+  {
+   "id": "k-00000701",
+   "thema_id": "t-00000701",
+   "quelle": "ki",
+   "vorne_md": "Wie bucht man die Vorsteuer beim Wareneinkauf?",
+   "hinten_md": "Im Soll auf 2500 Vorsteuer."
+  }
+ ],
+ "quiz": [
+  {
+   "id": "q-00000701",
+   "thema_id": "t-00000701",
+   "quelle": "ki",
+   "art": "mc",
+   "frage_md": "Auf welcher Seite steht die Vorsteuer beim Wareneinkauf?",
+   "optionen": [
+    "Soll",
+    "Haben",
+    "Beides",
+    "Nirgends"
+   ],
+   "richtig": 0,
+   "erklaerung_md": "Die Vorsteuer ist eine Forderung an das Finanzamt, also im Soll."
+  },
+  {
+   "id": "q-00000702",
+   "thema_id": "t-00000701",
+   "quelle": "ki",
+   "art": "wahrfalsch",
+   "frage_md": "Bei jedem Buchungssatz ist die Summe im Soll gleich der Summe im Haben.",
+   "wahr": true,
+   "erklaerung_md": "Doppelte Buchhaltung."
+  }
+ ]
+}

@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>genUt-Installer</title>
+<link rel="icon" href="genut.svg" type="image/svg+xml">
+<link rel="stylesheet" href="installer.css">
+<script type="module" src="installer.js"></script>
+</head>
+<body>
+<div class="buehne">
+  <svg class="blatt" id="blatt" viewBox="0 0 132 168" aria-hidden="true">
+    <path class="papier" d="M12 2h108a10 10 0 0 1 10 10v104l-42 50H12a10 10 0 0 1-10-10V12A10 10 0 0 1 12 2Z"/>
+    <g class="linien"><path d="M22 34h88"/><path d="M22 60h88"/><path d="M22 86h88"/><path d="M22 112h52"/></g>
+    <g class="schrift"><path pathLength="100" d="M22 34h88"/><path pathLength="100" d="M22 60h88"/><path pathLength="100" d="M22 86h88"/><path pathLength="100" d="M22 112h52"/></g>
+    <path class="stern" d="M99 108Q103.500 133.500 129 138Q103.500 142.500 99 168Q94.500 142.500 69 138Q94.500 133.500 99 108Z"/>
+  </svg>
+
+  <main id="inhalt">
+    <noscript>Der Installer braucht JavaScript. Du kannst genUt auch als Zip von GitHub laden.</noscript>
+
+    <section data-ansicht="start">
+      <h1 tabindex="-1">genUt-Installer</h1>
+      <p>Die neueste Version wird gesucht …</p>
+    </section>
+
+    <section data-ansicht="willkommen" hidden>
+      <h1 tabindex="-1">genUt installieren</h1>
+      <p>Aus Fotos deiner Mitschrift werden Lernseiten mit Übungen und Quiz. Alles Nötige wird mit eingerichtet, auch Python und Node.js, falls sie fehlen.</p>
+      <p>Das dauert ein paar Minuten, braucht rund 1,5 GB Platz und kein Admin-Passwort.</p>
+    </section>
+
+    <section data-ansicht="aktualisieren" hidden>
+      <h1 tabindex="-1">genUt aktualisieren</h1>
+      <p>Version <span data-feld="version_alt"></span> ist installiert, <span data-feld="version_neu"></span> ist da.</p>
+      <p>Deine Projekte, Schlüssel und Einstellungen bleiben, wie sie sind.</p>
+    </section>
+
+    <section data-ansicht="reparieren" hidden>
+      <h1 tabindex="-1">genUt reparieren</h1>
+      <p>Die neueste Version <span data-feld="version_neu"></span> ist schon installiert. Reparieren holt die Programmdateien neu und geht alle Schritte noch einmal durch, auch die KI.</p>
+      <p>Deine Projekte, Schlüssel und Einstellungen bleiben.</p>
+    </section>
+
+    <section data-ansicht="arbeit" hidden>
+      <h1 tabindex="-1" id="arbeit-titel">genUt wird installiert</h1>
+      <ol class="schritte" id="schritte">
+        <li data-schritt="laden">Herunterladen</li>
+        <li data-schritt="pruefen">Prüfen</li>
+        <li data-schritt="entpacken">Entpacken</li>
+        <li data-schritt="einrichten">Einrichten</li>
+      </ol>
+      <div class="balken" id="balken" role="progressbar" aria-label="Fortschritt" aria-valuemin="0" aria-valuemax="100"><span></span></div>
+      <p class="jetzt" id="jetzt"></p>
+    </section>
+
+    <section data-ansicht="fertig" hidden>
+      <h1 tabindex="-1">genUt ist eingerichtet</h1>
+      <ul class="ergebnis" id="ergebnis"></ul>
+      <p id="wo"></p>
+    </section>
+
+    <section data-ansicht="fehler" hidden>
+      <h1 tabindex="-1">Das hat nicht geklappt</h1>
+      <p id="fehler-text" role="alert"></p>
+    </section>
+
+    <section data-ansicht="abgebrochen" hidden>
+      <h1 tabindex="-1">Abgebrochen</h1>
+      <p id="abgebrochen-text"></p>
+    </section>
+
+    <section data-ansicht="beendet" hidden>
+      <h1 tabindex="-1" id="beendet-titel">Der Installer ist beendet</h1>
+      <p>Du kannst dieses Fenster schließen.</p>
+    </section>
+
+    <p class="warnung" id="warnung" hidden></p>
+
+    <div class="aktionen" id="aktionen"></div>
+
+    <div class="ordner" id="ordner">
+      <details id="erweitert">
+        <summary><span>Ordner</span><span class="pfad" id="pfad"></span></summary>
+        <form id="ordner-form">
+          <label for="ziel">Anderer Ordner</label>
+          <input type="text" id="ziel" spellcheck="false" autocomplete="off">
+          <p class="hinweis">Hast du genUt schon irgendwo, gib diesen Ordner an. Dann wird er aktualisiert.</p>
+          <div class="reihe">
+            <button class="knopf" type="submit">Ordner übernehmen</button>
+            <button class="knopf" type="button" id="ordner-standard">Vorschlag verwenden</button>
+          </div>
+        </form>
+      </details>
+    </div>
+
+    <details class="technik" id="technik">
+      <summary>Technische Details</summary>
+      <pre id="protokoll" tabindex="0" aria-label="Technische Details"></pre>
+      <div class="reihe">
+        <button class="knopf" type="button" id="kopieren">Technische Details kopieren</button>
+        <a class="lizenzen" href="lizenzen.txt" target="_blank" rel="noopener">Lizenzen</a>
+      </div>
+    </details>
+  </main>
+</div>
+<p class="unsichtbar" id="ansage" aria-live="polite"></p>
+
+<dialog id="dialog" aria-labelledby="dialog-titel">
+  <form id="dialog-form" novalidate>
+    <h2 id="dialog-titel"></h2>
+    <div class="dialog-hinweise" id="dialog-hinweise"></div>
+    <div id="dialog-frage"></div>
+    <p class="feldfehler" id="dialog-fehler" role="alert" hidden></p>
+    <div class="aktionen" id="dialog-aktionen"></div>
+  </form>
+</dialog>
+
+<dialog id="abbruch" aria-labelledby="abbruch-titel">
+  <h2 id="abbruch-titel">Wirklich abbrechen?</h2>
+  <p id="abbruch-text"></p>
+  <div class="aktionen">
+    <button class="knopf haupt" type="button" id="abbruch-nein">Weitermachen</button>
+    <button class="knopf" type="button" id="abbruch-ja">Abbrechen</button>
+  </div>
+</dialog>
+</body>
+</html>

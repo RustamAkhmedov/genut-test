@@ -1,0 +1,7 @@
+/* Modul „fenster“ (Feature 013): Browser-Leiste über der Kopfzeile. Nur Tokens (hell/dunkel), Präfix fen-. */
+.fen-leiste{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:10px 20px;background:var(--warn-soft);border-bottom:1px solid var(--warn);color:var(--ink);font-size:.92rem}
+.fen-leiste p{margin:0;flex:1 1 220px;min-width:0}
+.fen-leiste small{color:var(--text)}
+.fen-leiste .btn{min-height:40px}
+.fen-zu{min-width:40px;font-size:1.1rem}
+@media (max-width:640px){.fen-leiste{padding:10px 12px}}

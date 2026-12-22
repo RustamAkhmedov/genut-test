@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>CFBundleName</key><string>genUt-Installer</string>
+  <key>CFBundleDisplayName</key><string>genUt-Installer</string>
+  <key>CFBundleIdentifier</key><string>io.github.rustamakhmedov.genut.installer</string>
+  <key>CFBundleExecutable</key><string>genut-installer</string>
+  <key>CFBundleIconFile</key><string>genut</string>
+  <key>CFBundlePackageType</key><string>APPL</string>
+  <key>CFBundleShortVersionString</key><string>@VERSION@</string>
+  <key>CFBundleVersion</key><string>@VERSION@</string>
+  <key>CFBundleDevelopmentRegion</key><string>de</string>
+  <key>LSMinimumSystemVersion</key><string>13.0</string>
+  <!-- Das Fenster ist ein Browserfenster: ohne LSUIElement hüpft das Symbol im Dock, bis macOS aufgibt -->
+  <key>LSUIElement</key><true/>
+</dict>
+</plist>

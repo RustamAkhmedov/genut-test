@@ -1,0 +1,143 @@
+"""Knopf „genut deinstallieren“: Skript losgelöst starten, Bericht benennen, Server beenden (011, research R5/R6).
+
+Ablauf in der Route: `bericht = bericht_pfad()`, `starten(projekte, zip_pfad, bericht)`, `beenden_spaeter()`.
+Das Skript läuft ohne Fenster und ohne Terminal, wartet, bis der Server (`--warte-auf <pid>`) weg ist, und löscht
+dann den genut-Ordner. Das Arbeitsverzeichnis liegt nie im genut-Ordner (Windows könnte ihn sonst nicht löschen).
+
+Testhaken: `_popen`, `_exit`, `_jetzt`, `_pid_loeschen`, `_windows`.
+"""
+from __future__ import annotations
+
+import os
+import shutil
+import subprocess
+import tempfile
+import threading
+from datetime import datetime
+from pathlib import Path
+from typing import Callable
+
+from ... import config, installation
+from ...prozess import CREATE_NEW_PROCESS_GROUP, CREATE_NO_WINDOW, DETACHED_PROCESS, ohne_fenster
+from . import sicherung
+
+CREATE_BREAKAWAY_FROM_JOB = 0x01000000   # als Zahl: `subprocess` kennt den Namen nur unter Windows
+
+PROJEKTE_WERTE = ("behalten", "loeschen")
+
+
+class StartFehler(Exception):
+    """Das Deinstallationsskript ließ sich nicht starten (Klartext für den Dialog, genut bleibt)."""
+
+
+_popen: Callable[..., subprocess.Popen] = subprocess.Popen
+_exit: Callable[[int], None] = os._exit
+_jetzt: Callable[[], datetime] = datetime.now
+_pid_loeschen: Callable[[], None] = installation.pid_datei_loeschen
+
+
+def _windows() -> bool:
+    return os.name == "nt"
+
+
+def _temp_ordner() -> Path:
+    return Path(os.environ.get("TEMP") or tempfile.gettempdir())
+
+
+def _fehler(grund: str) -> StartFehler:
+    return StartFehler(f"Die Deinstallation konnte nicht gestartet werden: {grund}. "
+                       "genut bleibt installiert. Du kannst das Deinstallationsskript im genut-Ordner selbst starten.")
+
+
+def _schalter_unix(projekte: str, zip_pfad: str | None, bericht: str, pid: int) -> list[str]:
+    zip_teil = ["--zip-vorhanden", str(zip_pfad)] if zip_pfad is not None else ["--kein-zip"]
+    return ["--ja", "--projekte", projekte, "--warte-auf", str(pid), "--bericht", str(bericht), *zip_teil]
+
+
+def _schalter_windows(projekte: str, zip_pfad: str | None, bericht: str, pid: int) -> list[str]:
+    zip_teil = ["-ZipVorhanden", str(zip_pfad)] if zip_pfad is not None else ["-KeinZip"]
+    return ["-Ja", "-Projekte", projekte, "-WarteAuf", str(pid), "-Bericht", str(bericht), *zip_teil, "-OhnePause"]
+
+
+def _starten_unix(wurzel: Path, schalter: list[str]) -> None:
+    skript = wurzel / "deinstallieren.sh"
+    if not skript.is_file():
+        raise _fehler(f"deinstallieren.sh fehlt im genut-Ordner ({wurzel})")
+    try:
+        _popen(["bash", str(skript), *schalter], cwd=str(Path.home()), start_new_session=True,
+               stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=os.environ,
+               **ohne_fenster())
+    except FileNotFoundError:
+        raise _fehler("das Programm bash wurde nicht gefunden") from None
+    except OSError as e:
+        raise _fehler(f"bash ließ sich nicht starten ({e.strerror or type(e).__name__})") from None
+
+
+def _starten_windows(wurzel: Path, schalter: list[str]) -> None:
+    temp = _temp_ordner()
+    kopie = temp / f"genut-deinstallieren-{_jetzt():%Y%m%d-%H%M%S}.ps1"
+    try:
+        shutil.copy2(wurzel / "deinstallieren.ps1", kopie)
+    except OSError as e:
+        raise _fehler(f"deinstallieren.ps1 ließ sich nicht in den Temp-Ordner kopieren "
+                      f"({e.strerror or type(e).__name__})") from None
+    cmd = ["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden",
+           "-File", str(kopie), "-Wurzel", str(wurzel), *schalter]
+    flags = CREATE_NO_WINDOW | DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP | CREATE_BREAKAWAY_FROM_JOB
+    kw = dict(cwd=str(temp), close_fds=True, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+              stderr=subprocess.DEVNULL)
+    try:
+        _popen(cmd, creationflags=flags, **kw)
+        return
+    except OSError:  # auch PermissionError: der Job verbietet das Ausbrechen → ohne BREAKAWAY nochmal
+        pass
+    try:
+        _popen(cmd, creationflags=flags & ~CREATE_BREAKAWAY_FROM_JOB, **kw)
+    except FileNotFoundError:
+        raise _fehler("das Programm powershell.exe wurde nicht gefunden") from None
+    except OSError as e:
+        raise _fehler(f"PowerShell ließ sich nicht starten ({e.strerror or type(e).__name__})") from None
+
+
+def starten(projekte: str, zip_pfad: str | None, bericht: str, pid: int | None = None) -> None:
+    """Startet das Deinstallationsskript losgelöst; es wartet auf `pid` (Standard: dieser Server)."""
+    if projekte not in PROJEKTE_WERTE:
+        raise ValueError(f"projekte muss behalten oder loeschen sein, nicht {projekte!r}")
+    pid = os.getpid() if pid is None else int(pid)
+    wurzel = Path(config.WURZEL)
+    if _windows():
+        _starten_windows(wurzel, _schalter_windows(projekte, zip_pfad, bericht, pid))
+    else:
+        _starten_unix(wurzel, _schalter_unix(projekte, zip_pfad, bericht, pid))
+
+
+def bericht_pfad(jetzt: datetime | None = None) -> Path:
+    """`<Schreibtisch>/genut-entfernt-JJJJ-MM-TT.txt`; belegt → `…-HHMMSS.txt`; belegt → `… (2).txt` … (nicht angelegt)."""
+    jetzt = jetzt or _jetzt()
+    ordner = Path(sicherung.schreibtisch())
+    kandidat = ordner / f"genut-entfernt-{jetzt:%Y-%m-%d}.txt"
+    if not os.path.lexists(kandidat):
+        return kandidat
+    stamm = f"genut-entfernt-{jetzt:%Y-%m-%d-%H%M%S}"
+    kandidat = ordner / f"{stamm}.txt"
+    n = 2
+    while os.path.lexists(kandidat):
+        kandidat = ordner / f"{stamm} ({n}).txt"
+        n += 1
+    return kandidat
+
+
+def _beenden() -> None:
+    try:
+        _pid_loeschen()
+    except BaseException:  # noqa: BLE001  nichts darf das Beenden verhindern
+        pass
+    _exit(0)
+
+
+def beenden_spaeter(sekunden: float = 1.0) -> threading.Timer:
+    """Beendet den Server nach `sekunden` (PID-Datei vorher löschen); die Antwort an den Browser ist dann draußen."""
+    timer = threading.Timer(sekunden, _beenden)
+    timer.daemon = True
+    timer.start()
+    return timer

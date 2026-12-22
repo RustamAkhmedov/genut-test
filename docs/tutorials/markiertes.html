@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nur Markiertes lernen · genUt</title>
+<meta name="description" content="genUt kann aus einem Foto nur das übernehmen, was du markiert hast: Textmarker, Unterstrichenes, Eingekreistes und Zeichen am Rand.">
+<meta name="robots" content="noindex, nofollow">
+<meta name="color-scheme" content="light dark">
+<meta property="og:title" content="Nur Markiertes lernen">
+<meta property="og:description" content="genUt kann aus einem Foto nur das übernehmen, was du markiert hast: Textmarker, Unterstrichenes, Eingekreistes und Zeichen am Rand.">
+<meta property="og:image" content="https://rustamakhmedov.github.io/genut-test/bilder/teilen.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="de_AT">
+<script>(function(d){d.className='js';try{var m=localStorage.getItem('genut-modus');if(m==='hell'||m==='dunkel')d.dataset.modus=m}catch(e){}})(document.documentElement)</script>
+<link rel="preload" href="../assets/schriften/newsreader.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../assets/site.css?v=a7c52ff7">
+<link rel="icon" href="../assets/symbol.svg" type="image/svg+xml">
+<script src="../assets/site.js?v=120bd062" defer></script>
+</head>
+<body class="seite-tutorials">
+<a class="sprung" href="#inhalt">Zum Inhalt</a>
+<p style="margin:0;padding:.6rem 1rem;text-align:center;background:#7a1f1f;color:#fff">Testversion: nur zum Ausprobieren, nicht weitergeben.</p>
+<header class="leiste">
+<div class="breite">
+  <a class="marke" href="../index.html">genUt</a>
+  <button class="menue" type="button" aria-expanded="false" aria-controls="nav">Menü</button>
+  <nav id="nav" aria-label="Hauptmenü">
+    <ul>
+      <li><a href="../index.html">Start</a></li>
+      <li><a href="../download.html">Download</a></li>
+      <li><a href="../tutorials/index.html" aria-current="page">Tutorials<span class="strich"></span></a></li>
+      <li><a href="../beispiele/index.html">Beispiele</a></li>
+      <li><a href="../hilfe.html">Hilfe</a></li>
+    </ul>
+  </nav>
+  <button class="modus" type="button" aria-label="Hell oder dunkel" title="Hell oder dunkel"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><circle cx="10" cy="10" r="7.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 2.75a7.25 7.25 0 0 1 0 14.5z" fill="currentColor"/></svg></button>
+  <a class="knopf voll laden" href="../download.html">Herunterladen</a>
+</div>
+</header>
+<main id="inhalt" tabindex="-1">
+<article class="breite artikel">
+  <header class="artikel-kopf">
+<p class="pfad"><a href="../tutorials/index.html">Tutorials</a></p>    <h1>Nur Markiertes lernen. <span>Textmarker und Randzeichen zählen.</span></h1>
+  </header>
+  <nav class="verzeichnis" aria-label="Auf dieser Seite"><p>Auf dieser Seite</p><ol><li><a href="#was">Was als markiert gilt</a></li><li><a href="#einschalten">Einschalten</a></li><li><a href="#ausbessern">Markierungen ausbessern</a></li><li><a href="#rest">Was mit dem Rest passiert</a></li></ol></nav>
+  <div class="text">
+<h2 id="was">Was als markiert gilt</h2>
+<ul>
+  <li>Text, den du mit Textmarker übermalt, unterstrichen, eingekreist oder umrahmt hast</li>
+  <li>ein Zeichen am Rand: Strich, Klammer, Stern, Rufzeichen oder Haken. Neben einer Aufgabe gilt es für die ganze Aufgabe</li>
+</ul>
+<p>Eine unterstrichene Überschrift zählt nicht.</p>
+<h2 id="einschalten">Einschalten</h2>
+<ol class="schritte">
+  <li><p>Lade das Foto hoch und transkribiere es wie immer.</p></li>
+  <li><p>Findet die KI Markierungen, steht im Schritt <strong>Transkripte</strong> ein Hinweis. Setze den Haken bei <strong>Nur Markiertes verwenden</strong>. Ohne Haken kommt das ganze Foto auf die Lernseite.</p>
+  <figure class="bild " style="--b:1240px"><img src="../bilder/app/markiertes.webp" alt="Schritt Transkripte: gelb markierte Zeilen im Heft sind auch in der Vorschau hervorgehoben, darüber der Haken Nur Markiertes verwenden" width="1240" height="800" loading="lazy" decoding="async"></figure></li>
+  <li><p>Hast du viele Fotos, schaltest du es im Schritt <strong>Generieren</strong> für alle auf einmal um.</p></li>
+</ol>
+<h2 id="ausbessern">Markierungen ausbessern</h2>
+<p>Blasser Textmarker oder Schatten machen es der KI schwer. Fehlt eine Stelle, wähle sie im Text aus und klicke auf <strong>Markieren</strong>. Steht der Cursor in einer markierten Stelle, nimmt derselbe Knopf die Markierung weg.</p>
+<h2 id="rest">Was mit dem Rest passiert</h2>
+<p>Die KI liest ihn mit, um das Markierte zu verstehen. Eigene Themen, Aufgaben oder Karten macht sie daraus nicht. Brauchst du später doch etwas davon, schreib es in der Vorschau bei <strong>Ergänzen …</strong> dazu.</p>
+    <p class="weiter"><span>Weiter mit</span> <a href="faecher.html">Schule und Fächer</a></p>
+  </div>
+</article>
+</main>
+<footer class="fuss">
+<div class="breite">
+  <p><span class="marke">genUt</span> Version 0.4.0. Kostenlos, quelloffen, MIT-Lizenz.</p>
+  <ul>
+    <li><a href="../datenschutz.html">Datenschutz</a></li>
+    <li><a href="../offenlegung.html">Offenlegung</a></li>
+    <li><a href="../lizenzen.html">Lizenzen</a></li>
+    <li><a href="https://github.com/RustamAkhmedov/genut-test" rel="noopener">GitHub</a></li>
+  </ul>
+</div>
+</footer>
+</body>
+</html>

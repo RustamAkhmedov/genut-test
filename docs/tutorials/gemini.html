@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gemini einrichten · genUt</title>
+<meta name="description" content="Gemini-API-Schlüssel in Google AI Studio erstellen und in genUt eintragen. Mit Bildern, Altersbestätigung und Hilfe bei jeder Fehlermeldung.">
+<meta name="robots" content="noindex, nofollow">
+<meta name="color-scheme" content="light dark">
+<meta property="og:title" content="Gemini einrichten">
+<meta property="og:description" content="Gemini-API-Schlüssel in Google AI Studio erstellen und in genUt eintragen. Mit Bildern, Altersbestätigung und Hilfe bei jeder Fehlermeldung.">
+<meta property="og:image" content="https://rustamakhmedov.github.io/genut-test/bilder/teilen.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="de_AT">
+<script>(function(d){d.className='js';try{var m=localStorage.getItem('genut-modus');if(m==='hell'||m==='dunkel')d.dataset.modus=m}catch(e){}})(document.documentElement)</script>
+<link rel="preload" href="../assets/schriften/newsreader.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../assets/site.css?v=a7c52ff7">
+<link rel="icon" href="../assets/symbol.svg" type="image/svg+xml">
+<script src="../assets/site.js?v=120bd062" defer></script>
+</head>
+<body class="seite-tutorials">
+<a class="sprung" href="#inhalt">Zum Inhalt</a>
+<p style="margin:0;padding:.6rem 1rem;text-align:center;background:#7a1f1f;color:#fff">Testversion: nur zum Ausprobieren, nicht weitergeben.</p>
+<header class="leiste">
+<div class="breite">
+  <a class="marke" href="../index.html">genUt</a>
+  <button class="menue" type="button" aria-expanded="false" aria-controls="nav">Menü</button>
+  <nav id="nav" aria-label="Hauptmenü">
+    <ul>
+      <li><a href="../index.html">Start</a></li>
+      <li><a href="../download.html">Download</a></li>
+      <li><a href="../tutorials/index.html" aria-current="page">Tutorials<span class="strich"></span></a></li>
+      <li><a href="../beispiele/index.html">Beispiele</a></li>
+      <li><a href="../hilfe.html">Hilfe</a></li>
+    </ul>
+  </nav>
+  <button class="modus" type="button" aria-label="Hell oder dunkel" title="Hell oder dunkel"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><circle cx="10" cy="10" r="7.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 2.75a7.25 7.25 0 0 1 0 14.5z" fill="currentColor"/></svg></button>
+  <a class="knopf voll laden" href="../download.html">Herunterladen</a>
+</div>
+</header>
+<main id="inhalt" tabindex="-1">
+<article class="breite artikel">
+  <header class="artikel-kopf">
+<p class="pfad"><a href="../tutorials/index.html">Tutorials</a></p>    <h1>Gemini einrichten. <span>Unsere Empfehlung ab 18, gratis.</span></h1>
+  </header>
+  <nav class="verzeichnis" aria-label="Auf dieser Seite"><p>Auf dieser Seite</p><ol><li><a href="#kurz">Kurz gesagt</a></li><li><a href="#brauchst">Was du brauchst</a></li><li><a href="#schritte">Schlüssel erstellen</a></li><li><a href="#eintragen">In genUt eintragen</a></li><li><a href="#pruefen">Prüfen, ob es klappt</a></li><li><a href="#limits">Wie viel gratis ist</a></li><li><a href="#hakt">Wenn es hakt</a></li><li><a href="#quellen">Quellen</a></li></ol></nav>
+  <div class="text">
+<h2 id="kurz">Kurz gesagt</h2>
+<dl class="kurz">
+  <div><dt>Kosten</dt><dd>Gratis mit einem Tageslimit. Du brauchst nur ein Google-Konto.</dd></div>
+  <div><dt>Alter</dt><dd>Ab 18 Jahren. <a href="https://aistudio.google.com/docs/terms" rel="noopener">Quelle</a></dd></div>
+  <div><dt>Deine Daten</dt><dd>Fotos und Texte gehen an Google.</dd></div>
+  <div><dt>Dauer</dt><dd>Etwa 5 Minuten zum Einrichten, danach rund 2 Minuten je Lernseite.</dd></div>
+</dl>
+<div class="kasten" role="note">
+  <p><strong>Du bist noch nicht 18?</strong> Diese Wege sind laut den Anbietern möglich:</p>
+  <ul>
+    <li><a href="../tutorials/abo-programme.html#codex">Codex</a> (unsere Empfehlung) mit einem ChatGPT-Konto, laut OpenAI auch gratis: ab 13, unter 18 mit Erlaubnis der Eltern.</li>
+    <li><a href="../tutorials/andere-apis.html#lmstudio">LM Studio</a>: läuft ganz auf deinem Computer. Ein Mindestalter haben wir in den Bedingungen nicht gefunden.</li>
+    <li><a href="../tutorials/abo-programme.html#vibe">Mistral Vibe</a>: ab 13, unter 18 mit Erlaubnis der Eltern.</li>
+  </ul>
+  <p>Oder jemand über 18 aus deiner Familie erstellt die Lernseite mit dem eigenen Konto. Zum Lernen mit der fertigen Datei brauchst du keine KI und kein Konto.</p>
+</div>
+<h2 id="brauchst">Was du brauchst</h2>
+<ul>
+  <li>ein privates Google-Konto, kein Schulkonto</li>
+  <li>dein echtes Geburtsdatum in diesem Konto</li>
+  <li>keine Kreditkarte</li>
+</ul>
+<h2 id="schritte">Schlüssel erstellen</h2>
+<ol class="schritte">
+  <li><p>Öffne <a href="https://aistudio.google.com/apikey" rel="noopener">aistudio.google.com/apikey</a> und melde dich mit deinem Google-Konto an. Beim ersten Mal zeigt Google seine Bedingungen. Lies sie, bevor du zustimmst.</p>
+  <p>Landest du stattdessen auf einer Seite „Available regions“, fehlt meist die <a href="alter-bestaetigen.html#google">Altersbestätigung</a>.</p></li>
+  <li><p>Klicke oben rechts auf <strong>API-Schlüssel erstellen</strong>.</p>
+  <figure class="bild " style="--b:1222px"><img src="../bilder/anbieter/gemini-schluessel.webp" alt="Seite API-Schlüssel in Google AI Studio, der Knopf API-Schlüssel erstellen ist markiert" width="1222" height="227" loading="lazy" decoding="async"></figure></li>
+  <li><p>Lass Name und Projekt so, wie sie sind, und klicke auf <strong>Schlüssel erstellen</strong>.</p>
+  <figure class="bild schmal" style="--b:444px"><img src="../bilder/anbieter/gemini-dialog.webp" alt="Fenster Neuen Schlüssel erstellen mit Name, Projekt und markiertem Knopf Schlüssel erstellen" width="444" height="267" loading="lazy" decoding="async"></figure></li>
+  <li><p>Kopiere den Schlüssel mit dem Kopieren-Knopf. Er ist wie ein Passwort: Schick ihn niemandem und zeig ihn nicht auf Screenshots.</p></li>
+</ol>
+<h2 id="eintragen">In genUt eintragen</h2>
+<p><strong>Beim Installieren:</strong> Der Installer fragt danach. Füge den Schlüssel ein und klicke auf <strong>Weiter</strong>.</p>
+<figure class="bild " style="--b:760px"><img src="../bilder/installer/gemini-schluessel.webp" alt="Fenster Gemini im Installer mit dem Feld Gemini-Schlüssel einfügen" width="760" height="624" loading="lazy" decoding="async"></figure>
+<p><strong>Später:</strong> Klicke in genUt oben auf <strong>Gemini</strong>. Ist Gemini noch grau mit einem Plus, öffnet sich gleich das Feld für den Schlüssel. Einen neuen Schlüssel trägst du unter <strong>Einstellungen → KI → Neu einrichten</strong> ein.</p>
+<h2 id="pruefen">Prüfen, ob es klappt</h2>
+<p>genUt fragt beim Speichern bei Google nach und übernimmt nur einen Schlüssel, der funktioniert. Unter <strong>Einstellungen → KI</strong> steht dann „bereit“, und mit <strong>Testen</strong> probierst du es noch einmal.</p>
+<h2 id="limits">Wie viel gratis ist</h2>
+<p>Google zählt die Anfragen pro Tag und Modell. Im Dezember 2026 waren es bei uns 20 am Tag für jedes Flash-Modell und 500 für Flash-Lite. Ein Foto ist eine Anfrage, eine Lernseite braucht mehrere. Ist ein Modell aufgebraucht, probiert genUt das nächste.</p>
+<figure class="bild " style="--b:1213px"><img src="../bilder/anbieter/gemini-limits.webp" alt="Tabelle Ratenbegrenzungen in AI Studio, die Spalte RPD für Anfragen pro Tag ist markiert" width="1213" height="540" loading="lazy" decoding="async"><figcaption>Deine Limits stehen in AI Studio unter „Ratenbegrenzung“. RPD heißt Anfragen pro Tag.</figcaption></figure>
+<h2 id="hakt">Wenn es hakt</h2>
+<h3>Konto</h3>
+<details class="frage" id="p-umleitung" data-suche>
+  <summary>AI Studio schickt mich auf eine Seite „Available regions“</summary>
+  <div>
+    <p>Diese Seite zeigt Google, wenn dein Land oder dein Alter nicht passt. Österreich ist freigegeben. Meistens fehlt also die Bestätigung, dass du mindestens 18 bist.</p>
+<ol><li>Schau unter <a href="https://myaccount.google.com/birthday" rel="noopener">myaccount.google.com/birthday</a>, welches Geburtsdatum im Konto steht.</li><li>Bestätige dein Alter unter <a href="https://myaccount.google.com/age-verification" rel="noopener">myaccount.google.com/age-verification</a>. Wie das geht, steht unter <a href="../tutorials/alter-bestaetigen.html#google">Alter bestätigen</a>.</li><li>Melde dich bei Google ab und wieder an und öffne AI Studio neu.</li><li>Schalte VPN und iCloud Private Relay aus und lösche die Cookies von aistudio.google.com.</li></ol><p><strong>Klappt es nicht?</strong> Manche Nutzer berichten, dass es trotz Bestätigung nicht geht. Nimm dann eine andere KI: <a href="../tutorials/index.html#welche">Welche passt zu mir?</a></p><p class="quelle">Quelle: <a href="https://aistudio.google.com/docs/available-regions" rel="noopener">aistudio.google.com</a>, <a href="https://support.google.com/accounts/answer/10071085" rel="noopener">support.google.com</a></p>
+  </div>
+</details>
+<details class="frage" id="p-geburtsdatum" data-suche>
+  <summary>In meinem Google-Konto steht ein falsches Geburtsdatum</summary>
+  <div>
+    <p>Viele haben beim Anlegen irgendein Datum eingetragen. Google richtet sich danach.</p>
+<ol><li>Öffne <a href="https://myaccount.google.com/birthday" rel="noopener">myaccount.google.com/birthday</a> und trage dein echtes Geburtsdatum ein.</li><li>Fragt Google danach nach einer Bestätigung, folge <a href="../tutorials/alter-bestaetigen.html#google">Alter bestätigen</a>.</li></ol><p><strong>Klappt es nicht?</strong> Trägst du ein Datum ein, mit dem du unter 14 bist, sperrt Google das Konto nach einer Frist, bis die Eltern die Aufsicht einrichten.</p><p class="quelle">Quelle: <a href="https://support.google.com/accounts/answer/1333913" rel="noopener">support.google.com</a></p>
+  </div>
+</details>
+<details class="frage" id="p-zu-jung-google" data-suche>
+  <summary>Ich bin noch nicht 18</summary>
+  <div>
+    <p>Google verlangt für die Gemini-API ein Alter von 18 Jahren. Daran können wir nichts ändern, und ein falsches Datum einzutragen ist keine Lösung.</p>
+<p>Nimm eine KI, die in deinem Alter erlaubt ist: <a href="../tutorials/alter-bestaetigen.html#unter-18">Wege unter 18</a>.</p><p class="quelle">Quelle: <a href="https://aistudio.google.com/docs/terms" rel="noopener">aistudio.google.com</a></p>
+  </div>
+</details>
+<details class="frage" id="p-schulkonto" data-suche>
+  <summary>Mein Schulkonto kommt nicht hinein</summary>
+  <div>
+    <p>Bei Konten der Schule oder einer Firma entscheidet die Administration, welche Google-Dienste offen sind. Auch das Alter legt sie fest.</p>
+<p>Melde dich mit deinem privaten Google-Konto an. In AI Studio wechselst du das Konto oben rechts über dein Profilbild.</p><p><strong>Klappt es nicht?</strong> Hast du kein privates Konto, frag die IT deiner Schule, ob sie AI Studio freischaltet.</p><p class="quelle">Quelle: <a href="https://support.google.com/accounts/answer/1333913" rel="noopener">support.google.com</a></p>
+  </div>
+</details>
+<details class="frage" id="p-familiengruppe" data-suche>
+  <summary>Mein Konto wird über Family Link beaufsichtigt</summary>
+  <div>
+    <p>Beaufsichtigte Konten gehören Kindern und Jugendlichen. Für die Gemini-API verlangt Google 18 Jahre, deshalb geht es damit nicht.</p>
+<p>Nimm eine KI, die in deinem Alter erlaubt ist: <a href="../tutorials/alter-bestaetigen.html#unter-18">Wege unter 18</a>. Eine normale Familiengruppe ohne Aufsicht stört nicht, wenn du 18 bist.</p><p class="quelle">Quelle: <a href="https://aistudio.google.com/docs/terms" rel="noopener">aistudio.google.com</a></p>
+  </div>
+</details>
+<details class="frage" id="p-google-bestaetigen" data-suche>
+  <summary>Google will meine Handynummer oder einen Code</summary>
+  <div>
+    <p>Google prüft damit, ob wirklich du dich anmeldest, zum Beispiel an einem neuen Gerät.</p>
+<ol><li>Bestätige die Anmeldung auf deinem Handy oder gib den Code aus der SMS ein.</li><li>Kommt kein Code, warte ein paar Minuten, prüfe den Empfang und lass ihn dir noch einmal schicken.</li><li>Wähle „Andere Option“, wenn du das Handy nicht dabeihast.</li></ol><p><strong>Klappt es nicht?</strong> Melde dich an einem Gerät an, auf dem du das Konto schon verwendest.</p><p class="quelle">Dazu haben wir beim Anbieter nichts Offizielles gefunden.</p>  </div>
+</details>
+<details class="frage" id="p-land" data-suche>
+  <summary>„Not available in your region“ oder „Country not supported“</summary>
+  <div>
+    <p>Österreich, Deutschland und die Schweiz sind bei Google, Anthropic und OpenAI freigegeben. Kommt die Meldung trotzdem, sieht der Anbieter meist ein anderes Land, weil ein VPN läuft.</p>
+<ol><li>Schalte VPN, iCloud Private Relay und ähnliche Dienste aus.</li><li>Schließe den Browser, öffne ihn neu und melde dich noch einmal an.</li><li>Probier es im Hotspot deines Handys, falls das Schulnetz selbst über ein anderes Land läuft.</li></ol><p><strong>Klappt es nicht?</strong> Bist du gerade in einem Land, das der Anbieter nicht unterstützt, nimm dort ein <a href="../tutorials/lokal.html">lokales Modell</a>.</p><p class="quelle">Quelle: <a href="https://aistudio.google.com/docs/available-regions" rel="noopener">aistudio.google.com</a>, <a href="https://www.anthropic.com/legal/supported-regions" rel="noopener">www.anthropic.com</a>, <a href="https://developers.openai.com/api/docs/guides/error-codes" rel="noopener">developers.openai.com</a></p>
+  </div>
+</details>
+<h3>Schlüssel</h3>
+<details class="frage" id="p-knopf-fehlt" data-suche>
+  <summary>„API-Schlüssel erstellen“ fehlt, ist grau oder will ein Projekt</summary>
+  <div>
+    <p>Ein Schlüssel gehört bei Google immer zu einem Projekt. Normalerweise legt AI Studio beim ersten Mal selbst eines an.</p>
+<ol><li>Nimm im Fenster das vorgeschlagene Projekt oder <strong>Projekt erstellen</strong>.</li><li>Ist die Liste leer, öffne <strong>Dashboard → Projects → Import projects</strong> und hol ein vorhandenes Projekt dazu.</li><li>Ist der Knopf grau, bist du oft mit einem Schulkonto angemeldet. Wechsle oben rechts zu deinem privaten Konto.</li></ol><p><strong>Klappt es nicht?</strong> Lade die Seite neu und melde dich noch einmal an.</p><p class="quelle">Quelle: <a href="https://aistudio.google.com/docs/api-key" rel="noopener">aistudio.google.com</a></p>
+  </div>
+</details>
+<details class="frage" id="p-schluessel-ungueltig" data-suche>
+  <summary>„… nimmt den Schlüssel nicht an“</summary>
+  <div>
+    <p>Beim Kopieren ist ein Stück verloren gegangen, oder der Schlüssel wurde gelöscht. Ein ganz neuer Gemini-Schlüssel braucht manchmal bis zu einer Minute, bis er gilt.</p>
+<ol><li>Kopiere den Schlüssel noch einmal mit dem Kopieren-Knopf des Anbieters und nicht mit der Maus.</li><li>Füge ihn in genUt unter <strong>Einstellungen → KI</strong> neu ein. Der alte wird ersetzt.</li><li>Schau beim Anbieter nach, ob der Schlüssel noch in der Liste steht. Wenn nicht, erstelle einen neuen.</li></ol><p class="quelle">Quelle: <a href="https://aistudio.google.com/docs/api-key" rel="noopener">aistudio.google.com</a>, <a href="https://developers.openai.com/api/docs/guides/error-codes" rel="noopener">developers.openai.com</a></p>
+  </div>
+</details>
+<details class="frage" id="p-schluessel-fehlt" data-suche>
+  <summary>„Für … fehlt der Schlüssel“</summary>
+  <div>
+    <p>genUt hat für diese KI noch keinen Schlüssel gespeichert, zum Beispiel weil du ihn beim Installieren übersprungen hast.</p>
+<p>Klicke oben im KI-Schalter auf die KI und füge den Schlüssel ein.</p>  </div>
+</details>
+<details class="frage" id="p-geteilt" data-suche>
+  <summary>Ich habe meinen Schlüssel aus Versehen jemandem geschickt</summary>
+  <div>
+    <p>Wer den Schlüssel hat, kann auf deine Rechnung und dein Kontingent Anfragen schicken.</p>
+<ol><li>Erstelle beim Anbieter einen neuen Schlüssel.</li><li>Trage ihn in genUt ein.</li><li>Lösche den alten Schlüssel beim Anbieter. Erst dann ist er wertlos.</li></ol><p class="quelle">Quelle: <a href="https://aistudio.google.com/docs/api-key" rel="noopener">aistudio.google.com</a>, <a href="https://platform.openai.com/api-keys" rel="noopener">platform.openai.com</a></p>
+  </div>
+</details>
+<h3>Geld und Limits</h3>
+<details class="frage" id="p-tageslimit" data-suche>
+  <summary>„Das Tageslimit von Gemini ist erreicht“</summary>
+  <div>
+    <p>Ohne Bezahlung erlaubt Google je Modell nur eine bestimmte Zahl an Anfragen am Tag. Bei uns waren es im Dezember 2026 20 für Flash und 500 für Flash-Lite. genUt probiert von selbst andere Gemini-Modelle, bevor es aufgibt.</p>
+<ol><li>Warte bis 9 Uhr in der Früh. Google zählt nach kalifornischer Zeit, dort ist dann Mitternacht.</li><li>Oder wechsle oben im KI-Schalter für dieses Projekt auf eine andere KI. Was fertig ist, bleibt.</li><li>Deine aktuellen Limits zeigt <a href="https://aistudio.google.com/rate-limit" rel="noopener">AI Studio</a>.</li></ol><p><strong>Klappt es nicht?</strong> Ein zweiter Schlüssel hilft nicht, denn das Limit gilt für das ganze Projekt.</p><p class="quelle">Quelle: <a href="https://aistudio.google.com/docs/rate-limits" rel="noopener">aistudio.google.com</a></p>
+  </div>
+</details>
+<details class="frage" id="p-zu-viele" data-suche>
+  <summary>„… bekommt gerade zu viele Anfragen“</summary>
+  <div>
+    <p>Pro Minute ist nur eine bestimmte Zahl an Anfragen erlaubt. Mehrere Fotos hintereinander können das schon sein.</p>
+<p>Warte ein, zwei Minuten und starte den Schritt noch einmal. Fertige Fotos liest genUt nicht doppelt.</p><p class="quelle">Quelle: <a href="https://aistudio.google.com/docs/rate-limits" rel="noopener">aistudio.google.com</a>, <a href="https://openrouter.ai/docs/api_reference/limits" rel="noopener">openrouter.ai</a>, <a href="https://developers.openai.com/api/docs/guides/error-codes" rel="noopener">developers.openai.com</a></p>
+  </div>
+</details>
+<details class="frage" id="p-zahlung-gemini" data-suche>
+  <summary>Google fragt nach einer Kreditkarte</summary>
+  <div>
+    <p>Für das Gratis-Kontingent brauchst du keine. Die Frage kommt, wenn du die Abrechnung einschaltest („Set up billing“).</p>
+<p>Brich ab und bleib beim kostenlosen Zugang. Nur beim Bestätigen des Alters kann eine Karte vorkommen, dort bucht Google nichts ab.</p><p class="quelle">Quelle: <a href="https://aistudio.google.com/docs/billing" rel="noopener">aistudio.google.com</a>, <a href="https://support.google.com/accounts/answer/10071085" rel="noopener">support.google.com</a></p>
+  </div>
+</details>
+<h3>Antwort</h3>
+<details class="frage" id="p-ueberlastet" data-suche>
+  <summary>„… ist gerade überlastet“</summary>
+  <div>
+    <p>Beim Anbieter ist zu viel los. Es liegt nicht an dir und nicht an deinem Schlüssel. genUt versucht es von selbst mehrmals.</p>
+<p>Warte ein paar Minuten und starte den Schritt noch einmal. Abends geht es oft langsamer als in der Früh.</p><p><strong>Klappt es nicht?</strong> Eilt es, wechsle oben auf eine andere KI.</p><p class="quelle">Quelle: <a href="https://aistudio.google.com/docs/troubleshooting" rel="noopener">aistudio.google.com</a>, <a href="https://developers.openai.com/api/docs/guides/error-codes" rel="noopener">developers.openai.com</a></p>
+  </div>
+</details>
+<details class="frage" id="p-dauert" data-suche>
+  <summary>„… hat zu lange gebraucht“</summary>
+  <div>
+    <p>Viele Fotos oder Themen auf einmal ergeben eine lange Antwort. Lokale Modelle rechnen auf deinem Computer und brauchen besonders lang.</p>
+<ol><li>Versuch es noch einmal.</li><li>Teile große Projekte auf: lieber ein Kapitel pro Lernseite.</li><li>Wie früh genUt nachfragt, stellst du unter <strong>Einstellungen → Daten, Module und Info</strong> ein.</li></ol>  </div>
+</details>
+<details class="frage" id="p-abgeschnitten" data-suche>
+  <summary>„Die Antwort war zu lang und wurde abgeschnitten“</summary>
+  <div>
+    <p>Jede KI hat eine Höchstlänge für eine Antwort.</p>
+<p>Wähle beim Kontrollieren in der <strong>Themenauswahl</strong> weniger Abschnitte oder verteile die Fotos auf zwei Projekte. Fehlendes holst du später mit <strong>Ergänzen …</strong> nach.</p>  </div>
+</details>
+<details class="frage" id="p-unbrauchbar" data-suche>
+  <summary>„… hat keine brauchbare Antwort geliefert“</summary>
+  <div>
+    <p>genUt erwartet die Antwort in einem festen Format. Kleine Modelle halten es nicht immer ein.</p>
+<p>Versuch es einfach noch einmal. Kommt es öfter vor, nimm ein größeres Modell oder eine andere KI.</p>  </div>
+</details>
+<details class="frage" id="p-modell-weg" data-suche>
+  <summary>„… kennt das eingestellte Modell nicht“</summary>
+  <div>
+    <p>Anbieter nehmen alte Modelle nach einiger Zeit vom Netz. Bei Ollama kann das Modell auch noch nicht geladen sein.</p>
+<ol><li>Öffne <strong>Einstellungen → KI</strong> und wähle ein anderes Modell.</li><li>Bei Ollama lädst du es über <strong>Lokal → Einrichten</strong> neu.</li><li>Sieh nach, ob es eine neue Version von genUt gibt. Sie kennt die neuen Modelle.</li></ol>  </div>
+</details>
+<details class="frage" id="p-keine-verbindung" data-suche>
+  <summary>„Es gibt keine Verbindung zu …“</summary>
+  <div>
+    <p>Dein Computer erreicht den Anbieter nicht.</p>
+<ol><li>Öffne eine beliebige Seite im Browser. Geht das nicht, liegt es am Internet.</li><li>Im Gast-WLAN musst du dich oft zuerst auf einer Startseite anmelden.</li><li>Schalte VPN und Werbeblocker auf Netzwerkebene kurz aus.</li><li>Bei einem eigenen Anbieter prüfe die Adresse. Sie endet meistens auf <code>/v1</code>.</li></ol>  </div>
+</details>
+<details class="frage" id="p-firewall" data-suche>
+  <summary>Daheim geht es, in der Schule nicht</summary>
+  <div>
+    <p>Viele Schulnetze sperren KI-Dienste. Das ist Absicht und liegt nicht an genUt.</p>
+<p>Transkribiere und generiere daheim oder über den Hotspot deines Handys. Die fertige Lernseite braucht kein Internet und geht auch in der Schule.</p><p><strong>Klappt es nicht?</strong> Mit einem <a href="../tutorials/lokal.html">lokalen Modell</a> arbeitest du ganz ohne Internet.</p>  </div>
+</details>
+<details class="frage" id="p-neustart" data-suche>
+  <summary>„Das Programm wurde zwischendurch beendet“ oder „Etwas ist schiefgegangen“</summary>
+  <div>
+    <p>genUt oder der Computer wurde während der Arbeit geschlossen, oder es kam ein Fehler, den genUt nicht kennt.</p>
+<p>Starte den Schritt noch einmal. Gespeichertes bleibt. Kommt derselbe Fehler wieder, klappe die technischen Details auf und melde ihn auf <a href="https://github.com/RustamAkhmedov/genut-test/issues" rel="noopener">GitHub</a>, ohne Schlüssel und ohne private Fotos.</p>  </div>
+</details>
+    <h2 id="quellen">Quellen</h2>
+    <p class="quelle">Stand Dezember 2026. Anbieter ändern Preise, Limits und Seiten oft. Stimmt etwas nicht mehr, <a href="https://github.com/RustamAkhmedov/genut-test/issues" rel="noopener">sag uns Bescheid</a>.</p>
+    <ul class="quellen"><li><a href="https://aistudio.google.com/docs/terms" rel="noopener">Bedingungen der Gemini-API</a></li><li><a href="https://aistudio.google.com/docs/api-key" rel="noopener">API-Schlüssel</a></li><li><a href="https://aistudio.google.com/docs/rate-limits" rel="noopener">Limits</a></li><li><a href="https://aistudio.google.com/docs/available-regions" rel="noopener">Verfügbare Länder</a></li><li><a href="https://support.google.com/accounts/answer/10071085" rel="noopener">Alter bestätigen</a></li></ul>
+    <p class="weiter"><span>Weiter mit</span> <a href="erste-lernseite.html">Deine erste Lernseite</a></p>
+  </div>
+</article>
+</main>
+<footer class="fuss">
+<div class="breite">
+  <p><span class="marke">genUt</span> Version 0.4.0. Kostenlos, quelloffen, MIT-Lizenz.</p>
+  <ul>
+    <li><a href="../datenschutz.html">Datenschutz</a></li>
+    <li><a href="../offenlegung.html">Offenlegung</a></li>
+    <li><a href="../lizenzen.html">Lizenzen</a></li>
+    <li><a href="https://github.com/RustamAkhmedov/genut-test" rel="noopener">GitHub</a></li>
+  </ul>
+</div>
+</footer>
+</body>
+</html>

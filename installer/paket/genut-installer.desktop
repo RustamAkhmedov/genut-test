@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=genUt-Installer
+Comment=genUt installieren oder aktualisieren
+Exec=sh -c "exec \\"\\$(dirname \\"\\$1\\")/genut-installer\\"" sh %k
+Icon=system-software-install
+Terminal=false
+Categories=Education;

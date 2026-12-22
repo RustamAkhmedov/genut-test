@@ -1,0 +1,50 @@
+# gen_Ut – öffentliche Version: erkennt Claude, Gemini und ein lokales Modell (Ollama)
+[server]
+host = "127.0.0.1"
+port = 8765
+
+[modell]
+standard = "gemini"                             # setzt das Setup (erste bereite KI: Claude → Gemini → Lokal)
+auswahl = ["claude_code", "gemini", "ollama"]   # KIs im Schalter oben
+
+[claude_code]
+befehl = "claude"
+modell = ""
+
+[gemini]
+modell = ""
+# Schlüssel NICHT hier, sondern in .env:  GEMINI_API_KEY=…
+
+[ollama]
+url = "http://localhost:11434"
+modell = "gemma3:4b"   # setzt das Setup oder der Dialog „Lokal einrichten“
+
+[funktionen]
+lernplan = true
+pruefung = "auto"      # an, sobald die Claude-CLI bereit ist; true/false erzwingen
+austausch = true       # Projekte als HTML teilen und importieren
+
+[pages]
+aktiv = false
+
+# Aussehen: auch unter Einstellungen → Aussehen änderbar
+[aussehen]
+schema = "terrakotta"   # Farbschema der App: terrakotta, ozean, wald, lavendel, graphit, kontrast oder fach
+modus = "auto"          # auto, hell oder dunkel
+schrift = "normal"      # normal, gross oder sehr_gross
+lernseiten = "fach"     # Farbschema, mit dem neue Lernseiten starten (gleiche Kennungen)
+
+# Standards für neue Projekte: auch unter Einstellungen → Standards änderbar
+[standards]
+quiz_pro_thema = 5
+karten = "auto"         # "auto" oder eine Zahl von 1 bis 10
+probeaufgaben_pro_thema = 2
+erklaerstil = "knapp"   # knapp oder ausfuehrlich
+max_korrekturrunden = 3
+farbschema = "standard" # "standard" folgt [aussehen] lernseiten
+
+[vorgaenge]
+geduld = "normal"       # wie früh genut bei langen Vorgängen nachfragt: normal, doppelt oder nie; auch unter Einstellungen änderbar
+
+[aktualisierung]
+pruefen = true          # einmal am Tag bei GitHub nach einer neuen Version fragen; auch unter Einstellungen änderbar

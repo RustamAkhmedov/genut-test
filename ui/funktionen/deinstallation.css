@@ -1,0 +1,30 @@
+/* Modul „deinstallation“ (Feature 011): Bereich in den Einstellungen und Dialog. Nur Tokens aus ui/app.css (hell/dunkel).
+   Präfix deinst-. Bei 360 px Breite alles umbrechen, nichts läuft über den Rand. */
+.deinst-abschnitt p{margin:0}
+.deinst-abschnitt code,.deinst-dlg code,.deinst-ende code{overflow-wrap:anywhere;word-break:break-all}
+.deinst-dlg{max-width:min(600px,96vw);max-height:92vh;overflow-y:auto}
+.deinst-box{padding:20px;display:flex;flex-direction:column;gap:12px;min-width:0;overflow-wrap:anywhere}
+.deinst-box h2{margin:0}
+.deinst-box h3{margin:0 0 4px;font-size:1rem}
+.deinst-box p{margin:0}
+.deinst-liste{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:4px;min-width:0}
+.deinst-projekte{display:flex;flex-direction:column;gap:10px;min-width:0}
+.deinst-haken{display:flex;align-items:flex-start;gap:8px;min-width:0;min-height:32px}
+.deinst-haken input{flex:none;width:20px;height:20px;margin:1px 0 0;accent-color:var(--accent)}
+.deinst-ziel{display:flex;flex-direction:column;gap:4px;min-width:0}
+.deinst-ziel[hidden]{display:none}
+.deinst-ziel input{width:100%;min-width:0;min-height:40px;font:inherit}
+.deinst-wahl{display:flex;flex-direction:column;gap:2px;margin:0;padding:8px 12px;border:1px solid var(--border);border-radius:10px;min-width:0}
+.deinst-wahl legend{padding:0 4px;font-weight:600}
+.deinst-meldung{padding:8px 12px;border-radius:8px;background:var(--err-soft);border-left:3px solid var(--err);color:var(--text);display:flex;flex-direction:column;gap:8px}
+.deinst-meldung[data-art="info"]{background:var(--surface);border-left-color:var(--border)}
+.deinst-laeuft{padding:8px 12px;border-radius:8px;background:var(--warn-soft);border-left:3px solid var(--warn);color:var(--text)}
+.deinst-laeuft[hidden],.deinst-warnung[hidden]{display:none}
+.deinst-warnung{padding:8px 12px;border-radius:8px;background:var(--err-soft);border-left:3px solid var(--err);color:var(--text);display:flex;flex-direction:column;gap:8px;font-weight:600}
+.deinst-vorgang{min-width:0}
+.deinst-aktionen .btn{white-space:normal;text-align:center;max-width:100%}
+.deinst-von-hand{display:flex;flex-direction:column;gap:6px;min-width:0}
+.deinst-befehl{display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-width:0}
+.deinst-befehl code{flex:1 1 220px;min-width:0;padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:var(--surface);font-size:.88rem;user-select:all}
+.deinst-ende{max-width:36rem;margin:48px auto;display:flex;flex-direction:column;gap:10px;overflow-wrap:anywhere}
+.deinst-ende h2,.deinst-ende p{margin:0}

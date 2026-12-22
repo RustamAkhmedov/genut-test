@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Datenschutz · genUt</title>
+<meta name="description" content="Welche Daten diese Website und das Programm genUt verarbeiten und was bei welchem KI-Anbieter gilt.">
+<meta name="robots" content="noindex, nofollow">
+<meta name="color-scheme" content="light dark">
+<meta property="og:title" content="Datenschutz">
+<meta property="og:description" content="Welche Daten diese Website und das Programm genUt verarbeiten und was bei welchem KI-Anbieter gilt.">
+<meta property="og:image" content="https://rustamakhmedov.github.io/genut-test/bilder/teilen.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="de_AT">
+<script>(function(d){d.className='js';try{var m=localStorage.getItem('genut-modus');if(m==='hell'||m==='dunkel')d.dataset.modus=m}catch(e){}})(document.documentElement)</script>
+<link rel="preload" href="assets/schriften/newsreader.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/site.css?v=a7c52ff7">
+<link rel="icon" href="assets/symbol.svg" type="image/svg+xml">
+<script src="assets/site.js?v=120bd062" defer></script>
+</head>
+<body class="seite-">
+<a class="sprung" href="#inhalt">Zum Inhalt</a>
+<p style="margin:0;padding:.6rem 1rem;text-align:center;background:#7a1f1f;color:#fff">Testversion: nur zum Ausprobieren, nicht weitergeben.</p>
+<header class="leiste">
+<div class="breite">
+  <a class="marke" href="index.html">genUt</a>
+  <button class="menue" type="button" aria-expanded="false" aria-controls="nav">Menü</button>
+  <nav id="nav" aria-label="Hauptmenü">
+    <ul>
+      <li><a href="index.html">Start</a></li>
+      <li><a href="download.html">Download</a></li>
+      <li><a href="tutorials/index.html">Tutorials</a></li>
+      <li><a href="beispiele/index.html">Beispiele</a></li>
+      <li><a href="hilfe.html">Hilfe</a></li>
+    </ul>
+  </nav>
+  <button class="modus" type="button" aria-label="Hell oder dunkel" title="Hell oder dunkel"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><circle cx="10" cy="10" r="7.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 2.75a7.25 7.25 0 0 1 0 14.5z" fill="currentColor"/></svg></button>
+  <a class="knopf voll laden" href="download.html">Herunterladen</a>
+</div>
+</header>
+<main id="inhalt" tabindex="-1">
+<article class="breite artikel">
+  <header class="artikel-kopf">
+    <h1>Datenschutz. <span>Website und Programm.</span></h1>
+  </header>
+  <nav class="verzeichnis" aria-label="Auf dieser Seite"><p>Auf dieser Seite</p><ol><li><a href="#website">Diese Website</a></li><li><a href="#programm">Das Programm genUt</a></li><li><a href="#anbieter">Je KI-Anbieter</a></li><li><a href="#tipps">Was du selbst tun kannst</a></li><li><a href="#rechte">Kontakt und deine Rechte</a></li></ol></nav>
+  <div class="text">
+<p class="einstieg">Kurz: Diese Website sammelt nichts über dich. genUt läuft auf deinem Computer. Deine Fotos und Texte gehen nur zu der KI, die du auswählst.</p>
+<h2 id="website">Diese Website</h2>
+<p>Es gibt keine Cookies, keine Statistik, keine Werbung und nichts, was von anderen Servern nachgeladen wird. Auch die Schriften liegen hier. Stellst du hell oder dunkel ein, merkt sich dein Browser das im lokalen Speicher. Ob die Szene auf der Startseite schon gelaufen ist, merkt er sich, bis du den Tab schließt. Beides verlässt dein Gerät nicht.</p>
+<p>Ausgeliefert wird die Seite über GitHub Pages, einen Dienst der GitHub, Inc. in den USA. GitHub speichert dabei laut eigenen Angaben aus Sicherheitsgründen deine IP-Adresse. Wir bekommen diese Daten nicht. Rechtsgrundlage ist unser berechtigtes Interesse, die Seite sicher anzubieten (Art. 6 Abs. 1 lit. f DSGVO). Mehr dazu bei <a href="https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages#data-collection" rel="noopener">GitHub Pages</a> und in der <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement" rel="noopener">Datenschutzerklärung von GitHub</a>.</p>
+<p>Auch die Downloads kommen von GitHub. GitHub zählt, wie oft eine Datei geladen wurde. Wer sie geladen hat, sehen wir nicht.</p>
+<h2 id="programm">Das Programm genUt</h2>
+<ul>
+  <li><strong>Wo deine Daten liegen:</strong> Projekte, Fotos und Lernseiten bleiben im genUt-Ordner auf deinem Computer. Wir haben keinen Server und kein Benutzerkonto.</li>
+  <li><strong>Was an die KI geht:</strong> Fotos beim Abschreiben, Texte beim Generieren, Ergänzen und bei der mündlichen Prüfung. Immer nur an die KI, die du für das Projekt gewählt hast, und erst wenn du den Schritt startest.</li>
+  <li><strong>Schlüssel:</strong> stehen in der Datei <code>.env</code> auf deinem Computer und gehen nur an den jeweiligen Anbieter.</li>
+  <li><strong>Protokolle:</strong> genUt hebt die Aufrufe der KI 30 Tage im Projektordner auf, damit man Fehler finden kann, und löscht sie dann.</li>
+  <li><strong>Neue Version:</strong> Einmal am Tag fragt genUt bei GitHub, ob es eine neue Version gibt. Dabei sieht GitHub deine IP-Adresse. Abschalten kannst du das unter <strong>Einstellungen → Daten, Module und Info</strong>.</li>
+  <li><strong>Mikrofon:</strong> Sprichst du bei der mündlichen Prüfung, wandelt dein Browser die Sprache um. Chrome schickt sie dafür an Google, Edge an Microsoft. Du kannst immer tippen.</li>
+  <li><strong>Fertige Lernseiten:</strong> laden nichts nach und senden nichts. Den Fortschritt speichert dein Browser.</li>
+  <li><strong>Der Installer:</strong> lädt genUt von GitHub. Fehlende Teile wie Python-Pakete und Node.js holt er von deren offiziellen Servern.</li>
+</ul>
+<h2 id="anbieter">Je KI-Anbieter</h2>
+<p>Hier gelten die Regeln des Anbieters. Du hast den Vertrag mit ihm, nicht wir. Stand Dezember 2026.</p>
+<h3 id="ki-gemini">Gemini</h3>
+<p>Deine Fotos und Texte gehen für jeden Vorgang an Google.</p>
+<p>Für Nutzer in der EU, der Schweiz und Großbritannien gelten laut Google auch im Gratis-Kontingent die Datenregeln des bezahlten Zugangs: keine Nutzung zur Produktverbesserung, kurze Speicherung zur Missbrauchserkennung. Außerhalb davon darf Google Eingaben im Gratis-Kontingent zur Verbesserung nutzen, und Menschen können sie lesen.</p>
+<p>Laut Google musst du für die Gemini-API mindestens 18 sein; sie ist für berufliche Nutzung gedacht. Schick keine sensiblen oder persönlichen Daten.</p>
+<p>Alter: Ab 18 Jahren. <a href="https://aistudio.google.com/docs/terms" rel="noopener">Bedingungen von Google</a></p>
+<h3 id="ki-claude">Claude</h3>
+<p>Deine Fotos und Texte gehen für jeden Vorgang an Anthropic, die Firma hinter Claude.</p>
+<p>Laut Anthropic entscheidest du bei Free, Pro und Max in den Claude-Einstellungen, ob Anthropic deine Chats und Coding-Sitzungen zum Training verwenden darf. Erlaubst du es, werden sie bis zu 5 Jahre gespeichert, sonst 30 Tage. Laut Anthropic musst du mindestens 18 sein.</p>
+<p>Alter: Ab 18 Jahren. <a href="https://www.anthropic.com/legal/consumer-terms" rel="noopener">Bedingungen von Anthropic</a></p>
+<h3 id="ki-lokal">Ollama</h3>
+<p>Alles bleibt auf deinem Rechner. Nichts geht ins Internet, außer wenn du ein Modell herunterlädst.</p>
+<p>Alter: Ab 18 Jahren, laut den Nutzungsbedingungen von Ollama.</p>
+<h3 id="ki-openai">OpenAI (API)</h3>
+<p>Deine Fotos und Texte gehen an OpenAI.</p>
+<p>Laut OpenAI werden Daten, die über die API kommen, nicht zum Training genutzt (außer du stimmst zu) und bis zu 30 Tage zur Missbrauchserkennung gespeichert.</p>
+<p>Alter: Kein festes Mindestalter genannt, Minderjährige brauchen die Zustimmung der Eltern. <a href="https://developers.openai.com/api/docs/guides/your-data" rel="noopener">Datenschutz bei OpenAI</a></p>
+<h3 id="ki-openrouter">OpenRouter</h3>
+<p>OpenRouter leitet deine Fotos und Texte an den eigentlichen Anbieter des Modells weiter. Dessen Regeln gelten, und manche Anbieter trainieren mit Eingaben.</p>
+<p>In den Datenschutzeinstellungen von OpenRouter lässt sich das einschränken.</p>
+<p>Alter: Ab 18 Jahren. <a href="https://openrouter.ai/docs/guides/privacy/logging" rel="noopener">Datenschutz bei OpenRouter</a></p>
+<h3 id="ki-groq">Groq</h3>
+<p>Deine Fotos und Texte gehen an Groq.</p>
+<p>Laut Groq werden Anfragen standardmäßig nicht gespeichert und nicht zum Training genutzt.</p>
+<p>Alter: Ab 18 Jahren. <a href="https://console.groq.com/docs/your-data" rel="noopener">Daten bei Groq</a></p>
+<h3 id="ki-xai">xAI (API)</h3>
+<p>Deine Fotos und Texte gehen an xAI.</p>
+<p>Laut xAI werden Anfragen 30 Tage zur Missbrauchserkennung gespeichert. Training findet laut xAI nicht ohne Hinweis oder Zustimmung statt.</p>
+<p>Alter: Ab 18 Jahren. <a href="https://docs.x.ai/docs/faq/security" rel="noopener">Sicherheit bei xAI</a></p>
+<h3 id="ki-deepseek">DeepSeek</h3>
+<p>DeepSeek ist eine Firma mit Sitz in China. Laut ihrer Datenschutzerklärung werden Daten auf Servern in China gespeichert, so lange wie nötig.</p>
+<p>Sei besonders vorsichtig mit persönlichen Daten.</p>
+<p>Alter: Keine feste Altersgrenze, Minderjährige sollen die Bedingungen mit den Eltern lesen. <a href="https://cdn.deepseek.com/policies/en-US/deepseek-privacy-policy.html" rel="noopener">Datenschutzerklärung von DeepSeek</a></p>
+<h3 id="ki-mistral">Mistral (API)</h3>
+<p>Laut den Bedingungen von Mistral sind die Mistral-API und Mistral Studio nur für Geschäftskunden gedacht. Privatpersonen nutzen Mistral Vibe (als Abo-Programm). Laut Mistral gilt dafür ein Mindestalter von 13, mit Erlaubnis der Eltern.</p>
+<p>Mistral darf Eingaben zum Training verwenden, im Gratis-Modus von Studio und bei Vibe standardmäßig. Du kannst in deinem Konto widersprechen.</p>
+<p>Alter: Die API ist nur für Geschäftskunden gedacht. <a href="https://legal.mistral.ai" rel="noopener">Bedingungen von Mistral</a></p>
+<h3 id="ki-lmstudio">LM Studio</h3>
+<p>Alles bleibt auf deinem Rechner. Nichts geht ins Internet, außer wenn du ein Modell herunterlädst.</p>
+<p>Alter: In den Bedingungen von LM Studio haben wir kein Mindestalter gefunden.</p>
+<h3 id="ki-eigen">Eigener Anbieter</h3>
+<p>genUt kennt die Regeln dieses Anbieters nicht. Deine Fotos und Texte gehen an ihn.</p>
+<p>Lies seine Datenschutzerklärung, bevor du Fotos schickst.</p>
+<p>Alter: Steht in den Bedingungen deines Anbieters.</p>
+<h3 id="ki-codex">Codex</h3>
+<p>genUt ruft das Programm Codex (ChatGPT-Abo) mit deinem eigenen Abo-Konto auf. Deine Fotos und Texte gehen dabei an den Anbieter des Abos.</p>
+<p>Deine Eingaben können zum Training verwendet werden. Das lässt sich in den ChatGPT-Einstellungen abschalten.</p>
+<p>Bedingungen: OpenAI beschreibt den Einsatz in Skripten („nicht interaktiver Modus“) ausdrücklich. genUt ruft das unveränderte Programm mit deinem eigenen Konto auf.</p>
+<p>Alter: OpenAI: ab 13 Jahren, unter 18 nur mit Erlaubnis der Eltern. <a href="https://learn.chatgpt.com/docs/non-interactive-mode" rel="noopener">Bedingungen: Codex (ChatGPT-Abo)</a></p>
+<h3 id="ki-grok">Grok Build</h3>
+<p>genUt ruft das Programm Grok Build (SuperGrok) mit deinem eigenen Abo-Konto auf. Deine Fotos und Texte gehen dabei an den Anbieter des Abos.</p>
+<p>Deine Eingaben können zum Training verwendet werden. Schau in den Einstellungen deines xAI-Kontos, ob du das abschalten kannst.</p>
+<p>Bedingungen: xAI beschreibt Grok Build als Programm für die Einbindung in andere Anwendungen und für Skripte. genUt ruft das unveränderte Programm mit deinem eigenen Konto auf.</p>
+<p>Alter: Siehe die Bedingungen von xAI. <a href="https://docs.grok.com/build/overview" rel="noopener">Bedingungen: Grok Build (SuperGrok)</a></p>
+<h3 id="ki-vibe">Mistral Vibe</h3>
+<p>genUt ruft das Programm Mistral Vibe mit deinem eigenen Abo-Konto auf. Deine Fotos und Texte gehen dabei an den Anbieter des Abos.</p>
+<p>Deine Eingaben können zum Training verwendet werden. Das lässt sich in deinem Mistral-Konto abschalten.</p>
+<p>Bedingungen unklar: Die Verbraucher-AGB von Mistral verbieten, die Produkte mit Angeboten für Dritte zu kombinieren. genUt versteht die Nutzung als persönliche Nutzung mit deinem eigenen Konto. Das ist kein Rechtsrat, entscheide selbst.</p>
+<p>Alter: Mistral: ab 13 Jahren, als Minderjährige/r mit Erlaubnis der Eltern. <a href="https://legal.mistral.ai/terms/eu-consumers-terms-of-service" rel="noopener">Bedingungen: Mistral Vibe</a></p>
+<h2 id="tipps">Was du selbst tun kannst</h2>
+<ul>
+  <li>Fotografiere keine Namen, Gesichter oder privaten Notizen mit, auch nicht die von anderen.</li>
+  <li>Schalte das Training in den Einstellungen deines Anbieters ab.</li>
+  <li>Nimm für Heikles ein <a href="tutorials/lokal.html">lokales Modell</a>.</li>
+</ul>
+<h2 id="rechte">Kontakt und deine Rechte</h2>
+<p>Verantwortlich für diese Website ist Rustam Akhmedov, siehe <a href="offenlegung.html">Offenlegung</a>. Du hast nach der DSGVO das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung, Datenübertragbarkeit und Widerspruch. Weil wir selbst keine Daten über dich speichern, können wir meistens nur das bestätigen. Beschweren kannst du dich bei der <a href="https://www.dsb.gv.at" rel="noopener">österreichischen Datenschutzbehörde</a>.</p>
+  </div>
+</article>
+</main>
+<footer class="fuss">
+<div class="breite">
+  <p><span class="marke">genUt</span> Version 0.4.0. Kostenlos, quelloffen, MIT-Lizenz.</p>
+  <ul>
+    <li><a href="datenschutz.html">Datenschutz</a></li>
+    <li><a href="offenlegung.html">Offenlegung</a></li>
+    <li><a href="lizenzen.html">Lizenzen</a></li>
+    <li><a href="https://github.com/RustamAkhmedov/genut-test" rel="noopener">GitHub</a></li>
+  </ul>
+</div>
+</footer>
+</body>
+</html>

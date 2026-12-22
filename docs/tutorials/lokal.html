@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lokale KI einrichten · genUt</title>
+<meta name="description" content="Ollama installieren, ein Modell laden und genUt ohne Konto und ohne Internet verwenden. Mit Speicherbedarf und Hilfe bei Problemen.">
+<meta name="robots" content="noindex, nofollow">
+<meta name="color-scheme" content="light dark">
+<meta property="og:title" content="Lokale KI einrichten">
+<meta property="og:description" content="Ollama installieren, ein Modell laden und genUt ohne Konto und ohne Internet verwenden. Mit Speicherbedarf und Hilfe bei Problemen.">
+<meta property="og:image" content="https://rustamakhmedov.github.io/genut-test/bilder/teilen.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="de_AT">
+<script>(function(d){d.className='js';try{var m=localStorage.getItem('genut-modus');if(m==='hell'||m==='dunkel')d.dataset.modus=m}catch(e){}})(document.documentElement)</script>
+<link rel="preload" href="../assets/schriften/newsreader.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../assets/site.css?v=a7c52ff7">
+<link rel="icon" href="../assets/symbol.svg" type="image/svg+xml">
+<script src="../assets/site.js?v=120bd062" defer></script>
+</head>
+<body class="seite-tutorials">
+<a class="sprung" href="#inhalt">Zum Inhalt</a>
+<p style="margin:0;padding:.6rem 1rem;text-align:center;background:#7a1f1f;color:#fff">Testversion: nur zum Ausprobieren, nicht weitergeben.</p>
+<header class="leiste">
+<div class="breite">
+  <a class="marke" href="../index.html">genUt</a>
+  <button class="menue" type="button" aria-expanded="false" aria-controls="nav">Menü</button>
+  <nav id="nav" aria-label="Hauptmenü">
+    <ul>
+      <li><a href="../index.html">Start</a></li>
+      <li><a href="../download.html">Download</a></li>
+      <li><a href="../tutorials/index.html" aria-current="page">Tutorials<span class="strich"></span></a></li>
+      <li><a href="../beispiele/index.html">Beispiele</a></li>
+      <li><a href="../hilfe.html">Hilfe</a></li>
+    </ul>
+  </nav>
+  <button class="modus" type="button" aria-label="Hell oder dunkel" title="Hell oder dunkel"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><circle cx="10" cy="10" r="7.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 2.75a7.25 7.25 0 0 1 0 14.5z" fill="currentColor"/></svg></button>
+  <a class="knopf voll laden" href="../download.html">Herunterladen</a>
+</div>
+</header>
+<main id="inhalt" tabindex="-1">
+<article class="breite artikel">
+  <header class="artikel-kopf">
+<p class="pfad"><a href="../tutorials/index.html">Tutorials</a></p>    <h1>Lokale KI einrichten. <span>Mit Ollama, ganz auf deinem Computer.</span></h1>
+  </header>
+  <nav class="verzeichnis" aria-label="Auf dieser Seite"><p>Auf dieser Seite</p><ol><li><a href="#kurz">Kurz gesagt</a></li><li><a href="#brauchst">Was du brauchst</a></li><li><a href="#schritte">Einrichten</a></li><li><a href="#pruefen">Prüfen, ob es klappt</a></li><li><a href="#loeschen">Modelle wieder löschen</a></li><li><a href="#hakt">Wenn es hakt</a></li><li><a href="#quellen">Quellen</a></li></ol></nav>
+  <div class="text">
+<h2 id="kurz">Kurz gesagt</h2>
+<dl class="kurz">
+  <div><dt>Kosten</dt><dd>Gratis. Du brauchst nur genug Speicher.</dd></div>
+  <div><dt>Alter</dt><dd>Ab 18 Jahren, laut den Nutzungsbedingungen von Ollama. <a href="https://ollama.com/terms" rel="noopener">Quelle</a></dd></div>
+  <div><dt>Deine Daten</dt><dd>Bleiben auf deinem Computer.</dd></div>
+  <div><dt>Dauer</dt><dd>Der Download dauert je nach Internet. Eine Lernseite braucht je nach Computer einige Minuten bis deutlich länger.</dd></div>
+</dl>
+<div class="kasten" role="note">
+  <p><strong>Du bist noch nicht 18?</strong> Diese Wege sind laut den Anbietern möglich:</p>
+  <ul>
+    <li><a href="../tutorials/abo-programme.html#codex">Codex</a> (unsere Empfehlung) mit einem ChatGPT-Konto, laut OpenAI auch gratis: ab 13, unter 18 mit Erlaubnis der Eltern.</li>
+    <li><a href="../tutorials/andere-apis.html#lmstudio">LM Studio</a>: läuft ganz auf deinem Computer. Ein Mindestalter haben wir in den Bedingungen nicht gefunden.</li>
+    <li><a href="../tutorials/abo-programme.html#vibe">Mistral Vibe</a>: ab 13, unter 18 mit Erlaubnis der Eltern.</li>
+  </ul>
+  <p>Oder jemand über 18 aus deiner Familie erstellt die Lernseite mit dem eigenen Konto. Zum Lernen mit der fertigen Datei brauchst du keine KI und kein Konto.</p>
+</div><p>Lokale Modelle sind kleiner als Gemini oder Claude. Für ein paar gut lesbare Seiten reichen sie, bei langen Unterlagen und schwieriger Handschrift machen sie mehr Fehler.</p>
+<h2 id="brauchst">Was du brauchst</h2>
+<table class="stapel">
+  <thead><tr><th scope="col">Modell</th><th scope="col">Download</th><th scope="col">Passt zu</th></tr></thead>
+  <tbody>
+    <tr><th scope="row"><code>gemma3:4b</code></th><td data-t="Download">3,4 GB</td><td data-t="Passt zu">den meisten Laptops, zum Ausprobieren</td></tr>
+    <tr><th scope="row"><code>gemma3:12b</code></th><td data-t="Download">8,2 GB</td><td data-t="Passt zu">Computern mit guter Grafikkarte oder viel Arbeitsspeicher</td></tr>
+    <tr><th scope="row"><code>gemma3:27b</code></th><td data-t="Download">17 GB</td><td data-t="Passt zu">sehr starken Computern</td></tr>
+  </tbody>
+</table>
+<p>genUt sieht nach, was dein Computer schafft, und sagt es dir bei jedem Vorschlag dazu. Ollama selbst braucht mindestens 4 GB Platz, Windows 10 (22H2) oder neuer oder macOS 14 oder neuer.</p>
+<h2 id="schritte">Einrichten</h2>
+<p>Der Installer fragt nach „Lokal“. Unter Windows holt er Ollama nach deinem <strong>Ja</strong> gleich mit. Auf dem Mac klappt das nur mit Homebrew, unter Linux zeigt er dir den Link. Von Hand geht es überall so:</p>
+<ol class="schritte">
+  <li><p>Lade Ollama von <a href="https://ollama.com/download" rel="noopener">ollama.com/download</a>. Für Windows und macOS nimmst du <strong>Download manually</strong> und öffnest die Datei. Ein Konto brauchst du nicht.</p>
+  <figure class="bild schmal" style="--b:550px"><img src="../bilder/anbieter/ollama-download.webp" alt="Download-Seite von Ollama, Download manually ist markiert" width="550" height="280" loading="lazy" decoding="async"></figure></li>
+  <li><p>Starte Ollama. Ab dann läuft es im Hintergrund, auch nach einem Neustart.</p></li>
+  <li><p>Klicke in genUt oben auf <strong>Lokal</strong> und wähle eines der vorgeschlagenen Modelle. genUt lädt es herunter und zeigt den Fortschritt.</p></li>
+</ol>
+<h2 id="pruefen">Prüfen, ob es klappt</h2>
+<p>Unter <strong>Einstellungen → KI</strong> steht bei Lokal „bereit“. Danach kannst du das Internet ausschalten und trotzdem Lernseiten bauen.</p>
+<h2 id="loeschen">Modelle wieder löschen</h2>
+<p>Entfernst du genUt, bleiben Ollama und die Modelle da. So löschst du ein Modell von Hand:</p>
+<div class="befehl"><span class="befehl-name">Terminal oder Eingabeaufforderung</span><pre tabindex="0"><code>ollama rm gemma3:4b</code></pre><button type="button" class="kopieren" data-kopieren="ollama rm gemma3:4b">Kopieren</button></div>
+<h2 id="hakt">Wenn es hakt</h2>
+<h3>Programm</h3>
+<details class="frage" id="p-ollama-aus" data-suche>
+  <summary>„Die lokale KI ist nicht erreichbar“</summary>
+  <div>
+    <p>Ollama läuft gerade nicht. Normalerweise startet es mit dem Computer.</p>
+<ol><li>Klicke in genUt oben auf <strong>Lokal</strong> und dann auf <strong>Ollama starten</strong>.</li><li>Oder öffne Ollama wie jedes andere Programm. Unter Windows und macOS siehst du dann ein Lama-Symbol neben der Uhr.</li><li>Fehlt Ollama ganz, lade es von <a href="https://ollama.com/download" rel="noopener">ollama.com/download</a>. Ein Konto brauchst du nicht.</li></ol><p><strong>Klappt es nicht?</strong> Startet es nicht, steht der Grund in den Protokollen: <code>%LOCALAPPDATA%\Ollama</code> (Windows) oder <code>~/.ollama/logs</code> (macOS).</p><p class="quelle">Quelle: <a href="https://docs.ollama.com/troubleshooting" rel="noopener">docs.ollama.com</a></p>
+  </div>
+</details>
+<details class="frage" id="p-speicher" data-suche>
+  <summary>Alles hängt, oder es ist zu wenig Speicher da</summary>
+  <div>
+    <p>Ein lokales Modell muss ganz in den Arbeitsspeicher passen. Ist es zu groß, wird der Computer sehr langsam oder bricht ab.</p>
+<ol><li>Nimm ein kleineres Modell. genUt schlägt drei vor und sagt dazu, wie gut sie bei dir laufen.</li><li>Schließe andere große Programme und viele Browser-Tabs.</li><li>Für den Download brauchst du freien Platz: 3,4 GB für <code>gemma3:4b</code>, 8,2 GB für <code>gemma3:12b</code>, 17 GB für <code>gemma3:27b</code>.</li></ol><p><strong>Klappt es nicht?</strong> Läuft auch das kleinste nicht gut, ist Gemini die bessere Wahl, wenn du 18 bist.</p><p class="quelle">Quelle: <a href="https://ollama.com/library/gemma3" rel="noopener">ollama.com</a></p>
+  </div>
+</details>
+<details class="frage" id="p-download-bricht" data-suche>
+  <summary>Der Download des Modells bricht ab</summary>
+  <div>
+    <p>Die Dateien sind mehrere Gigabyte groß. Ein kurzer Aussetzer im WLAN reicht.</p>
+<p>Starte den Download noch einmal. Ollama macht dort weiter, wo es aufgehört hat. Am besten zu Hause und mit Strom.</p><p><strong>Klappt es nicht?</strong> In vielen Schulnetzen sind große Downloads gesperrt. Lade das Modell daheim.</p><p class="quelle">Quelle: <a href="https://docs.ollama.com/troubleshooting" rel="noopener">docs.ollama.com</a></p>
+  </div>
+</details>
+<h3>Antwort</h3>
+<details class="frage" id="p-dauert" data-suche>
+  <summary>„… hat zu lange gebraucht“</summary>
+  <div>
+    <p>Viele Fotos oder Themen auf einmal ergeben eine lange Antwort. Lokale Modelle rechnen auf deinem Computer und brauchen besonders lang.</p>
+<ol><li>Versuch es noch einmal.</li><li>Teile große Projekte auf: lieber ein Kapitel pro Lernseite.</li><li>Wie früh genUt nachfragt, stellst du unter <strong>Einstellungen → Daten, Module und Info</strong> ein.</li></ol>  </div>
+</details>
+<details class="frage" id="p-abgeschnitten" data-suche>
+  <summary>„Die Antwort war zu lang und wurde abgeschnitten“</summary>
+  <div>
+    <p>Jede KI hat eine Höchstlänge für eine Antwort.</p>
+<p>Wähle beim Kontrollieren in der <strong>Themenauswahl</strong> weniger Abschnitte oder verteile die Fotos auf zwei Projekte. Fehlendes holst du später mit <strong>Ergänzen …</strong> nach.</p>  </div>
+</details>
+<details class="frage" id="p-unbrauchbar" data-suche>
+  <summary>„… hat keine brauchbare Antwort geliefert“</summary>
+  <div>
+    <p>genUt erwartet die Antwort in einem festen Format. Kleine Modelle halten es nicht immer ein.</p>
+<p>Versuch es einfach noch einmal. Kommt es öfter vor, nimm ein größeres Modell oder eine andere KI.</p>  </div>
+</details>
+<details class="frage" id="p-modell-weg" data-suche>
+  <summary>„… kennt das eingestellte Modell nicht“</summary>
+  <div>
+    <p>Anbieter nehmen alte Modelle nach einiger Zeit vom Netz. Bei Ollama kann das Modell auch noch nicht geladen sein.</p>
+<ol><li>Öffne <strong>Einstellungen → KI</strong> und wähle ein anderes Modell.</li><li>Bei Ollama lädst du es über <strong>Lokal → Einrichten</strong> neu.</li><li>Sieh nach, ob es eine neue Version von genUt gibt. Sie kennt die neuen Modelle.</li></ol>  </div>
+</details>
+<details class="frage" id="p-keine-bilder" data-suche>
+  <summary>„Dieses Modell nimmt keine Bilder an“</summary>
+  <div>
+    <p>Nicht jedes Modell kann Fotos lesen. Ohne das kann genUt dein Heft nicht abschreiben.</p>
+<p>Wähle ein Modell mit Bildverständnis. Im Dialog steht es bei jedem Modell dabei, und der Verbindungstest prüft es. Lokal geht <code>gemma3</code> ab der Größe 4b. Groq nimmt höchstens drei Bilder pro Anfrage, darum kümmert sich genUt.</p>  </div>
+</details>
+<details class="frage" id="p-neustart" data-suche>
+  <summary>„Das Programm wurde zwischendurch beendet“ oder „Etwas ist schiefgegangen“</summary>
+  <div>
+    <p>genUt oder der Computer wurde während der Arbeit geschlossen, oder es kam ein Fehler, den genUt nicht kennt.</p>
+<p>Starte den Schritt noch einmal. Gespeichertes bleibt. Kommt derselbe Fehler wieder, klappe die technischen Details auf und melde ihn auf <a href="https://github.com/RustamAkhmedov/genut-test/issues" rel="noopener">GitHub</a>, ohne Schlüssel und ohne private Fotos.</p>  </div>
+</details>
+    <h2 id="quellen">Quellen</h2>
+    <p class="quelle">Stand Dezember 2026. Anbieter ändern Preise, Limits und Seiten oft. Stimmt etwas nicht mehr, <a href="https://github.com/RustamAkhmedov/genut-test/issues" rel="noopener">sag uns Bescheid</a>.</p>
+    <ul class="quellen"><li><a href="https://ollama.com/download" rel="noopener">Ollama laden</a></li><li><a href="https://ollama.com/terms" rel="noopener">Bedingungen von Ollama</a></li><li><a href="https://ollama.com/library/gemma3" rel="noopener">Modell gemma3</a></li><li><a href="https://docs.ollama.com/troubleshooting" rel="noopener">Fehlersuche bei Ollama</a></li></ul>
+    <p class="weiter"><span>Weiter mit</span> <a href="erste-lernseite.html">Deine erste Lernseite</a></p>
+  </div>
+</article>
+</main>
+<footer class="fuss">
+<div class="breite">
+  <p><span class="marke">genUt</span> Version 0.4.0. Kostenlos, quelloffen, MIT-Lizenz.</p>
+  <ul>
+    <li><a href="../datenschutz.html">Datenschutz</a></li>
+    <li><a href="../offenlegung.html">Offenlegung</a></li>
+    <li><a href="../lizenzen.html">Lizenzen</a></li>
+    <li><a href="https://github.com/RustamAkhmedov/genut-test" rel="noopener">GitHub</a></li>
+  </ul>
+</div>
+</footer>
+</body>
+</html>

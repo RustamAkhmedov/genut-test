@@ -1,0 +1,302 @@
+{
+ "mathe": {
+  "abschreiben": "1071e013ee2060f788ce51311ea2cd92728309eb0c987f719bae418e7e3f4387",
+  "anreichern": "880bac6bd18e3182e7a96821e597b5d0cd76bee239791291dc0d99967506b1e2",
+  "schema": "3e0ea683bb105c30e36d785f399b3852b6b906cd9abedf55997fa7820da97869",
+  "bloecke": [
+   "bild",
+   "definition",
+   "diagramm",
+   "formel",
+   "graph",
+   "hinweis",
+   "reaktion",
+   "regel",
+   "tabelle",
+   "text"
+  ],
+  "pruefarten": [
+   "einheit",
+   "gleich",
+   "loesungen",
+   "numerisch",
+   "reaktion"
+  ],
+  "seite": "332361e38c5e2cb747cb71b1a7712649fa288952c0cf25509595f4bdc99410d6"
+ },
+ "physik": {
+  "abschreiben": "1b19db6dbd2b2655fe12ce0523a6541e52572a96be9d2010d5b8d4b17a7b792d",
+  "anreichern": "7d6bddd7c57a426365e9140deee44a4791264a84ab20cf0aab55c3682102be7d",
+  "schema": "3e0ea683bb105c30e36d785f399b3852b6b906cd9abedf55997fa7820da97869",
+  "bloecke": [
+   "bild",
+   "definition",
+   "diagramm",
+   "formel",
+   "graph",
+   "hinweis",
+   "reaktion",
+   "regel",
+   "tabelle",
+   "text"
+  ],
+  "pruefarten": [
+   "einheit",
+   "gleich",
+   "loesungen",
+   "numerisch",
+   "reaktion"
+  ],
+  "seite": "94041077ac03488a42da95111362d1d736e31832adce86753eb5f81a94fa30ed"
+ },
+ "chemie": {
+  "abschreiben": "7e19d80a19d8a3bb39b8c63e33dc8aedb33c124f849034c0c3e0b314f93c8628",
+  "anreichern": "bc6626ce37d1e77f5b5ec58715074454f205c40270d06fef9895edbc953459ae",
+  "schema": "5e19956efa2accbdfeaa499dcf42678ddd37d2e15a3d1fdf25b5f0762b7cf7d7",
+  "bloecke": [
+   "bild",
+   "definition",
+   "diagramm",
+   "formel",
+   "graph",
+   "hinweis",
+   "reaktion",
+   "regel",
+   "struktur",
+   "tabelle",
+   "text"
+  ],
+  "pruefarten": [
+   "einheit",
+   "gleich",
+   "loesungen",
+   "numerisch",
+   "reaktion"
+  ],
+  "seite": "7bac8085fd680b682065760b03bc793452a0c84db4cc3b5abc6aec25fca4c124"
+ },
+ "pos": {
+  "abschreiben": "dcaf8e1cfe6cac879e5c188ca439eb9785024cf60f84e9953dacb74013bc769f",
+  "anreichern": "dac4806f0d65ea8364cc8b4dc2129d665e740909fefafc7c870f56b46cc1c330",
+  "schema": "d64a35871fb1f3df25198c61fde4fe5a77e2baf4ec1c76c30605cf84d1324400",
+  "bloecke": [
+   "befehl",
+   "bild",
+   "code",
+   "definition",
+   "diagramm",
+   "hinweis",
+   "regel",
+   "tabelle",
+   "text"
+  ],
+  "pruefarten": [],
+  "seite": "7a468d77a934d7783543e2db4d8e044dce4864677f4fe3e2ffd39236a5625be3"
+ },
+ "wmc": {
+  "abschreiben": "51b0d0e97cff1375d0412fd4177261905f073e9af90098a9d07d997977260b96",
+  "anreichern": "f101a291d942072e6360e55be7545cb1661429199ed9afb33d3deefd05630b44",
+  "schema": "d64a35871fb1f3df25198c61fde4fe5a77e2baf4ec1c76c30605cf84d1324400",
+  "bloecke": [
+   "befehl",
+   "bild",
+   "code",
+   "definition",
+   "diagramm",
+   "hinweis",
+   "regel",
+   "tabelle",
+   "text"
+  ],
+  "pruefarten": [],
+  "seite": "95525bcf5970839f752e9af9c4cbbdd88ca1fe05c6ec6a2a50911a4d4c882dee"
+ },
+ "dsai": {
+  "abschreiben": "c1b69155ff75aa545e5f9bd71fc09739d23de8e80e95b972bdbf837d6c32f10e",
+  "anreichern": "769b67d3f9ac24e76cd92068380341a42b94e04fecfaff73d4594c2427796d2d",
+  "schema": "d64a35871fb1f3df25198c61fde4fe5a77e2baf4ec1c76c30605cf84d1324400",
+  "bloecke": [
+   "befehl",
+   "bild",
+   "code",
+   "definition",
+   "diagramm",
+   "hinweis",
+   "regel",
+   "tabelle",
+   "text"
+  ],
+  "pruefarten": [],
+  "seite": "4e005f5e6eef08f6da37cc350ea3540d56a49a8f9cb8fc50ad411c0f05505012"
+ },
+ "dbi": {
+  "abschreiben": "b6dc79f593467a08ee718a727369282f85bbd5316466d643b85dfd234dc16305",
+  "anreichern": "9644d7ab9f7e69a0a6ef386b39a89235dc84f3e7f3073393c81ba9a34bc0737d",
+  "schema": "f6aad2dcf7eeccefdd8195be4f7c39137dd1d73d5bbeb34ee1c98a1c54c0d848",
+  "bloecke": [
+   "bild",
+   "code",
+   "definition",
+   "diagramm",
+   "hinweis",
+   "regel",
+   "sql",
+   "tabelle",
+   "text"
+  ],
+  "pruefarten": [
+   "sql"
+  ],
+  "seite": "96c2714712ac880b5c193290f18eb1aff6843be0b766de0fb8f3e9d8039c2642"
+ },
+ "nscs": {
+  "abschreiben": "a9bde5558aeb368e674ea93bfb176c3f85f280a16b10c4051c85b87ad811148f",
+  "anreichern": "7583480ec7836634fde3196482635a0f1b775c09bd147b063db68877e7496ce8",
+  "schema": "3e2a5195a4540846d6d17ceb3587174c680cd98c48dae865e9efb289934f5419",
+  "bloecke": [
+   "befehl",
+   "bild",
+   "code",
+   "definition",
+   "diagramm",
+   "hinweis",
+   "regel",
+   "subnetzrechner",
+   "tabelle",
+   "text"
+  ],
+  "pruefarten": [
+   "numerisch",
+   "subnetz"
+  ],
+  "seite": "259d1aef820484b375d66fa923ce6b396cd2a602102827932d6d12368fc84248"
+ },
+ "englisch": {
+  "abschreiben": "4711179d4656de45a7e9eb423d83b93bd661d01ea02352516e77efa54dad667b",
+  "anreichern": "11d8dea678b330f7cf8f97eb65e31bae4e47680339add735b2750859a5457692",
+  "schema": "4f113a05600c4ac7ecaeaf242b3f504124f4d89dd5d62dbec6b9bb4b68c5a4c4",
+  "bloecke": [
+   "bild",
+   "definition",
+   "diagramm",
+   "hinweis",
+   "lueckentext",
+   "regel",
+   "tabelle",
+   "text",
+   "textsorte",
+   "vokabel",
+   "werk"
+  ],
+  "pruefarten": [],
+  "seite": "dfac8c6252a2c5cc105b908ffc8d8149a2d11673ec5ed4666f45da9a5dab8e72"
+ },
+ "deutsch": {
+  "abschreiben": "5d8ad0e78855312991a8335002babbe775ddb17c782fd5a2b5d7778e332f507d",
+  "anreichern": "c149f89d2abcd3a9893c1c87f878cb0df6e312dd20643c3bf3ca027fdf172785",
+  "schema": "4f113a05600c4ac7ecaeaf242b3f504124f4d89dd5d62dbec6b9bb4b68c5a4c4",
+  "bloecke": [
+   "bild",
+   "definition",
+   "diagramm",
+   "hinweis",
+   "lueckentext",
+   "regel",
+   "tabelle",
+   "text",
+   "textsorte",
+   "vokabel",
+   "werk"
+  ],
+  "pruefarten": [],
+  "seite": "4c31508c8c2d46934542e438875eaee74f3fadbc3242c561335e545a90e6e357"
+ },
+ "geographie": {
+  "abschreiben": "d94a2981d76ff2d55c7008128cbd3bbe36701e4b7367fd067d4b796851e6cb25",
+  "anreichern": "87387dc455c3418cd33811541087135f2516c5255488d41a9058f6af5b27eea5",
+  "schema": "cdf1125b386ae3df614539deaa166eccb9d95836123664a2fb2e1d0a5c781506",
+  "bloecke": [
+   "bild",
+   "definition",
+   "diagramm",
+   "formel",
+   "hinweis",
+   "klimadiagramm",
+   "regel",
+   "tabelle",
+   "text",
+   "zeitleiste"
+  ],
+  "pruefarten": [
+   "gleich",
+   "numerisch"
+  ],
+  "seite": "d2b3ee86791a8791b8c22821ccb997a290074106d87fce6f75be975bd3edf240"
+ },
+ "syp": {
+  "abschreiben": "8758ff3156ddddc5a076ecf46e3c1877831d8983b8833c3a1eccc1f5e34f5f82",
+  "anreichern": "c16db359b974b3245410c751d2fc14b6ada549a4018d0bd3586ef2f9ab35983f",
+  "schema": "cdf1125b386ae3df614539deaa166eccb9d95836123664a2fb2e1d0a5c781506",
+  "bloecke": [
+   "bild",
+   "definition",
+   "diagramm",
+   "formel",
+   "hinweis",
+   "klimadiagramm",
+   "regel",
+   "tabelle",
+   "text",
+   "zeitleiste"
+  ],
+  "pruefarten": [
+   "gleich",
+   "numerisch"
+  ],
+  "seite": "8c5527e56a8baf5b141a838d01465c1e67e97a891af8845410089ca0775d5b91"
+ },
+ "sonstiges": {
+  "abschreiben": "80d6cc8efbd5a3633acfdd1873640f1529a517c418f668341d92ed95bae60df9",
+  "anreichern": "981672e86155141469ef03982849853d4c2e84c60ee5355ffb8072f1e4477254",
+  "schema": "cdf1125b386ae3df614539deaa166eccb9d95836123664a2fb2e1d0a5c781506",
+  "bloecke": [
+   "bild",
+   "definition",
+   "diagramm",
+   "formel",
+   "hinweis",
+   "klimadiagramm",
+   "regel",
+   "tabelle",
+   "text",
+   "zeitleiste"
+  ],
+  "pruefarten": [
+   "gleich",
+   "numerisch"
+  ],
+  "seite": "b4ca5f7ed0230c00d3ff2ba31bbfd8ccb94e3bcf07cfe435442f272e481c6aec"
+ },
+ "netzwerk": {
+  "abschreiben": "a9bde5558aeb368e674ea93bfb176c3f85f280a16b10c4051c85b87ad811148f",
+  "anreichern": "7583480ec7836634fde3196482635a0f1b775c09bd147b063db68877e7496ce8",
+  "schema": "3e2a5195a4540846d6d17ceb3587174c680cd98c48dae865e9efb289934f5419",
+  "bloecke": [
+   "befehl",
+   "bild",
+   "code",
+   "definition",
+   "diagramm",
+   "hinweis",
+   "regel",
+   "subnetzrechner",
+   "tabelle",
+   "text"
+  ],
+  "pruefarten": [
+   "numerisch",
+   "subnetz"
+  ],
+  "seite": "259d1aef820484b375d66fa923ce6b396cd2a602102827932d6d12368fc84248"
+ }
+}

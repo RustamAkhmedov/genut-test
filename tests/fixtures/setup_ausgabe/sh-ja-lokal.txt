@@ -1,0 +1,39 @@
+gen_Ut – Einrichtung (Linux)
+
+== Python ==
+✓ Python-Umgebung .venv ist schon da (Python <V>)
+✓ Python-Pakete sind schon installiert
+
+== Node.js ==
+✓ Node.js v22.0.0
+▸ Installiere die Node-Pakete (MathJax, Mermaid, sql.js, PDFKit) …
+✓ Node-Pakete installiert
+
+== Konfiguration ==
+✓ config.toml angelegt (Vorlage: versionen/genut.toml)
+
+== Lokal (Ollama) ==
+▸ Starte Ollama …
+✓ Ollama läuft
+▸ Lade test:1b (das kann eine Weile dauern) …
+pulling manifest
+pulling abc:  35%pulling abc: 100%
+success
+✓ Modell test:1b geladen
+✓ Lokales Modell in config.toml: test:1b
+
+== Standard-KI ==
+✓ Standard-KI für neue Projekte: Lokal
+
+== Startbefehl ==
+✓ start.sh angelegt
+
+✓ bereit: Lokal
+▸ nicht eingerichtet: Claude, Gemini
+▸ Fehlende KIs kannst du später im Tool einrichten: oben im KI-Schalter auf die KI klicken.
+
+Fertig! gen_Ut ist eingerichtet.
+Starten:  ./start.sh   – dann öffnet sich gen_Ut im Browser.
+Entfernen: ./deinstallieren.sh
+
+Exit 0

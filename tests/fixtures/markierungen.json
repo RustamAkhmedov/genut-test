@@ -1,0 +1,176 @@
+[
+ {
+  "name": "inline_einfach",
+  "md": "Die <mark>Avogadro-Konstante</mark> gibt an …",
+  "anzahl": 1,
+  "ohne": "Die Avogadro-Konstante gibt an …"
+ },
+ {
+  "name": "inline_zwei",
+  "md": "<mark>A</mark> und <mark>B</mark> sind",
+  "anzahl": 2,
+  "ohne": "A und B sind"
+ },
+ {
+  "name": "inline_leer",
+  "md": "Nichts <mark></mark> hier",
+  "anzahl": 0,
+  "ohne": "Nichts  hier"
+ },
+ {
+  "name": "inline_nur_leerzeichen",
+  "md": "Nichts <mark>  </mark> hier",
+  "anzahl": 0,
+  "ohne": "Nichts    hier"
+ },
+ {
+  "name": "inline_leer_eigene_zeile",
+  "md": "A\n<mark></mark>\nB",
+  "anzahl": 0,
+  "ohne": "A\nB"
+ },
+ {
+  "name": "block_absatz",
+  "md": "Vor\n<mark>\nDer Absatz.\n</mark>\nNach",
+  "anzahl": 1,
+  "ohne": "Vor\nDer Absatz.\nNach"
+ },
+ {
+  "name": "block_liste",
+  "md": "<mark>\n- eins\n- zwei\n</mark>",
+  "anzahl": 1,
+  "ohne": "- eins\n- zwei"
+ },
+ {
+  "name": "block_tabelle",
+  "md": "<mark>\n| a | b |\n|---|---|\n| 1 | 2 |\n</mark>",
+  "anzahl": 1,
+  "ohne": "| a | b |\n|---|---|\n| 1 | 2 |"
+ },
+ {
+  "name": "block_skizze",
+  "md": "<mark>\n[[SKIZZE art=bild beschreibung=\"Kreis\" box_2d=[0,0,10,10]]]\n</mark>",
+  "anzahl": 1,
+  "ohne": "[[SKIZZE art=bild beschreibung=\"Kreis\" box_2d=[0,0,10,10]]]"
+ },
+ {
+  "name": "block_code_zaun",
+  "md": "<mark>\n```python\nx = 1\n```\n</mark>",
+  "anzahl": 1,
+  "ohne": "```python\nx = 1\n```"
+ },
+ {
+  "name": "mark_im_code_zaun",
+  "md": "```html\n<mark>wichtig</mark>\n```",
+  "anzahl": 0,
+  "ohne": "```html\n<mark>wichtig</mark>\n```"
+ },
+ {
+  "name": "mark_bloecke_im_code_zaun",
+  "md": "```html\n<mark>\nx\n</mark>\n```\nText",
+  "anzahl": 0,
+  "ohne": "```html\n<mark>\nx\n</mark>\n```\nText"
+ },
+ {
+  "name": "mark_in_inline_code",
+  "md": "Das Tag `<mark>` hebt hervor, `</mark>` beendet.",
+  "anzahl": 0,
+  "ohne": "Das Tag `<mark>` hebt hervor, `</mark>` beendet."
+ },
+ {
+  "name": "mark_in_tex",
+  "md": "Formel \\(a<mark>b</mark>\\) und \\[x<mark>y</mark>\\]",
+  "anzahl": 0,
+  "ohne": "Formel \\(a<mark>b</mark>\\) und \\[x<mark>y</mark>\\]"
+ },
+ {
+  "name": "mark_in_tex_mehrzeilig",
+  "md": "\\[\nx<mark>y</mark>\n\\]",
+  "anzahl": 0,
+  "ohne": "\\[\nx<mark>y</mark>\n\\]"
+ },
+ {
+  "name": "grossschreibung",
+  "md": "Ein <MARK>Wort</MARK> hier",
+  "anzahl": 1,
+  "ohne": "Ein Wort hier"
+ },
+ {
+  "name": "unpaarig_inline",
+  "md": "Hier <mark> fehlt das Ende",
+  "anzahl": 0,
+  "ohne": "Hier  fehlt das Ende"
+ },
+ {
+  "name": "unpaarig_block",
+  "md": "<mark>\nText ohne Ende",
+  "anzahl": 0,
+  "ohne": "Text ohne Ende"
+ },
+ {
+  "name": "unpaarig_nur_schluss",
+  "md": "Text\n</mark>\nMehr",
+  "anzahl": 0,
+  "ohne": "Text\nMehr"
+ },
+ {
+  "name": "block_ohne_inhalt",
+  "md": "A\n<mark>\n\n</mark>\nB",
+  "anzahl": 0,
+  "ohne": "A\n\nB"
+ },
+ {
+  "name": "ueberschrift",
+  "md": "## <mark>Redox</mark>\nText",
+  "anzahl": 1,
+  "ohne": "## Redox\nText"
+ },
+ {
+  "name": "code_vergleich",
+  "md": "if (a == b) { x === y }",
+  "anzahl": 0,
+  "ohne": "if (a == b) { x === y }"
+ },
+ {
+  "name": "ohne_kennzeichen",
+  "md": "Ganz normaler Text\nzweite Zeile\n\n- Liste",
+  "anzahl": 0,
+  "ohne": "Ganz normaler Text\nzweite Zeile\n\n- Liste"
+ },
+ {
+  "name": "unleserlich_bleibt",
+  "md": "Der <mark>Wert</mark> ist [?unleserlich?] und x[?]",
+  "anzahl": 1,
+  "ohne": "Der Wert ist [?unleserlich?] und x[?]"
+ },
+ {
+  "name": "gemischt",
+  "md": "<mark>\nA\n</mark>\nB <mark>C</mark>",
+  "anzahl": 2,
+  "ohne": "A\nB C"
+ },
+ {
+  "name": "block_mit_leerraum",
+  "md": "  <mark>  \nA\n </mark> ",
+  "anzahl": 1,
+  "ohne": "A"
+ },
+ {
+  "name": "inline_ueber_zeilen",
+  "md": "<mark>a\nb</mark>",
+  "anzahl": 0,
+  "ohne": "a\nb"
+ },
+ {
+  "name": "zwei_bloecke",
+  "md": "<mark>\nA\n</mark>\n\n<mark>\nB\n</mark>",
+  "anzahl": 2,
+  "ohne": "A\n\nB"
+ },
+ {
+  "name": "windows_zeilenenden",
+  "md": "A\r\n<mark>\r\nB\r\n</mark>\r\nC",
+  "anzahl": 1,
+  "ohne": "A\r\nB\r\nC"
+ }
+]

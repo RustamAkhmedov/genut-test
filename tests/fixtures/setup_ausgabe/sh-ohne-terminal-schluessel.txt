@@ -1,0 +1,47 @@
+gen_Ut – Einrichtung (Linux)
+
+== Python ==
+✓ Python-Umgebung .venv ist schon da (Python <V>)
+▸ Installiere die Python-Pakete (beim ersten Mal ein paar Minuten) …
+✓ Python-Pakete installiert
+
+== Node.js ==
+✓ Node.js v22.0.0
+▸ Installiere die Node-Pakete (MathJax, Mermaid, sql.js, PDFKit) …
+✓ Node-Pakete installiert
+
+== Konfiguration ==
+✓ config.toml angelegt (Vorlage: versionen/genut.toml)
+
+== Claude ==
+▸ Claude (Abo): Fotos und Texte gehen an Anthropic, Training lässt sich in den Claude-Einstellungen abschalten, Mindestalter laut Anthropic 18.
+✓ Claude gefunden: <HOME>/.local/bin/claude
+▸ Voller Pfad in config.toml eingetragen: <HOME>/.local/bin/claude
+
+== Gemini ==
+▸ Gemini: Fotos und Texte gehen an Google; in der EU gelten auch im Gratis-Kontingent die Datenregeln des bezahlten Zugangs; Mindestalter laut Google 18.
+▸ Prüfe den Schlüssel aus GEMINI_API_KEY …
+✓ Schlüssel funktioniert und ist in .env gespeichert (nur auf diesem Computer).
+
+== Lokal (Ollama) ==
+▸ Lokal übersprungen (ohne Terminal nur mit --lokal-modell).
+
+== Standard-KI ==
+✓ Standard-KI für neue Projekte: Claude
+
+== Startbefehl ==
+✓ start.sh angelegt
+
+== Verknüpfungen ==
+✓ Eingerichtet: genUt in der App-Suche
+
+✓ bereit: Claude, Gemini
+▸ nicht eingerichtet: Lokal
+▸ Fehlende KIs kannst du später im Tool einrichten: oben im KI-Schalter auf die KI klicken.
+
+Fertig! gen_Ut ist eingerichtet.
+Starten:  genUt in der App-Suche – öffnet ein eigenes Fenster, Fenster zu = genUt beendet.
+          ./start.sh für die Fehlersuche (mit sichtbarer Ausgabe)
+Entfernen: ./deinstallieren.sh
+
+Exit 0

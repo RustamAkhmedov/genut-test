@@ -1,0 +1,56 @@
+PROTO	1
+SCHRITT	umgebung	Umgebung prüfen
+SCHRITT	python	Python
+OK	Python-Umgebung .venv ist schon da (Python <V>)
+SCHRITT	pakete	Pakete installieren
+INFO	Installiere die Python-Pakete (beim ersten Mal ein paar Minuten) …
+FORTSCHRITT	-	Python-Pakete werden installiert (beim ersten Mal ein paar Minuten)
+OK	Python-Pakete installiert
+SCHRITT	node	Node.js
+OK	Node.js v22.0.0
+INFO	Installiere die Node-Pakete (MathJax, Mermaid, sql.js, PDFKit) …
+FORTSCHRITT	-	Node-Pakete werden installiert
+OK	Node-Pakete installiert
+SCHRITT	config	Konfiguration
+OK	config.toml angelegt (Vorlage: versionen/genut.toml)
+SCHRITT	claude	Claude
+INFO	Claude (Abo): Fotos und Texte gehen an Anthropic, Training lässt sich in den Claude-Einstellungen abschalten, Mindestalter laut Anthropic 18.
+LOG	Voller Pfad in config.toml eingetragen: <HOME>/.local/bin/claude
+WARN	Claude ist installiert, aber nicht angemeldet.
+FRAGE	claude_anmelden	j	Jetzt bei Claude anmelden? Es öffnet sich dein Browser.
+WARN	Claude ist noch nicht angemeldet. Später: in genUt oben auf Claude klicken.
+SCHRITT	gemini	Gemini
+INFO	Gemini: Fotos und Texte gehen an Google; in der EU gelten auch im Gratis-Kontingent die Datenregeln des bezahlten Zugangs; Mindestalter laut Google 18.
+INFO	Gemini ist gratis mit einem Schlüssel von Google AI Studio:
+INFO	  1. https://aistudio.google.com/apikey öffnen und mit einem Google-Konto anmelden
+INFO	  2. „Create API key“ klicken und den Schlüssel kopieren
+LINK	https://aistudio.google.com/apikey	Google AI Studio öffnen
+EINGABE	gemini_schluessel	geheim	Gemini-Schlüssel einfügen (leer = überspringen)
+INFO	Gemini übersprungen. Später: im Tool oben auf Gemini klicken
+SCHRITT	lokal	Lokal (Ollama)
+INFO	Ein lokales Modell läuft auf deinem Computer, ohne Internet – langsamer und einfacher als Claude oder Gemini.
+FRAGE	lokal_einrichten	n	Lokales Modell einrichten?
+OK	Ollama läuft
+WARN	Kein Modell läuft auf diesem Computer gut. Empfehlung: Gemini (ab 18). Wählen kannst du trotzdem.
+WAHL	lokal_modell	1	Welches Modell soll auf deinem Computer laufen?	1=gemma3:4b (3,3 GB) – Läuft langsam: ohne passende Grafikkarte; dein Arbeitsspeicher reicht (16 GB, nötig sind 10 GB). [Vorwahl]2=qwen3-vl:8b (6,1 GB) – Läuft langsam: ohne passende Grafikkarte; dein Arbeitsspeicher reicht (16 GB, nötig sind 14 GB).3=gemma3:12b (8,1 GB) – Zu groß: braucht 18 GB Arbeitsspeicher, du hast 16 GB.0=Keins, doch kein lokales Modell
+INFO	Lade qwen3-vl:8b (das kann eine Weile dauern) …
+LOG	pulling manifest
+FORTSCHRITT	35	Modell qwen3-vl:8b wird geladen
+FORTSCHRITT	100	Modell qwen3-vl:8b wird geladen
+LOG	success
+OK	Modell qwen3-vl:8b geladen
+OK	Lokales Modell in config.toml: qwen3-vl:8b
+SCHRITT	standard	Standard-KI
+OK	Standard-KI für neue Projekte: Lokal
+SCHRITT	start	Startbefehl
+OK	start.sh angelegt
+SCHRITT	verknuepfungen	Verknüpfungen
+FRAGE	verknuepfungen_ersetzen	n	Es gibt schon einen Eintrag „genUt“ (<HOME>/.local/share/applications/genut-genut.desktop), der nicht von dieser Installation stammt. Ersetzen?
+OK	Eingerichtet: genUt in der App-Suche
+SCHRITT	fertig	Fertig
+OK	bereit: Lokal
+INFO	nicht eingerichtet: Gemini
+WARN	Problem: Claude – nicht angemeldet
+INFO	Fehlende KIs kannst du später im Tool einrichten: oben im KI-Schalter auf die KI klicken.
+FRAGE	jetzt_starten	j	genUt jetzt starten?
+ENDE	0	genUt ist eingerichtet

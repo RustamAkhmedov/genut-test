@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>genUt</title>
+<link rel="icon" type="image/svg+xml" href="/symbol.svg">
+<link rel="stylesheet" href="/schemata.css">
+<link rel="stylesheet" href="app.css?v=14">
+<script src="tex_sicher.js?v=14"></script>
+<script>
+  window.MathJax = {
+    tex: { inlineMath: [['\\(', '\\)']], displayMath: [['\\[', '\\]']], processEscapes: false },
+    svg: { fontCache: 'global' },
+    options: { enableMenu: false },
+    startup: {
+      typeset: false,
+      // Vor dem ersten Setzen: Formeln dürfen keine Links, fremdes CSS oder eigene IDs erzeugen (tex_sicher.js)
+      ready: () => { MathJax.startup.defaultReady(); MathJax.startup.input[0].postFilters.add(window.genutTexSicher); }
+    }
+  };
+</script>
+<script src="/mathjax.js" defer></script>
+</head>
+<body>
+<header class="kopf">
+  <a class="marke" href="#/"><span class="marke-z">genUt</span><span class="marke-s">Fotos → Lernseiten</span></a>
+  <div class="ki-schalter" role="radiogroup" aria-label="KI für neue Projekte und das geöffnete Projekt">
+    <span class="ki-l">KI</span><span data-hilfe="ki.schalter" data-name="KI-Schalter"></span>
+  </div>
+  <div class="vg-kopf" hidden></div>
+  <nav><a href="#/">Projekte</a><a href="#/einstellungen">Einstellungen</a></nav>
+</header>
+<div data-bereich="kopf-hinweis"></div>
+<main id="app" aria-live="polite"></main>
+<dialog id="dlg"><form method="dialog" id="dlgForm"></form></dialog>
+<dialog id="hinweis" class="hinweis" aria-labelledby="hinweisTitel"></dialog>
+<div id="toast" role="status" hidden></div>
+<script type="module" src="app.js?v=14"></script>
+</body>
+</html>

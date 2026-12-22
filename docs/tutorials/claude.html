@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claude einrichten · genUt</title>
+<meta name="description" content="Claude Code installieren, mit dem Claude-Abo anmelden und in genUt verwenden. Mit Bildern und Hilfe bei jeder Fehlermeldung.">
+<meta name="robots" content="noindex, nofollow">
+<meta name="color-scheme" content="light dark">
+<meta property="og:title" content="Claude einrichten">
+<meta property="og:description" content="Claude Code installieren, mit dem Claude-Abo anmelden und in genUt verwenden. Mit Bildern und Hilfe bei jeder Fehlermeldung.">
+<meta property="og:image" content="https://rustamakhmedov.github.io/genut-test/bilder/teilen.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="de_AT">
+<script>(function(d){d.className='js';try{var m=localStorage.getItem('genut-modus');if(m==='hell'||m==='dunkel')d.dataset.modus=m}catch(e){}})(document.documentElement)</script>
+<link rel="preload" href="../assets/schriften/newsreader.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../assets/site.css?v=a7c52ff7">
+<link rel="icon" href="../assets/symbol.svg" type="image/svg+xml">
+<script src="../assets/site.js?v=120bd062" defer></script>
+</head>
+<body class="seite-tutorials">
+<a class="sprung" href="#inhalt">Zum Inhalt</a>
+<p style="margin:0;padding:.6rem 1rem;text-align:center;background:#7a1f1f;color:#fff">Testversion: nur zum Ausprobieren, nicht weitergeben.</p>
+<header class="leiste">
+<div class="breite">
+  <a class="marke" href="../index.html">genUt</a>
+  <button class="menue" type="button" aria-expanded="false" aria-controls="nav">Menü</button>
+  <nav id="nav" aria-label="Hauptmenü">
+    <ul>
+      <li><a href="../index.html">Start</a></li>
+      <li><a href="../download.html">Download</a></li>
+      <li><a href="../tutorials/index.html" aria-current="page">Tutorials<span class="strich"></span></a></li>
+      <li><a href="../beispiele/index.html">Beispiele</a></li>
+      <li><a href="../hilfe.html">Hilfe</a></li>
+    </ul>
+  </nav>
+  <button class="modus" type="button" aria-label="Hell oder dunkel" title="Hell oder dunkel"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><circle cx="10" cy="10" r="7.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 2.75a7.25 7.25 0 0 1 0 14.5z" fill="currentColor"/></svg></button>
+  <a class="knopf voll laden" href="../download.html">Herunterladen</a>
+</div>
+</header>
+<main id="inhalt" tabindex="-1">
+<article class="breite artikel">
+  <header class="artikel-kopf">
+<p class="pfad"><a href="../tutorials/index.html">Tutorials</a></p>    <h1>Claude einrichten. <span>Mit deinem Claude-Abo.</span></h1>
+  </header>
+  <nav class="verzeichnis" aria-label="Auf dieser Seite"><p>Auf dieser Seite</p><ol><li><a href="#kurz">Kurz gesagt</a></li><li><a href="#brauchst">Was du brauchst</a></li><li><a href="#schritte">Einrichten</a></li><li><a href="#eintragen">In genUt nachholen</a></li><li><a href="#pruefen">Prüfen, ob es klappt</a></li><li><a href="#training">Darf Anthropic mit meinen Fotos trainieren?</a></li><li><a href="#hakt">Wenn es hakt</a></li><li><a href="#quellen">Quellen</a></li></ol></nav>
+  <div class="text">
+<h2 id="kurz">Kurz gesagt</h2>
+<dl class="kurz">
+  <div><dt>Kosten</dt><dd>Du brauchst ein Claude-Abo, Pro oder höher. Pro kostet laut Anthropic 20 Dollar im Monat plus Steuer.</dd></div>
+  <div><dt>Alter</dt><dd>Ab 18 Jahren. <a href="https://www.anthropic.com/legal/consumer-terms" rel="noopener">Quelle</a></dd></div>
+  <div><dt>Deine Daten</dt><dd>Fotos und Texte gehen an Anthropic.</dd></div>
+  <div><dt>Dauer</dt><dd>Etwa 5 Minuten zum Einrichten, danach 3 bis 10 Minuten je Lernseite.</dd></div>
+</dl>
+<div class="kasten" role="note">
+  <p><strong>Du bist noch nicht 18?</strong> Diese Wege sind laut den Anbietern möglich:</p>
+  <ul>
+    <li><a href="../tutorials/abo-programme.html#codex">Codex</a> (unsere Empfehlung) mit einem ChatGPT-Konto, laut OpenAI auch gratis: ab 13, unter 18 mit Erlaubnis der Eltern.</li>
+    <li><a href="../tutorials/andere-apis.html#lmstudio">LM Studio</a>: läuft ganz auf deinem Computer. Ein Mindestalter haben wir in den Bedingungen nicht gefunden.</li>
+    <li><a href="../tutorials/abo-programme.html#vibe">Mistral Vibe</a>: ab 13, unter 18 mit Erlaubnis der Eltern.</li>
+  </ul>
+  <p>Oder jemand über 18 aus deiner Familie erstellt die Lernseite mit dem eigenen Konto. Zum Lernen mit der fertigen Datei brauchst du keine KI und kein Konto.</p>
+</div>
+<h2 id="brauchst">Was du brauchst</h2>
+<ul>
+  <li>ein Claude-Konto mit Abo (Pro, Max oder Ultra). Das kostenlose Konto reicht nicht, weil Claude Code dort nicht dabei ist</li>
+  <li>eine Handynummer für die Anmeldung bei Claude</li>
+</ul>
+<h2 id="schritte">Einrichten</h2>
+<p>genUt spricht über das Programm <strong>Claude Code</strong> mit Claude. Installer und App holen es vom offiziellen Server.</p>
+<ol class="schritte">
+  <li><p>Der Installer fragt, ob er Claude einrichten soll. Klicke auf <strong>Ja</strong>.</p>
+  <figure class="bild " style="--b:760px"><img src="../bilder/installer/frage-claude.webp" alt="Frage im Installer: Claude einrichten? mit den Knöpfen Ja und Nein" width="760" height="549" loading="lazy" decoding="async"></figure></li>
+  <li><p>Dein Browser öffnet die Anmeldeseite. Melde dich mit dem Konto an, zu dem dein Abo gehört, und erlaube den Zugriff.</p>
+  <figure class="bild " style="--b:760px"><img src="../bilder/installer/anmeldung.webp" alt="Fenster Claude im Installer: Melde dich im Browser bei Claude an" width="760" height="583" loading="lazy" decoding="async"></figure></li>
+  <li><p>Der Installer merkt von selbst, dass du fertig bist. Zeigt die Seite einen Code, klappe <strong>Die Seite zeigt einen Code?</strong> auf und füge ihn vollständig ein.</p></li>
+</ol>
+<h2 id="eintragen">In genUt nachholen</h2>
+<p>Hast du Claude beim Installieren übersprungen, klicke in genUt oben auf <strong>Claude</strong> und dann auf <strong>Claude installieren</strong>. Danach meldest du dich genauso im Browser an.</p>
+<h2 id="pruefen">Prüfen, ob es klappt</h2>
+<p>Unter <strong>Einstellungen → KI</strong> steht bei Claude „bereit“. Mit <strong>Testen</strong> schickst du eine kleine Anfrage.</p>
+<figure class="bild " style="--b:1240px"><img src="../bilder/app/einstellungen-ki.webp" alt="Einstellungen, Bereich KI: Claude und Gemini sind bereit, Lokal ist nicht eingerichtet" width="1240" height="800" loading="lazy" decoding="async"></figure>
+<h2 id="training">Darf Anthropic mit meinen Fotos trainieren?</h2>
+<p>Das entscheidest du. Schalte es in Claude unter <strong>Settings → Privacy → Help improve our AI models</strong> aus oder öffne direkt <a href="https://claude.ai/settings/data-privacy-controls" rel="noopener">diese Einstellung</a>.</p>
+<h2 id="hakt">Wenn es hakt</h2>
+<h3>Konto</h3>
+<details class="frage" id="p-alter-claude" data-suche>
+  <summary>Anthropic hat mein Konto gesperrt und will mein Alter wissen</summary>
+  <div>
+    <p>Claude ist ab 18. Wirkt ein Konto wie das eines Minderjährigen, sperrt Anthropic es und schickt eine E-Mail mit einem Link zur Prüfung.</p>
+<ol><li>Öffne den Link in der E-Mail von Anthropic.</li><li>Bestätige dein Alter beim Prüfdienst Yoti oder Persona, je nach Angebot mit Selfie, Ausweis oder der Yoti-App.</li><li>Nach der Prüfung ist das Konto wieder offen. Die Dienste löschen deine Daten laut Anthropic danach.</li></ol><p><strong>Klappt es nicht?</strong> Klappt es nicht, antworte dem Support über die Seite in der Quelle.</p><p class="quelle">Quelle: <a href="https://support.claude.com/en/articles/15171100" rel="noopener">support.claude.com</a></p>
+  </div>
+</details>
+<details class="frage" id="p-zu-jung-claude" data-suche>
+  <summary>Ich bin noch nicht 18 und möchte Claude</summary>
+  <div>
+    <p>Laut Anthropic musst du mindestens 18 sein, auch mit Erlaubnis der Eltern.</p>
+<p>Nimm eine KI, die in deinem Alter erlaubt ist: <a href="../tutorials/alter-bestaetigen.html#unter-18">Wege unter 18</a>.</p><p class="quelle">Quelle: <a href="https://www.anthropic.com/legal/consumer-terms" rel="noopener">www.anthropic.com</a></p>
+  </div>
+</details>
+<details class="frage" id="p-handy-claude" data-suche>
+  <summary>Claude verlangt eine Handynummer, oder der Code kommt nicht</summary>
+  <div>
+    <p>Ohne Handynummer gibt es kein Claude-Konto. Internet-Nummern (VoIP) und das Festnetz nimmt Anthropic nicht an. Eine Nummer reicht für höchstens drei Konten.</p>
+<ol><li>Nimm deine echte Handynummer mit Ländervorwahl, für Österreich +43.</li><li>Warte fünf Minuten und fordere den Code dann noch einmal an.</li><li>Prüfe, ob dein Handy SMS von unbekannten Absendern blockiert.</li></ol><p><strong>Klappt es nicht?</strong> Kommt weiterhin nichts, hilft nur der Support von Anthropic.</p><p class="quelle">Quelle: <a href="https://support.claude.com/en/articles/8287232" rel="noopener">support.claude.com</a></p>
+  </div>
+</details>
+<details class="frage" id="p-land" data-suche>
+  <summary>„Not available in your region“ oder „Country not supported“</summary>
+  <div>
+    <p>Österreich, Deutschland und die Schweiz sind bei Google, Anthropic und OpenAI freigegeben. Kommt die Meldung trotzdem, sieht der Anbieter meist ein anderes Land, weil ein VPN läuft.</p>
+<ol><li>Schalte VPN, iCloud Private Relay und ähnliche Dienste aus.</li><li>Schließe den Browser, öffne ihn neu und melde dich noch einmal an.</li><li>Probier es im Hotspot deines Handys, falls das Schulnetz selbst über ein anderes Land läuft.</li></ol><p><strong>Klappt es nicht?</strong> Bist du gerade in einem Land, das der Anbieter nicht unterstützt, nimm dort ein <a href="../tutorials/lokal.html">lokales Modell</a>.</p><p class="quelle">Quelle: <a href="https://aistudio.google.com/docs/available-regions" rel="noopener">aistudio.google.com</a>, <a href="https://www.anthropic.com/legal/supported-regions" rel="noopener">www.anthropic.com</a>, <a href="https://developers.openai.com/api/docs/guides/error-codes" rel="noopener">developers.openai.com</a></p>
+  </div>
+</details>
+<details class="frage" id="p-schulkonto-andere" data-suche>
+  <summary>Ich habe mich mit dem Schulkonto angemeldet und darf nichts</summary>
+  <div>
+    <p>Ist deine Adresse mit einer Organisation verbunden, bestimmt deren Administration, was du verwenden darfst.</p>
+<p>Melde dich ab und lege das Konto mit deiner privaten E-Mail-Adresse an.</p><p class="quelle">Dazu haben wir beim Anbieter nichts Offizielles gefunden.</p>  </div>
+</details>
+<h3>Geld und Limits</h3>
+<details class="frage" id="p-abo-limit" data-suche>
+  <summary>„Das Limit deines Abos ist erreicht“</summary>
+  <div>
+    <p>Abos haben ein Limit für einige Stunden und eines für die Woche. Es gilt gemeinsam für alles, was du damit machst, auch für das Chatten im Browser. genUt braucht für eine Lernseite ziemlich viel davon.</p>
+<ol><li>Warte, bis das Fenster abgelaufen ist. Bei Claude und Codex sind es fünf Stunden.</li><li>Nimm weniger Fotos auf einmal.</li><li>Wechsle für Kleinigkeiten auf eine andere KI.</li></ol><p><strong>Klappt es nicht?</strong> Ist das Wochenlimit erreicht, hilft bis dahin nur eine andere KI oder ein größeres Abo.</p><p class="quelle">Quelle: <a href="https://support.claude.com/en/articles/11145838" rel="noopener">support.claude.com</a>, <a href="https://learn.chatgpt.com/docs/pricing" rel="noopener">learn.chatgpt.com</a></p>
+  </div>
+</details>
+<details class="frage" id="p-claude-gratis" data-suche>
+  <summary>Mit meinem kostenlosen Claude-Konto geht es nicht</summary>
+  <div>
+    <p>genUt nutzt Claude Code. Das ist in Pro und den größeren Abos enthalten, im kostenlosen Konto nicht. Steht „Credit balance is too low“, ist auf deinem Computer ein API-Schlüssel von Anthropic hinterlegt, und Claude rechnet darüber ab.</p>
+<ol><li>Prüfe unter claude.ai, ob dein Abo aktiv ist.</li><li>Hast du irgendwann <code>ANTHROPIC_API_KEY</code> gesetzt, entferne die Variable und melde dich neu an.</li></ol><p><strong>Klappt es nicht?</strong> Willst du nichts zahlen, nimm <a href="../tutorials/gemini.html">Gemini</a> oder ein <a href="../tutorials/lokal.html">lokales Modell</a>.</p><p class="quelle">Quelle: <a href="https://claude.com/pricing" rel="noopener">claude.com</a>, <a href="https://support.claude.com/en/articles/11145838" rel="noopener">support.claude.com</a></p>
+  </div>
+</details>
+<h3>Programm</h3>
+<details class="frage" id="p-claude-fehlt" data-suche>
+  <summary>„Das Programm für Claude wurde nicht gefunden“ oder „command not found“</summary>
+  <div>
+    <p>Claude Code ist nicht installiert, oder dein System findet es noch nicht.</p>
+<ol><li>Klicke in genUt oben im KI-Schalter auf Claude und dann auf <strong>Claude installieren</strong>.</li><li>Beende genUt danach und öffne es neu.</li><li>Im Terminal: Schließe das Fenster und öffne ein neues, damit es den Ordner <code>~/.local/bin</code> kennt.</li></ol><p class="quelle">Quelle: <a href="https://code.claude.com/docs/en/troubleshoot-install" rel="noopener">code.claude.com</a></p>
+  </div>
+</details>
+<details class="frage" id="p-claude-anmelden" data-suche>
+  <summary>„Claude ist nicht angemeldet“</summary>
+  <div>
+    <p>Die Anmeldung wurde übersprungen oder ist abgelaufen.</p>
+<ol><li>Klicke in genUt oben im KI-Schalter auf Claude und folge der Anmeldung.</li><li>Oder öffne ein Terminal, gib <code>claude</code> ein und melde dich im Browser an.</li><li>Steht dort ein Fehler 403, prüfe, ob dein Abo noch läuft.</li></ol><p class="quelle">Quelle: <a href="https://code.claude.com/docs/en/authentication" rel="noopener">code.claude.com</a></p>
+  </div>
+</details>
+<details class="frage" id="p-claude-browser" data-suche>
+  <summary>Bei der Anmeldung geht kein Browser auf</summary>
+  <div>
+    <p>Das Programm konnte deinen Standardbrowser nicht starten.</p>
+<ol><li>Klicke im Installer auf <strong>Kein Browser aufgegangen? Anmeldeseite öffnen</strong>.</li><li>Im Terminal drückst du <code>c</code>. Dann ist die Adresse kopiert, und du fügst sie selbst im Browser ein.</li></ol><p class="quelle">Quelle: <a href="https://code.claude.com/docs/en/authentication" rel="noopener">code.claude.com</a></p>
+  </div>
+</details>
+<details class="frage" id="p-claude-code" data-suche>
+  <summary>Die Seite zeigt mir einen Code, oder es kommt „Invalid code“</summary>
+  <div>
+    <p>Manchmal kann der Browser das Ergebnis nicht selbst an das Programm schicken. Dann musst du den Code von Hand übertragen.</p>
+<ol><li>Klicke auf der Seite auf Kopieren. Der Code ist lang und enthält ein <code>#</code>, er muss ganz dabei sein.</li><li>Klappe im Installer <strong>Die Seite zeigt einen Code?</strong> auf und füge ihn ein.</li><li>Bei „Invalid code“ starte die Anmeldung neu. Codes gelten nur kurz.</li></ol><p class="quelle">Quelle: <a href="https://code.claude.com/docs/en/troubleshoot-install" rel="noopener">code.claude.com</a></p>
+  </div>
+</details>
+<details class="frage" id="p-download-programm" data-suche>
+  <summary>Das Installieren des Programms bricht ab</summary>
+  <div>
+    <p>Meist war die Verbindung kurz weg, oder das Schulnetz sperrt die Adresse.</p>
+<p>Starte die Installation noch einmal, am besten über den Hotspot deines Handys. Schon Geladenes stört nicht.</p><p class="quelle">Quelle: <a href="https://code.claude.com/docs/en/troubleshoot-install" rel="noopener">code.claude.com</a></p>
+  </div>
+</details>
+<h3>Antwort</h3>
+<details class="frage" id="p-ueberlastet" data-suche>
+  <summary>„… ist gerade überlastet“</summary>
+  <div>
+    <p>Beim Anbieter ist zu viel los. Es liegt nicht an dir und nicht an deinem Schlüssel. genUt versucht es von selbst mehrmals.</p>
+<p>Warte ein paar Minuten und starte den Schritt noch einmal. Abends geht es oft langsamer als in der Früh.</p><p><strong>Klappt es nicht?</strong> Eilt es, wechsle oben auf eine andere KI.</p><p class="quelle">Quelle: <a href="https://aistudio.google.com/docs/troubleshooting" rel="noopener">aistudio.google.com</a>, <a href="https://developers.openai.com/api/docs/guides/error-codes" rel="noopener">developers.openai.com</a></p>
+  </div>
+</details>
+<details class="frage" id="p-dauert" data-suche>
+  <summary>„… hat zu lange gebraucht“</summary>
+  <div>
+    <p>Viele Fotos oder Themen auf einmal ergeben eine lange Antwort. Lokale Modelle rechnen auf deinem Computer und brauchen besonders lang.</p>
+<ol><li>Versuch es noch einmal.</li><li>Teile große Projekte auf: lieber ein Kapitel pro Lernseite.</li><li>Wie früh genUt nachfragt, stellst du unter <strong>Einstellungen → Daten, Module und Info</strong> ein.</li></ol>  </div>
+</details>
+<details class="frage" id="p-abgeschnitten" data-suche>
+  <summary>„Die Antwort war zu lang und wurde abgeschnitten“</summary>
+  <div>
+    <p>Jede KI hat eine Höchstlänge für eine Antwort.</p>
+<p>Wähle beim Kontrollieren in der <strong>Themenauswahl</strong> weniger Abschnitte oder verteile die Fotos auf zwei Projekte. Fehlendes holst du später mit <strong>Ergänzen …</strong> nach.</p>  </div>
+</details>
+<details class="frage" id="p-unbrauchbar" data-suche>
+  <summary>„… hat keine brauchbare Antwort geliefert“</summary>
+  <div>
+    <p>genUt erwartet die Antwort in einem festen Format. Kleine Modelle halten es nicht immer ein.</p>
+<p>Versuch es einfach noch einmal. Kommt es öfter vor, nimm ein größeres Modell oder eine andere KI.</p>  </div>
+</details>
+<details class="frage" id="p-modell-weg" data-suche>
+  <summary>„… kennt das eingestellte Modell nicht“</summary>
+  <div>
+    <p>Anbieter nehmen alte Modelle nach einiger Zeit vom Netz. Bei Ollama kann das Modell auch noch nicht geladen sein.</p>
+<ol><li>Öffne <strong>Einstellungen → KI</strong> und wähle ein anderes Modell.</li><li>Bei Ollama lädst du es über <strong>Lokal → Einrichten</strong> neu.</li><li>Sieh nach, ob es eine neue Version von genUt gibt. Sie kennt die neuen Modelle.</li></ol>  </div>
+</details>
+<details class="frage" id="p-keine-verbindung" data-suche>
+  <summary>„Es gibt keine Verbindung zu …“</summary>
+  <div>
+    <p>Dein Computer erreicht den Anbieter nicht.</p>
+<ol><li>Öffne eine beliebige Seite im Browser. Geht das nicht, liegt es am Internet.</li><li>Im Gast-WLAN musst du dich oft zuerst auf einer Startseite anmelden.</li><li>Schalte VPN und Werbeblocker auf Netzwerkebene kurz aus.</li><li>Bei einem eigenen Anbieter prüfe die Adresse. Sie endet meistens auf <code>/v1</code>.</li></ol>  </div>
+</details>
+<details class="frage" id="p-firewall" data-suche>
+  <summary>Daheim geht es, in der Schule nicht</summary>
+  <div>
+    <p>Viele Schulnetze sperren KI-Dienste. Das ist Absicht und liegt nicht an genUt.</p>
+<p>Transkribiere und generiere daheim oder über den Hotspot deines Handys. Die fertige Lernseite braucht kein Internet und geht auch in der Schule.</p><p><strong>Klappt es nicht?</strong> Mit einem <a href="../tutorials/lokal.html">lokalen Modell</a> arbeitest du ganz ohne Internet.</p>  </div>
+</details>
+<details class="frage" id="p-neustart" data-suche>
+  <summary>„Das Programm wurde zwischendurch beendet“ oder „Etwas ist schiefgegangen“</summary>
+  <div>
+    <p>genUt oder der Computer wurde während der Arbeit geschlossen, oder es kam ein Fehler, den genUt nicht kennt.</p>
+<p>Starte den Schritt noch einmal. Gespeichertes bleibt. Kommt derselbe Fehler wieder, klappe die technischen Details auf und melde ihn auf <a href="https://github.com/RustamAkhmedov/genut-test/issues" rel="noopener">GitHub</a>, ohne Schlüssel und ohne private Fotos.</p>  </div>
+</details>
+    <h2 id="quellen">Quellen</h2>
+    <p class="quelle">Stand Dezember 2026. Anbieter ändern Preise, Limits und Seiten oft. Stimmt etwas nicht mehr, <a href="https://github.com/RustamAkhmedov/genut-test/issues" rel="noopener">sag uns Bescheid</a>.</p>
+    <ul class="quellen"><li><a href="https://claude.com/pricing" rel="noopener">Preise von Claude</a></li><li><a href="https://www.anthropic.com/legal/consumer-terms" rel="noopener">Bedingungen von Anthropic</a></li><li><a href="https://code.claude.com/docs/en/authentication" rel="noopener">Claude Code: Anmeldung</a></li><li><a href="https://code.claude.com/docs/en/troubleshoot-install" rel="noopener">Claude Code: Fehler beim Installieren</a></li><li><a href="https://support.claude.com/en/articles/11145838" rel="noopener">Claude Code mit Pro und Max</a></li><li><a href="https://support.claude.com/en/articles/8287232" rel="noopener">Handynummer bestätigen</a></li></ul>
+    <p class="weiter"><span>Weiter mit</span> <a href="erste-lernseite.html">Deine erste Lernseite</a></p>
+  </div>
+</article>
+</main>
+<footer class="fuss">
+<div class="breite">
+  <p><span class="marke">genUt</span> Version 0.4.0. Kostenlos, quelloffen, MIT-Lizenz.</p>
+  <ul>
+    <li><a href="../datenschutz.html">Datenschutz</a></li>
+    <li><a href="../offenlegung.html">Offenlegung</a></li>
+    <li><a href="../lizenzen.html">Lizenzen</a></li>
+    <li><a href="https://github.com/RustamAkhmedov/genut-test" rel="noopener">GitHub</a></li>
+  </ul>
+</div>
+</footer>
+</body>
+</html>

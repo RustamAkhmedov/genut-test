@@ -1,0 +1,74 @@
+{
+  "projekt": {"titel": "Ein- und Verkauf mit Umsatzsteuer", "untertitel": "Rechnungswesen · 2. Klasse"},
+  "neue_themen": [
+    {
+      "ref": "T1",
+      "titel": "Buchungen im Warenverkehr",
+      "kurz": "Einkauf, Verkauf und Zahlung mit getrennter Vor- und Umsatzsteuer buchen.",
+      "quelle": "foto",
+      "bloecke": [
+        {"typ": "regel", "quelle": "foto", "foto": "001.jpg", "spick": true, "titel": "Vorsteuer und Umsatzsteuer",
+         "md": "Beim Einkauf zahlt der Betrieb Vorsteuer (Forderung an das Finanzamt), beim Verkauf verrechnet er Umsatzsteuer (Schuld an das Finanzamt).",
+         "beispiele": ["Netto 2400,00 + 20 % USt 480,00 = Brutto 2880,00"]},
+        {"typ": "buchungssatz", "quelle": "foto", "foto": "001.jpg", "beleg": "ER 14",
+         "text": "Wareneinkauf auf Ziel, netto 2400,00, 20 % USt",
+         "soll": [{"konto": "5010 Handelswareneinsatz", "betrag": "2400,00"}, {"konto": "2500 Vorsteuer", "betrag": "480,00"}],
+         "haben": [{"konto": "3300 Lieferverbindlichkeiten", "betrag": "2880,00"}]},
+        {"typ": "buchungssatz", "quelle": "foto", "foto": "001.jpg", "beleg": "BA 3",
+         "text": "Bezahlung der Eingangsrechnung ER 14 per Bank",
+         "soll": [{"konto": "3300 Lieferverbindlichkeiten", "betrag": "2880,00"}],
+         "haben": [{"konto": "2800 Bank", "betrag": "2880,00"}]},
+        {"typ": "buchungssatz", "quelle": "foto", "foto": "001.jpg", "beleg": "AR 27",
+         "text": "Warenverkauf auf Ziel, netto 1500,00, 20 % USt",
+         "soll": [{"konto": "2000 Lieferforderungen", "betrag": "1800,00"}],
+         "haben": [{"konto": "4000 Handelswarenerlöse", "betrag": "1500,00"}, {"konto": "3500 Umsatzsteuer", "betrag": "300,00"}]},
+        {"typ": "hinweis", "quelle": "ki", "art": "falle",
+         "md": "Die Umsatzsteuer gehört nicht zum Erlös: Auf `4000 Handelswarenerlöse` steht nur der Nettobetrag."}
+      ]
+    },
+    {
+      "ref": "T2",
+      "titel": "Vorwärtskalkulation im Handel",
+      "kurz": "Vom Einstandspreis zum Bruttoverkaufspreis.",
+      "quelle": "foto",
+      "bloecke": [
+        {"typ": "kalkulation", "quelle": "foto", "foto": "002.jpg", "spick": true, "titel": "Vorwärtskalkulation",
+         "zeilen": [
+           {"bezeichnung": "Einstandspreis", "betrag": "80,00"},
+           {"bezeichnung": "Handlungskosten", "prozent": "25 %", "betrag": "20,00", "rechenweg": "80,00 · 0,25"},
+           {"bezeichnung": "Selbstkosten", "betrag": "100,00"},
+           {"bezeichnung": "Gewinn", "prozent": "10 %", "betrag": "10,00", "rechenweg": "100,00 · 0,10"},
+           {"bezeichnung": "Nettoverkaufspreis", "betrag": "110,00"},
+           {"bezeichnung": "Umsatzsteuer", "prozent": "20 %", "betrag": "22,00", "rechenweg": "110,00 · 0,20"},
+           {"bezeichnung": "Bruttoverkaufspreis", "betrag": "132,00", "ergebnis": true}
+         ]}
+      ]
+    }
+  ],
+  "neue_aufgaben": [
+    {"thema_ref": "T1", "art": "probe", "quelle": "ki", "titel": "Verkauf mit ermäßigtem Steuersatz", "schwierigkeit": 2,
+     "angabe_md": "Ein Buchhändler verkauft Bücher auf Ziel um netto 400,00 €, 10 % USt. Bilde den Buchungssatz.",
+     "rechenaufgabe": true,
+     "schritte": [
+       {"titel": "Steuer und Brutto berechnen", "quelle": "ki",
+        "bloecke": [{"typ": "text", "quelle": "ki", "md": "USt: 400,00 · 0,10 = 40,00; Brutto: 400,00 + 40,00 = 440,00"}]},
+       {"titel": "Konten zuordnen", "quelle": "ki",
+        "bloecke": [{"typ": "text", "quelle": "ki", "md": "Die Forderung (brutto) steht im Soll, Erlös (netto) und Umsatzsteuer im Haben."}]}
+     ],
+     "ergebnis": {"md": "2000 Lieferforderungen 440,00 an 4000 Handelswarenerlöse 400,00 und 3500 Umsatzsteuer 40,00",
+                  "check": {"art": "buchung",
+                            "soll": [{"konto": "2000 Lieferforderungen", "betrag": "440,00"}],
+                            "haben": [{"konto": "4000 Handelswarenerlöse", "betrag": "400,00"}, {"konto": "3500 Umsatzsteuer", "betrag": "40,00"}]}}}
+  ],
+  "neue_karten": [
+    {"thema_ref": "T1", "quelle": "ki", "vorne_md": "Auf welcher Seite steht die Vorsteuer beim Wareneinkauf?", "hinten_md": "Im Soll (`2500 Vorsteuer`)."}
+  ],
+  "neue_fragen": [
+    {"thema_ref": "T2", "quelle": "ki", "art": "mc", "frage_md": "Ein Artikel kostet netto 250,00 €. Wie hoch ist der Bruttopreis bei 13 % USt?",
+     "optionen": ["32,50 €", "250,00 €", "282,50 €", "300,00 €"], "richtig": 2,
+     "erklaerung_md": "250,00 · 1,13 = 282,50 €. 32,50 € ist nur die Steuer, 300,00 € wären 20 % USt.",
+     "check": {"art": "numerisch", "ausdruck": "250*113/100", "erwartet": 282.5, "toleranz": 0.005}},
+    {"thema_ref": "T1", "quelle": "ki", "art": "wahrfalsch", "frage_md": "Die Umsatzsteuer aus einem Verkauf ist ein Erlös des Betriebs.",
+     "optionen": [], "wahr": false, "erklaerung_md": "Falsch: Sie ist eine Schuld an das Finanzamt und wird auf `3500 Umsatzsteuer` gebucht."}
+  ]
+}

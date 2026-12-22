@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tutorials · genUt</title>
+<meta name="description" content="Anleitungen mit Bildern: genUt installieren, eine KI einbinden, Alter bestätigen und die erste Lernseite bauen.">
+<meta name="robots" content="noindex, nofollow">
+<meta name="color-scheme" content="light dark">
+<meta property="og:title" content="Tutorials">
+<meta property="og:description" content="Anleitungen mit Bildern: genUt installieren, eine KI einbinden, Alter bestätigen und die erste Lernseite bauen.">
+<meta property="og:image" content="https://rustamakhmedov.github.io/genut-test/bilder/teilen.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="de_AT">
+<script>(function(d){d.className='js';try{var m=localStorage.getItem('genut-modus');if(m==='hell'||m==='dunkel')d.dataset.modus=m}catch(e){}})(document.documentElement)</script>
+<link rel="preload" href="../assets/schriften/newsreader.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../assets/site.css?v=a7c52ff7">
+<link rel="icon" href="../assets/symbol.svg" type="image/svg+xml">
+<script src="../assets/site.js?v=120bd062" defer></script>
+</head>
+<body class="seite-tutorials">
+<a class="sprung" href="#inhalt">Zum Inhalt</a>
+<p style="margin:0;padding:.6rem 1rem;text-align:center;background:#7a1f1f;color:#fff">Testversion: nur zum Ausprobieren, nicht weitergeben.</p>
+<header class="leiste">
+<div class="breite">
+  <a class="marke" href="../index.html">genUt</a>
+  <button class="menue" type="button" aria-expanded="false" aria-controls="nav">Menü</button>
+  <nav id="nav" aria-label="Hauptmenü">
+    <ul>
+      <li><a href="../index.html">Start</a></li>
+      <li><a href="../download.html">Download</a></li>
+      <li><a href="../tutorials/index.html" aria-current="page">Tutorials<span class="strich"></span></a></li>
+      <li><a href="../beispiele/index.html">Beispiele</a></li>
+      <li><a href="../hilfe.html">Hilfe</a></li>
+    </ul>
+  </nav>
+  <button class="modus" type="button" aria-label="Hell oder dunkel" title="Hell oder dunkel"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><circle cx="10" cy="10" r="7.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 2.75a7.25 7.25 0 0 1 0 14.5z" fill="currentColor"/></svg></button>
+  <a class="knopf voll laden" href="../download.html">Herunterladen</a>
+</div>
+</header>
+<main id="inhalt" tabindex="-1">
+<header class="breite seiten-kopf">
+  <h1><mark>Tutorials.</mark> <span>Vom Download bis zur ersten Lernseite.</span></h1>
+</header>
+<section class="abschnitt" id="installieren"><div class="breite"><p class="rand">Zuerst</p><div>
+  <h2>Installieren</h2>
+  <ul class="liste">
+    <li><a href="installieren-windows.html"><strong>Windows</strong><span>Installer, SmartScreen, Startmenü</span></a></li>
+    <li><a href="installieren-macos.html"><strong>macOS</strong><span>Installer, „Dennoch öffnen“, Programme-Ordner</span></a></li>
+    <li><a href="installieren-linux.html"><strong>Linux</strong><span>Entpacken, starten, App-Suche</span></a></li>
+  </ul>
+</div></div></section>
+<section class="abschnitt" id="welche"><div class="breite"><p class="rand">Dann</p><div>
+  <h2>Welche KI passt zu mir? <span>Du kannst später jederzeit wechseln.</span></h2>
+  <table class="stapel wahl">
+    <thead><tr><th scope="col">Wenn du …</th><th scope="col">dann nimm</th><th scope="col">Alter laut Anbieter</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">18 oder älter bist und nichts zahlen willst</th><td data-t="Nimm"><a href="gemini.html">Gemini</a><span class="tipp">Empfohlen ab 18</span></td><td data-t="Alter">Ab 18 Jahren.</td></tr>
+      <tr><th scope="row">18 oder älter bist und ein Claude-Abo hast</th><td data-t="Nimm"><a href="claude.html">Claude</a>, liefert am meisten Inhalt<span class="tipp still">Ab 18</span></td><td data-t="Alter">Ab 18 Jahren.</td></tr>
+      <tr><th scope="row">unter 18 bist oder ChatGPT schon nutzt</th><td data-t="Nimm"><a href="abo-programme.html#codex">Codex</a><span class="tipp">Empfohlen ab 13</span></td><td data-t="Alter">OpenAI: ab 13 Jahren, unter 18 nur mit Erlaubnis der Eltern.</td></tr>
+      <tr><th scope="row">ein Mistral-Konto hast, auch unter 18</th><td data-t="Nimm"><a href="abo-programme.html#vibe">Mistral Vibe</a></td><td data-t="Alter">Mistral: ab 13 Jahren, als Minderjährige/r mit Erlaubnis der Eltern.</td></tr>
+      <tr><th scope="row">nichts ins Internet schicken willst und einen starken Computer hast</th><td data-t="Nimm"><a href="lokal.html">Ollama</a> oder <a href="andere-apis.html#lmstudio">LM Studio</a></td><td data-t="Alter">Ollama: Ab 18 Jahren, laut den Nutzungsbedingungen von Ollama. LM Studio: In den Bedingungen von LM Studio haben wir kein Mindestalter gefunden.</td></tr>
+      <tr><th scope="row">schon einen API-Schlüssel hast</th><td data-t="Nimm"><a href="andere-apis.html">deinen Anbieter</a></td><td data-t="Alter">je nach Anbieter</td></tr>
+    </tbody>
+  </table>
+  <p class="mehr"><a href="alter-bestaetigen.html">Mindestalter bei jeder KI, und wie du deines bestätigst</a></p>
+</div></div></section>
+<section class="abschnitt" id="benutzen"><div class="breite"><p class="rand">Danach</p><div>
+  <h2>Benutzen</h2>
+  <ul class="liste">
+    <li><a href="erste-lernseite.html"><strong>Deine erste Lernseite</strong><span>In fünf Schritten vom Foto zur Datei</span></a></li>
+    <li><a href="fotos.html"><strong>Gute Fotos</strong><span>Damit die KI deine Schrift lesen kann</span></a></li>
+    <li><a href="markiertes.html"><strong>Nur Markiertes lernen</strong><span>Textmarker und Randzeichen auswerten</span></a></li>
+    <li><a href="faecher.html"><strong>Schule und Fächer</strong><span>Vorauswahl, eigene Fächer, was geprüft wird</span></a></li>
+    <li><a href="teilen.html"><strong>Teilen und lernen</strong><span>Aufs Handy, an Freunde, als Projekt</span></a></li>
+  </ul>
+</div></div></section>
+<section class="abschnitt" id="wenn-es-hakt"><div class="breite"><p class="rand">Wenn es hakt</p><div>
+  <h2>Etwas geht nicht? <span>Such in der Hilfe nach der Meldung.</span></h2>
+  <p class="mehr"><a href="../hilfe.html">Zur Hilfe mit Suche</a></p>
+</div></div></section>
+</main>
+<footer class="fuss">
+<div class="breite">
+  <p><span class="marke">genUt</span> Version 0.4.0. Kostenlos, quelloffen, MIT-Lizenz.</p>
+  <ul>
+    <li><a href="../datenschutz.html">Datenschutz</a></li>
+    <li><a href="../offenlegung.html">Offenlegung</a></li>
+    <li><a href="../lizenzen.html">Lizenzen</a></li>
+    <li><a href="https://github.com/RustamAkhmedov/genut-test" rel="noopener">GitHub</a></li>
+  </ul>
+</div>
+</footer>
+</body>
+</html>

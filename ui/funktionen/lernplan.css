@@ -1,0 +1,126 @@
+/* Lernplaner (T010). Vom Modul ui/funktionen/lernplan.js selbst geladen.
+ * Nutzt nur die Tokens aus ui/app.css (--bg, --surface, --surface-2, --border, --ink, --text, --muted,
+ * --accent, --accent-soft, --on-accent, --ok(-soft), --warn(-soft), --err(-soft), --r, --serif, --mono);
+ * hell/dunkel ergibt sich daraus. Vorhandene Klassen weiter verwenden: .karte .btn .reihe .chip .eyebrow
+ * .muted .leer .kopfzeile .hinweis-box.
+ *
+ * KLASSEN (Präfix lp-)
+ *  Seite/Liste
+ *   .lp-liste            Raster der Plankarten (auto-fill, min 260px)
+ *   .lp-plan             Plankarte (<a> oder <article>), enthält:
+ *     .lp-plan-kopf      Zeile Name + Chips;  .lp-plan-name  Titel (umbricht)
+ *     .lp-plan-meta      Zeile mit Termin/Wochentagen/Themenzahl (klein, muted)
+ *   .lp-archiv           <details> Archiv (eingeklappt); <summary> darin; Plankarten darin als .lp-liste
+ *  Fortschritt
+ *   .lp-fortschritt      Balken (role="progressbar"); darin <span class="lp-fortschritt-fuell" style="width:NN%">
+ *   .lp-fortschritt-text Beschriftung "x von y Themen" (muted, klein)
+ *  Plankopf (seitePlan)
+ *   .lp-kopf             Kopfkarte mit Titel, Meta, Fortschritt, Knöpfen
+ *  Heute und demnächst / Themenzeilen
+ *   .lp-abschnitt        Abschnitt mit <h2>/<h3>
+ *   .lp-themen           <ul> der Themenzeilen (ohne Listenpunkte)
+ *   .lp-thema            Zeile (<li>): Haken + Titel + Chips
+ *     .lp-haken          <label> um <input type="checkbox"> (Trefferfläche 40px); mit .lp-haken-text für Text
+ *     .lp-thema-titel    Themenlink (<a>), umbricht
+ *     .lp-thema.erledigt Titel durchgestrichen/gedämpft;  .lp-thema.ueberfaellig linker roter Rand
+ *  Wochenansicht
+ *   .lp-woche            Raster der Tageskarten (1 Spalte mobil, auto-fill ab 640px)
+ *   .lp-tag              Tageskarte;  .lp-tag.heute  hervorgehoben;  .lp-tag.vergangen  gedämpft
+ *   .lp-tag.wiederholung Wiederholungstag (gestrichelter Akzentrand + Akzenthintergrund)
+ *   .lp-tag-kopf         Datum/Wochentag + Chip;  .lp-tag-datum  Datumstext (fett)
+ *  Wochentagsschalter (Dialog "Neuer Plan")
+ *   .lp-tage             Reihe der sieben Schalter (fieldset; flex-wrap, 360px sicher)
+ *   .lp-tag-schalter     <label> mit <input type="checkbox" class="lp-sr"> + <span>Mo</span>;
+ *                        gewählt über input:checked + span; Fokus über :has(:focus-visible)
+ *   .lp-sr               visuell versteckt, aber fokussierbar
+ *   Alternativ: <button class="lp-tag-knopf" aria-pressed="true|false">Mo</button>
+ *  Dialog-Hilfen
+ *   .lp-dialog           Wrapper im Dialog (Spalte, gap)
+ *   .lp-projekt          Block je Projekt mit Themenauswahl;  .lp-projekt-kopf  Name + Alle/Keine
+ *   .lp-auswahl          scrollbare Themenliste (max-height) mit .lp-thema-Zeilen
+ *   .lp-vorschau         Vorschauzeile "x Lerntage, y Themen"
+ *  Chips (zusätzlich zu .chip)
+ *   .lp-chip-ueberfaellig (rot), .lp-chip-wiederholung (Akzent), .lp-chip-verschoben (gelb), .lp-chip-frei (grün)
+ *  Hinweis-/Warnkästen
+ *   .lp-hinweis (neutral), .lp-warnung (gelb), .lp-fehler (rot) – <div> oder <ul>
+ */
+
+.lp-liste{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr));min-width:0}
+.lp-plan{display:flex;flex-direction:column;gap:8px;min-width:0;min-height:40px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:14px 16px;color:var(--text);text-decoration:none}
+a.lp-plan:hover{border-color:var(--accent)}
+.lp-plan-kopf{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;min-width:0}
+.lp-plan-name{font-family:var(--serif);font-size:1.1rem;font-weight:600;color:var(--ink);overflow-wrap:anywhere;margin-right:auto;min-width:0}
+.lp-plan-meta{display:flex;flex-wrap:wrap;gap:2px 12px;font-size:.85rem;color:var(--muted)}
+
+.lp-archiv{margin-top:22px;min-width:0}
+.lp-archiv>summary{display:flex;align-items:center;gap:8px;min-height:40px;padding:0 6px;cursor:pointer;font-family:var(--serif);font-size:1.1rem;font-weight:600;color:var(--ink);border-radius:8px}
+.lp-archiv>summary:hover{background:var(--surface-2)}
+.lp-archiv[open]>summary{margin-bottom:10px}
+.lp-archiv .lp-plan{opacity:.8}
+
+.lp-fortschritt{height:8px;background:var(--surface-2);border-radius:99px;overflow:hidden;margin:2px 0}
+.lp-fortschritt-fuell{display:block;height:100%;width:0;background:var(--ok);border-radius:99px;transition:width .3s}
+.lp-fortschritt-text{font-size:.82rem;color:var(--muted)}
+
+.lp-kopf{display:flex;flex-direction:column;gap:10px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:16px;margin-bottom:16px;min-width:0;overflow-wrap:anywhere}
+
+.lp-abschnitt{margin:20px 0;min-width:0}
+.lp-abschnitt>h2,.lp-abschnitt>h3{font-size:1.15rem;margin-bottom:10px}
+.lp-themen{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;min-width:0}
+.lp-thema{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;min-width:0;min-height:40px;padding:2px 8px;background:var(--surface);border:1px solid var(--border);border-left-width:3px;border-radius:10px}
+.lp-thema.ueberfaellig{border-left-color:var(--err)}
+.lp-thema.erledigt .lp-thema-titel,.lp-thema.erledigt .lp-haken-text{text-decoration:line-through;color:var(--muted)}
+.lp-haken{display:flex;align-items:center;gap:10px;flex:1 1 200px;min-width:0;min-height:40px;cursor:pointer;color:var(--ink);font-weight:600}
+.lp-haken input{flex:none;width:22px;height:22px;accent-color:var(--accent);cursor:pointer}
+.lp-haken:has(input:focus-visible){outline:3px solid var(--accent);outline-offset:2px;border-radius:6px}
+.lp-haken-text,.lp-thema-titel{min-width:0;overflow-wrap:anywhere}
+.lp-thema-titel{display:inline-flex;align-items:center;min-height:40px;flex:1 1 200px;color:var(--accent);font-weight:600}
+
+.lp-woche{display:grid;gap:12px;grid-template-columns:1fr;min-width:0}
+@media (min-width:640px){.lp-woche{grid-template-columns:repeat(auto-fill,minmax(240px,1fr))}}
+.lp-tag{display:flex;flex-direction:column;gap:8px;min-width:0;background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:12px 14px}
+.lp-tag.heute{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.lp-tag.vergangen{opacity:.75}
+.lp-tag.wiederholung{background:var(--accent-soft);border:2px dashed var(--accent)}
+.lp-tag-kopf{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;min-width:0}
+.lp-tag-datum{font-weight:700;color:var(--ink);margin-right:auto}
+.lp-tag .lp-themen{gap:4px}
+.lp-tag .lp-thema{background:transparent;border-color:var(--border)}
+
+.lp-tage{display:flex;flex-wrap:wrap;gap:6px;border:0;margin:0;padding:0;min-width:0}
+.lp-tag-schalter{position:relative;display:inline-flex;min-width:0}
+.lp-sr{position:absolute;opacity:0;width:1px;height:1px;margin:0;pointer-events:none}
+.lp-tag-schalter span,.lp-tag-knopf{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;padding:0 10px;border:1px solid var(--feld);border-radius:10px;background:var(--surface);color:var(--muted);font:inherit;font-weight:700;cursor:pointer;user-select:none}
+.lp-tag-schalter span:hover,.lp-tag-knopf:hover{border-color:var(--muted);color:var(--ink)}
+.lp-tag-schalter input:checked+span,.lp-tag-knopf[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.lp-tag-schalter:has(input:focus-visible) span,.lp-tag-knopf:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+@media (max-width:400px){.lp-tage{gap:4px}.lp-tag-schalter span,.lp-tag-knopf{min-width:40px;min-height:40px;padding:0 6px}}
+
+.lp-dialog{display:flex;flex-direction:column;gap:12px;min-width:0}
+.lp-projekt{border:1px solid var(--border);border-radius:10px;background:var(--surface);padding:8px 12px;min-width:0}
+.lp-projekt-kopf{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;min-height:40px;font-weight:700;color:var(--ink)}
+.lp-projekt-kopf>:first-child{margin-right:auto;min-width:0;overflow-wrap:anywhere}
+.lp-auswahl{display:flex;flex-direction:column;gap:2px;max-height:240px;overflow:auto;margin-top:6px}
+.lp-auswahl .lp-thema{border:0;border-radius:6px;background:transparent;padding:0 4px}
+.lp-auswahl .lp-thema:hover{background:var(--surface-2)}
+.lp-vorschau{font-weight:700;color:var(--ink);padding:8px 12px;background:var(--surface-2);border-radius:8px}
+
+.lp-chip-ueberfaellig,.lp-chip-wiederholung,.lp-chip-verschoben,.lp-chip-frei{display:inline-flex;align-items:center;font-size:.72rem;font-weight:700;padding:2px 8px;border-radius:99px;white-space:nowrap}
+.lp-chip-ueberfaellig{background:var(--err-soft);color:var(--err)}
+.lp-chip-wiederholung{background:var(--accent-soft);color:var(--accent)}
+.lp-chip-verschoben{background:var(--warn-soft);color:var(--warn)}
+.lp-chip-frei{background:var(--ok-soft);color:var(--ok)}
+.lp-tag.wiederholung .lp-chip-wiederholung{background:var(--accent);color:var(--on-accent)}
+
+.lp-hinweis,.lp-warnung,.lp-fehler{margin:10px 0;padding:10px 14px;border-radius:8px;border-left:3px solid var(--border);background:var(--surface-2);color:var(--text);font-size:.9rem;overflow-wrap:anywhere;min-width:0}
+ul.lp-hinweis,ul.lp-warnung,ul.lp-fehler{padding-left:30px}
+.lp-warnung{background:var(--warn-soft);border-left-color:var(--warn)}
+.lp-fehler{background:var(--err-soft);border-left-color:var(--err)}
+
+@media (prefers-reduced-motion:reduce){.lp-fortschritt-fuell{transition:none}}
+
+/* T013: Haken ohne Text, Wiederholungszeile, Fertig-Hinweis */
+.lp-haken.lp-haken-nur{flex:none;width:40px;justify-content:center}
+.lp-wdh-zeile{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;min-height:40px}
+.lp-wdh-zeile.erledigt .muted{text-decoration:line-through}
+.lp-fertig{margin:0;color:var(--ok);font-weight:600}

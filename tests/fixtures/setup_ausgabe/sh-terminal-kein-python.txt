@@ -1,0 +1,7 @@
+[1mgen_Ut – Einrichtung (Linux)[0m
+
+[1m== Python ==[0m
+[33m![0m Kein Python 3.11 oder neuer gefunden.
+Python über „uv“ in deinen Benutzerordner installieren (ohne Admin-Rechte, ca. 50 MB)? [J/n] [31m✗ Ohne Python geht es nicht. Installiere Python 3.11+ von https://www.python.org und starte das Setup neu.[0m
+
+Exit 1

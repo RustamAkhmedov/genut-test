@@ -1,0 +1,521 @@
+# Fächer-Katalog von genut (Feature 014). Wird beim Start gelesen und geprüft (genut/faecher.py); ungültige Einträge
+# werden übersprungen und unter Einstellungen → Meine Fächer gemeldet. Prüfen: pytest tests/test_faecher_katalog.py
+#
+# Schlüssel (`key`) stehen in den Projektdateien der Nutzer: nie ändern und nie wiederverwenden.
+#
+# Pflege (kein Programmcode nötig):
+#   Neues Fach:  einen Block [[fach]] anhängen mit key (a–z, 0–9, _; 2–32 Zeichen), name (höchstens 60 Zeichen),
+#                kurz (höchstens 8 Zeichen), profil (mathe_nw, programmieren, datenbanken, netzwerk, sprachen, wissen,
+#                wirtschaft), bereich (einer der [[fachbereich]]) und optional hinweis (1–3 Sätze für die KI).
+#   Schulform:   [[schulform]] (mit fachrichtungen) und dazu eine [[vorauswahl]] mit den key-Werten der Fächer.
+#   Prüfen:      .venv/bin/python -m pytest tests/test_faecher_katalog.py
+# Ein ungültiger Eintrag wird übersprungen und unter Einstellungen → Meine Fächer gemeldet; genut startet trotzdem.
+
+# ---------------------------------------------------------------- Fachbereiche (Gruppen im Dialog, in dieser Reihenfolge)
+
+[[fachbereich]]
+key = "sprachen"
+name = "Sprachen"
+
+[[fachbereich]]
+key = "naturtechnik"
+name = "Naturwissenschaft und Technik"
+
+[[fachbereich]]
+key = "informatik"
+name = "Informatik"
+
+[[fachbereich]]
+key = "wirtschaft"
+name = "Wirtschaft und Recht"
+
+[[fachbereich]]
+key = "gesellschaft"
+name = "Gesellschaft und Kultur"
+
+[[fachbereich]]
+key = "allgemein"
+name = "Allgemein"
+
+# ---------------------------------------------------------------- Fächer
+
+[[fach]]
+key = "mathe"
+name = "Mathematik"
+kurz = "AM"
+profil = "mathe_nw"
+bereich = "naturtechnik"
+
+[[fach]]
+key = "physik"
+name = "Physik"
+kurz = "Physik"
+profil = "mathe_nw"
+bereich = "naturtechnik"
+hinweis = "Physikaufgaben bekommen einen Check `einheit`, damit Zahl **und** Einheit geprüft werden."
+
+[[fach]]
+key = "chemie"
+name = "Chemie"
+kurz = "Chemie"
+profil = "mathe_nw"
+bereich = "naturtechnik"
+hinweis = "Reaktionsgleichungen als Block `reaktion` (mhchem-Syntax), Ausgleichsaufgaben mit Check `reaktion`. Strukturformeln (Valenzstrich-, Skelettformel) immer als Block `struktur` mit SMILES – das Programm zeichnet sie; niemals Strukturformeln als ASCII-Zeichnung, Code-Block, Tabelle oder Mermaid-Diagramm. Halbstrukturformeln (Kurzschreibweise) im Text als `\\(\\ce{CH3-CH2-OH}\\)`, Doppel- und Dreifachbindung als `=` und `#`."
+bloecke = ["struktur"]
+
+[[fach]]
+key = "pos"
+name = "Programmieren und Software Engineering"
+kurz = "POS"
+profil = "programmieren"
+bereich = "informatik"
+hinweis = "Hauptsprache Java. Code-Beispiele in Java, außer das Foto zeigt etwas anderes."
+
+[[fach]]
+key = "wmc"
+name = "Web- und Mobile Computing"
+kurz = "WMC"
+profil = "programmieren"
+bereich = "informatik"
+hinweis = "Sprachen: JavaScript/TypeScript, HTML, CSS."
+
+[[fach]]
+key = "dsai"
+name = "Data Science und Artificial Intelligence"
+kurz = "DSAI"
+profil = "programmieren"
+bereich = "informatik"
+hinweis = "Hauptsprache Python (numpy, pandas, scikit-learn, matplotlib)."
+
+[[fach]]
+key = "dbi"
+name = "Datenbanken und Informationssysteme"
+kurz = "DBI"
+profil = "datenbanken"
+bereich = "informatik"
+
+[[fach]]
+key = "nscs"
+name = "Netzwerksysteme und Cybersecurity"
+kurz = "NSCS"
+profil = "netzwerk"
+bereich = "informatik"
+
+[[fach]]
+key = "englisch"
+name = "Englisch"
+kurz = "E"
+profil = "sprachen"
+bereich = "sprachen"
+hinweis = "Beispiele, Vokabeln, Texte und Quizfragen auf **Englisch**; Erklärungen, Regeln und Tipps auf **Deutsch**."
+
+[[fach]]
+key = "deutsch"
+name = "Deutsch"
+kurz = "D"
+profil = "sprachen"
+bereich = "sprachen"
+hinweis = "Grammatik und Rechtschreibung mit Lückentexten; Textsorten als Block `textsorte`, Literatur als Block `werk`."
+
+[[fach]]
+key = "geographie"
+name = "Geographie"
+kurz = "GGP"
+profil = "wissen"
+bereich = "gesellschaft"
+
+[[fach]]
+key = "syp"
+name = "Systemplanung und Projektentwicklung"
+kurz = "SYP"
+profil = "wissen"
+bereich = "informatik"
+hinweis = "Projektmanagement-Diagramme (Gantt, Projektstrukturplan, Netzplan, UML) als Block `diagramm`."
+
+[[fach]]
+key = "sonstiges"
+name = "Allgemein"
+kurz = "–"
+profil = "wissen"
+bereich = "allgemein"
+
+[[fach]]
+key = "elektrotechnik"
+name = "Elektrotechnik"
+kurz = "ET"
+profil = "mathe_nw"
+bereich = "naturtechnik"
+hinweis = "Gesetze und Formeln (Ohm, Kirchhoff, Leistung) als Block `formel` mit Variablen und Einheiten; Rechenaufgaben mit Check `einheit`; Schaltpläne als SKIZZE-Zeile mit allen Bauteilen und Werten."
+
+[[fach]]
+key = "elektronik"
+name = "Elektronik"
+kurz = "EL"
+profil = "mathe_nw"
+bereich = "naturtechnik"
+hinweis = "Bauelemente (Diode, Transistor, Operationsverstärker) mit Kennwerten als Tabelle; Schaltungen als SKIZZE-Zeile mit allen Bauteilen und Werten; Formeln mit Einheiten (Check `einheit`)."
+
+[[fach]]
+key = "mechanik"
+name = "Mechanik und Maschinenelemente"
+kurz = "MEC"
+profil = "mathe_nw"
+bereich = "naturtechnik"
+hinweis = "Formeln mit Einheiten (Check `einheit`); Kräfteplan, Freischnitt und Maschinenelemente als SKIZZE-Zeile mit allen Maßen und Kräften; Normbezeichnungen exakt wie in der Vorlage."
+
+[[fach]]
+key = "statik"
+name = "Baustatik und Konstruktion"
+kurz = "STAT"
+profil = "mathe_nw"
+bereich = "naturtechnik"
+hinweis = "Tragwerke, Lasten und Lager als SKIZZE-Zeile mit allen Maßen und Werten; Schnittgrößen und Berechnungen mit Einheiten (Check `einheit`, zum Beispiel kN*m); Normbezeichnungen wörtlich."
+
+[[fach]]
+key = "biologie"
+name = "Biologie und Umweltkunde"
+kurz = "BIO"
+profil = "wissen"
+bereich = "naturtechnik"
+hinweis = "Abläufe und Stoffkreisläufe als Diagramm, Fachbegriffe als Definition, Systematik als Tabelle; Skizzen von Zellen und Organen als SKIZZE-Zeile."
+
+[[fach]]
+key = "werkstoffkunde"
+name = "Werkstoffkunde"
+kurz = "WKS"
+profil = "wissen"
+bereich = "naturtechnik"
+hinweis = "Werkstoffe und Eigenschaften (Festigkeit, Härte, Dichte) als Tabelle mit Einheiten; Gefüge, Zustandsdiagramme und Prüfverfahren als SKIZZE-Zeile; Werkstoffbezeichnungen (zum Beispiel S235) exakt abschreiben."
+
+[[fach]]
+key = "informatik"
+name = "Informatik"
+kurz = "INF"
+profil = "programmieren"
+bereich = "informatik"
+hinweis = "Programmiersprache wie in der Vorlage, sonst Python; Algorithmen, Datenstrukturen und Zahlensysteme als Definition, Tabelle und Code-Beispiel."
+
+[[fach]]
+key = "digitale_grundbildung"
+name = "Digitale Grundbildung"
+kurz = "DGB"
+profil = "wissen"
+bereich = "informatik"
+hinweis = "Begriffe als Definition, Abläufe als Diagramm; Bedienschritte nummeriert (Menü → Befehl); Datenschutz und Sicherheit kurz mit Beispiel aus dem Alltag."
+
+# --- Wirtschaft und Technik
+[[fach]]
+key = "rechnungswesen"
+name = "Rechnungswesen"
+kurz = "RW"
+profil = "wirtschaft"
+bereich = "wirtschaft"
+hinweis = "Buchungssätze als Block `buchungssatz` (Soll an Haben), Konten mit Nummer und Name wie in der Vorlage; Umsatzsteuer, Abschreibung, Bilanz und GuV als Tabellen; Kalkulationen als Block `kalkulation`. Beträge ohne Tausenderpunkt und ohne Währung (zum Beispiel 1200,00)."
+
+[[fach]]
+key = "betriebswirtschaft"
+name = "Betriebswirtschaft"
+kurz = "BW"
+profil = "wirtschaft"
+bereich = "wirtschaft"
+hinweis = "Begriffe als Definition; Rechenverfahren (Kalkulation, Break-even, Deckungsbeitrag) als Block `kalkulation` bzw. als Rechenaufgabe mit Check; keine Rechtsberatung."
+
+[[fach]]
+key = "volkswirtschaft"
+name = "Volkswirtschaft"
+kurz = "VW"
+profil = "wirtschaft"
+bereich = "wirtschaft"
+hinweis = "Zusammenhänge (Angebot, Nachfrage, Wirtschaftskreislauf) als Diagramm; Kennzahlen wie BIP, Inflation und Arbeitslosenquote mit Definition und Formel; Zahlen und Quellenangaben exakt wie in der Vorlage."
+
+[[fach]]
+key = "recht"
+name = "Recht"
+kurz = "REC"
+profil = "wirtschaft"
+bereich = "wirtschaft"
+hinweis = "Gesetzestexte wörtlich mit Paragraf und Gesetz als Überschrift; Fälle mit Sachverhalt und Lösung getrennt; keine Rechtsberatung."
+
+[[fach]]
+key = "marketing"
+name = "Marketing"
+kurz = "MKT"
+profil = "wirtschaft"
+bereich = "wirtschaft"
+hinweis = "Marketinginstrumente (Marketingmix), Marktforschung und Zielgruppen als Definition oder Tabelle; Modelle wie SWOT und Produktlebenszyklus als Tabelle oder Diagramm."
+
+[[fach]]
+key = "wirtschaftsgeografie"
+name = "Wirtschaftsgeografie"
+kurz = "WGEO"
+profil = "wissen"
+bereich = "wirtschaft"
+hinweis = "Standortfaktoren, Wirtschaftsräume und Kennzahlen als Tabelle; Klimadaten als Klimadiagramm, Entwicklungen als Zeitleiste; Zahlen exakt wie in der Vorlage."
+
+[[fach]]
+key = "geschichte"
+name = "Geschichte und Politische Bildung"
+kurz = "GSP"
+profil = "wissen"
+bereich = "gesellschaft"
+hinweis = "Epochen und Ereignisse als Zeitleiste, Ursache und Wirkung als Diagramm, Quellen kurz zusammenfassen. Jahreszahlen, Namen und Begriffe exakt wie in der Vorlage."
+
+[[fach]]
+key = "philosophie"
+name = "Philosophie und Ethik"
+kurz = "PHI"
+profil = "wissen"
+bereich = "gesellschaft"
+hinweis = "Denker, Positionen und Begriffe als Definition; Argumentationen Schritt für Schritt (Voraussetzungen, Schluss); Zitate wörtlich mit Namen des Autors."
+
+[[fach]]
+key = "psychologie"
+name = "Psychologie"
+kurz = "PSY"
+profil = "wissen"
+bereich = "gesellschaft"
+hinweis = "Fachbegriffe als Definition; Modelle und Theorien mit Autor, Kernaussage und Beispiel, mehrere Ansätze als Tabelle gegenüberstellen; Experimente mit Aufbau und Ergebnis."
+
+[[fach]]
+key = "paedagogik"
+name = "Pädagogik"
+kurz = "PÄD"
+profil = "wissen"
+bereich = "gesellschaft"
+hinweis = "Konzepte und Theoretiker mit Namen, Kernaussagen und einem Beispiel aus der Praxis als Definition oder Tabelle; Fachbegriffe wörtlich; Praxisbeispiele aus der Vorlage übernehmen."
+
+[[fach]]
+key = "musik"
+name = "Musik"
+kurz = "MU"
+profil = "wissen"
+bereich = "gesellschaft"
+hinweis = "Nur Theorie: Epochen als Zeitleiste, Begriffe als Definition, Werke und Komponisten als Tabelle (Titel, Jahr, Epoche); Notenbeispiele als SKIZZE-Zeile mit Beschreibung."
+
+[[fach]]
+key = "bildnerische_erziehung"
+name = "Bildnerische Erziehung"
+kurz = "BE"
+profil = "wissen"
+bereich = "gesellschaft"
+hinweis = "Nur Theorie: Stilrichtungen als Zeitleiste, Begriffe als Definition, Werke und Künstler als Tabelle (Titel, Jahr, Stil); Bilder und Skizzen als SKIZZE-Zeile mit Beschreibung."
+
+[[fach]]
+key = "ernaehrung"
+name = "Ernährung und Lebensmittel"
+kurz = "ERN"
+profil = "wissen"
+bereich = "gesellschaft"
+hinweis = "Nährstoffe, Lebensmittelgruppen und Richtwerte als Tabelle; Zahlenangaben (Energie, Gramm, Prozent) exakt aus der Vorlage; Zubereitung nur in Stichpunkten."
+
+[[fach]]
+key = "tourismus"
+name = "Tourismus und Hotellerie"
+kurz = "TOU"
+profil = "wissen"
+bereich = "wirtschaft"
+hinweis = "Destinationen, Betriebsarten und Fachbegriffe als Definition; Kennzahlen (Auslastung, Nächtigungen) als Tabelle; Abläufe im Service und in der Gästebetreuung als nummerierte Schritte."
+
+[[fach]]
+key = "gesundheit"
+name = "Gesundheit und Soziales"
+kurz = "GUS"
+profil = "wissen"
+bereich = "gesellschaft"
+hinweis = "Fachbegriffe als Definition; Abläufe (zum Beispiel Pflegeprozess, Erste Hilfe) als nummerierte Schritte; medizinische Angaben nur wie in der Vorlage, nichts ergänzen, keine Diagnosen oder Behandlungsempfehlungen."
+
+# Hinweise der neuen Fächer (014): Schwerpunkte nach den Lehrplänen der Schulformen; der Abgleich mit den Stundentafeln
+# steht in specs/014-alle-faecher/lehrplan-abgleich.md. Jeder Hinweis ergänzt nur das Profil, er widerspricht ihm nie.
+
+# --- Sprachen und Gesellschaft
+[[fach]]
+key = "latein"
+name = "Latein"
+kurz = "LAT"
+profil = "sprachen"
+bereich = "sprachen"
+hinweis = "Zielsprache ist Latein: Beispiele, Vokabeln, Texte und Quizfragen auf **Latein**; Erklärungen, Regeln und Tipps auf **Deutsch**. Formenlehre (Deklination, Konjugation) und Satzanalyse als Tabellen; Vokabeln mit Stammformen, Übersetzungen Satz für Satz."
+
+[[fach]]
+key = "franzoesisch"
+name = "Französisch"
+kurz = "FRZ"
+profil = "sprachen"
+bereich = "sprachen"
+hinweis = "Zielsprache ist Französisch: Beispiele, Vokabeln, Texte und Quizfragen auf **Französisch**; Erklärungen, Regeln und Tipps auf **Deutsch**. Akzente und Sonderzeichen (é, è, ç, œ) genau übernehmen; Verbformen als Tabelle."
+
+[[fach]]
+key = "spanisch"
+name = "Spanisch"
+kurz = "SPA"
+profil = "sprachen"
+bereich = "sprachen"
+hinweis = "Zielsprache ist Spanisch: Beispiele, Vokabeln, Texte und Quizfragen auf **Spanisch**; Erklärungen, Regeln und Tipps auf **Deutsch**. Akzente und ¿ ¡ genau übernehmen; Konjugationen als Tabelle."
+
+[[fach]]
+key = "italienisch"
+name = "Italienisch"
+kurz = "ITA"
+profil = "sprachen"
+bereich = "sprachen"
+hinweis = "Zielsprache ist Italienisch: Beispiele, Vokabeln, Texte und Quizfragen auf **Italienisch**; Erklärungen, Regeln und Tipps auf **Deutsch**. Akzente genau übernehmen; Verbformen als Tabelle."
+
+[[fach]]
+key = "russisch"
+name = "Russisch"
+kurz = "RUS"
+profil = "sprachen"
+bereich = "sprachen"
+hinweis = "Zielsprache ist Russisch: Beispiele, Vokabeln, Texte und Quizfragen auf **Russisch** in kyrillischer Schrift; Erklärungen, Regeln und Tipps auf **Deutsch**. Umschrift nur, wenn sie in der Vorlage steht; Fälle und Verbformen als Tabelle."
+
+# --- Ergänzt nach dem Lehrplan-Abgleich (specs/014-alle-faecher/lehrplan-abgleich.md, RIS Stand 2026-12-21)
+
+[[fach]]
+key = "automatisierung"
+name = "Automatisierungs- und Regelungstechnik"
+kurz = "AUT"
+profil = "mathe_nw"
+bereich = "naturtechnik"
+hinweis = "Regelkreise, Steuerungen und Schaltungen als SKIZZE-Zeile mit allen Größen und Werten; Ablaufpläne als Diagramm; Formeln mit Einheiten (Check `einheit`)."
+
+[[fach]]
+key = "computerarchitektur"
+name = "Computerarchitektur und Systemtechnik"
+kurz = "CAS"
+profil = "programmieren"
+bereich = "informatik"
+hinweis = "Aufbau von Rechnern, Zahlensysteme und Betriebssysteme als Definition und Tabelle; Befehle und Assemblercode exakt abschreiben; Blockschaltbilder als SKIZZE-Zeile mit allen Bezeichnungen."
+
+[[fach]]
+key = "baukonstruktion"
+name = "Baukonstruktion und Baustoffe"
+kurz = "BKO"
+profil = "wissen"
+bereich = "naturtechnik"
+hinweis = "Bauteile, Aufbauten und Baustoffe als Tabelle mit Werten und Einheiten; Konstruktionsdetails und Pläne als SKIZZE-Zeile mit allen Maßen; Normbezeichnungen wörtlich."
+
+[[fach]]
+key = "didaktik"
+name = "Didaktik"
+kurz = "DID"
+profil = "wissen"
+bereich = "gesellschaft"
+hinweis = "Methoden, Modelle und Begriffe als Definition oder Tabelle; Planungsbeispiele (Ziel, Ablauf, Material) in Schritten; Fachbegriffe wörtlich wie in der Vorlage."
+
+# ---------------------------------------------------------------- Schulformen (Reihenfolge wie im Dialog)
+
+[[schulform]]
+key = "htl"
+name = "HTL"
+fachrichtungen = [
+  { key = "informatik", name = "Informatik" },
+  { key = "elektronik", name = "Elektronik/Elektrotechnik" },
+  { key = "maschinenbau", name = "Maschinenbau" },
+  { key = "bau", name = "Bau" },
+  { key = "sonstige", name = "Sonstige" },
+]
+
+[[schulform]]
+key = "hak"
+name = "HAK"
+
+[[schulform]]
+key = "hlw"
+name = "HLW"
+
+[[schulform]]
+key = "hlt"
+name = "HLT (Tourismus)"
+
+[[schulform]]
+key = "bafep"
+name = "BAfEP"
+
+[[schulform]]
+key = "ahs_unterstufe"
+name = "AHS-Unterstufe"
+
+[[schulform]]
+key = "ahs_oberstufe"
+name = "AHS-Oberstufe"
+fachrichtungen = [
+  { key = "gymnasium", name = "Gymnasium" },
+  { key = "realgymnasium", name = "Realgymnasium" },
+  { key = "wirtschaftskundlich", name = "Wirtschaftskundliches Realgymnasium" },
+]
+
+[[schulform]]
+key = "mittelschule"
+name = "Mittelschule"
+
+[[schulform]]
+key = "andere"
+name = "Andere Schule"
+
+# ---------------------------------------------------------------- Vorauswahlen (nur Vorschläge, im Dialog änderbar)
+# „Andere Schule“ hat absichtlich keine. Die Zuordnung folgt Rustams Kenntnis; der Abgleich mit den Stundentafeln
+# (specs/014-alle-faecher/lehrplan-abgleich.md) ist erfolgt (2026-12-21): Pflichtgegenstände mit Theorie, Stand RIS.
+
+[[vorauswahl]]
+schulform = "htl"
+fachrichtung = "informatik"
+faecher = ["mathe", "physik", "chemie", "englisch", "deutsch", "geographie", "pos", "wmc", "dsai", "dbi", "nscs", "syp", "betriebswirtschaft", "recht", "geschichte", "computerarchitektur"]
+
+[[vorauswahl]]
+schulform = "htl"
+fachrichtung = "elektronik"
+faecher = ["mathe", "physik", "englisch", "deutsch", "geographie", "elektrotechnik", "elektronik", "informatik", "betriebswirtschaft", "recht", "geschichte", "chemie", "pos", "nscs", "computerarchitektur", "automatisierung"]
+
+[[vorauswahl]]
+schulform = "htl"
+fachrichtung = "maschinenbau"
+faecher = ["mathe", "physik", "chemie", "englisch", "deutsch", "geographie", "mechanik", "werkstoffkunde", "informatik", "betriebswirtschaft", "recht", "geschichte", "automatisierung"]
+
+[[vorauswahl]]
+schulform = "htl"
+fachrichtung = "bau"
+faecher = ["mathe", "physik", "chemie", "englisch", "deutsch", "geographie", "statik", "werkstoffkunde", "informatik", "betriebswirtschaft", "geschichte", "baukonstruktion"]
+
+[[vorauswahl]]
+schulform = "htl"
+fachrichtung = "sonstige"
+faecher = ["mathe", "physik", "chemie", "englisch", "deutsch", "geographie", "informatik", "betriebswirtschaft", "recht", "geschichte"]
+
+[[vorauswahl]]
+schulform = "hak"
+faecher = ["rechnungswesen", "betriebswirtschaft", "volkswirtschaft", "recht", "marketing", "wirtschaftsgeografie", "mathe", "englisch", "deutsch", "informatik", "geschichte", "biologie", "physik", "chemie"]
+
+[[vorauswahl]]
+schulform = "hlw"
+faecher = ["ernaehrung", "rechnungswesen", "betriebswirtschaft", "volkswirtschaft", "recht", "mathe", "englisch", "deutsch", "geschichte", "biologie", "chemie", "informatik", "wirtschaftsgeografie", "psychologie", "philosophie", "physik"]
+
+[[vorauswahl]]
+schulform = "hlt"
+faecher = ["tourismus", "betriebswirtschaft", "rechnungswesen", "recht", "wirtschaftsgeografie", "mathe", "englisch", "deutsch", "franzoesisch", "spanisch", "ernaehrung", "geschichte", "informatik", "marketing", "volkswirtschaft"]
+
+[[vorauswahl]]
+schulform = "bafep"
+faecher = ["paedagogik", "psychologie", "philosophie", "musik", "bildnerische_erziehung", "deutsch", "englisch", "mathe", "biologie", "geschichte", "ernaehrung", "informatik", "physik", "chemie", "geographie", "didaktik"]
+
+[[vorauswahl]]
+schulform = "ahs_unterstufe"
+faecher = ["mathe", "deutsch", "englisch", "biologie", "geographie", "geschichte", "physik", "chemie", "musik", "bildnerische_erziehung", "latein", "digitale_grundbildung"]
+
+[[vorauswahl]]
+schulform = "ahs_oberstufe"
+fachrichtung = "gymnasium"
+faecher = ["mathe", "deutsch", "englisch", "latein", "franzoesisch", "geschichte", "geographie", "biologie", "physik", "chemie", "philosophie", "psychologie", "musik", "bildnerische_erziehung", "informatik"]
+
+[[vorauswahl]]
+schulform = "ahs_oberstufe"
+fachrichtung = "realgymnasium"
+faecher = ["mathe", "deutsch", "englisch", "biologie", "physik", "chemie", "geschichte", "geographie", "informatik", "philosophie", "psychologie", "musik", "bildnerische_erziehung", "latein"]
+
+[[vorauswahl]]
+schulform = "ahs_oberstufe"
+fachrichtung = "wirtschaftskundlich"
+faecher = ["mathe", "deutsch", "englisch", "ernaehrung", "biologie", "chemie", "geschichte", "geographie", "informatik", "psychologie", "physik", "philosophie", "musik", "bildnerische_erziehung"]
+
+[[vorauswahl]]
+schulform = "mittelschule"
+faecher = ["mathe", "deutsch", "englisch", "geographie", "geschichte", "biologie", "physik", "chemie", "digitale_grundbildung", "musik", "bildnerische_erziehung", "ernaehrung"]

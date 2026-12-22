@@ -1,0 +1,48 @@
+/* Modul „anbieter“ (Feature 009): Einrichten-Dialog. Nutzt nur die Tokens aus ui/app.css (hell/dunkel). Präfix an-. */
+.an-dlg{max-width:min(600px,96vw)}
+.an-box{position:relative;padding:20px;display:flex;flex-direction:column;gap:12px;min-width:0;overflow-wrap:anywhere}
+.an-box h2{margin:0;padding-right:32px}
+.an-x{position:absolute;top:8px;right:8px;width:32px;height:32px;display:flex;align-items:center;justify-content:center;padding:0;font:inherit;font-size:1.4rem;line-height:1;color:var(--muted);background:transparent;border:0;border-radius:8px;cursor:pointer}
+.an-x:hover,.an-x:focus-visible{color:var(--text);background:var(--surface)}
+.an-inhalt{display:flex;flex-direction:column;gap:10px;min-width:0}
+.an-inhalt p{margin:0}
+.an-form{display:flex;flex-direction:column;gap:10px;min-width:0}
+.an-aktionen .btn{white-space:normal;text-align:center;max-width:100%}
+.an-dlg input[type=text],.an-dlg input[type=password]{width:100%;min-width:0;min-height:40px}
+.an-karten{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;min-width:0}
+.an-karte,.an-modell{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;min-width:0;min-height:44px;padding:9px 12px;font:inherit;color:var(--text);text-align:left;background:var(--surface);border:1px solid var(--border);border-radius:10px;cursor:pointer}
+.an-karte[aria-checked="true"],.an-modell[aria-checked="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);background:var(--accent-soft)}
+.an-liste{display:flex;flex-direction:column;gap:6px;max-height:42vh;overflow-y:auto;min-width:0}
+.an-modell-name{flex:1 1 auto;min-width:0;font-weight:600}
+.an-haken{display:flex;align-items:flex-start;gap:8px;min-width:0}
+.an-haken input{flex:none;width:20px;height:20px;margin:1px 0 0;accent-color:var(--accent)}
+.an-fehler{padding:8px 12px;border-radius:8px;background:var(--err-soft);border-left:3px solid var(--err);color:var(--text)}
+.an-warnung{padding:8px 12px;border-radius:8px;background:var(--warn-soft);border-left:3px solid var(--warn);color:var(--text);font-weight:600}
+.an-ok{padding:8px 12px;border-radius:8px;background:var(--ok-soft);border-left:3px solid var(--ok);color:var(--text)}
+.an-punkte{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.an-punkt{display:grid;grid-template-columns:24px 1fr auto;gap:8px;align-items:start;padding:8px 10px;border:1px solid var(--border);border-radius:10px;min-width:0}
+.an-punkt[data-zustand="ok"]{background:var(--ok-soft)}
+.an-punkt[data-zustand="fehler"]{background:var(--err-soft)}
+.an-punkt[data-zustand="laeuft"]{border-color:var(--accent)}
+.an-zeichen{font-weight:700;text-align:center}
+.an-punkt-text{display:flex;flex-direction:column;gap:2px;min-width:0}
+.an-grund{font-size:.88rem}
+.an-uhr{font-variant-numeric:tabular-nums;white-space:nowrap}
+
+.an-gruppe{margin:6px 0 0;font-size:1rem}
+.an-programm{display:flex;flex-direction:column;gap:10px;min-width:0}
+.an-punkt[data-zustand="offen"]{background:var(--warn-soft)}
+.an-befehl{display:flex;flex-direction:column;gap:6px;min-width:0}
+.an-code-zeile{display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-width:0}
+.an-code{flex:1 1 220px;min-width:0;padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:var(--surface-2,var(--surface));font-size:.88rem;white-space:pre-wrap;overflow-wrap:anywhere;user-select:all}
+.an-hinweise{display:flex;flex-direction:column;gap:6px;min-width:0}
+.an-hinweise p{margin:0}
+.an-erweitert summary{cursor:pointer;min-height:32px;display:flex;align-items:center}
+
+/* Einstellungen: Weitere Anbieter verwalten */
+.an-verwaltung{display:flex;flex-direction:column;gap:12px;margin-top:16px;min-width:0}
+.an-profile{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px;min-width:0}
+.an-profil{display:flex;flex-direction:column;gap:6px;min-width:0;padding:12px;border:1px solid var(--border);border-radius:10px;background:var(--surface)}
+.an-profil-kopf{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;min-width:0;overflow-wrap:anywhere}
+.an-profil p{margin:0;overflow-wrap:anywhere}
+.an-profil-aktionen{flex-wrap:wrap;gap:6px}
