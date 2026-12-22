@@ -371,3 +371,36 @@ def test_dokument_mit_getipptem_kennzeichen_wird_bereinigt(projekte):
     prompt = generiere(p)
     assert "Ein Wort hier" in prompt and "<mark>" not in prompt.split("## Neue Transkripte")[1].split("## Bestehender")[0]
     assert "nur_markiert" not in prompt
+
+
+# ---------- Lernseite ganz neu erzeugen ----------
+
+def _mit_seite(projekte):
+    from genut.schema import Dokument
+    p = projekt_mit_fotos(projekte, {"001.jpg": "Alter Text", "002.jpg": "Zweiter"})
+    m = p.meta()
+    m.fotos[0].status = "verarbeitet"
+    p.meta_speichern(m)
+    p.inhalt_speichern(Dokument.model_validate_json((FIX / "inhalt.json").read_text(encoding="utf-8")))
+    return p
+
+
+def test_ganz_neu_nimmt_alle_texte_und_nicht_den_bestand(projekte):
+    p = _mit_seite(projekte)
+    m = FakeModell(jsons=[LEER])
+    Pipeline(p, modell=m).generieren(neu=True)
+    assert "Alter Text" in m.prompts[0] and "Zweiter" in m.prompts[0] and "t-00000002" not in m.prompts[0]
+    assert "t-00000002" not in elemente(p.inhalt()) and "t-00000002" not in {t.id for t in p.inhalt().themen}
+    assert list((p.ordner / "verlauf").glob("inhalt.*.json"))      # die alte Fassung ist noch da
+
+
+def test_ganz_neu_scheitert_und_die_alte_seite_bleibt(projekte):
+    p = _mit_seite(projekte)
+    vorher = p.inhalt_pfad.read_bytes()
+
+    class Kaputt(FakeModell):
+        def json(self, prompt, schema, bilder):
+            raise RuntimeError("weg")
+    with pytest.raises(RuntimeError), p.sicherung():
+        Pipeline(p, modell=Kaputt()).generieren(neu=True)
+    assert p.inhalt_pfad.read_bytes() == vorher and p.meta().fotos[1].status == "kontrolliert"

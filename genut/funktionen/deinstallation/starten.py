@@ -1,4 +1,4 @@
-"""Knopf „genut deinstallieren“: Skript losgelöst starten, Bericht benennen, Server beenden (011, research R5/R6).
+"""Knopf „genUt deinstallieren“: Skript losgelöst starten, Bericht benennen, Server beenden (011, research R5/R6).
 
 Ablauf in der Route: `bericht = bericht_pfad()`, `starten(projekte, zip_pfad, bericht)`, `beenden_spaeter()`.
 Das Skript läuft ohne Fenster und ohne Terminal, wartet, bis der Server (`--warte-auf <pid>`) weg ist, und löscht
@@ -27,7 +27,7 @@ PROJEKTE_WERTE = ("behalten", "loeschen")
 
 
 class StartFehler(Exception):
-    """Das Deinstallationsskript ließ sich nicht starten (Klartext für den Dialog, genut bleibt)."""
+    """Das Deinstallationsskript ließ sich nicht starten (Klartext für den Dialog, genUt bleibt)."""
 
 
 _popen: Callable[..., subprocess.Popen] = subprocess.Popen
@@ -46,7 +46,7 @@ def _temp_ordner() -> Path:
 
 def _fehler(grund: str) -> StartFehler:
     return StartFehler(f"Die Deinstallation konnte nicht gestartet werden: {grund}. "
-                       "genut bleibt installiert. Du kannst das Deinstallationsskript im genut-Ordner selbst starten.")
+                       "genUt bleibt installiert. Du kannst das Deinstallationsskript im genUt-Ordner selbst starten.")
 
 
 def _schalter_unix(projekte: str, zip_pfad: str | None, bericht: str, pid: int) -> list[str]:
@@ -62,7 +62,7 @@ def _schalter_windows(projekte: str, zip_pfad: str | None, bericht: str, pid: in
 def _starten_unix(wurzel: Path, schalter: list[str]) -> None:
     skript = wurzel / "deinstallieren.sh"
     if not skript.is_file():
-        raise _fehler(f"deinstallieren.sh fehlt im genut-Ordner ({wurzel})")
+        raise _fehler(f"deinstallieren.sh fehlt im genUt-Ordner ({wurzel})")
     try:
         _popen(["bash", str(skript), *schalter], cwd=str(Path.home()), start_new_session=True,
                stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=os.environ,

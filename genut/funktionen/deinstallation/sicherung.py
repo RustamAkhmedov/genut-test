@@ -33,7 +33,7 @@ FEHLER = {
                    "Wähle einen Ordner, den es gibt, zum Beispiel deinen Schreibtisch."),
     "kein_platz": ("Für das Zip ist nicht genug Platz.",
                    "Mach Platz frei oder wähle ein anderes Ziel, zum Beispiel einen USB-Stick."),
-    "keine_rechte": ("genut darf in diesem Ordner nichts anlegen.",
+    "keine_rechte": ("genUt darf in diesem Ordner nichts anlegen.",
                      "Wähle einen anderen Ordner, zum Beispiel deinen Schreibtisch."),
     "pruefung": ("Das Zip ist nicht vollständig.",
                  "Es wurde gelöscht. Versuch es nochmal, am besten mit einem anderen Ziel."),

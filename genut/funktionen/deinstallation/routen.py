@@ -29,13 +29,13 @@ _SCHUTZ = [Depends(schreibschutz)]
 BEENDEN_NACH_S = 1.0
 
 _GRUENDE = {
-    "git": "Dieser genut-Ordner ist ein Git-Arbeitsordner. Lösche ihn selbst, wenn du genut nicht mehr brauchst "
+    "git": "Dieser genUt-Ordner ist ein Git-Arbeitsordner. Lösche ihn selbst, wenn du genUt nicht mehr brauchst "
            "(sichere vorher deine Projekte).",
     "schule": "Die Schul-Version läuft als Docker-Image und wird nicht hier entfernt.",
-    "kein_skript": "Das Deinstallationsskript fehlt im genut-Ordner. Lade eine neue Kopie von genut herunter und "
+    "kein_skript": "Das Deinstallationsskript fehlt im genUt-Ordner. Lade eine neue Kopie von genUt herunter und "
                    "starte das Skript daraus.",
     "projektordner_ungueltig": "Der Projektordner ist als Ziel einer Deinstallation nicht erlaubt (zum Beispiel dein "
-                               "Benutzerordner oder ein Ordner, der genut enthält).",
+                               "Benutzerordner oder ein Ordner, der genUt enthält).",
 }
 _VORGANG_LAEUFT = "Es läuft gerade ein Vorgang. Warte, bis er fertig ist, oder brich ihn ab."
 
@@ -61,7 +61,7 @@ def _moeglich(z: dict) -> None:
 
 
 def _zielordner(roh, z: dict) -> Path:
-    """Zip-Ziel prüfen: vorhandener, beschreibbarer Ordner außerhalb von genut und den Projekten (ein Zip dort würde
+    """Zip-Ziel prüfen: vorhandener, beschreibbarer Ordner außerhalb von genUt und den Projekten (ein Zip dort würde
     mit gelöscht bzw. beim nächsten Sichern mit eingepackt)."""
     if roh is None:
         ziel = Path(sicherung.schreibtisch())
@@ -74,9 +74,9 @@ def _zielordner(roh, z: dict) -> Path:
     if not ziel.is_dir():
         raise HTTPException(400, "Diesen Ordner gibt es nicht.")
     if not os.access(str(ziel), os.W_OK):
-        raise HTTPException(400, "genut darf in diesem Ordner nichts anlegen. Wähle einen anderen.")
+        raise HTTPException(400, "genUt darf in diesem Ordner nichts anlegen. Wähle einen anderen.")
     if pruefen._unter(ziel, z["wurzel"]) or pruefen._unter(ziel, z["projekte"]["pfad"]):
-        raise HTTPException(400, "Wähle einen Ordner außerhalb von genut und deinen Projekten, zum Beispiel deinen "
+        raise HTTPException(400, "Wähle einen Ordner außerhalb von genUt und deinen Projekten, zum Beispiel deinen "
                                  "Schreibtisch oder einen USB-Stick.")
     return ziel
 

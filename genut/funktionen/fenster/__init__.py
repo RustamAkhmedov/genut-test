@@ -1,6 +1,6 @@
 """Modul App-Fenster (Feature 013). Entfernbar: Ordner löschen genügt (Constitution 3.0.0), schule hat es nicht.
 
-`python -m genut fenster` startet genut in einem eigenen Chrome-/Edge-Fenster und beendet es mit dem Fenster,
+`python -m genut fenster` startet genUt in einem eigenen Chrome-/Edge-Fenster und beendet es mit dem Fenster,
 `python -m genut beenden` beendet die laufende Instanz. Kein „Modul ein/aus“-Fall: `aktiv` ist immer `True`.
 """
 from __future__ import annotations
@@ -33,6 +33,6 @@ def _beenden(args) -> None:
 
 
 def befehle(subparsers) -> None:
-    subparsers.add_parser("fenster", help="genut als App-Fenster starten (endet mit dem Fenster)").set_defaults(
+    subparsers.add_parser("fenster", help="genUt als App-Fenster starten (endet mit dem Fenster)").set_defaults(
         fn=_fenster)
-    subparsers.add_parser("beenden", help="laufendes genut dieser Installation beenden").set_defaults(fn=_beenden)
+    subparsers.add_parser("beenden", help="laufendes genUt dieser Installation beenden").set_defaults(fn=_beenden)

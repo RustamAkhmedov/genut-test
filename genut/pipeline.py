@@ -122,7 +122,7 @@ def fotos_hinzufuegen(p: Projekt, dateien: list[tuple[str, bytes]]) -> list[Foto
             bildmod.vorbereiten(orig, ziel)
         except Exception as e:
             orig.unlink(missing_ok=True)
-            raise ValueError(f"{name} ist kein lesbares Bild ({e})") from e
+            raise ValueError(f"„{name}“ lässt sich nicht als Bild öffnen. Vielleicht ist die Datei beschädigt.") from e
         eintrag = FotoEintrag(datei=ziel.name, original=name)
         meta.fotos.append(eintrag)
         neu.append(eintrag)
@@ -362,13 +362,17 @@ class Pipeline:
                 mit_graph.append(self.p.fotos / f.datei)
         return "\n\n".join(teile), mit_graph, nur_markiert
 
-    def generieren(self) -> dict:
+    def generieren(self, neu: bool = False) -> dict:
+        """`neu`: aus allen kontrollierten und schon verarbeiteten Texten eine ganz neue Seite. Die alte Fassung kommt in
+        den Verlauf; bei Fehler oder Abbruch stellt `Projekt.sicherung` sie wieder her."""
         meta = self.p.meta()
-        neue = [f for f in meta.fotos if f.status == "kontrolliert"]
+        neue = [f for f in meta.fotos if f.status == "kontrolliert" or (neu and f.status == "verarbeitet")]
         if not neue:
             raise ValueError("Keine kontrollierten Fotos oder Dateien zum Verarbeiten")
         if all(self._zustand(f) == "nichts" for f in neue):   # nichts geändert, kein KI-Aufruf (FR-019)
             raise ValueError(NICHTS_UEBRIG)
+        if neu:
+            self.p.inhalt_weglegen()
         z = self._anreichern(neue, "", f"Anreichern ({len(neue)} Foto(s)/Datei(en))")
         for f in neue:
             self.foto_status(f.datei, "verarbeitet")

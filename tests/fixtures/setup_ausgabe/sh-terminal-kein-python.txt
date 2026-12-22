@@ -1,4 +1,4 @@
-[1mgen_Ut – Einrichtung (Linux)[0m
+[1mgenUt – Einrichtung (Linux)[0m
 
 [1m== Python ==[0m
 [33m![0m Kein Python 3.11 oder neuer gefunden.

@@ -1,9 +1,9 @@
 // Modul „fenster“ (Feature 013, specs/013-app-fenster/contracts/ui.md).
 // Puls: sagt dem Server jede Minute, dass noch eine genut-Seite offen ist. Ohne eigenes Fenster (Ersatz-Tab, macOS)
-// beendet sich genut, wenn er 10 Minuten ausbleibt. Fehler sind egal: Der nächste Puls kommt gleich.
+// beendet sich genUt, wenn er 10 Minuten ausbleibt. Fehler sind egal: Der nächste Puls kommt gleich.
 // Browser-Leiste: Im Ersatz-Tab (weder Chrome noch Edge gefunden) steht über der Kopfzeile, was damit besser geht.
 const TAKT_MS = 60000;
-const ZU = 'genut.browser_leiste_zu';   // „×“: bis genut (und damit der Tab) neu startet
+const ZU = 'genut.browser_leiste_zu';   // „×“: bis genUt (und damit der Tab) neu startet
 
 let H = null;
 

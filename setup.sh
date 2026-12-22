@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# gen_Ut – Einrichtung für macOS und Linux
+# genUt – Einrichtung für macOS und Linux
 #
 # Installiert nichts systemweit ohne Rückfrage. Python und Node.js landen bei Bedarf im Projektordner
 # bzw. im Benutzerordner (keine Admin-Rechte nötig). Danach fragt das Setup der Reihe nach Claude, Gemini
@@ -13,7 +13,7 @@ export PYTHONUTF8=1
 
 hilfe() {
   cat <<'EOF'
-gen_Ut – Einrichtung für macOS und Linux
+genUt – Einrichtung für macOS und Linux
 
   ./setup.sh                              alles einrichten, fragt nach Claude, Gemini und Lokal
   ./setup.sh --nur claude|gemini|lokal    nur diesen Teil nachholen
@@ -198,7 +198,7 @@ fi
 case "$LOKAL_MODELL" in *[!A-Za-z0-9._:/-]*) abbruch "Ungültiger Modellname „${LOKAL_MODELL}“" ;; esac
 if [ -n "$ALT_VERSION" ]; then
   if [ -z "$(ki_name "$ALT_VERSION")" ]; then
-    warn "--version gibt es nicht mehr, es gibt nur noch ein gen_Ut mit allen KIs. „${ALT_VERSION}“ wird ignoriert."
+    warn "--version gibt es nicht mehr, es gibt nur noch ein genUt mit allen KIs. „${ALT_VERSION}“ wird ignoriert."
   elif [ -n "$STANDARD" ]; then
     warn "--version ist veraltet und wird neben --standard ignoriert."
   else
@@ -260,7 +260,7 @@ OS="$(uname -s)"
 case "$OS" in Darwin) OSNAME="macOS" ;; Linux) OSNAME="Linux" ;; *) abbruch "Dieses Skript ist für macOS und Linux. Unter Windows: setup.bat" ;; esac
 case "$(uname -m)" in x86_64|amd64) ARCH="x64" ;; arm64|aarch64) ARCH="arm64" ;; *) ARCH="" ;; esac
 
-if [ "$GUI" = 1 ]; then proto SCHRITT umgebung "Umgebung prüfen"; else printf '%sgen_Ut – Einrichtung (%s)%s\n' "$B" "$OSNAME" "$N"; fi
+if [ "$GUI" = 1 ]; then proto SCHRITT umgebung "Umgebung prüfen"; else printf '%sgenUt – Einrichtung (%s)%s\n' "$B" "$OSNAME" "$N"; fi
 
 # ---------------------------------------------------------------- Version (versionen/AKTIV)
 AKTIV=""
@@ -289,7 +289,7 @@ pfad_extra_bestimmen() {  # Ordner, die beim Start vor PATH gehören: Node.js de
   PFAD_EXTRA=""; OLLAMA_START=0
   if [ "$NODE_BIN" != "$WURZEL/.werkzeuge/node/bin" ]; then PFAD_EXTRA="$NODE_BIN"; fi
   if ollama_finden; then
-    # nur wenn ein lokales Modell eingetragen ist (sonst braucht gen_Ut Ollama nicht)
+    # nur wenn ein lokales Modell eingetragen ist (sonst braucht genUt Ollama nicht)
     if [ -n "$("$PYBIN" -c 'from genut.config import laden; print((laden().get("ollama") or {}).get("modell") or "")' 2>/dev/null || true)" ]; then
       OLLAMA_START=1
       case ":$PFAD_EXTRA:" in *":$OLLAMA_DIR:"*) ;; *) PFAD_EXTRA="${PFAD_EXTRA:+$PFAD_EXTRA:}$OLLAMA_DIR" ;; esac
@@ -337,7 +337,7 @@ pfad_datei_schreiben() {  # .werkzeuge/fenster/pfad.txt: ein Menüeintrag erbt d
   done > "$WURZEL/.werkzeuge/fenster/pfad.txt" || warn "pfad.txt ließ sich nicht schreiben."
 }
 
-eintrag_eigen() {  # eintrag_eigen <pfad>: im Manifest oder zeigt auf diesen genut-Ordner
+eintrag_eigen() {  # eintrag_eigen <pfad>: im Manifest oder zeigt auf diesen genUt-Ordner
   if grep -qxF "$(printf 'eintrag\tstartmenue\tgenut\t%s' "$1")" "$WURZEL/.werkzeuge/installation.tsv" 2>/dev/null; then return 0; fi
   case "$1" in
     *.desktop) grep -qxF "Path=$(desktop_text "$WURZEL")" "$1" 2>/dev/null ;;
@@ -482,7 +482,7 @@ abschluss() {   # wie man startet und entfernt, zeigt im Protokoll-Modus der Ins
     echo "Starten:  ${EINTRAG_NAME} ${EINTRAG_ORT} – öffnet ein eigenes Fenster, Fenster zu = genUt beendet."
     echo "          ./start.sh für die Fehlersuche (mit sichtbarer Ausgabe)"
   else
-    echo "Starten:  ./start.sh   – dann öffnet sich gen_Ut im Browser."
+    echo "Starten:  ./start.sh   – dann öffnet sich genUt im Browser."
   fi
   if [ "$GUI" = 0 ]; then echo "Entfernen: ./deinstallieren.sh"; fi
   if [ "$EINTRAG_DA" = 1 ] && [ "$INTERAKTIV" = 1 ] && frage "genUt jetzt starten?" j jetzt_starten; then
@@ -492,7 +492,7 @@ abschluss() {   # wie man startet und entfernt, zeigt im Protokoll-Modus der Ins
 
 # --nur verknuepfung: nichts installieren, nur die Einträge
 if [ "$NUR" = verknuepfung ]; then
-  if ! "$PYBIN" -c 'import genut' >/dev/null 2>&1; then abbruch "gen_Ut ist noch nicht eingerichtet. Zuerst: ./setup.sh"; fi
+  if ! "$PYBIN" -c 'import genut' >/dev/null 2>&1; then abbruch "genUt ist noch nicht eingerichtet. Zuerst: ./setup.sh"; fi
   if [ -x .werkzeuge/node/bin/node ]; then NODE_BIN="$WURZEL/.werkzeuge/node/bin"
   elif command -v node >/dev/null 2>&1; then NODE_BIN="$(dirname "$(command -v node)")"; fi
   pfad_extra_bestimmen
@@ -572,7 +572,7 @@ elif command -v node >/dev/null 2>&1 && node -e "$NODE_OK" 2>/dev/null && comman
 else
   if command -v node >/dev/null 2>&1; then warn "Node.js $(node --version) ist zu alt (mindestens 20)."; else warn "Node.js fehlt."; fi
   [ -n "$ARCH" ] || abbruch "Unbekannte Prozessorarchitektur – bitte Node.js 20+ von https://nodejs.org installieren."
-  frage "Node.js (LTS) in den gen_Ut-Ordner herunterladen (ohne Admin-Rechte, ca. 50 MB)?" j node_holen \
+  frage "Node.js (LTS) in den genUt-Ordner herunterladen (ohne Admin-Rechte, ca. 50 MB)?" j node_holen \
     || abbruch "Ohne Node.js geht es nicht. Installiere es von https://nodejs.org und starte das Setup neu."
   # neueste LTS je Hauptversion (ab 20), neueste zuerst – falls eine auf diesem System nicht startet
   # (z. B. fehlende libatomic), wird die nächstältere probiert
@@ -666,12 +666,12 @@ schritt config "Konfiguration"
 VORLAGE=genut
 case "$AKTIV" in
   ""|genut) ;;
-  claude|gemini|lokal) info "versionen/AKTIV nennt die alte Version „${AKTIV}“ – es gibt nur noch genut mit allen KIs." ;;
+  claude|gemini|lokal) info "versionen/AKTIV nennt die alte Version „${AKTIV}“ – es gibt nur noch genUt mit allen KIs." ;;
   *) if [ -f "versionen/$AKTIV.toml" ]; then VORLAGE="$AKTIV"; else warn "versionen/$AKTIV.toml fehlt – nehme versionen/genut.toml."; fi ;;
 esac
 CONFIG_NEU=0
 if [ ! -f config.toml ]; then
-  [ -f "versionen/$VORLAGE.toml" ] || abbruch "versionen/$VORLAGE.toml fehlt (ist das der gen_Ut-Ordner?)"
+  [ -f "versionen/$VORLAGE.toml" ] || abbruch "versionen/$VORLAGE.toml fehlt (ist das der genUt-Ordner?)"
   cp "versionen/$VORLAGE.toml" config.toml
   CONFIG_NEU=1
   ok "config.toml angelegt (Vorlage: versionen/$VORLAGE.toml)"
@@ -1017,7 +1017,7 @@ schritt_standard() {
     if ! ist_bereit "$STANDARD"; then warn "$(ki_titel "$STANDARD") ist noch nicht bereit."; fi
   fi
   if [ "$anzahl" = 0 ]; then
-    warn "Ohne KI kann gen_Ut nichts erzeugen. Später: im Tool oben auf eine KI klicken oder ./setup.sh --nur gemini"
+    warn "Ohne KI kann genUt nichts erzeugen. Später: im Tool oben auf eine KI klicken oder ./setup.sh --nur gemini"
   fi
   if [ -n "$STANDARD" ] || [ "$anzahl" = 0 ]; then return 0; fi
   # vorhandene config.toml: die bisherige Standard-KI bleibt, solange sie bereit ist (FR-017)
@@ -1121,7 +1121,7 @@ schritt start "Startbefehl"
 pfad_extra_bestimmen
 {
   echo '#!/usr/bin/env bash'
-  echo '# gen_Ut starten (angelegt von setup.sh). Beenden mit Strg+C.'
+  echo '# genUt starten (angelegt von setup.sh). Beenden mit Strg+C.'
   echo 'cd "$(dirname "$0")"'
   if [ -n "$PFAD_EXTRA" ]; then
     # beim Setup gefundenes Node.js/Ollama (z. B. Homebrew) – per Doppelklick im Finder ist der PATH nicht immer derselbe
@@ -1133,7 +1133,7 @@ pfad_extra_bestimmen
   echo 'PORT="$(.venv/bin/python -c '"'"'from genut.config import laden; print(laden()["server"]["port"])'"'"')"'
   echo 'URL="http://127.0.0.1:$PORT"'
   echo '( sleep 3; if [ "$(uname -s)" = Darwin ]; then open "$URL"; elif command -v xdg-open >/dev/null 2>&1; then xdg-open "$URL"; fi ) >/dev/null 2>&1 &'
-  echo 'echo "gen_Ut läuft auf $URL – Fenster offen lassen, beenden mit Strg+C"'
+  echo 'echo "genUt läuft auf $URL – Fenster offen lassen, beenden mit Strg+C"'
   echo 'exec .venv/bin/python -m genut serve'
 } > start.sh
 chmod +x start.sh
@@ -1147,5 +1147,5 @@ verknuepfungen
 
 if [ "$GUI" = 1 ]; then schritt fertig "Fertig"; fi
 if [ "$KI_DA" = 1 ]; then zusammenfassung; fi
-if [ "$GUI" = 0 ]; then printf '\n%sFertig!%s gen_Ut ist eingerichtet.\n' "$G$B" "$N"; fi
+if [ "$GUI" = 0 ]; then printf '\n%sFertig!%s genUt ist eingerichtet.\n' "$G$B" "$N"; fi
 abschluss

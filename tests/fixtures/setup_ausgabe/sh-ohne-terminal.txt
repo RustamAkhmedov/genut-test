@@ -1,4 +1,4 @@
-gen_Ut – Einrichtung (Linux)
+genUt – Einrichtung (Linux)
 
 == Python ==
 ✓ Python-Umgebung .venv ist schon da (Python <V>)
@@ -25,7 +25,7 @@ gen_Ut – Einrichtung (Linux)
 ▸ Lokal übersprungen (ohne Terminal nur mit --lokal-modell).
 
 == Standard-KI ==
-! Ohne KI kann gen_Ut nichts erzeugen. Später: im Tool oben auf eine KI klicken oder ./setup.sh --nur gemini
+! Ohne KI kann genUt nichts erzeugen. Später: im Tool oben auf eine KI klicken oder ./setup.sh --nur gemini
 
 == Startbefehl ==
 ✓ start.sh angelegt
@@ -37,7 +37,7 @@ gen_Ut – Einrichtung (Linux)
 ▸ nicht eingerichtet: Claude, Gemini, Lokal
 ▸ Fehlende KIs kannst du später im Tool einrichten: oben im KI-Schalter auf die KI klicken.
 
-Fertig! gen_Ut ist eingerichtet.
+Fertig! genUt ist eingerichtet.
 Starten:  genUt in der App-Suche – öffnet ein eigenes Fenster, Fenster zu = genUt beendet.
           ./start.sh für die Fehlersuche (mit sichtbarer Ausgabe)
 Entfernen: ./deinstallieren.sh

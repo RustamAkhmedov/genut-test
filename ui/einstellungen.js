@@ -3,8 +3,8 @@
 // wird sofort per `PATCH` gespeichert. Sonderteile (KI verwalten, Standards, Aussehen, Daten) hängen sich an die
 // Platzhalter `[data-bereich="einstellungen-…"]` bzw. kommen in späteren Aufgaben dazu.
 
-import { leer } from './hilfe.js?v=14';
-import { bereichFaecher } from './faecher.js?v=14';
+import { leer } from './hilfe.js?v=15';
+import { bereichFaecher } from './faecher.js?v=15';
 
 let H = null;   // Helfer aus app.js: { api, esc, toast, frage, bereichFuellen, kiSchalterZeigen, hilfeEinsetzen }
 
@@ -135,9 +135,9 @@ function feldBauen(eintrag) {
   const schalter = eintrag.typ === 'bool';
   return `<div class="einst-zeile${schalter ? ' schalter' : ''}">
     <label class="feld" ${eintrag.typ === 'liste' ? '' : `for="einst-${H.esc(id)}"`}><span class="feld-kopf">${H.esc(eintrag.name)}<span data-hilfe="${H.esc(eintrag.hilfe)}" data-name="${H.esc(eintrag.name)}"></span></span>${schalter ? '' : steuer}</label>${schalter ? steuer : ''}
-    ${eintrag.ungueltig ? '<p class="einst-warnung klein">In der Konfigurationsdatei steht ein ungültiger Wert. genut nutzt solange den Standard.</p>' : ''}
+    ${eintrag.ungueltig ? '<p class="einst-warnung klein">In der Konfigurationsdatei steht ein ungültiger Wert. genUt nutzt solange den Standard.</p>' : ''}
     ${id === 'modell.standard' ? '<p class="muted klein einst-hinweis">Nur eingerichtete KIs sind wählbar.</p>' : ''}
-    ${eintrag.neustart ? `<p class="muted klein einst-neustart" data-neustart="${H.esc(id)}">Wirkt erst nach einem Neustart von genut.</p>` : ''}
+    ${eintrag.neustart ? `<p class="muted klein einst-neustart" data-neustart="${H.esc(id)}">Wirkt erst nach einem Neustart von genUt.</p>` : ''}
     <span class="einst-status klein" data-einst="${H.esc(id)}" role="status"></span></div>`;
 }
 
@@ -145,8 +145,8 @@ function neustartHinweise() {
   document.querySelectorAll('[data-neustart]').forEach(el => {
     const id = el.dataset.neustart;
     const aktiv = stand.server_port_aktiv;
-    el.textContent = 'Wirkt erst nach einem Neustart von genut.'
-      + (id === 'server.port' && aktiv !== stand.werte[id] ? ` genut läuft gerade auf Port ${aktiv}.` : '');
+    el.textContent = 'Wirkt erst nach einem Neustart von genUt.'
+      + (id === 'server.port' && aktiv !== stand.werte[id] ? ` genUt läuft gerade auf Port ${aktiv}.` : '');
   });
 }
 
@@ -187,12 +187,23 @@ function aussehenAnwenden(id, wert) {
     if (wert === 'hell') html.dataset.theme = 'light';
     else if (wert === 'dunkel') html.dataset.theme = 'dark';
     else delete html.dataset.theme;
+    kachelnFaerben(wert);
   }
 }
 
+/** Die Farbflächen der Kacheln zeigen die Farben des gewählten Modus (hell oder dunkel). */
+function kachelnFaerben(modus) {
+  const dunkel = dunkelJetzt(modus);
+  document.querySelectorAll('.schema-kachel').forEach(k => {
+    const s = stand.schemata.find(x => x.kennung === k.dataset.wert);
+    if (!s) return;
+    const farben = (dunkel ? s.vorschau.dunkel : s.vorschau.hell).filter(c => FARBE.test(c));
+    k.querySelectorAll('.schema-flaechen i').forEach((i, n) => { if (farben[n]) i.style.background = farben[n]; });
+  });
+}
+
 const FARBE = /^#[0-9a-fA-F]{3,8}$/;
-const dunkelJetzt = () => {
-  const modus = stand.werte['aussehen.modus'];
+const dunkelJetzt = (modus = stand.werte['aussehen.modus']) => {
   return modus === 'dunkel' || (modus !== 'hell' && matchMedia('(prefers-color-scheme: dark)').matches);
 };
 
@@ -391,7 +402,7 @@ async function kartenVerdrahten(wurzel) {
 
 /* ---------------- Daten, Module und Info ---------------- */
 
-const AUSGABE_NAME = { privat: 'privat', genut: 'öffentlich (genut)', schule: 'Schule' };
+const AUSGABE_NAME = { privat: 'privat', genut: 'öffentlich (genUt)', schule: 'Schule' };
 
 function datenBlock() {
   const d = stand.daten, i = stand.info;
@@ -432,10 +443,10 @@ function datenVerdrahten(wurzel) {
   });
   // Hinweise und Tour kommen aus eigenen Dateien; fehlen sie, tut der Knopf nichts Schlimmes.
   knopf('hinweise-lesen')?.addEventListener('click', async () => {
-    try { await (await import('./hinweise.js?v=14')).hinweiseLesen(); } catch (e) { H.toast('Die Hinweise lassen sich gerade nicht öffnen.', true); }
+    try { await (await import('./hinweise.js?v=15')).hinweiseLesen(); } catch (e) { H.toast('Die Hinweise lassen sich gerade nicht öffnen.', true); }
   });
   knopf('tour-starten')?.addEventListener('click', async () => {
-    try { await (await import('./tour.js?v=14')).tourStarten(); } catch (e) { H.toast('Die Tour gibt es in dieser Version noch nicht.', true); }
+    try { await (await import('./tour.js?v=15')).tourStarten(); } catch (e) { H.toast('Die Tour gibt es in dieser Version noch nicht.', true); }
   });
 }
 
@@ -488,8 +499,7 @@ export async function seiteEinstellungen(bereich, app) {
     ${bereich === 'faecher' ? '<div data-bereich="einstellungen-faecher"></div>' : bereich === 'aussehen' ? aussehenBauen() : felderBauen(bereich, felder)}
     ${bereich === 'ki' ? `<section class="block einst-kis"><h2 class="einst-titel">Deine KIs</h2>${kartenBauen()}</section><div data-bereich="einstellungen-ki"></div>` : ''}
     ${bereich === 'daten' ? `${datenBlock()}<div data-bereich="einstellungen-daten"></div>` : ''}</div>`;
-  const nav = app.querySelector('.einst-nav'), aktiv = nav.querySelector('[aria-current]');   // am Handy: aktueller Bereich ganz sichtbar
-  nav.scrollLeft = aktiv.offsetLeft - nav.offsetLeft - (nav.clientWidth - aktiv.offsetWidth) / 2;
+
   feldVerdrahten(app);
   radioVerdrahten(app);
   const nb = app.querySelector('#neuBauenBtn'); if (nb) nb.onclick = neuBauenOeffnen;

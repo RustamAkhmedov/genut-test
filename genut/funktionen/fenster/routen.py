@@ -23,7 +23,7 @@ _exit = os._exit   # Tests
 def instanz():
     """Ohne Schutz: Damit erkennt ein zweiter Start diese Installation. Kein Pfad, keine Version, keine Projekte."""
     if start.zustand.ende.is_set():
-        raise HTTPException(503, "genut wird gerade beendet")
+        raise HTTPException(503, "genUt wird gerade beendet")
     return {"app": "genut", "kennung": start.kennung(), "modus": start.zustand.modus}
 
 

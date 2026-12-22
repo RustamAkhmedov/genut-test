@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# gen_Ut – Deinstallation für macOS und Linux (Feature 011)
+# genUt – Deinstallation für macOS und Linux (Feature 011)
 #
 # Entfernt genut aus dem Ordner, in dem dieses Skript liegt: Programm, Python-Umgebung (.venv), Node-Pakete,
 # Einstellungen, Schlüsseldatei (.env) und Startbefehle. Projekte bleiben auf Wunsch an Ort und Stelle und lassen
@@ -19,18 +19,18 @@ set -u
 
 hilfe() {
   cat <<'EOF'
-gen_Ut – Deinstallation für macOS und Linux
+genUt – Deinstallation für macOS und Linux
 
   ./deinstallieren.sh                       fragt alles im Terminal
   ./deinstallieren.sh --hilfe               diese Hilfe, ändert nichts
   ./deinstallieren.sh --ja                  Deinstallation bestätigen (ohne Rückfrage)
         --zip <ordner> | --kein-zip         Projekte vorher als Zip sichern (Ziel-Ordner) oder nicht
-        --zip-vorhanden <datei>             Zip wurde schon angelegt (Knopf in genut), nur für den Bericht
+        --zip-vorhanden <datei>             Zip wurde schon angelegt (Knopf in genUt), nur für den Bericht
         --projekte behalten|loeschen        Projekte behalten (Standard) oder löschen
         --warte-auf <pid>                   erst weitermachen, wenn dieser Prozess beendet ist (max. 30 s)
         --bericht <datei>                   Bericht zusätzlich in diese Datei schreiben
 
-Entfernt wird nur genut selbst: dieser Ordner mit Programm, Python-Umgebung, Node-Paketen, Einstellungen und
+Entfernt wird nur genUt selbst: dieser Ordner mit Programm, Python-Umgebung, Node-Paketen, Einstellungen und
 Schlüsseldatei (.env). Claude, Ollama, uv/Python und Git bleiben. Projekte bleiben, wenn du nichts anderes sagst.
 Ohne Terminal fragt das Skript nichts: Dann braucht es --ja und, wenn es Projekte gibt, --zip, --zip-vorhanden
 oder --kein-zip sowie --projekte.
@@ -237,7 +237,7 @@ pid_lebt() {  # kein Zombie, gehört uns
   return 0
 }
 
-ist_genut_prozess() {  # nur Prozesse, deren Befehlszeile genut nennt (PID kann wiederverwendet sein)
+ist_genut_prozess() {  # nur Prozesse, deren Befehlszeile genUt nennt (PID kann wiederverwendet sein)
   local args
   args="$(ps -o args= -p "$1" 2>/dev/null)"
   if [ -z "$args" ] && [ -r "/proc/$1/cmdline" ]; then args="$(tr '\0' ' ' < "/proc/$1/cmdline")"; fi
@@ -245,7 +245,7 @@ ist_genut_prozess() {  # nur Prozesse, deren Befehlszeile genut nennt (PID kann 
   return 1
 }
 
-laufender_server() {  # PID von genut aus der PID-Datei, falls er läuft
+laufender_server() {  # PID von genUt aus der PID-Datei, falls er läuft
   local datei="$WURZEL/.werkzeuge/server.pid" pid=""
   [ -f "$datei" ] || return 1
   pid="$(head -n 1 "$datei" | tr -d '\r' | cut -d ' ' -f 1)"
@@ -271,7 +271,7 @@ beenden() {  # beenden <pid>: TERM, nach 10 s KILL, höchstens 30 s
   warten "$1" 200
 }
 
-fenster_prozesse() {  # PIDs des Browsers, der mit dem Profil dieses genut-Ordners läuft (App-Fenster, 013)
+fenster_prozesse() {  # PIDs des Browsers, der mit dem Profil dieses genUt-Ordners läuft (App-Fenster, 013)
   local pid args
   ps -A -ww -o pid= -o args= 2>/dev/null | while read -r pid args; do
     case "$args" in
@@ -318,7 +318,7 @@ zip_ziel_pruefen() {  # zip_ziel_pruefen <ordner> → 0 ok, sonst Grund in ZIP_F
   local z
   if [ ! -d "$1" ]; then ZIP_FEHLER="Den Ordner ${1} gibt es nicht."; return 1; fi
   z="$(echter_ordner "$1")"
-  if unter "$z" "$WURZEL"; then ZIP_FEHLER="Das Ziel liegt im genut-Ordner und würde mit gelöscht."; return 1; fi
+  if unter "$z" "$WURZEL"; then ZIP_FEHLER="Das Ziel liegt im genUt-Ordner und würde mit gelöscht."; return 1; fi
   if [ -d "$PROJ" ] && unter "$z" "$PROJ"; then ZIP_FEHLER="Das Ziel liegt im Projektordner."; return 1; fi
   return 0
 }
@@ -328,7 +328,7 @@ zip_anlegen() {  # zip_anlegen <ordner> → setzt ZIP_PFAD bzw. ZIP_FEHLER
   ZIP_FEHLER=""; ZIP_PFAD=""
   zip_ziel_pruefen "$1" || return 1
   datei="$WURZEL/genut/funktionen/deinstallation/sicherung.py"
-  if [ ! -f "$datei" ]; then ZIP_FEHLER="sicherung.py fehlt im genut-Ordner, ein Zip ist so nicht möglich."; return 1; fi
+  if [ ! -f "$datei" ]; then ZIP_FEHLER="sicherung.py fehlt im genUt-Ordner, ein Zip ist so nicht möglich."; return 1; fi
   if ! py="$(python_finden)"; then ZIP_FEHLER="Kein Python 3.8 oder neuer gefunden, ein Zip ist so nicht möglich."; return 1; fi
   info "Sichere ${ANZAHL} Projekte nach ${1} …"
   while IFS= read -r zeile || [ -n "$zeile" ]; do
@@ -399,7 +399,7 @@ projekte_loeschen() {  # research R9: nur Projekte und genut-Dateien, der Ordner
 
 desktop_wert() { printf '%s' "$1" | sed -e 's/\\\\/\\/g'; }   # Maskierung in .desktop zurück: \\ → \
 
-desktop_zeigt_auf_wurzel() {  # .desktop-Datei: Path= oder das Programm in Exec= liegt im genut-Ordner
+desktop_zeigt_auf_wurzel() {  # .desktop-Datei: Path= oder das Programm in Exec= liegt im genUt-Ordner
   local zeile w
   while IFS= read -r zeile || [ -n "$zeile" ]; do
     zeile="${zeile%"$CR"}"
@@ -414,7 +414,7 @@ desktop_zeigt_auf_wurzel() {  # .desktop-Datei: Path= oder das Programm in Exec=
   return 1
 }
 
-app_zeigt_auf_wurzel() {  # macOS-Bündel vom Setup: Contents/MacOS/genut enthält cd "<genut-Ordner>"
+app_zeigt_auf_wurzel() {  # macOS-Bündel vom Setup: Contents/MacOS/genut enthält cd "<genUt-Ordner>"
   local w
   [ -f "$1/Contents/MacOS/genut" ] || return 1
   for w in "$WURZEL" "$WURZEL_ROH"; do
@@ -458,8 +458,8 @@ aussen_entfernen() {  # Manifest-Einträge `genut` außerhalb der Wurzel, nur na
     [ -e "$p" ] || [ -L "$p" ] || continue             # nicht (mehr) vorhanden: überspringen
     case "$art" in
       startmenue)
-        startmenue_entfernen "$p" || uebrig "$p" "zeigt nicht auf diesen genut-Ordner" ;;
-      *) uebrig "$p" "liegt außerhalb des genut-Ordners, nicht sicher genut-eigen" ;;
+        startmenue_entfernen "$p" || uebrig "$p" "zeigt nicht auf diesen genUt-Ordner" ;;
+      *) uebrig "$p" "liegt außerhalb des genUt-Ordners, nicht sicher genUt-eigen" ;;
     esac
   done <<EOF
 $AUSSEN
@@ -472,16 +472,21 @@ liesmich_schreiben() {  # LIESMICH.txt: Kennzeile für einen späteren Lauf (Res
     rel="${PROJ#"$WURZEL"/}"
     {
       printf 'genut-deinstalliert\n'
-      printf 'genut wurde am %s aus diesem Ordner entfernt.\n\n' "$(date +%d.%m.%Y)"
+      printf 'genUt wurde am %s aus diesem Ordner entfernt.\n\n' "$(date +%d.%m.%Y)"
       printf 'Im Ordner „%s“ liegen deine Projekte, unverändert.\n\n' "$rel"
-      printf 'So nutzt du sie wieder: Installiere genut neu und kopiere den Inhalt von „%s“\n' "$rel"
-      printf 'in den Ordner „projekte“ der neuen Installation.\n'
+      if [ "$rel" = projekte ]; then
+        printf 'So nutzt du sie wieder: Installiere genUt in genau diesen Ordner, dann sind sie gleich wieder da.\n'
+        printf 'In einem anderen Ordner: Kopiere den Inhalt von „%s“ in den Ordner „projekte“ dort.\n' "$rel"
+      else
+        printf 'So nutzt du sie wieder: Installiere genUt neu und kopiere den Inhalt von „%s“\n' "$rel"
+        printf 'in den Ordner „projekte“ der neuen Installation.\n'
+      fi
       printf 'So löschst du sie: Lösche diesen ganzen Ordner.\n'
     } > "$WURZEL/LIESMICH.txt" 2>/dev/null
   else
     {
       printf 'genut-deinstalliert\n'
-      printf 'genut wird gerade aus diesem Ordner entfernt. Ist diese Datei noch da, wurde die Deinstallation\n'
+      printf 'genUt wird gerade aus diesem Ordner entfernt. Ist diese Datei noch da, wurde die Deinstallation\n'
       printf 'unterbrochen: Du kannst diesen Ordner löschen.\n'
     } > "$WURZEL/LIESMICH.txt" 2>/dev/null
   fi
@@ -506,7 +511,7 @@ anleitung() {
   local os
   os="$(uname -s)"
   printf 'Claude Code – %s\n' "$(herkunft claude)"
-  printf '  genut hat es nicht entfernt. Andere Programme können es ebenfalls nutzen.\n'
+  printf '  genUt hat es nicht entfernt. Andere Programme können es ebenfalls nutzen.\n'
   printf '  Entfernen laut offizieller Anleitung (https://code.claude.com/docs/en/setup):\n'
   printf '    rm -f ~/.local/bin/claude\n'
   printf '    rm -rf ~/.local/share/claude\n'
@@ -514,7 +519,7 @@ anleitung() {
   printf '  Einstellungen anderer Claude-Programme weg. Andere Installationswege (npm, Homebrew): siehe Anleitung.\n\n'
 
   printf 'uv und das darüber geladene Python – %s\n' "$(herkunft uv)"
-  printf '  genut hat es nicht entfernt. Andere Programme können es ebenfalls nutzen.\n'
+  printf '  genUt hat es nicht entfernt. Andere Programme können es ebenfalls nutzen.\n'
   printf '  Entfernen laut offizieller Anleitung (https://docs.astral.sh/uv/getting-started/installation/):\n'
   printf '    uv cache clean\n'
   printf '    rm -r "$(uv python dir)"\n'
@@ -522,7 +527,7 @@ anleitung() {
   printf '    rm ~/.local/bin/uv ~/.local/bin/uvx\n\n'
 
   printf 'Ollama und die geladenen Modelle – %s\n' "$(herkunft ollama)"
-  printf '  genut hat es nicht entfernt. Andere Programme können es ebenfalls nutzen. Modelle belegen oft mehrere GB.\n'
+  printf '  genUt hat es nicht entfernt. Andere Programme können es ebenfalls nutzen. Modelle belegen oft mehrere GB.\n'
   if [ "$os" = Darwin ]; then
     if [ "$(fremd_angabe ollama 2>/dev/null)" = brew ]; then
       printf '  Über Homebrew installiert:  brew uninstall ollama\n'
@@ -535,7 +540,7 @@ anleitung() {
   fi
 
   printf 'Git – %s\n' "$(herkunft git)"
-  printf '  genut hat es nicht entfernt. Andere Programme können es ebenfalls nutzen.\n'
+  printf '  genUt hat es nicht entfernt. Andere Programme können es ebenfalls nutzen.\n'
   printf '  Unter macOS und Linux installiert das genut-Setup Git nie; es gehört meist zum System. Lass es am besten da.\n'
 }
 
@@ -545,7 +550,7 @@ bericht_text() {
   if [ -n "$ENTFERNT" ]; then printf '%s' "$ENTFERNT"; else printf -- '- nichts\n'; fi
 
   printf '\n== Nicht entfernt ==\n'
-  if [ -n "$UEBRIG" ]; then printf '%s' "$UEBRIG"; else printf -- '- nichts, was zu genut gehört\n'; fi
+  if [ -n "$UEBRIG" ]; then printf '%s' "$UEBRIG"; else printf -- '- nichts, was zu genUt gehört\n'; fi
   if [ "$ABGEBROCHEN" = 1 ]; then
     printf -- '- Die Deinstallation wurde abgebrochen. Starte deinstallieren.sh noch einmal, um den Rest zu entfernen.\n'
   fi
@@ -561,21 +566,24 @@ bericht_text() {
   esac
   if [ -n "$ZIP_PFAD" ]; then printf 'Zip: %s\n' "$ZIP_PFAD"; else printf 'Kein Zip angelegt.\n'; fi
   if [ "$PROJ_ERGEBNIS" = behalten ] || [ -n "$ZIP_PFAD" ]; then
-    printf 'So nutzt du sie wieder: Installiere genut neu und kopiere die Projekte (aus dem Zip den Inhalt von\n'
+    if [ "$BEHALTEN_INNEN" = 1 ] && [ "${PROJ#"$WURZEL"/}" = projekte ]; then
+      printf 'Installierst du genUt wieder in denselben Ordner, sind deine Projekte gleich wieder da.\n'
+    fi
+    printf 'So nutzt du sie woanders: Installiere genUt neu und kopiere die Projekte (aus dem Zip den Inhalt von\n'
     printf '„genut-Projekte“) in den Ordner „projekte“ der neuen Installation.\n'
   fi
 
-  printf '\n== Programme, die genut genutzt hat ==\n'
+  printf '\n== Programme, die genUt genutzt hat ==\n'
   anleitung
 
   printf '\n== Schlüssel und Browserdaten ==\n'
   printf 'Widerrufe deine API-Schlüssel beim Anbieter, wenn du sie nicht mehr brauchst.\n'
   printf '  Gemini: https://aistudio.google.com/apikey\n'
   printf '  Weitere KIs (API-Profile): auf der Seite des jeweiligen Anbieters.\n'
-  if [ -e "$WURZEL/.env" ]; then stand="liegt noch im genut-Ordner"; else stand="ist gelöscht"; fi
+  if [ -e "$WURZEL/.env" ]; then stand="liegt noch im genUt-Ordner"; else stand="ist gelöscht"; fi
   printf 'Die Schlüsseldatei .env %s.\n' "$stand"
-  printf 'Browserdaten: Lernseiten merken sich Einstellungen und Fortschritt im Browser. Das verschwindet, wenn du\n'
-  printf 'im Browser die Websitedaten löschst (für 127.0.0.1 und geöffnete Lernseiten-Dateien).\n'
+  printf 'Dein Übungsfortschritt liegt bei den Projekten. Lernseiten, die du als Datei geöffnet hast, merken ihn sich nur\n'
+  printf 'im Browser, bis du dort die Websitedaten löschst.\n'
 }
 
 bericht_ausgeben() {
@@ -597,8 +605,8 @@ am_ende() {  # trap EXIT: auch bei Abbruch entsteht ein Bericht, sobald etwas ge
 # ---------------------------------------------------------------- Ablauf
 uebersicht() {
   titel "Übersicht"
-  info "genut-Ordner: ${WURZEL}"
-  info "Das wird entfernt: der genut-Ordner mit Programm, Python-Umgebung (.venv), Node-Paketen, Einstellungen,"
+  info "genUt-Ordner: ${WURZEL}"
+  info "Das wird entfernt: der genUt-Ordner mit Programm, Python-Umgebung (.venv), Node-Paketen, Einstellungen,"
   info "  Schlüsseldatei (.env) und Startbefehlen."
   info "Das bleibt: Claude, Ollama, uv/Python und Git. Der Bericht am Ende sagt, wie du sie selbst entfernst."
   if [ "$ANZAHL" -gt 0 ]; then
@@ -635,7 +643,7 @@ fragen() {  # Rückfragen 2–4 (contracts/skripte.md); 3 = abgebrochen
     fi
   fi
   if [ "$JA" = 0 ]; then
-    if ! frage "genut jetzt deinstallieren?" n; then info "Abgebrochen, nichts wurde geändert."; return 3; fi
+    if ! frage "genUt jetzt deinstallieren?" n; then info "Abgebrochen, nichts wurde geändert."; return 3; fi
   fi
   return 0
 }
@@ -643,11 +651,11 @@ fragen() {  # Rückfragen 2–4 (contracts/skripte.md); 3 = abgebrochen
 genut_stoppen() {  # Schritt 5; 0 = weiter, sonst Exit-Code
   local pid
   if [ -n "$WARTE_AUF" ]; then
-    info "Warte, bis genut sich beendet hat …"
+    info "Warte, bis genUt sich beendet hat …"
     if ! warten "$WARTE_AUF" 300; then
       pid="$(laufender_server)" || pid=""
       if [ "$pid" = "$WARTE_AUF" ]; then
-        beenden "$pid" || { fehler "genut (PID ${pid}) ließ sich nicht beenden. Es wurde nichts gelöscht."; return 1; }
+        beenden "$pid" || { fehler "genUt (PID ${pid}) ließ sich nicht beenden. Es wurde nichts gelöscht."; return 1; }
       else
         fehler "Prozess ${WARTE_AUF} läuft noch. Es wurde nichts gelöscht."; return 2
       fi
@@ -655,16 +663,16 @@ genut_stoppen() {  # Schritt 5; 0 = weiter, sonst Exit-Code
   fi
   pid="$(laufender_server)" || return 0
   if [ "$INTERAKTIV" = 1 ]; then
-    if ! frage "genut läuft gerade (PID ${pid}). Jetzt beenden?" j; then
+    if ! frage "genUt läuft gerade (PID ${pid}). Jetzt beenden?" j; then
       info "Abgebrochen, nichts wurde geändert."; return 3
     fi
   elif [ -z "$WARTE_AUF" ]; then
-    fehler "genut läuft gerade (PID ${pid}). Beende genut zuerst. Es wurde nichts geändert."
+    fehler "genUt läuft gerade (PID ${pid}). Beende genUt zuerst. Es wurde nichts geändert."
     return 2
   fi
-  info "Beende genut (PID ${pid}) …"
-  beenden "$pid" || { fehler "genut (PID ${pid}) ließ sich nicht beenden. Es wurde nichts gelöscht."; return 1; }
-  ok "genut ist beendet."
+  info "Beende genUt (PID ${pid}) …"
+  beenden "$pid" || { fehler "genUt (PID ${pid}) ließ sich nicht beenden. Es wurde nichts gelöscht."; return 1; }
+  ok "genUt ist beendet."
   return 0
 }
 
@@ -692,25 +700,25 @@ entfernen() {  # Schritt 7: Projekte (falls gewählt) → außen → Wurzel → 
   if [ "$PROJEKTE_WAHL" = loeschen ] && [ "$PROJ_INNEN" = 0 ]; then
     info "Lösche die Projekte in ${PROJ} …"; projekte_loeschen
   elif [ "$PROJEKTE_WAHL" = loeschen ] && [ "$ANZAHL" -gt 0 ]; then
-    PROJ_ERGEBNIS=geloescht   # liegen im genut-Ordner, gehen mit ihm
+    PROJ_ERGEBNIS=geloescht   # liegen im genUt-Ordner, gehen mit ihm
   elif [ "$ANZAHL" -gt 0 ] || [ "$BEHALTEN_INNEN" = 1 ]; then
     PROJ_ERGEBNIS=behalten
   fi
   aussen_entfernen
   bekannte_eintraege_entfernen
-  info "Lösche den genut-Ordner ${WURZEL} …"
+  info "Lösche den genUt-Ordner ${WURZEL} …"
   leeren "$WURZEL"
   liesmich_schreiben
   weg "$WURZEL/genut"; weg "$WURZEL/pyproject.toml"; weg "$WURZEL/setup.sh"; weg "$WURZEL/setup.ps1"
   weg "$WURZEL/deinstallieren.ps1"; weg "$WURZEL/deinstallieren.bat"
   if [ "$BEHALTEN_INNEN" = 1 ]; then
-    entfernt "alles im genut-Ordner ${WURZEL} außer „${PROJ#"$WURZEL"/}“ und LIESMICH.txt"
+    entfernt "alles im genUt-Ordner ${WURZEL} außer „${PROJ#"$WURZEL"/}“ und LIESMICH.txt"
     if [ -f "$SKRIPT" ] && [ "$(dirname "$SKRIPT")" = "$WURZEL" ]; then rm -f -- "$SKRIPT"; fi
   else
     weg "$WURZEL/LIESMICH.txt"
     if [ -f "$SKRIPT" ] && [ "$(dirname "$SKRIPT")" = "$WURZEL" ]; then rm -f -- "$SKRIPT"; fi
     if rmdir "$WURZEL" 2>/dev/null; then
-      entfernt "${WURZEL} (genut-Ordner mit Programm, Python-Umgebung, Node-Paketen, Einstellungen, Schlüsseldatei und Startbefehlen)"
+      entfernt "${WURZEL} (genUt-Ordner mit Programm, Python-Umgebung, Node-Paketen, Einstellungen, Schlüsseldatei und Startbefehlen)"
     elif [ -d "$WURZEL" ]; then
       uebrig "$WURZEL" "Ordner ist nicht leer"
     fi
@@ -729,7 +737,7 @@ main() {
   WURZEL="$(echter_ordner "$WURZEL_ROH")"
   SKRIPT="$WURZEL/$(basename "$SKRIPT")"
   case "$(uname -s)" in Darwin|Linux) ;; *) fehler "Dieses Skript ist für macOS und Linux. Unter Windows: deinstallieren.bat"; return 2 ;; esac
-  printf '%sgen_Ut – Deinstallation%s\n' "$B" "$N"
+  printf '%sgenUt – Deinstallation%s\n' "$B" "$N"
 
   # ---- Prüfungen, vor jeder Änderung (data-model „Zustände der Prüfung“)
   if [ "$WURZEL" = / ] || [ "$WURZEL" = "$(home_echt)" ] || unter "$(home_echt)" "$WURZEL"; then
@@ -737,11 +745,11 @@ main() {
   fi
   if ! ist_genut; then
     if ist_rest; then
-      ok "genut ist hier schon entfernt (siehe LIESMICH.txt). Es wurde nichts geändert."
+      ok "genUt ist hier schon entfernt (siehe LIESMICH.txt). Es wurde nichts geändert."
       return 0
     fi
     fehler "${WURZEL} ist keine genut-Installation (es fehlen pyproject.toml, genut/ oder setup.sh)."
-    fehler "Das Skript muss im genut-Ordner liegen. Es wurde nichts geändert."
+    fehler "Das Skript muss im genUt-Ordner liegen. Es wurde nichts geändert."
     return 2
   fi
   if ist_git; then
@@ -755,7 +763,7 @@ main() {
     return 0
   fi
   if ! projektordner; then
-    fehler "Der Projektordner ${PROJ} ist ungültig (Benutzerordner, Laufwerk oder enthält genut). Es wurde nichts geändert."
+    fehler "Der Projektordner ${PROJ} ist ungültig (Benutzerordner, Laufwerk oder enthält genUt). Es wurde nichts geändert."
     return 2
   fi
   manifest_lesen
@@ -788,7 +796,7 @@ main() {
     [ -d "$WURZEL" ] || info "Dein Terminal steht noch im gelöschten Ordner. Tippe:  cd ~" ;;
   esac
   if [ -n "$UEBRIG" ]; then warn "Fertig, aber nicht alles ließ sich entfernen (siehe „Nicht entfernt“)."; return 1; fi
-  ok "genut ist entfernt."
+  ok "genUt ist entfernt."
   return 0
 }
 

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "genut"
-version = "0.4.0"
+version = "0.4.1"
 description = "Aus Fotos von Heftseiten werden interaktive Lernseiten"
 requires-python = ">=3.11"
 license = "MIT"

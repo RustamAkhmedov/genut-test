@@ -1,4 +1,5 @@
 """Browser-Suche und Startschalter (013 T006, research R2/R3)."""
+import json
 import os
 from pathlib import Path
 
@@ -115,6 +116,24 @@ def test_startschalter(monkeypatch, tmp_path):
     assert befehl == [str(fund.pfad), "--app=http://127.0.0.1:8765/", f"--user-data-dir={profil}",
                       "--class=genut-genut", "--no-first-run", "--no-default-browser-check", "--disable-sync",
                       "--disk-cache-size=52428800", "--disable-background-mode",
-                      "--disable-features=msEdgeStartupBoost,Translate"]
+                      "--disable-features=msEdgeStartupBoost,Translate", "--window-size=1280,860"]
     monkeypatch.setenv("GENUT_BROWSER_EXTRA", "--headless=new --lang=de")
     assert browser.startschalter(fund, "u", profil, "x")[-2:] == ["--headless=new", "--lang=de"]
+
+
+@pytest.mark.parametrize("platz,erwartet", [
+    ({"left": 10, "top": 20, "right": 1010, "bottom": 720, "maximized": False}, "--window-size=1000,700"),
+    ({"left": 0, "top": 0, "right": 900, "bottom": 700, "maximized": True}, "--start-maximized"),
+    ({"left": 0, "top": 0, "right": 5, "bottom": 5}, "--window-size=1280,860"),
+    ({"left": "x", "top": 0, "right": 5, "bottom": 5}, "--window-size=1280,860"),
+    (None, "--window-size=1280,860"),
+])
+def test_fenstergroesse_aus_dem_profil(tmp_path, platz, erwartet):
+    (tmp_path / "Default").mkdir()
+    # so verschachtelt legt Chrome den Schlüssel „127.0.0.1_/“ ab
+    daten = {"browser": {"app_window_placement": {"127": {"0": {"0": {"1_/": platz}}}}}}
+    (tmp_path / "Default" / "Preferences").write_text(json.dumps(daten), encoding="utf-8")
+    befehl = browser.startschalter(BrowserFund("chrome", Path("/opt/chrome"), "ort"), "u", tmp_path, "x")
+    assert [s for s in befehl if "window-size" in s or "maximized" in s] == [erwartet]
+    (tmp_path / "Default" / "Preferences").write_text("kaputt", encoding="utf-8")
+    assert "--window-size=1280,860" in browser.startschalter(BrowserFund("chrome", Path("/opt/chrome"), "ort"), "u", tmp_path, "x")

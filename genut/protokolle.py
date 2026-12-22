@@ -1,7 +1,7 @@
 """Alte Projekt-Protokolle aufräumen (Feature 013, research R15). Gemeinsamer Code, gilt in allen Versionen.
 
 Protokolle der KI-Aufrufe enthalten den vollen Text der Mitschriften und wachsen sonst für immer. Beim Start des
-Servers löscht genut in jedem `<projekte>/<slug>/logs/` alle Dateien, die älter als 30 Tage sind, und sonst nichts.
+Servers löscht genUt in jedem `<projekte>/<slug>/logs/` alle Dateien, die älter als 30 Tage sind, und sonst nichts.
 """
 from __future__ import annotations
 

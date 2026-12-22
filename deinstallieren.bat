@@ -1,4 +1,4 @@
-@rem gen_Ut - Deinstallation fuer Windows: einfach doppelklicken.
+@rem genUt - Deinstallation fuer Windows: einfach doppelklicken.
 @rem Kopiert deinstallieren.ps1 nach %TEMP% und startet die Kopie (Windows loescht keinen Ordner, in dem ein
 @rem laufendes Skript liegt). Alles steht in EINER Zeile: cmd liest danach nichts mehr aus dieser Datei, die
 @rem dann schon geloescht ist. (goto) 2>nul beendet die Batchdatei mitten in der Zeile, der Rest laeuft ohne sie weiter;

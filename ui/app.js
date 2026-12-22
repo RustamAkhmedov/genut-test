@@ -1,10 +1,11 @@
 // gen_Ut – Werkzeug-UI (Vanilla JS, kein Build).
-import { vorgangZeigen, vorgangHelfer, alleStoppen, laufendeVorgaenge } from './vorgang.js?v=14';
-import { HILFE, hilfeEinsetzen, hilfeErgaenzen, leer } from './hilfe.js?v=14';
-import { einstellungenStart, seiteEinstellungen } from './einstellungen.js?v=14';
-import { hinweiseStart, popupPruefen, hinweiseVorAuftrag, hinweisModul, mitHinweis } from './hinweise.js?v=14';
-import { faecherStart, schuleBeimStart, fachAuswahlHtml, fachMerken } from './faecher.js?v=14';
-import { anzahl as markierungenZahl, ohneKennzeichenZeile, umschalten as markierungUmschalten, blockZeilen } from './markierung.js?v=14';
+import { vorgangZeigen, vorgangHelfer, alleStoppen, laufendeVorgaenge } from './vorgang.js?v=15';
+import { HILFE, hilfeEinsetzen, hilfeErgaenzen, leer } from './hilfe.js?v=15';
+import { einstellungenStart, seiteEinstellungen } from './einstellungen.js?v=15';
+import { hinweiseStart, popupPruefen, hinweiseVorAuftrag, hinweisModul, mitHinweis } from './hinweise.js?v=15';
+import { faecherStart, schuleBeimStart, fachAuswahlHtml, fachMerken } from './faecher.js?v=15';
+import { fortschrittStart } from './fortschritt.js?v=15';
+import { anzahl as markierungenZahl, ohneKennzeichenZeile, umschalten as markierungUmschalten, blockZeilen } from './markierung.js?v=15';
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
 const app = $('#app');
@@ -35,11 +36,11 @@ function toast(text, fehler = false) {
 }
 
 /** Eigener Bestätigungsdialog (statt window.confirm). */
-function frage(titel, html, ja = 'OK', gefahr = false) {
+function frage(titel, html, ja = 'OK', gefahr = false, nein = 'Abbrechen') {
   return new Promise((resolve) => {
     const d = $('#dlg'), f = $('#dlgForm');
     f.innerHTML = `<h2>${esc(titel)}</h2><div>${html}</div>
-      <div class="reihe ende"><button class="btn" value="nein">Abbrechen</button><button class="btn ${gefahr ? 'gefahr' : 'primary'}" value="ja">${esc(ja)}</button></div>`;
+      <div class="reihe ende"><button class="btn" value="nein">${esc(nein)}</button><button class="btn ${gefahr ? 'gefahr' : 'primary'}" value="ja">${esc(ja)}</button></div>`;
     d.onclose = () => resolve(d.returnValue === 'ja');
     // Enter in einem Textfeld bestätigt (letzter Knopf), statt den ersten Knopf „Abbrechen“ auszulösen
     f.onkeydown = (ev) => { if (ev.key === 'Enter' && ev.target.matches('input')) { ev.preventDefault(); f.querySelector('button[value="ja"]').click(); } };
@@ -50,7 +51,7 @@ function frage(titel, html, ja = 'OK', gefahr = false) {
 vorgangHelfer({ frage, toast });
 
 // Fenster schließen oder neu laden, während ein Vorgang läuft: Standardfrage des Browsers (Feature 013). Mit dem
-// App-Fenster endet genut, der Vorgang wäre abgebrochen.
+// App-Fenster endet genUt, der Vorgang wäre abgebrochen.
 window.addEventListener('beforeunload', (e) => { if (laufendeVorgaenge() > 0) { e.preventDefault(); e.returnValue = ''; } });
 
 /* ---------------- Mini-Markdown für die Transkript-Vorschau ---------------- */
@@ -63,7 +64,7 @@ function mdHtml(md, bildUrl) {
   // ersetzt (\u0002 auf, \u0003 zu) und erst danach zu <mark class="markiert">. Alles andere bleibt escapter Text.
   const inline = (t) => esc(t.replace(/[\u0002\u0003]/g, '').split(/(`[^`]*`)/)
     .map((x, i) => (i % 2 ? x : x.replace(/<mark>/gi, '\u0002').replace(/<\/mark>/gi, '\u0003'))).join(''))
-    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/(^|\W)\*(.+?)\*/g, '$1<em>$2</em>')
+    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/~~(.+?)~~/g, '<s>$1</s>').replace(/(^|\W)\*(.+?)\*/g, '$1<em>$2</em>')
     .replace(/`([^`]+)`/g, '<code>$1</code>')
     .replace(/\u0002([^\u0002\u0003]*?)\u0003/g, (_, x) => (x.replace(/<[^>]*>/g, '').trim() ? `<mark class="markiert">${x}</mark>` : x))
     .replace(/[\u0002\u0003]/g, '')
@@ -99,9 +100,9 @@ function mdHtml(md, bildUrl) {
     }
     if ((m = /^\[\[SKIZZE (.*)\]\]\s*$/.exec(z.trim()))) {
       flush();
-      const foto = (/foto=(\S+)/.exec(m[1]) || [])[1], beschr = (/beschreibung="([^"]*)"/.exec(m[1]) || [])[1] || m[1];
+      const foto = (/foto=(\S+)/.exec(m[1]) || [])[1], beschr = (/beschreibung="([^"]*)"/.exec(m[1]) || [])[1] || 'ohne Beschreibung';
       out.push(foto && bildUrl ? `<figure class="skizze skizze-bild"><img src="${esc(bildUrl(foto))}" alt="" loading="lazy"><figcaption>${esc(beschr)}</figcaption></figure>`
-        : `<div class="skizze">Skizze: ${esc(m[1])}</div>`);
+        : `<div class="skizze">Skizze: ${esc(beschr)}</div>`);
       continue;
     }
     if ((m = /^(#{1,4})\s+(.*)$/.exec(z))) { flush(); out.push(`<h${m[1].length + 1}>${inline(m[2])}</h${m[1].length + 1}>`); continue; }
@@ -512,6 +513,15 @@ function ansichtSpeichern(a) {
 const SO_GEHTS_KEY = 'genut.so-gehts';   // „zu“, sobald jemand den Kasten zuklappt
 const soGehtsOffen = () => { try { return localStorage.getItem(SO_GEHTS_KEY) !== 'zu'; } catch (e) { return true; } };
 
+/** „2 Fotos“, „1 Datei“ oder „1 Foto, 1 Datei“: hochgeladene Dokumente sind keine Fotos. */
+function fotosText(fotos) {
+  const dateien = fotos.filter(f => f.art === 'dokument').length, bilder = fotos.length - dateien;
+  const teile = [];
+  if (bilder || !dateien) teile.push(bilder === 1 ? '1 Foto' : `${bilder} Fotos`);
+  if (dateien) teile.push(dateien === 1 ? '1 Datei' : `${dateien} Dateien`);
+  return teile.join(', ');
+}
+
 /** Stand eines Projekts: wie viele der vier Schritte erledigt sind und was als Nächstes kommt. */
 function projektStand(p) {
   const zahl = (...status) => p.fotos.filter(f => status.includes(f.status)).length;
@@ -536,7 +546,7 @@ async function seiteProjekte() {
       <a class="karte projekt" href="#/p/${esc(p.slug)}">
         <span class="eyebrow">${esc(fachName(p.fach))}</span>
         <h3>${esc(p.name)}</h3>
-        <span class="projekt-inhalt">${p.zahlen ? `${p.zahlen.themen} Themen · ${p.zahlen.aufgaben} Aufgaben · ${p.zahlen.quiz || 0} Quizfragen` : `${p.fotos.length} Foto${p.fotos.length === 1 ? '' : 's'}`}</span>
+        <span class="projekt-inhalt">${p.zahlen ? `${p.zahlen.themen} Themen · ${p.zahlen.aufgaben} Aufgaben · ${p.zahlen.quiz || 0} Quizfragen` : fotosText(p.fotos)}</span>
         <div class="reihe projekt-chips">${p.pages.veroeffentlicht ? '<span class="chip ok">online</span>' : ''}${p.laeuft ? '<span class="chip akz">läuft …</span>' : ''}<span data-bereich="projekt-chips" data-slug="${esc(p.slug)}"></span></div>
         <span class="projekt-stand" data-fertig="${stand.fertig}"><span class="striche" aria-hidden="true"><i></i><i></i><i></i><i></i></span><strong>${stand.text}</strong></span>
         <span class="projekt-fuss"><label class="gruppen-wahl">Gruppe<select data-slug="${esc(p.slug)}" data-alt="${esc(p.gruppe || '')}">${gruppenOptionen(gruppen, p.gruppe || '')}</select></label>
@@ -641,7 +651,7 @@ async function neuesProjekt() {
   const d = $('#dlg'), f = $('#dlgForm');
   f.innerHTML = `<h2>Neues Projekt</h2>
     <fieldset class="block"><legend>Projekt</legend><div class="raster raster-2">
-      <label class="feld"><span class="feld-kopf">Name<span data-hilfe="feld.name"></span></span><input type="text" name="name" required placeholder="z. B. Integralrechnung" autofocus></label>
+      <label class="feld"><span class="feld-kopf">Name<span data-hilfe="feld.name"></span></span><input type="text" name="name" required maxlength="${NAME_MAX}" placeholder="z. B. Integralrechnung" autofocus></label>
       <label class="feld"><span class="feld-kopf">Fach<span data-hilfe="feld.fach"></span></span><select name="fach">${fachAuswahlHtml(FAECHER)}</select></label></div></fieldset>
     <fieldset class="block"><legend>KI</legend><div class="raster raster-2">
       <label class="feld"><span class="feld-kopf">Modell<span data-hilfe="feld.modell"></span></span><select name="modell">
@@ -658,6 +668,7 @@ async function neuesProjekt() {
           `<option value="${esc(x.kennung)}" ${wert('farbschema', 'standard') === x.kennung ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select></label>` : ''}</div></fieldset>
     <div class="reihe ende"><button class="btn" value="nein" formnovalidate>Abbrechen</button><button class="btn primary" value="ja">Anlegen</button></div>`;
   d.returnValue = '';
+  nameVerlangen(f);
   d.onclose = async () => {
     if (d.returnValue !== 'ja') return;
     const fd = new FormData(f);
@@ -675,6 +686,15 @@ async function neuesProjekt() {
     } catch (e) { toast(e.message, true); }
   };
   d.showModal();
+}
+
+const NAME_MAX = 120;   // wie NAME_MAX in genut/projekt.py
+
+/** Ein Name nur aus Leerzeichen gilt als leer: Das Formular bleibt offen und sagt es am Feld. */
+function nameVerlangen(form) {
+  const feld = form.elements.name;
+  const pruefen = () => feld.setCustomValidity(feld.value.trim() ? '' : 'Gib einen Namen ein.');
+  feld.addEventListener('input', pruefen); pruefen();
 }
 
 /* ---------------- Projekt ---------------- */
@@ -732,6 +752,7 @@ async function projektEinstellungen(p) {
   const schemaAlt = e.farbschema || 'standard';
   f.innerHTML = `<h2>Einstellungen</h2>
     <fieldset class="block"><legend>Projekt</legend><div class="raster raster-2">
+      <label class="feld"><span class="feld-kopf">Name<span data-hilfe="feld.name"></span></span><input type="text" name="name" required maxlength="${Math.max(NAME_MAX, p.name.length)}" value="${esc(p.name)}"></label>
       <label class="feld"><span class="feld-kopf">Gruppe<span data-hilfe="feld.gruppe"></span></span><select name="gruppe" id="gruppeSel">${gruppenOptionen(gruppen, p.gruppe || '')}</select></label>
       <label class="feld" id="gruppeNeuFeld" hidden>Name der neuen Gruppe<input type="text" name="gruppe_neu" maxlength="60"></label></div></fieldset>
     <fieldset class="block"><legend>KI</legend><div class="raster raster-2">
@@ -746,8 +767,9 @@ async function projektEinstellungen(p) {
       ${schemata.length ? `<label class="feld"><span class="feld-kopf">Farbschema der Lernseite<span data-hilfe="feld.farbschema"></span></span><select name="farbschema">
       <option value="standard" ${schemaAlt === 'standard' ? 'selected' : ''}>${esc(`Wie Standard (${nameVon(lernseiten)})`)}</option>${schemata.map(x =>
         `<option value="${esc(x.kennung)}" ${schemaAlt === x.kennung ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select></label>` : ''}</div></fieldset>
-    <div class="reihe ende"><button class="btn" value="nein">Abbrechen</button><button class="btn primary" value="ja">Speichern</button></div>`;
+    <div class="reihe ende"><button class="btn" value="nein" formnovalidate>Abbrechen</button><button class="btn primary" value="ja">Speichern</button></div>`;
   d.returnValue = '';
+  nameVerlangen(f);
   $('#gruppeSel').onchange = (ev) => { $('#gruppeNeuFeld').hidden = ev.target.value !== NEUE_GRUPPE; };
   d.onclose = async () => {
     if (d.returnValue !== 'ja') return;
@@ -760,7 +782,7 @@ async function projektEinstellungen(p) {
         const name = String(fd.get('gruppe_neu') || '').trim();
         gruppe = name ? (await api('POST', '/gruppen', { name })).id : (p.gruppe || '');
       }
-      await api('PATCH', `/projekte/${p.slug}`, { modell: fd.get('modell'), gruppe, einstellungen: {
+      await api('PATCH', `/projekte/${p.slug}`, { name: String(fd.get('name')).trim(), modell: fd.get('modell'), gruppe, einstellungen: {
         probeaufgaben_pro_thema: +fd.get('probe'), karten: k === 'auto' ? 'auto' : +k, erklaerstil: fd.get('stil'), max_korrekturrunden: +fd.get('runden'),
         quiz_pro_thema: +fd.get('quiz'), farbschema: schemaNeu } });
       toast('Gespeichert');
@@ -883,11 +905,11 @@ async function tabTranskripte(p, ziel, auswahl) {
           <div id="themenListe" class="themen-liste"></div></details>
         <div id="dokBilder" class="dok-bilder"></div>
       </div>
-      <div class="block"><div class="block-kopf"><h3>Gelesener Text</h3>${akt.art === 'foto' && akt.status !== 'verarbeitet' ? `<div class="reihe klein tk-werkzeug"><button class="btn klein" id="markieren" type="button">Markieren</button><span data-hilfe="knopf.markieren" data-name="Markieren"></span></div>` : ''}</div><textarea id="md" spellcheck="false" aria-label="Transkript" ${akt.status === 'verarbeitet' ? 'readonly' : ''}></textarea></div>
+      <div class="block"><div class="block-kopf"><h3>Gelesener Text</h3>${akt.art === 'foto' && akt.status !== 'verarbeitet' ? `<div class="reihe klein tk-werkzeug"><button class="btn klein" id="markieren" type="button">Markieren</button><span data-hilfe="knopf.markieren" data-name="Markieren"></span></div>` : ''}</div><textarea id="md" spellcheck="false" aria-label="Transkript"></textarea></div>
       <div class="block"><h3 class="block-kopf">So sieht er aus</h3><div id="markiertBox"></div><div class="vorschau" id="vs"></div></div>
     </div>
     <div class="reihe abstand tk-aktionen block">
-      ${akt.status === 'verarbeitet' ? '<span class="muted">Dieses Foto ist schon verarbeitet – das Transkript ist nur zur Ansicht.</span>' : `
+      ${akt.status === 'verarbeitet' ? '<button class="btn" id="speichern">Speichern</button><span class="muted">Dieser Text ist schon in der Lernseite. Änderungen wirken erst, wenn du sie im Schritt „Generieren“ ganz neu erzeugst.</span>' : `
       <button class="btn" id="speichern">Speichern</button>
       <button class="btn" id="neuTk">${akt.art === 'dokument' ? 'Neu einlesen' : 'Neu transkribieren'}</button>
       <button class="btn primary" id="ok">${akt.status === 'kontrolliert' ? 'Kontrolliert ✓ (speichern)' : 'Kontrolliert ✓'}</button>`}
@@ -1019,7 +1041,6 @@ async function tabTranskripte(p, ziel, auswahl) {
   if (window.MathJax && MathJax.startup && MathJax.startup.promise) MathJax.startup.promise.then(vorschau); else window.addEventListener('load', vorschau);
   vorschau();
 
-  if (akt.status === 'verarbeitet') return;
   const speichern = async (kontrolliert) => {
     try {
       const gueltig = new Set(ueberschriftenListe(ta.value).map(u => u.text));
@@ -1033,6 +1054,7 @@ async function tabTranskripte(p, ziel, auswahl) {
     } catch (e) { toast(e.message, true); }
   };
   $('#speichern').onclick = () => speichern(akt.status === 'kontrolliert');
+  if (akt.status === 'verarbeitet') { window.onbeforeunload = () => (geaendert ? true : undefined); return; }
   $('#ok').onclick = () => speichern(true);
   $('#neuTk').onclick = async () => {
     if (geaendert && !await frage(akt.art === 'dokument' ? 'Neu einlesen?' : 'Neu transkribieren?', '<p>Deine ungespeicherten Änderungen gehen verloren.</p>', 'Ja', true)) return;
@@ -1051,9 +1073,15 @@ async function tabTranskripte(p, ziel, auswahl) {
 }
 
 /* ---------------- Tab: Generieren ---------------- */
+/** Wie lange das dauert. Gemessen ist nur Claude, sonst steht da kein Wert. */
+const genDauer = (modell) => (modell === 'claude_code' ? 'Das dauert mit Claude meist 2–6 Minuten.'
+  : modell === 'ollama' ? 'Auf deinem Computer kann das lange dauern. Du siehst dabei, was gerade passiert.'
+    : `Mit ${esc(kiName(modell))} dauert das meist einige Minuten, bei Überlastung auch länger.`);
+
 async function tabGenerieren(p, ziel) {
   const bereit = p.fotos.filter(f => f.status === 'kontrolliert');
   const offen = p.fotos.filter(f => f.status === 'transkribiert' || f.status === 'hochgeladen');
+  const neuMoeglich = p.zahlen && p.fotos.some(f => f.status === 'verarbeitet');
   const e = p.einstellungen;
   // „Nur Markiertes“ (012): Fotos, aus denen nichts übrig bleibt, und ob damit gar nichts zu generieren ist
   const nichts = bereit.filter(f => f.markiert_wirksam === 'nichts');
@@ -1067,9 +1095,10 @@ async function tabGenerieren(p, ziel) {
         <span data-hilfe="feld.nur_markiert_alle" data-name="Nur Markiertes bei allen"></span>
       </div>` : '';
   ziel.innerHTML = `
-    ${schrittKopf('Lernseite generieren', `${bereit.length ? `<strong>${bereit.length} kontrollierte${bereit.length === 1 ? 's Foto' : ' Fotos'}</strong> werden verarbeitet${p.zahlen ? ' und in die bestehende Seite eingefügt (Bestehendes bleibt unverändert)' : ''}.` : 'Keine kontrollierten Fotos bereit.'}
+    ${schrittKopf('Lernseite generieren', `${bereit.length ? `<strong>${bereit.length} kontrollierte${bereit.length === 1 ? 's Foto' : ' Fotos'}</strong> werden verarbeitet${p.zahlen ? ' und in die bestehende Seite eingefügt (Bestehendes bleibt unverändert)' : ''}.` : p.zahlen ? 'Alle kontrollierten Texte sind schon in der Lernseite. Fehlt etwas, nimm „Ergänzen“ in der Vorschau oder lade neue Fotos hoch.' : 'Keine kontrollierten Fotos bereit.'}
       ${offen.length ? `${offen.length} Foto(s) sind noch nicht kontrolliert und werden übersprungen.` : ''}`,
       `<span class="knopf-hilfe"><button class="btn" id="bauen" ${p.zahlen && !p.laeuft ? '' : 'disabled'} title="Alles neu prüfen und bauen, ohne KI">Nur neu prüfen &amp; bauen</button><span data-hilfe="knopf.pruefen_bauen" data-name="Nur neu prüfen und bauen"></span></span>
+       ${neuMoeglich ? `<span class="knopf-hilfe"><button class="btn" id="genNeu" ${p.laeuft ? 'disabled' : ''}>Ganz neu erzeugen …</button><span data-hilfe="knopf.neu_erzeugen" data-name="Ganz neu erzeugen"></span></span>` : ''}
        <span class="knopf-hilfe"><button class="btn primary" id="gen" ${bereit.length && !nurNichts && !p.laeuft ? '' : 'disabled'}>Generieren</button><span data-hilfe="knopf.generieren" data-name="Generieren"></span></span>`)}
     <div class="abstand" id="vg" hidden></div>
     ${bereit.length || p.zahlen ? '' : '<div data-leer="generieren"></div>'}
@@ -1079,7 +1108,7 @@ async function tabGenerieren(p, ziel) {
     <section class="gen-werte block" aria-label="So wird die Lernseite"><div class="gen-werte-kopf"><h3>So wird die Lernseite</h3><button class="btn klein leise" id="genAendern" type="button">Ändern</button></div>
       <div class="gen-werte-teile"><div><h4>Übungen je Thema</h4><dl><div><dt>Probeaufgaben</dt><dd>${e.probeaufgaben_pro_thema}</dd></div><div><dt>Quizfragen</dt><dd>${e.quiz_pro_thema ?? 5}</dd></div><div><dt>Karteikarten</dt><dd>${e.karten === 'auto' ? 'automatisch' : esc(e.karten)}</dd></div></dl></div>
         <div><h4>Text und Prüfung</h4><dl><div><dt>Erklärstil</dt><dd>${e.erklaerstil === 'ausfuehrlich' ? 'ausführlich' : 'knapp'}</dd></div><div><dt>Korrekturrunden</dt><dd>bis zu ${e.max_korrekturrunden}</dd></div></dl></div></div>
-      <p class="muted klein">Das dauert mit Claude Code meist 2–6 Minuten.</p></section>`;
+      <p class="muted klein">${genDauer(p.modell)}</p></section>`;
   $('#genAendern').onclick = () => projektEinstellungen(p);
   const leerGen = $('[data-leer="generieren"]', ziel);
   if (leerGen) leerGen.replaceWith(leereAnsicht('generieren', { text: 'Zu den Transkripten', klick: zuSchritt(p.slug, 'transkripte') }));
@@ -1092,15 +1121,16 @@ async function tabGenerieren(p, ziel) {
       <a class="btn primary" href="#/p/${esc(p.slug)}/vorschau">Zur Vorschau</a>`;
   };
   const fertig = (ev) => {
-    if (ev.typ !== 'fertig') { toast(endeText(ev), ev.typ !== 'abgebrochen'); $('#bauen').disabled = !p.zahlen; $('#gen').disabled = !bereit.length || nurNichts; }
+    if (ev.typ !== 'fertig') { toast(endeText(ev), ev.typ !== 'abgebrochen'); $('#bauen').disabled = !p.zahlen; $('#gen').disabled = !bereit.length || nurNichts; if (neuKnopf) neuKnopf.disabled = false; }
     else $('#gen').disabled = true;
   };
-  const los = async (art) => {
+  const neuKnopf = $('#genNeu');
+  const los = async (art, neu = false) => {
     const vorher = [$('#gen').disabled, $('#bauen').disabled, $('#vg').hidden];
-    $('#gen').disabled = $('#bauen').disabled = true;
-    try { fertig(await jobStarten(p.slug, { art }, $('#vg'), { zusammenfassung, rueckfrage: art === 'generieren' })); }
+    $('#gen').disabled = $('#bauen').disabled = true; if (neuKnopf) neuKnopf.disabled = true;
+    try { fertig(await jobStarten(p.slug, neu ? { art, neu } : { art }, $('#vg'), { zusammenfassung, rueckfrage: art === 'generieren' })); }
     catch (err) {
-      [$('#gen').disabled, $('#bauen').disabled, $('#vg').hidden] = vorher;   // abgelehnt: alles wie vorher
+      [$('#gen').disabled, $('#bauen').disabled, $('#vg').hidden] = vorher; if (neuKnopf) neuKnopf.disabled = false;   // abgelehnt: alles wie vorher
       fehlerMelden(err);
     }
   };
@@ -1117,6 +1147,10 @@ async function tabGenerieren(p, ziel) {
     };
   }
   $('#gen').onclick = () => los('generieren');
+  if (neuKnopf) neuKnopf.onclick = async () => {
+    if (await frage('Lernseite ganz neu erzeugen?', `<p>Die KI baut die Seite aus allen kontrollierten Texten von vorn. Das kostet so viel wie beim ersten Mal.</p>
+      <p>Eigene Änderungen an der Seite und dein Übungsfortschritt gehen dabei verloren. Klappt es nicht, bleibt die jetzige Seite.</p>`, 'Neu erzeugen', true)) los('generieren', true);
+  };
   $('#bauen').onclick = () => los('pruefen_bauen');
   if (p.laeuft) vorgangZeigen($('#vg'), p.laeuft, { zusammenfassung, rueckfrage: true }).then(fertig);
 }
@@ -1416,4 +1450,4 @@ faecherStart({ api, esc, toast, frage });
 hinweiseStart({ api, toast, nachStart: schuleBeimStart });
 MODULE_BEREIT.then(popupPruefen);
 
-route();
+fortschrittStart({ api }).then(route);   // erst zurückholen, dann kann sich eine Vorschau öffnen

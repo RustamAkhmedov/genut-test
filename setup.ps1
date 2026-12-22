@@ -1,4 +1,4 @@
-﻿# gen_Ut – Einrichtung für Windows
+﻿# genUt – Einrichtung für Windows
 #
 #   setup.bat                                 (Doppelklick) alles einrichten, fragt nach Claude, Gemini und Lokal
 #   setup.bat -Nur lokal                      Schalter reicht setup.bat weiter (auch --nur lokal wie bei setup.sh)
@@ -207,7 +207,7 @@ function ManifestEintrag([string[]]$teile) {
 
 function Hilfe {
     Write-Output @'
-gen_Ut – Einrichtung für Windows
+genUt – Einrichtung für Windows
 
   setup.bat                                  alles einrichten, fragt nach Claude, Gemini und Lokal
   .\setup.ps1 -Nur claude|gemini|lokal       nur diesen Teil nachholen
@@ -299,7 +299,7 @@ if ($Standard) {
 if ($LokalModell -match '[^A-Za-z0-9._:/-]') { Abbruch "Ungültiger Modellname '$LokalModell'" }
 if ($AltVersion) {
     if (-not (KiName $AltVersion)) {
-        Warn "-Version gibt es nicht mehr, es gibt nur noch ein gen_Ut mit allen KIs. '$AltVersion' wird ignoriert."
+        Warn "-Version gibt es nicht mehr, es gibt nur noch ein genUt mit allen KIs. '$AltVersion' wird ignoriert."
     } elseif ($Standard) {
         Warn "-Version ist veraltet und wird neben -Standard ignoriert."
     } else {
@@ -404,7 +404,7 @@ function InstallerAusfuehren([string]$url, [string]$name) {   # -> $true, wenn d
     return ($code -eq 0)
 }
 
-if ($Gui) { Proto "SCHRITT" @("umgebung", "Umgebung prüfen") } else { Write-Host "gen_Ut – Einrichtung (Windows)" -ForegroundColor White }
+if ($Gui) { Proto "SCHRITT" @("umgebung", "Umgebung prüfen") } else { Write-Host "genUt – Einrichtung (Windows)" -ForegroundColor White }
 
 # ---------------------------------------------------------------- Version (versionen/AKTIV)
 $Aktiv = ""
@@ -455,7 +455,7 @@ $OllamaNoetig = $false
 function PfadExtra {   # Ordner, die beim Start vor PATH gehören: Node.js des Systems, Ollama (nur mit lokalem Modell)
     $ordner = @()
     if ($script:NodeDir -and $script:NodeDir -ne (Split-Path $script:NodeExe)) { $ordner += $script:NodeDir }
-    # nur wenn ein lokales Modell eingetragen ist (sonst braucht gen_Ut Ollama nicht)
+    # nur wenn ein lokales Modell eingetragen ist (sonst braucht genUt Ollama nicht)
     $script:OllamaNoetig = $false
     if ((OllamaFinden) -and (KonfigModell)) {
         $script:OllamaNoetig = $true
@@ -612,7 +612,7 @@ function Abschluss {   # wie man startet und entfernt, zeigt im Protokoll-Modus 
         Write-Host "Starten: $EintragName $($EintragOrte -join ' oder ') - öffnet ein eigenes Fenster, Fenster zu = genUt beendet."
         Write-Host "         start.bat für die Fehlersuche (mit sichtbarer Ausgabe)"
     } else {
-        Write-Host "Starten: start.bat doppelklicken – dann öffnet sich gen_Ut im Browser."
+        Write-Host "Starten: start.bat doppelklicken – dann öffnet sich genUt im Browser."
     }
     if (-not $Gui) { Write-Host "Entfernen: deinstallieren.bat doppelklicken" }
     if ($EintragName -and $Interaktiv -and (Frage "genUt jetzt starten?" "j" "jetzt_starten")) {
@@ -627,7 +627,7 @@ function Abschluss {   # wie man startet und entfernt, zeigt im Protokoll-Modus 
 if ($Nur -eq "verknuepfung") {
     $da = $false
     if (Test-Path -LiteralPath $VenvPy) { & $VenvPy -c "import genut" 2>$null | Out-Null; $da = ($LASTEXITCODE -eq 0) }
-    if (-not $da) { Abbruch "gen_Ut ist noch nicht eingerichtet. Zuerst: setup.bat" }
+    if (-not $da) { Abbruch "genUt ist noch nicht eingerichtet. Zuerst: setup.bat" }
     if (Test-Path -LiteralPath $NodeExe) { $NodeDir = Split-Path $NodeExe }
     else { $sys = Befehl "node"; if ($sys) { $NodeDir = Split-Path $sys } }
     Verknuepfungen
@@ -730,7 +730,7 @@ if (NodeLaeuft $NodeExe) {
         $NodeDir = Split-Path $sys
     } else {
         if ($sys) { Warn "Node.js $(& $sys --version) ist zu alt (mindestens 20)." } else { Warn "Node.js fehlt." }
-        if (-not (Frage "Node.js (LTS) in den gen_Ut-Ordner herunterladen (ohne Admin-Rechte, ca. 30 MB)?" "j" "node_holen")) {
+        if (-not (Frage "Node.js (LTS) in den genUt-Ordner herunterladen (ohne Admin-Rechte, ca. 30 MB)?" "j" "node_holen")) {
             Abbruch "Ohne Node.js geht es nicht. Installiere es von https://nodejs.org und starte das Setup neu."
         }
         $arch = "x64"; if ($env:PROCESSOR_ARCHITECTURE -eq "ARM64") { $arch = "arm64" }
@@ -828,7 +828,7 @@ Schritt "config" "Konfiguration"
 $Vorlage = "genut"
 if ($Aktiv -eq "" -or $Aktiv -eq "genut") {
 } elseif (@("claude", "gemini", "lokal") -contains $Aktiv) {
-    Info "versionen\AKTIV nennt die alte Version '$Aktiv' – es gibt nur noch genut mit allen KIs."
+    Info "versionen\AKTIV nennt die alte Version '$Aktiv' – es gibt nur noch genUt mit allen KIs."
 } elseif ($Aktiv -match '^[A-Za-z0-9_-]+$' -and (Test-Path -LiteralPath "versionen\$Aktiv.toml")) {
     $Vorlage = $Aktiv
 } else {
@@ -836,7 +836,7 @@ if ($Aktiv -eq "" -or $Aktiv -eq "genut") {
 }
 $ConfigNeu = $false
 if (-not (Test-Path -LiteralPath "config.toml")) {
-    if (-not (Test-Path -LiteralPath "versionen\$Vorlage.toml")) { Abbruch "versionen\$Vorlage.toml fehlt (ist das der gen_Ut-Ordner?)" }
+    if (-not (Test-Path -LiteralPath "versionen\$Vorlage.toml")) { Abbruch "versionen\$Vorlage.toml fehlt (ist das der genUt-Ordner?)" }
     Copy-Item -LiteralPath "versionen\$Vorlage.toml" -Destination "config.toml"
     $ConfigNeu = $true
     Ok "config.toml angelegt (Vorlage: versionen\$Vorlage.toml)"
@@ -1221,7 +1221,7 @@ function SchrittStandard {
         if (-not (IstBereit $Standard)) { Warn "$(KiTitel $Standard) ist noch nicht bereit." }
     }
     if ($anzahl -eq 0) {
-        Warn "Ohne KI kann gen_Ut nichts erzeugen. Später: im Tool oben auf eine KI klicken oder .\setup.ps1 -Nur gemini"
+        Warn "Ohne KI kann genUt nichts erzeugen. Später: im Tool oben auf eine KI klicken oder .\setup.ps1 -Nur gemini"
     }
     if ($Standard -or $anzahl -eq 0) { return }
     # vorhandene config.toml: die bisherige Standard-KI bleibt, solange sie bereit ist (FR-017)
@@ -1345,7 +1345,7 @@ foreach ($p in $pfadExtra) {
 }
 $start = @(
     '@echo off',
-    'rem gen_Ut starten (angelegt von setup.ps1). Fenster offen lassen, beenden mit Strg+C.',
+    'rem genUt starten (angelegt von setup.ps1). Fenster offen lassen, beenden mit Strg+C.',
     'cd /d "%~dp0"',
     'set PYTHONUTF8=1'
 )
@@ -1354,7 +1354,7 @@ if ($ollamaStart) { $start += 'where ollama >nul 2>nul && (ollama list >nul 2>nu
 $start += @(
     'for /f %%p in (''.venv\Scripts\python.exe -c "from genut.config import laden; print(laden()[''server''][''port''])"'') do set PORT=%%p',
     'start "" /b cmd /c "timeout /t 3 /nobreak >nul & start http://127.0.0.1:%PORT%"',
-    'echo gen_Ut laeuft auf http://127.0.0.1:%PORT% - Fenster offen lassen, beenden mit Strg+C',
+    'echo genUt laeuft auf http://127.0.0.1:%PORT% - Fenster offen lassen, beenden mit Strg+C',
     '.venv\Scripts\python.exe -m genut serve'
 )
 [IO.File]::WriteAllText((Join-Path $Wurzel "start.bat"), (($start -join "`r`n") + "`r`n"), $Utf8)
@@ -1368,6 +1368,6 @@ if ($Gui) { Schritt "fertig" "Fertig" }
 if ($KiDa) { Zusammenfassung }
 if (-not $Gui) {
     Write-Host ""
-    Write-Host "Fertig! gen_Ut ist eingerichtet." -ForegroundColor Green
+    Write-Host "Fertig! genUt ist eingerichtet." -ForegroundColor Green
 }
 Abschluss

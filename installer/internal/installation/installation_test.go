@@ -384,3 +384,61 @@ func TestSchutzlisteImRepo(t *testing.T) {
 		}
 	}
 }
+
+func TestNeuinstallationNebenBehaltenenProjekten(t *testing.T) {
+	behalten := map[string]string{"projekte/mathe/projekt.json": "{}", "projekte/zustand.json": "z"}
+	mitLiesmich := map[string]string{"projekte/mathe/projekt.json": "{}", "projekte/zustand.json": "z", Liesmich: liesmichMerkmal + "\ngenUt wurde entfernt.\n"}
+	for name, bestand := range map[string]map[string]string{"mit LIESMICH": mitLiesmich, "ohne LIESMICH": behalten} {
+		for _, klappt := range []bool{true, false} {
+			t.Run(fmt.Sprintf("%s, klappt=%v", name, klappt), func(t *testing.T) {
+				ziel := filepath.Join(t.TempDir(), "genUt")
+				schreiben(t, ziel, bestand)
+				vorher := summen(t, ziel)
+				s, err := Pruefen(ziel)
+				if err != nil || s.Installation || !s.Projekte || s.Warnung == "" {
+					t.Fatalf("%+v %v", s, err)
+				}
+				v := beginnen(t, ziel)
+				if err := v.Einsetzen(); err != nil {
+					t.Fatal(err)
+				}
+				if klappt {
+					err = v.Abschliessen()
+				} else {
+					err = v.Zurueck()
+				}
+				if err != nil {
+					t.Fatal(err)
+				}
+				nachher := summen(t, ziel)
+				for n := range behalten {
+					if vorher[n] != nachher[n] {
+						t.Errorf("%s verändert", n)
+					}
+				}
+				if klappt {
+					if !istGenut(ziel) || datei(ziel, Liesmich) {
+						t.Error("genUt fehlt oder LIESMICH.txt ist noch da")
+					}
+				} else if fmt.Sprint(vorher) != fmt.Sprint(nachher) {
+					t.Errorf("nach dem Abbruch anders: %v statt %v", nachher, vorher)
+				}
+				ohneReste(t, ziel)
+			})
+		}
+	}
+}
+
+func TestFremderOrdnerMitProjektenBleibtGesperrt(t *testing.T) {
+	for name, bestand := range map[string]map[string]string{
+		"fremde projekte":    {"projekte/garten/plan.txt": "x"},
+		"noch etwas anderes": {"projekte/mathe/projekt.json": "{}", "brief.txt": "x"},
+		"fremdes LIESMICH":   {"projekte/mathe/projekt.json": "{}", Liesmich: "Hallo"},
+	} {
+		ziel := filepath.Join(t.TempDir(), "x")
+		schreiben(t, ziel, bestand)
+		if s, err := Pruefen(ziel); err == nil {
+			t.Errorf("%s: %+v", name, s)
+		}
+	}
+}

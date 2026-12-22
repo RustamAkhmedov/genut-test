@@ -1,20 +1,20 @@
 // Modul „deinstallation“ (Feature 011, specs/011-deinstallation/contracts/ui.md).
-// Bereich „genut entfernen“ unter Einstellungen → Daten, Module und Info und der Dialog in vier Schritten:
+// Bereich „genUt entfernen“ unter Einstellungen → Daten, Module und Info und der Dialog in vier Schritten:
 // fragen → (Zip sichern als Vorgang aus 008) → bestätigen → letzte Seite. Alle Texte, Pfade und Fehlermeldungen
 // gehen nur über textContent (Constitution VI): nichts davon wird je als HTML gesetzt.
 let H = null;
 let dlg = null;   // offener Dialog
 let z = null;     // Zustand des Dialogs; null = zu
 
-const HILFE_TEXT = 'Entfernt genut von diesem Rechner: den genut-Ordner, die Verknüpfung auf dem Schreibtisch und die '
-  + 'Startbefehle. Deine Projekte kannst du behalten oder vorher als Zip sichern. Programme, die genut mitinstalliert '
-  + 'hat (Claude, Ollama, uv, Git), bleiben: genut entfernt sie nie automatisch.';
+const HILFE_TEXT = 'Entfernt genUt von diesem Rechner: den genUt-Ordner, die Verknüpfung auf dem Schreibtisch und die '
+  + 'Startbefehle. Deine Projekte kannst du behalten oder vorher als Zip sichern. Programme, die genUt mitinstalliert '
+  + 'hat (Claude, Ollama, uv, Git), bleiben: genUt entfernt sie nie automatisch.';
 
 const GRUND_TEXT = {
-  git: 'Dieser genut-Ordner ist ein Git-Arbeitsordner. Lösche ihn selbst, wenn du genut nicht mehr brauchst (Projekte vorher sichern).',
-  kein_skript: 'Das Deinstallationsskript fehlt im genut-Ordner. Lade eine neue Kopie von genut herunter und starte das Skript daraus.',
-  projektordner_ungueltig: 'Dein Projektordner liegt an einer Stelle, an der genut nichts löschen darf (zum Beispiel dein '
-    + 'Benutzerordner oder ein Ordner, der genut enthält). Entferne genut von Hand.',
+  git: 'Dieser genUt-Ordner ist ein Git-Arbeitsordner. Lösche ihn selbst, wenn du genUt nicht mehr brauchst (Projekte vorher sichern).',
+  kein_skript: 'Das Deinstallationsskript fehlt im genUt-Ordner. Lade eine neue Kopie von genUt herunter und starte das Skript daraus.',
+  projektordner_ungueltig: 'Dein Projektordner liegt an einer Stelle, an der genUt nichts löschen darf (zum Beispiel dein '
+    + 'Benutzerordner oder ein Ordner, der genUt enthält). Entferne genUt von Hand.',
 };
 const PROGRAMM_NAMEN = { claude: 'Claude', ollama: 'Ollama', uv: 'uv', git: 'Git' };
 const NEU_PRUEFEN_MS = 2000;
@@ -39,16 +39,16 @@ async function abschnitt(ziel) {
   try { zustand = await H.api('GET', '/deinstallation'); } catch (e) { return; }   // ohne Antwort: kein Bereich
   if (!zustand || zustand.grund === 'schule' || !ziel.isConnected) return;         // die Schul-Version zeigt nichts
   const k = el('section', { class: 'karte einst-karte deinst-abschnitt', 'aria-labelledby': 'deinst-t' },
-    el('h2', { id: 'deinst-t' }, 'genut entfernen ', el('span', { 'data-hilfe': 'deinstallation', 'data-name': 'genut entfernen' })));
+    el('h2', { id: 'deinst-t' }, 'genUt entfernen ', el('span', { 'data-hilfe': 'deinstallation', 'data-name': 'genUt entfernen' })));
   if (zustand.moeglich) {
     k.append(
-      el('p', {}, 'Entfernt genut von diesem Rechner. Deine Projekte kannst du behalten oder vorher als Zip sichern.'),
+      el('p', {}, 'Entfernt genUt von diesem Rechner. Deine Projekte kannst du behalten oder vorher als Zip sichern.'),
       el('div', { class: 'reihe' },
-        el('button', { type: 'button', class: 'btn gefahr', id: 'deinst-start', onclick: () => oeffnen(zustand) }, 'genut deinstallieren')));
+        el('button', { type: 'button', class: 'btn gefahr', id: 'deinst-start', onclick: () => oeffnen(zustand) }, 'genUt deinstallieren')));
   } else if (zustand.grund === 'git') {
     k.append(el('p', { class: 'deinst-git' }, GRUND_TEXT.git), el('p', {}, code(zustand.wurzel)));
   } else {
-    k.append(el('p', { class: 'deinst-grund' }, GRUND_TEXT[zustand.grund] || 'Hier lässt sich genut nicht entfernen.'));
+    k.append(el('p', { class: 'deinst-grund' }, GRUND_TEXT[zustand.grund] || 'Hier lässt sich genUt nicht entfernen.'));
   }
   ziel.append(k);
 }
@@ -93,7 +93,7 @@ function liste(art, eintraege) {
   return el('ul', { class: 'deinst-liste', 'data-liste': art }, eintraege.map((e) => el('li', {}, e)));
 }
 
-/** Namen der Programme, die genut nie von selbst entfernt (aus dem Manifest, sonst alle vier). */
+/** Namen der Programme, die genUt nie von selbst entfernt (aus dem Manifest, sonst alle vier). */
 const fremdNamen = () => (z.zustand.fremd || []).map((f) => PROGRAMM_NAMEN[f.programm] || String(f.programm));
 
 /* ---- Schritt 1: erklären und fragen ---- */
@@ -142,7 +142,7 @@ function fragenZeichnen() {
     const entfernte = zu.entfernt_wird.map((pfad) => code(pfad));
     if (loescht) entfernte.push([`Deine Projekte (${pr.anzahl}) in `, code(pr.pfad)]);
     entfernt.replaceChildren(el('h3', {}, 'Das wird entfernt'), liste('entfernt', entfernte),
-      hat && !loescht && pr.innen ? el('p', { class: 'klein muted' }, 'Der Ordner mit deinen Projekten bleibt erhalten, alles andere im genut-Ordner wird entfernt.') : null);
+      hat && !loescht && pr.innen ? el('p', { class: 'klein muted' }, 'Der Ordner mit deinen Projekten bleibt erhalten, alles andere im genUt-Ordner wird entfernt.') : null);
     bleibt.replaceChildren(el('h3', {}, 'Das bleibt'),
       liste('bleibt', [
         ...(hat && !loescht ? [['Deine Projekte in ', code(pr.pfad)]] : []),
@@ -161,9 +161,9 @@ function fragenZeichnen() {
   aktualisieren();
 
   return el('div', { class: 'deinst-box' },
-    titel('genut deinstallieren'),
+    titel('genUt deinstallieren'),
     meldungBox(), kasten, entfernt, bleibt, projekteBlock,
-    el('p', {}, 'genut beendet sich dabei. Danach findest du einen Bericht auf deinem Schreibtisch.'),
+    el('p', {}, 'genUt beendet sich dabei. Danach findest du einen Bericht in ', code(z.zustand.schreibtisch || 'deinem Benutzerordner'), '.'),
     el('div', { class: 'reihe ende deinst-aktionen' }, abbrechen, weiter));
 }
 
@@ -275,7 +275,7 @@ function bestaetigenZeichnen() {
   const zeilen = [
     hat ? (loescht ? `Deine Projekte (${pr.anzahl}) werden gelöscht.` : ['Deine Projekte bleiben in ', code(pr.pfad), '.']) : 'Es gibt keine Projekte.',
     z.zipPfad ? ['Sicherung: ', code(z.zipPfad)] : (hat ? 'Keine Sicherung.' : null),
-    ['genut wird entfernt aus ', code(zu.wurzel), '.'],
+    ['genUt wird entfernt aus ', code(zu.wurzel), '.'],
   ].filter(Boolean);
   const abbrechen = el('button', { type: 'button', class: 'btn', id: 'deinst-abbrechen-3', 'data-fokus': '' }, 'Abbrechen');
   abbrechen.onclick = () => dlg.close();
@@ -290,12 +290,12 @@ function bestaetigenZeichnen() {
     fehler = el('div', { class: 'deinst-meldung', role: 'alert', 'data-art': 'fehler', id: 'deinst-fehler' },
       el('p', {}, z.fehler),
       befehl ? el('div', { class: 'deinst-von-hand' },
-        el('p', {}, 'So entfernst du genut von Hand: Öffne ein Terminal bzw. die Eingabeaufforderung und gib ein:'),
+        el('p', {}, 'So entfernst du genUt von Hand: Öffne ein Terminal bzw. die Eingabeaufforderung und gib ein:'),
         el('div', { class: 'deinst-befehl' }, code(befehl), kopierKnopf)) : null);
   }
   return el('div', { class: 'deinst-box' }, titel('Jetzt deinstallieren?'),
     liste('zusammenfassung', zeilen),
-    el('p', {}, 'genut beendet sich dabei. Danach findest du einen Bericht auf deinem Schreibtisch.'),
+    el('p', {}, 'genUt beendet sich dabei. Danach findest du einen Bericht in ', code(z.zustand.schreibtisch || 'deinem Benutzerordner'), '.'),
     fehler,
     el('div', { class: 'reihe ende deinst-aktionen' }, abbrechen, los));
 }
@@ -313,7 +313,7 @@ async function starten(los, abbrechen) {
     z.sperre = false;
     // Der Server nennt bei einem Startfehler schon den ganzen Satz („Die Deinstallation konnte nicht gestartet werden …“)
     z.fehler = e.message.startsWith('Die Deinstallation konnte nicht gestartet werden') ? e.message
-      : `Die Deinstallation konnte nicht gestartet werden: ${e.message} genut bleibt installiert.`;
+      : `Die Deinstallation konnte nicht gestartet werden: ${e.message} genUt bleibt installiert.`;
     zeichnen();
   }
 }
@@ -323,7 +323,7 @@ async function starten(los, abbrechen) {
 function letzteSeite(r) {
   H.alleStoppen();   // der Server beendet sich gleich: keine Abfragen, keine EventSources, kein Neuzeichnen mehr
   const seite = el('section', { class: 'deinst-ende karte', 'aria-labelledby': 'deinst-ende-t' },
-    el('h2', { id: 'deinst-ende-t' }, 'genut wird entfernt.'),
+    el('h2', { id: 'deinst-ende-t' }, 'genUt wird entfernt.'),
     el('p', {}, 'Den Bericht findest du gleich unter ', code(r.bericht), '.'),
     el('p', {}, 'Du kannst dieses Fenster jetzt schließen.'));
   if (z) z.sperre = false;

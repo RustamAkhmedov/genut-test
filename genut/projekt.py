@@ -21,11 +21,15 @@ _GESICHERT: dict[Path, int] = {}
 _GESICHERT_SPERRE = threading.Lock()
 
 
+NAME_MAX = 120    # Zeichen im Projektnamen (wie NAME_MAX in ui/app.js)
+SLUG_MAX = 60     # Ordnername: Windows erlaubt nur 260 Zeichen für den ganzen Pfad
+
+
 def slug_aus(name: str) -> str:
     s = name.lower()
     for a, b in (("ä", "ae"), ("ö", "oe"), ("ü", "ue"), ("ß", "ss")):
         s = s.replace(a, b)
-    s = re.sub(r"[^a-z0-9]+", "-", s).strip("-")
+    s = re.sub(r"[^a-z0-9]+", "-", s).strip("-")[:SLUG_MAX].strip("-")
     return s or "projekt"
 
 
@@ -123,13 +127,21 @@ class Projekt:
             return Dokument(projekt=ProjektKopf(titel=m.name, fach=m.fach))
         return Dokument.model_validate_json(self.inhalt_pfad.read_text(encoding="utf-8"))
 
-    def inhalt_speichern(self, doc: Dokument) -> None:
+    def _in_den_verlauf(self) -> None:
         if self.inhalt_pfad.exists():
             verlauf = self.ordner / "verlauf"
             verlauf.mkdir(exist_ok=True)
             shutil.copy2(self.inhalt_pfad, verlauf / f"inhalt.{datetime.now():%Y%m%d-%H%M%S-%f}.json")
             if self._schluessel() not in _GESICHERT:
                 self._verlauf_kuerzen()
+
+    def inhalt_weglegen(self) -> None:
+        """Für eine ganz neue Lernseite: Der bisherige Inhalt liegt danach nur noch im Verlauf."""
+        self._in_den_verlauf()
+        self.inhalt_pfad.unlink(missing_ok=True)
+
+    def inhalt_speichern(self, doc: Dokument) -> None:
+        self._in_den_verlauf()
         atomar_schreiben(self.inhalt_pfad, doc.model_dump_json(indent=2))
 
     def _schluessel(self) -> Path:

@@ -123,6 +123,7 @@ class Gemini:
                 konfig["responseJsonSchema"] = schema
         warten = 10.0
         ueberlastet = 0
+        gewarnt = False
         aktuell = lauf.aktuell()
         for versuch in range(VERSUCHE * 2):
             url = f"{self.basis}/models/{self._modell()}:generateContent"
@@ -139,6 +140,10 @@ class Gemini:
                 self.gruende[self._modell()] = r.status_code
             if r.status_code in (500, 502, 503, 504):
                 ueberlastet += 1
+                if not gewarnt:
+                    gewarnt = True
+                    aktuell.hinweis("Gemini ist gerade überlastet, das kann viele Minuten dauern. Du kannst warten oder "
+                                    "abbrechen und es später oder mit einer anderen KI versuchen.")
                 # überlastet: nach 2 Versuchen aufs nächstältere Flash-Modell ausweichen (falls vorhanden)
                 if ueberlastet >= 2 and getattr(self, "_nr", 0) + 1 < len(self._kandidaten()):
                     alt = self._modell()

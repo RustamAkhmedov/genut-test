@@ -112,7 +112,7 @@ def eintragen(art: str, eigentum: str, *felder: str) -> bool:
 # ---------------------------------------------------------------- PID-Datei des laufenden Servers (011, research R4)
 
 def pid_datei() -> Path:
-    """`.werkzeuge/server.pid` im genut-Ordner, Inhalt `<pid> <port>`; Tests setzen `GENUT_PID_DATEI`."""
+    """`.werkzeuge/server.pid` im genUt-Ordner, Inhalt `<pid> <port>`; Tests setzen `GENUT_PID_DATEI`."""
     return Path(os.environ.get("GENUT_PID_DATEI") or config.WURZEL / ".werkzeuge" / "server.pid")
 
 

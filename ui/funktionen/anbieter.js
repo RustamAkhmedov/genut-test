@@ -151,7 +151,7 @@ function schritt1() {
     z.vorlagen.length ? el('div', { class: 'an-karten', role: 'radiogroup', 'aria-label': 'Anbieter mit API-Schlüssel' }, karten) : el('p', { class: 'muted' }, 'Anbieter werden geladen …'),
     urlFeld,
     el('h3', { class: 'an-gruppe' }, 'Mit deinem Abo-Programm'),
-    el('p', {}, 'Du hast ein Abo (ChatGPT, SuperGrok oder Mistral) und das passende Programm auf diesem Rechner? Dann nutzt genut es, ohne API-Schlüssel.'),
+    el('p', {}, 'Du hast ein Abo (ChatGPT, SuperGrok oder Mistral) und das passende Programm auf diesem Rechner? Dann nutzt genUt es, ohne API-Schlüssel.'),
     z.programme.length ? el('div', { class: 'an-karten', role: 'radiogroup', 'aria-label': 'Abo-Programm' }, programmKarten)
       : el('p', { class: 'muted' }, z.programmeFehler ? 'Die Programme konnten nicht geprüft werden.' : 'Programme werden gesucht …'),
     fehlerBox(z.fehler)], [abbrechenKnopf(), weiterKnopf]);
@@ -202,7 +202,7 @@ function schrittP() {
   if (p.problem) teile.push(el('p', { class: 'an-fehler', role: 'alert', data: { hinweis: 'problem' } }, p.problem));
   if (!p.installiert) {
     teile.push(p.befehle.installieren
-      ? befehlBlock('installieren', 'So installierst du das Programm (im Terminal, genut installiert nichts selbst):', p.befehle.installieren, p.befehle.installieren_hinweis)
+      ? befehlBlock('installieren', 'So installierst du das Programm (im Terminal, genUt installiert nichts selbst):', p.befehle.installieren, p.befehle.installieren_hinweis)
       : el('p', { class: 'an-fehler', role: 'alert', data: { hinweis: 'kein-system' } }, `Für dein System gibt es ${p.name} nicht.`));
   }
   if ((p.installiert && angemeldet !== 'ja') || (!p.installiert && p.befehle.installieren)) {

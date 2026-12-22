@@ -189,3 +189,21 @@ def test_unbekanntes_fach_unter_allgemein_eigenes_mit_namen(client):
         ("sonstiges", "Allgemein", 2), (e.key, "Baulehre", 1), ("mathe", "Mathematik", 1)]
     [a] = liste(client, "keine", "fach")
     assert namen(a) == ["Fremd", "Rest", "Haus", "Integral"]
+
+
+def test_langer_name_gibt_eine_erklaerung_statt_500(client):
+    r = client.post("/api/projekte", json={"name": "x" * 121, "fach": "mathe"})
+    assert r.status_code == 400 and "120" in r.json()["detail"]
+    r = client.post("/api/projekte", json={"name": "Ä" * 120, "fach": "mathe"})
+    assert r.status_code == 200 and len(r.json()["slug"]) <= 60
+
+
+def test_fortschritt_wird_beim_projekt_gesichert(client):
+    p = anlegen("Mathe")
+    anlegen("Leer")
+    assert client.put(f"/api/projekte/{p.slug}/fortschritt", json={"gelesen": ["t-1"]}).status_code == 200
+    assert client.get("/api/fortschritt").json() == {p.slug: {"gelesen": ["t-1"]}, "leer": None}
+    assert client.put(f"/api/projekte/{p.slug}/fortschritt", json={"x": "y" * 600_000}).status_code == 413
+    assert client.put(f"/api/projekte/{p.slug}/fortschritt", json=[1]).status_code == 422
+    (p.ordner / "fortschritt.json").write_text("kaputt", encoding="utf-8")
+    assert client.get("/api/fortschritt").json()[p.slug] is None

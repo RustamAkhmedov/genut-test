@@ -10,9 +10,12 @@
   addEventListener('keydown', (e) => { if (e.key === 'Escape' && leiste.classList.contains('offen')) { zu(); menue.focus(); } });
 
   /* hell/dunkel */
+  const systemDunkel = matchMedia('(prefers-color-scheme:dark)');
+  const istDunkel = () => (wurzel.dataset.modus ? wurzel.dataset.modus === 'dunkel' : systemDunkel.matches);
+  const modusSagen = () => $('.modus').setAttribute('aria-pressed', String(istDunkel()));
+  modusSagen(); systemDunkel.addEventListener('change', modusSagen);
   $('.modus').onclick = () => {
-    const dunkel = wurzel.dataset.modus ? wurzel.dataset.modus === 'dunkel' : matchMedia('(prefers-color-scheme:dark)').matches;
-    wurzel.dataset.modus = dunkel ? 'hell' : 'dunkel';
+    wurzel.dataset.modus = istDunkel() ? 'hell' : 'dunkel'; modusSagen();
     try { localStorage.setItem('genut-modus', wurzel.dataset.modus); } catch (e) { /* ohne Speicher gilt es nur für diese Seite */ }
   };
 
@@ -101,7 +104,8 @@
   /* Suche der Hilfe */
   const feld = $('#suche');
   if (feld) {
-    const norm = (t) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    // „Schlüssel“, „Schluessel“ und „Schlussel“ finden dasselbe
+    const norm = (t) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ß/g, 'ss').replace(/([aou])e/g, '$1');
     const eintraege = $$('[data-suche]').map((e) => [e, norm(e.textContent)]);
     const suchen = () => {
       const woerter = norm(feld.value).split(/\s+/).filter(Boolean); let n = 0;

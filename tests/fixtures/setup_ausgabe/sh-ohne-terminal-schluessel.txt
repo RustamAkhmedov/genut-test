@@ -1,4 +1,4 @@
-gen_Ut – Einrichtung (Linux)
+genUt – Einrichtung (Linux)
 
 == Python ==
 ✓ Python-Umgebung .venv ist schon da (Python <V>)
@@ -39,7 +39,7 @@ gen_Ut – Einrichtung (Linux)
 ▸ nicht eingerichtet: Lokal
 ▸ Fehlende KIs kannst du später im Tool einrichten: oben im KI-Schalter auf die KI klicken.
 
-Fertig! gen_Ut ist eingerichtet.
+Fertig! genUt ist eingerichtet.
 Starten:  genUt in der App-Suche – öffnet ein eigenes Fenster, Fenster zu = genUt beendet.
           ./start.sh für die Fehlersuche (mit sichtbarer Ausgabe)
 Entfernen: ./deinstallieren.sh

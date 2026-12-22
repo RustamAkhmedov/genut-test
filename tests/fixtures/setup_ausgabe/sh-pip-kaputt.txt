@@ -1,4 +1,4 @@
-gen_Ut – Einrichtung (Linux)
+genUt – Einrichtung (Linux)
 
 == Python ==
 ✓ Python-Umgebung .venv ist schon da (Python <V>)

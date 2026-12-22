@@ -247,9 +247,9 @@ function ollamaFehlt(element, z) {
   const windows = /win/i.test(navigator.userAgentData?.platform || navigator.platform || '');
   const befehl = windows ? '.\\setup.bat -Nur lokal' : './setup.sh --nur lokal';
   element.innerHTML = `${ursacheKasten(z)}
-    <p>Für die lokale KI brauchst du das Programm Ollama. Das Setup von genut richtet es ein:</p>
+    <p>Für die lokale KI brauchst du das Programm Ollama. Das Setup von genUt richtet es ein:</p>
     <ol class="ki-liste">
-      <li>Öffne ${windows ? 'die PowerShell' : 'ein Terminal'} im genut-Ordner.</li>
+      <li>Öffne ${windows ? 'die PowerShell' : 'ein Terminal'} im genUt-Ordner.</li>
       <li>Führe diesen Befehl aus und beantworte die Fragen:</li>
     </ol>
     <div class="ki-befehl"><code>${esc(befehl)}</code><button type="button" class="btn klein">Kopieren</button></div>

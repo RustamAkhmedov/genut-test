@@ -194,12 +194,12 @@
   if ($('#printBtn')) $('#printBtn').addEventListener('click', () => window.print());
 
   /* ---------------- Karteikarten ---------------- */
-  let deck = [], pos = 0, cardsReady = false;
+  let deck = [], pos = 0, cardsReady = false, stapelFertig = false;
   const bank = $$('#cardBank .fc');
   function buildDeck() {
     const t = $('#kartThema') ? $('#kartThema').value : '';
     deck = bank.filter(c => !t || c.dataset.thema === t);
-    pos = 0;
+    pos = 0; stapelFertig = false;
     showCard();
   }
   function showCard() {
@@ -209,6 +209,10 @@
     if (!deck.length) {
       $('#cardFront').innerHTML = '<p>Keine Karten für dieses Thema.</p>'; $('#cardBack').innerHTML = '';
       $('#cardTopic').textContent = ''; $('#cardPos').textContent = '0 / 0';
+    } else if (stapelFertig) {
+      const html = `<p><b>Geschafft!</b></p><p>${deck.length === 1 ? 'Du hast die Karte gewusst.' : `Du hast alle ${deck.length} Karten gewusst.`}</p>`;
+      $('#cardFront').innerHTML = html; $('#cardBack').innerHTML = html;
+      $('#cardTopic').textContent = ''; $('#cardPos').textContent = deck.length + ' / ' + deck.length;
     } else {
       const c = deck[pos % deck.length];
       $('#cardFront').innerHTML = c.querySelector('.f').innerHTML;
@@ -217,6 +221,7 @@
       $('#cardPos').textContent = (pos % deck.length + 1) + ' / ' + deck.length;
     }
     const known = deck.filter(c => store.gewusst[c.dataset.k]).length;
+    if ($('#cardOk')) { $('#cardOk').hidden = stapelFertig; $('#cardAgain').textContent = stapelFertig ? 'Von vorn' : 'Nochmal'; }
     $('#cardKnown').textContent = known + ' gewusst';
   }
   function ensureCards() {
@@ -229,10 +234,13 @@
     $('#cardOk').addEventListener('click', () => {
       if (!deck.length) return;
       store.gewusst[deck[pos % deck.length].dataset.k] = true; save(); renderProgress();
-      pos = (pos + 1) % deck.length; showCard();
+      pos = (pos + 1) % deck.length;
+      stapelFertig = pos === 0 && deck.every(c => store.gewusst[c.dataset.k]);
+      showCard();
     });
     $('#cardAgain').addEventListener('click', () => {
       if (!deck.length) return;
+      if (stapelFertig) { stapelFertig = false; pos = 0; showCard(); return; }
       const i = pos % deck.length;
       const [c] = deck.splice(i, 1);
       store.gewusst[c.dataset.k] = false; save(); renderProgress();
@@ -240,7 +248,7 @@
       if (pos >= deck.length) pos = 0;
       showCard();
     });
-    $('#cardShuffle').addEventListener('click', () => { deck = shuffle(deck); pos = 0; showCard(); });
+    $('#cardShuffle').addEventListener('click', () => { deck = shuffle(deck); pos = 0; stapelFertig = false; showCard(); });
     if ($('#kartThema')) $('#kartThema').addEventListener('change', buildDeck);
     buildDeck();
   }
@@ -426,7 +434,7 @@
       box.innerHTML = `<div class="qz-ende"><div class="eyebrow">Geschafft</div><div class="qz-score">${r} / ${n}</div>
         <p>${r === n ? 'Alles beim ersten Versuch richtig – stark!' : 'beim ersten Versuch richtig'}</p>
         <div class="btn-row"><button type="button" class="btn primary" id="qzNeu">Nochmal alle</button>
-        ${falsch ? `<button type="button" class="btn" id="qzFalsch">Nur die ${falsch} falschen</button>` : ''}</div></div>`;
+        ${falsch ? `<button type="button" class="btn" id="qzFalsch">${falsch === 1 ? 'Nur die falsche' : `Nur die ${falsch} falschen`}</button>` : ''}</div></div>`;
       $('#qzNeu').addEventListener('click', () => quizStart(false));
       if ($('#qzFalsch')) $('#qzFalsch').addEventListener('click', () => quizStart(true));
       return;
@@ -440,7 +448,7 @@
     } else {
       opts = [{ html: '<p>Wahr</p>', i: 'true' }, { html: '<p>Falsch</p>', i: 'false' }];
     }
-    box.innerHTML = `<div class="qz-top"><span></span><span>Frage ${Math.min(qIdx + 1, qQueue.length)} von ${qQueue.length}${wiederholt ? ' · Wiederholung' : ''}</span></div>
+    box.innerHTML = `<div class="qz-top"><span></span><span>${wiederholt ? `Wiederholung · noch ${qQueue.length - qIdx}` : `Frage ${qIdx + 1} von ${qRunde.length}`}</span></div>
       <div class="qz-frage prose">${$('.qf', q).innerHTML}</div>
       <div class="qz-opts${mc ? '' : ' qz-wf'}">${opts.map((o, k) => `<button type="button" class="qz-opt" data-i="${o.i}">${mc ? `<span class="qz-l">${'ABCD'[k] || k + 1}</span>` : ''}<div class="prose">${o.html}</div></button>`).join('')}</div>
       <div class="qz-fb" hidden></div>`;

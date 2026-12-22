@@ -349,7 +349,7 @@ def test_protokoll_erst_beim_ersten_ereignis_und_geschwaerzt(projekt, monkeypatc
     assert geheim not in text and "AIza" not in text and "***" in text
     assert geheim not in repr(job.events) and geheim not in job.lebenszeichen["text"]
     zeilen = text.splitlines()
-    assert zeilen[0].startswith("genut ") and "Vorgang: Generieren · Projekt: chemie" in zeilen[0]
+    assert zeilen[0].startswith("genUt ") and "Vorgang: Generieren · Projekt: chemie" in zeilen[0]
     assert zeilen[1].startswith("Start: ") and "KI: gemini" in zeilen[1]
     assert "Schritt 1/3: Inhalte erzeugen" in text
     assert "Verbrauch: 18234 Eingabe-Tokens, 9120 Ausgabe-Tokens" in text

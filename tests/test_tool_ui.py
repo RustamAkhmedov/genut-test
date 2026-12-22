@@ -1220,7 +1220,7 @@ def _bis_modellwahl(pg):
 
 def test_anbieter_durchgefallener_test_anderes_modell_waehlen(seite):
     pg, _, _, _ = seite
-    grund = "Dieses Modell kann keine Bilder lesen. genut braucht das, um deine Fotos abzuschreiben. Wähle ein anderes Modell."
+    grund = "Dieses Modell kann keine Bilder lesen. genUt braucht das, um deine Fotos abzuschreiben. Wähle ein anderes Modell."
     mock = _AnbieterMock(pg, test_ablauf=[("durchgefallen", ["ok", "fehler", "wartet"])])
     mock.gruende = {"bild": grund}
     pg.reload()
@@ -2537,7 +2537,7 @@ def test_tour_startet_nicht_bei_offenem_dialog(seite):
     _tour_mock(pg, start_ok=True, tour=True)
     pg.click("#neuBtn")
     pg.wait_for_selector("#dlg[open]")
-    gestartet = pg.evaluate("import('/ui/tour.js?v=14').then(m => m.tourStarten())")
+    gestartet = pg.evaluate("import('/ui/tour.js?v=15').then(m => m.tourStarten())")
     assert gestartet is False and pg.locator(".driver-popover").count() == 0
 
 
@@ -2634,9 +2634,9 @@ def test_deinst_abschnitt_je_grund(seite):
     mock = _DeinstMock(pg, wurzel="/home/lea/<b>x</b>/genut")
     pg.evaluate("location.hash = '#/einstellungen/daten'")
     pg.wait_for_selector("#deinst-start")
-    assert pg.inner_text("#deinst-start") == "genut deinstallieren"
+    assert pg.inner_text("#deinst-start") == "genUt deinstallieren"
     assert "btn gefahr" in pg.get_attribute("#deinst-start", "class")
-    assert "Entfernt genut von diesem Rechner" in pg.inner_text(".deinst-abschnitt")
+    assert "Entfernt genUt von diesem Rechner" in pg.inner_text(".deinst-abschnitt")
     assert pg.locator(".deinst-abschnitt .hilfe-q").count() == 1       # Hilfe-Symbol aus hooks.hilfe
     assert pg.locator(".deinst-git").count() == 0
     for grund, sichtbar in (("git", "Git-Arbeitsordner"), ("kein_skript", "Deinstallationsskript fehlt"),
@@ -2671,7 +2671,7 @@ def test_deinst_dialog_erklaert_und_fokus_auf_abbrechen(seite):
     assert "Das wird entfernt" in text and "Das bleibt" in text
     assert "/home/lea/genut" in text and "gen_Ut.lnk" in text
     assert "Claude, uv: wird nie automatisch entfernt." in text
-    assert "genut beendet sich dabei. Danach findest du einen Bericht auf deinem Schreibtisch." in text
+    assert "genUt beendet sich dabei. Danach findest du einen Bericht in /home/lea/Schreibtisch." in text
     assert "Der Ordner mit deinen Projekten bleibt erhalten" in text
     assert pg.is_checked("#deinst-zip")
     assert pg.input_value("#deinst-ziel") == "/home/lea/Schreibtisch"
@@ -2767,7 +2767,7 @@ def test_deinst_loeschen_ohne_sicherung_sendet_die_bestaetigung(seite):
     assert mock.posts["sicherung"] == []
     text = pg.inner_text("dialog#deinstallation")
     assert "Deine Projekte (3) werden gelöscht." in text and "Keine Sicherung." in text
-    assert "genut wird entfernt aus /home/lea/genut." in text
+    assert "genUt wird entfernt aus /home/lea/genut." in text
     assert pg.evaluate("document.activeElement.id") == "deinst-abbrechen-3"
     pg.click("#deinst-los")
     pg.wait_for_selector(".deinst-ende")
@@ -2826,7 +2826,7 @@ def test_deinst_sicherung_bis_fertig_dann_deinstallieren_und_letzte_seite(seite,
     assert mock.posts["starten"] == [{"projekte": "behalten", "sicherung": _DEINST_JOB, "ohne_sicherung": False}]
     assert pg.locator("dialog#deinstallation").count() == 0
     ende = pg.inner_text(".deinst-ende")
-    assert "genut wird entfernt." in ende and "Du kannst dieses Fenster jetzt schließen." in ende
+    assert "genUt wird entfernt." in ende and "Du kannst dieses Fenster jetzt schließen." in ende
     assert pg.inner_text(".deinst-ende code") == _DEINST_BERICHT
     assert pg.locator("#app > *").count() == 1                      # der ganze Inhalt ist ersetzt
     assert pg.evaluate("document.querySelector('header.kopf').inert")
@@ -2895,7 +2895,7 @@ def test_deinst_startfehler_500_zurueck_mit_befehl_von_hand(seite):
     pg, _, _, _ = seite
     basis = pg.url.split("/ui/")[0]
     mock = _DeinstMock(pg)
-    meldung = "Die Deinstallation konnte nicht gestartet werden: bash wurde nicht gefunden. genut bleibt installiert. <b>x</b>"
+    meldung = "Die Deinstallation konnte nicht gestartet werden: bash wurde nicht gefunden. genUt bleibt installiert. <b>x</b>"
     mock.starten_antwort = (500, {"detail": meldung, "von_hand": mock.zustand["von_hand"]})
     pg.context.grant_permissions(["clipboard-read", "clipboard-write"], origin=basis)
     _deinst_offen(pg, mock)
@@ -2928,7 +2928,7 @@ def test_deinst_anderer_fehler_beim_start_bekommt_den_satz_davor(seite):
     pg.click("#deinst-los")
     pg.wait_for_selector("#deinst-fehler")
     assert pg.inner_text("#deinst-fehler p").startswith("Die Deinstallation konnte nicht gestartet werden: Es läuft gerade")
-    assert "genut bleibt installiert." in pg.inner_text("#deinst-fehler p")
+    assert "genUt bleibt installiert." in pg.inner_text("#deinst-fehler p")
 
 
 def test_deinst_kopfzeile_nennt_die_sicherung_und_fuehrt_zu_den_einstellungen(seite):
@@ -3402,7 +3402,7 @@ def test_browser_leiste_paketverwaltung_nur_unter_linux(seite, plattform, linux)
 def test_hinweise_nochmal_lesen_mit_spracherkennung(seite):
     """013 US7: Hinweise der Module sind nachlesbar; die Leiste hat keinen eigenen Text und fehlt dort."""
     pg, *_ = seite
-    pg.evaluate("import('/ui/hinweise.js?v=14').then(m => { m.hinweiseLesen(); })")
+    pg.evaluate("import('/ui/hinweise.js?v=15').then(m => { m.hinweiseLesen(); })")
     pg.wait_for_selector("#hinweis[open]")
     text = pg.inner_text("#hinweis")
     assert "Spracherkennung: wohin deine Stimme geht" in text and "Hinweis zum Browser" not in text
@@ -3448,3 +3448,64 @@ def test_foto_im_transkript_eingepasst_auch_wenn_es_vor_dem_text_da_ist(seite):
     pg.wait_for_timeout(200)
     breiten = pg.evaluate("[document.querySelector('#bild').getBoundingClientRect().width, document.querySelector('#viewer').clientWidth]")
     assert breiten[0] <= breiten[1] + 1
+
+
+# ---------------------------------------------------------------- Funde der Testversion (2026-12-22)
+
+def _warten(bedingung, sekunden=8):
+    ende = time.monotonic() + sekunden
+    while not bedingung():
+        assert time.monotonic() < ende, "nicht rechtzeitig eingetreten"
+        time.sleep(0.1)
+
+
+def test_projekt_umbenennen(seite):
+    pg, _, projekte, _ = seite
+    basis = pg.url.split("/ui/")[0]
+    slug = projekte[0]["slug"]
+    pg.goto(f"{basis}/ui/#/p/{slug}")
+    pg.click("#einstBtn")
+    feld = pg.locator("#dlgForm input[name=name]")
+    feld.fill("   ")
+    pg.locator("#dlgForm button[value=ok], #dlgForm button.primary").first.click()
+    assert feld.is_visible()                                      # nur Leerzeichen: Dialog bleibt offen
+    feld.fill("Integrale 2")
+    pg.locator("#dlgForm button[value=ok], #dlgForm button.primary").first.click()
+    _warten(lambda: _api(basis, "GET", f"/projekte/{slug}")["name"] == "Integrale 2")
+
+
+def test_fortschritt_kommt_nach_neuem_profil_zurueck(seite):
+    pg, _, projekte, _ = seite
+    basis = pg.url.split("/ui/")[0]
+    slug = projekte[0]["slug"]
+    pg.goto(f"{basis}/ui/")
+    pg.wait_for_selector(".karte.projekt")
+    # eine Lernseite in einem anderen Fenster speichert
+    pg.evaluate("""slug => { const f = document.createElement('iframe'); f.src = '/symbol.svg'; document.body.append(f);
+        return new Promise(ok => { f.onload = () => { f.contentWindow.localStorage.setItem('genut:' + slug, '{"gelesen":["a"]}'); ok(); }; }); }""", slug)
+    _warten(lambda: _api(basis, "GET", "/fortschritt")[slug] == {"gelesen": ["a"]})
+    pg.evaluate("localStorage.clear()")                           # wie ein neues Browserprofil
+    pg.reload()
+    pg.wait_for_function("slug => localStorage.getItem('genut:' + slug) === '{\"gelesen\":[\"a\"]}'", arg=slug, timeout=8000)
+
+
+def test_ganz_neu_erzeugen_fragt_vorher(mseite):
+    pg, slug = mseite
+    from genut.projekt import Projekt
+    from genut.schema import Dokument
+    _markierte_fotos(slug, {"001.jpg": "Text"}, status="verarbeitet")
+    fix = Path(__file__).parent / "fixtures" / "integral" / "inhalt.json"
+    Projekt.laden(slug).inhalt_speichern(Dokument.model_validate_json(fix.read_text(encoding="utf-8")))
+    auftraege = []
+    pg.route("**/jobs", lambda r: r.continue_() if r.request.method != "POST" else (
+        auftraege.append(r.request.post_data_json), r.fulfill(status=409, json={"detail": "Probe"})))
+    pg.goto(pg.url.split("#")[0] + f"#/p/{slug}/generieren")
+    pg.reload()
+    pg.click("#genNeu")
+    assert "Übungsfortschritt" in pg.inner_text("#dlgForm")
+    pg.locator("#dlgForm button", has_text="Abbrechen").click()
+    assert auftraege == []
+    pg.click("#genNeu")
+    pg.locator("#dlgForm button", has_text="Neu erzeugen").click()
+    pg.wait_for_function("document.querySelector('#genNeu') && !document.querySelector('#genNeu').disabled")
+    assert auftraege == [{"art": "generieren", "neu": True}]

@@ -179,7 +179,7 @@ def test_kaputtes_json(paket):
 def test_neueres_format(paket):
     paket["format"] = 2
     paket["neues_feld"] = {"x": 1}  # neuere Version mit neuen Feldern: trotzdem die richtige Meldung
-    neuer = "Diese Datei stammt aus einer neueren genut-Version. Bitte genut aktualisieren."
+    neuer = "Diese Datei stammt aus einer neueren genUt-Version. Bitte genUt aktualisieren."
     assert abgelehnt(paket_html(paket)) == neuer
 
 
@@ -197,7 +197,7 @@ def test_format_fehlt(paket):
 @pytest.mark.parametrize("wert", ["genut-paket", None, ["genut-projekt"]])
 def test_art_falsch(paket, wert):
     paket["art"] = wert
-    assert abgelehnt(paket_html(paket)) == UNGUELTIG + "art: kein genut-Projekt"
+    assert abgelehnt(paket_html(paket)) == UNGUELTIG + "art: kein genUt-Projekt"
 
 
 @pytest.mark.parametrize("text", ["[]", '"genut"', "1", "null"])

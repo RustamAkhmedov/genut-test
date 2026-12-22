@@ -64,7 +64,7 @@ a{color:var(--accent);text-decoration-thickness:1px;text-underline-offset:.2em}
   .ki-schalter .ki-lang{display:none}.ki-schalter .ki-kurz{display:inline}.ki-api-wahl{max-width:9rem}
 }
 main{max-width:var(--breite);margin:0 auto;padding:clamp(24px,4vw,48px) var(--rand) 72px}
-.eng{max-width:900px}
+.eng{max-width:56.25rem}   /* rem: wächst mit der Schriftgröße, sonst klebt der Inhalt links */
 
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border-radius:99px;border:1px solid var(--feld);background:transparent;color:var(--ink);font:.875rem/1.25 var(--mono);cursor:pointer;text-decoration:none;white-space:nowrap;transition:background-color var(--klick),border-color var(--klick),color var(--klick)}
 .btn:hover{border-color:var(--ink)}
@@ -174,6 +174,7 @@ label.feld span.feld-hinweis{font-weight:400;color:var(--muted);font-size:.8rem}
 .stepper{position:relative;display:flex;overflow-x:auto;margin:0 0 clamp(24px,3vw,36px);scrollbar-width:none}
 .stepper::-webkit-scrollbar{display:none}
 .stepper a{flex:1 0 auto;display:flex;align-items:center;gap:8px;min-height:48px;padding:0 20px 0 0;font:.875rem/1 var(--mono);text-decoration:none;color:var(--leise);white-space:nowrap;border-bottom:2px solid var(--border);transition:color var(--klick),border-color 300ms}
+@media (max-width:640px){.stepper{flex-wrap:wrap}.stepper a{min-height:44px;padding-right:14px;gap:6px}}   /* alle Schritte sichtbar statt abgeschnitten */
 .stepper a:hover{color:var(--ink)}
 .stepper a:focus-visible{outline-offset:-3px}
 .stepper a .n{min-width:1.1em;color:var(--leise)}
@@ -284,8 +285,9 @@ label.feld span.feld-hinweis{font-weight:400;color:var(--muted);font-size:.8rem}
 /* Dialog + Toast */
 dialog{border:1px solid var(--border);border-radius:14px;background:var(--surface);color:var(--text);padding:0;max-width:min(560px,94vw);width:100%}
 dialog::backdrop{background:rgb(20 15 10 / .45)}
-#dlgForm{padding:24px;display:flex;flex-direction:column;gap:16px}
-#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:99px;font-weight:600;z-index:50;max-width:90vw}
+#dlgForm{padding:24px;display:flex;flex-direction:column;gap:16px;overflow-wrap:anywhere}
+#dlgForm>*{min-width:0}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:22px;font-weight:600;z-index:50;width:max-content;max-width:min(90vw,44rem);overflow-wrap:anywhere}
 #toast.fehler{background:var(--err);color:#fff}
 .leer{color:var(--muted);font-style:italic}
 code{font-family:var(--mono);font-size:.9em;background:var(--surface-2);padding:.05em .35em;border-radius:4px}
@@ -346,6 +348,9 @@ code{font-family:var(--mono);font-size:.9em;background:var(--surface-2);padding:
 /* ---------------- Fortschrittsanzeige laufender Vorgänge (008) ---------------- */
 .vorgang{display:flex;flex-direction:column;gap:10px;padding:14px;border:1px solid var(--border);border-radius:var(--r);background:var(--surface);color:var(--text);min-width:0;max-width:100%;overflow-wrap:anywhere}
 .vg-balken{height:8px;border-radius:99px;background:var(--surface-2);overflow:hidden}
+.vorgang[data-zustand="laeuft"] .vg-balken.unbestimmt>span{width:30%!important;animation:vg-laeuft 1.6s ease-in-out infinite alternate}
+@keyframes vg-laeuft{to{transform:translateX(233%)}}
+@media (prefers-reduced-motion:reduce){.vorgang[data-zustand="laeuft"] .vg-balken.unbestimmt>span{animation:none;width:100%!important;opacity:.4}}
 .vg-balken>span{display:block;height:100%;background:var(--accent);border-radius:99px;transition:width .4s ease}
 .vorgang[data-zustand="fertig"] .vg-balken>span{background:var(--ok)}
 .vorgang[data-zustand="fehler"] .vg-balken>span{background:var(--err)}
@@ -391,7 +396,8 @@ label.feld .hilfe{margin-left:6px}
 .leer p{margin:0;color:var(--muted);overflow-wrap:anywhere}
 
 /* Einstellungsseite (ui/einstellungen.js) */
-.einst-nav{display:flex;gap:24px;margin:20px 0 28px;border-bottom:1px solid var(--border);overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch}   /* unter 640 px scrollt nur die Leiste */
+.einst-nav{display:flex;gap:24px;margin:20px 0 28px;border-bottom:1px solid var(--border);}
+@media (max-width:640px){.einst-nav{flex-wrap:wrap;gap:0 20px}}   /* alle Bereiche sichtbar statt seitlich verschoben */
 .einst-nav a{flex:none;display:inline-flex;align-items:center;min-height:44px;font:.875rem/1 var(--mono);text-decoration:none;color:var(--leise);white-space:nowrap;border-bottom:2px solid transparent;margin-bottom:-1px}
 .einst-nav a:hover{color:var(--ink)}
 .einst-nav a[aria-current="page"]{color:var(--ink);border-bottom-color:var(--accent)}
@@ -408,6 +414,8 @@ label.feld .hilfe{margin-left:6px}
 .einst-gruppe{display:flex;flex-wrap:wrap;gap:8px 16px}
 .einst-haken{display:inline-flex;align-items:center;gap:6px;font-weight:400}
 .einst-status{min-width:0;color:var(--ok)}
+.einst-aussehen{position:relative}   /* „✓ Gespeichert“ steht oben rechts und schiebt nichts weg */
+.einst-aussehen>.einst-status:not(.fehler){position:absolute;top:22px;right:20px}
 .einst-status.fehler{color:var(--err);flex:1 1 100%}
 .einst-neustart,.einst-warnung{flex:1 1 100%;margin:0}
 .einst-warnung{color:var(--warn)}
@@ -487,7 +495,7 @@ h1,h2,h3,.karte.projekt .titel{overflow-wrap:anywhere}
 .so-gehts li::before{content:counter(so);font:.8125rem/1.8 var(--mono);color:var(--accent)}
 
 /* Tour (driver.js): Popover im Stil der App */
-.driver-popover.genut-tour{background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:12px;padding:16px;max-width:min(320px,calc(100vw - 24px));font-family:inherit;font-size:.9375rem;box-shadow:0 8px 24px rgb(0 0 0 / .25)}
+.driver-popover.genut-tour{background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:12px;padding:16px;max-width:min(23rem,calc(100vw - 24px));font-family:inherit;font-size:.9375rem;box-shadow:0 8px 24px rgb(0 0 0 / .25)}
 .driver-popover.genut-tour .driver-popover-title{font-family:inherit;font-size:1.05rem;font-weight:700;color:var(--ink)}
 .driver-popover.genut-tour .driver-popover-description{font-size:.9375rem;line-height:1.5;color:var(--text);margin-top:6px}
 .driver-popover.genut-tour .driver-popover-footer{flex-wrap:wrap;gap:8px}

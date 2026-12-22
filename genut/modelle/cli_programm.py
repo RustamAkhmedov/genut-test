@@ -6,7 +6,7 @@ nie als Argument; der Ordner wird danach gelöscht, auch bei Fehler und Abbruch 
 `vorab()` einmal je Instanz lokal und ohne Kontingent: Programm da, keine Sperrdatei, angemeldet, bei Codex die
 Abschalt-Features, bei Grok `grok inspect` (FR-064, FR-068).
 
-Die Anmeldedaten der Programme liest genut nie: nur ein Statusbefehl oder `exists()` (Constitution VI).
+Die Anmeldedaten der Programme liest genUt nie: nur ein Statusbefehl oder `exists()` (Constitution VI).
 """
 from __future__ import annotations
 
@@ -248,7 +248,7 @@ class CliProgramm:
             raise ModellFehler(f"Der Modellname für {self.programm} ist ungültig: {self.modell[:60]}")
         home = home_ordner(v)
         if any((home / name).exists() for name in v.sperrdateien):
-            raise ModellFehler(v.sperrhinweis or f"genut kann die Einstellungen von {self.programm} nicht abschalten.")
+            raise ModellFehler(v.sperrhinweis or f"genUt kann die Einstellungen von {self.programm} nicht abschalten.")
         if anmeldung(v, pfad) == "nein":
             raise ModellFehler(f"{self.programm} ist nicht angemeldet. Melde dich im Terminal mit „{v.anmelden}“ an.",
                                art="nicht_angemeldet")
@@ -268,7 +268,7 @@ class CliProgramm:
         if code != 0 or fehlen:
             grund = (f"diese Version kennt {', '.join(f'„{f}“' for f in fehlen)} nicht" if fehlen and code == 0
                      else "die Liste der Einstellungen ließ sich nicht lesen")
-            raise ModellFehler(f"genut kann die Einstellungen von {self.programm} nicht abschalten: {grund} "
+            raise ModellFehler(f"genUt kann die Einstellungen von {self.programm} nicht abschalten: {grund} "
                                "(vielleicht eine neue Version). Bitte melde das.")
         return [*self.vorlage.features_aus, *(f for f in self.vorlage.features_aus_wenn_da if f in namen)]
 
@@ -295,7 +295,7 @@ class CliProgramm:
         except ValueError:
             grund = "die Prüfung ließ sich nicht lesen"
         if grund:
-            raise ModellFehler(f"genut kann die Einstellungen deines {self.programm}-Programms nicht abschalten "
+            raise ModellFehler(f"genUt kann die Einstellungen deines {self.programm}-Programms nicht abschalten "
                                f"({grund}). Vielleicht hat eine neue Version die Schalter geändert. Bitte melde das.")
 
     # ------------------------------------------------------------ ein Aufruf

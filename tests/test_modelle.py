@@ -391,6 +391,10 @@ def test_gemini_abbruch_waehrend_des_wartens(monkeypatch):
     assert len(aufrufe) == 1
 
 
+GEMINI_WARTEN = ("Gemini ist gerade überlastet, das kann viele Minuten dauern. Du kannst warten oder abbrechen und es "
+                 "später oder mit einer anderen KI versuchen.")
+
+
 def test_gemini_hinweise_beim_warten(monkeypatch):
     ok = Antwort(200, {"candidates": [{"content": {"parts": [{"text": "OK"}]}}]})
     g, _ = _gemini(monkeypatch, [Antwort(429, {"error": {}}), httpx.ConnectError("x"), Antwort(503, {}), ok])
@@ -399,7 +403,7 @@ def test_gemini_hinweise_beim_warten(monkeypatch):
         assert g.text("x", []) == "OK"
     assert lf.hinweise == ["Zu viele Anfragen an Gemini, neuer Versuch in 10 s",
                            "Gemini-Verbindung unterbrochen, neuer Versuch in 20 s",
-                           "Gemini ist ausgelastet, neuer Versuch in 5 s"]
+                           GEMINI_WARTEN, "Gemini ist ausgelastet, neuer Versuch in 5 s"]
 
 
 @pytest.mark.parametrize("antwort,art", [
@@ -502,7 +506,7 @@ def test_gemini_weicht_bei_ueberlastung_aus(monkeypatch):
     with mit_lauf(lf):
         assert g.text("x", []) == "OK" and "3.7" in urls[-1] and len(urls) == 3
         assert g.text("y", []) == "OK" and "3.7" in urls[-1]
-    assert lf.hinweise == ["Gemini ist ausgelastet, neuer Versuch in 5 s",
+    assert lf.hinweise == [GEMINI_WARTEN, "Gemini ist ausgelastet, neuer Versuch in 5 s",
                            "gemini-3.8-flash ist überlastet, nehme gemini-3.7-flash"]   # bleibt beim funktionierenden Modell
 
 

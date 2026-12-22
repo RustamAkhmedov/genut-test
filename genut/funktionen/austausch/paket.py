@@ -19,7 +19,7 @@ FUSSZEILE = (
     "font:13px/1.5 var(--sans,system-ui,sans-serif);color:var(--muted,#6f6f6f);"
     "border-top:1px solid var(--border,#ccc)}"
     ".genut-austausch a{color:var(--accent,#a8482a)}"
-    "</style>Diese Datei kann in genut als Projekt importiert werden. "
+    "</style>Diese Datei kann in genUt als Projekt importiert werden. "
     '<a href="https://github.com/RustamAkhmedov/genut-test">genut auf GitHub</a></footer>'
 )
 

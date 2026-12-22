@@ -6,7 +6,7 @@ Download-Seite. Installiert nie etwas selbst. Aus: `[aktualisierung] pruefen = f
 from __future__ import annotations
 
 NAME = "aktualisierung"
-DATENSCHUTZ = ("Einmal am Tag fragt genut bei GitHub nach, ob es eine neue Version gibt. Dabei wird nichts über dich oder "
+DATENSCHUTZ = ("Einmal am Tag fragt genUt bei GitHub nach, ob es eine neue Version gibt. Dabei wird nichts über dich oder "
                "deine Projekte gesendet. Abschalten kannst du das unter Einstellungen → Daten, Module und Info.")
 
 

@@ -2,7 +2,7 @@
 
 `zustand()` liefert alle Felder von `GET /api/deinstallation` außer `laeuft` (das kennt die Route). Die Regeln
 stimmen mit `deinstallieren.sh`/`.ps1` überein: ein Git-Arbeitsordner wird nie entfernt, die Schul-Version nicht, der
-Projektordner darf nie `$HOME`, eine Laufwerkswurzel oder ein Ordner über genut sein. Die Prüfung ändert nichts.
+Projektordner darf nie `$HOME`, eine Laufwerkswurzel oder ein Ordner über genUt sein. Die Prüfung ändert nichts.
 """
 from __future__ import annotations
 
@@ -75,7 +75,7 @@ def _ist_schule(wurzel: Path) -> bool:
 
 
 def _projekte(wurzel: Path) -> tuple[dict, bool]:
-    """({pfad, innen, anzahl}, gueltig). Ungültig: Laufwerkswurzel, `$HOME` oder ein Ordner, der genut enthält."""
+    """({pfad, innen, anzahl}, gueltig). Ungültig: Laufwerkswurzel, `$HOME` oder ein Ordner, der genUt enthält."""
     p = config.projekte_ordner()
     if not p.is_absolute():
         p = config.WURZEL / p
@@ -139,7 +139,7 @@ def _desktop_zeigt_auf(datei: Path, wurzel: Path) -> bool:
 
 
 def _zeigt_auf_genut(pfad: Path, wurzel: Path, art: str) -> bool:
-    """Gehört die Verknüpfung nachweislich zu diesem genut-Ordner? (`.lnk`: Ziel = start.bat oder pythonw.exe,
+    """Gehört die Verknüpfung nachweislich zu diesem genUt-Ordner? (`.lnk`: Ziel = start.bat oder pythonw.exe,
     Startmenü: Ziel in der Wurzel; `.desktop`: `Exec`/`Path` in der Wurzel; `.app`: der Starter wechselt in die Wurzel.)"""
     name = pfad.name.lower()
     if name.endswith(".lnk"):
@@ -190,7 +190,7 @@ def _entfernt_wird(wurzel: Path) -> list[str]:
 
 
 def _fremd() -> list[dict]:
-    """Programme, die genut genutzt hat; `vom_setup`, wenn das Manifest sagt, dass Setup oder App sie installiert
+    """Programme, die genUt genutzt hat; `vom_setup`, wenn das Manifest sagt, dass Setup oder App sie installiert
     haben (sonst „falls vorhanden“). Entfernt wird nie eines davon."""
     vom_setup = {felder[0] for art, eigentum, *felder in installation.lesen().eintraege
                  if art == "fremd" and eigentum == "nie" and felder}

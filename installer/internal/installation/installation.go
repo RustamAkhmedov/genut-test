@@ -39,6 +39,7 @@ type Stand struct {
 	Ordner       string
 	Installation bool   // hier liegt schon genUt
 	Version      string // dessen Version
+	Projekte     bool   // hier liegen nur noch die beim Entfernen behaltenen Projekte
 	Warnung      string // erlaubt, aber heikel (OneDrive, Netzlaufwerk)
 }
 
@@ -91,7 +92,11 @@ func Pruefen(ziel string) (Stand, error) {
 		} else if leer, err := istLeer(ziel); err != nil {
 			return s, fehler.Neu("E_SCHREIBEN", err)
 		} else if !leer {
-			return s, fehler.Neu("E_ZIEL", nil)
+			if !nurProjekte(ziel) {
+				return s, fehler.Neu("E_ZIEL", nil)
+			}
+			s.Projekte = true
+			s.Warnung = strings.TrimSpace("Hier liegen noch deine Projekte von früher. Sie bleiben und sind nach der Installation wieder da. " + s.Warnung)
 		}
 	}
 	if err := schreibbar(vorhanden(filepath.Dir(ziel))); err != nil {
@@ -143,6 +148,46 @@ func istLeer(ordner string) (bool, error) {
 		}
 	}
 	return true, nil
+}
+
+// Liesmich legt die Deinstallation (011) neben behaltene Projekte; die erste Zeile ist ihr Merkmal.
+const (
+	Liesmich        = "LIESMICH.txt"
+	liesmichMerkmal = "genut-deinstalliert"
+)
+
+func liesmichVonUns(ordner string) bool {
+	text, err := os.ReadFile(filepath.Join(ordner, Liesmich))
+	return err == nil && strings.HasPrefix(strings.TrimPrefix(string(text), "\ufeff"), liesmichMerkmal)
+}
+
+// nurProjekte: Vom letzten genUt sind nur die behaltenen Projekte übrig. Dann gehört der Ordner genUt, auch ohne Programm.
+func nurProjekte(ordner string) bool {
+	eintraege, err := os.ReadDir(ordner)
+	if err != nil {
+		return false
+	}
+	da := false
+	for _, e := range eintraege {
+		switch {
+		case belanglos[strings.ToLower(e.Name())]:
+		case e.Name() == Liesmich && liesmichVonUns(ordner):
+		case e.Name() == "projekte" && e.IsDir():
+			da = true
+		default:
+			return false
+		}
+	}
+	if !da || liesmichVonUns(ordner) {
+		return da
+	}
+	treffer, _ := os.ReadDir(filepath.Join(ordner, "projekte"))
+	for _, e := range treffer {
+		if datei(ordner, "projekte", e.Name(), "projekt.json") {
+			return true
+		}
+	}
+	return false
 }
 
 func datei(teile ...string) bool {

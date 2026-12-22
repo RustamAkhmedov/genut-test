@@ -158,7 +158,7 @@ def _fusszeile_pruefen(pg, datei: Path, farbschema: str):
     pg.wait_for_timeout(300)
     _bild(pg, "fusszeile", farbschema, ganz=False)
     assert fuss.is_visible()
-    assert "Diese Datei kann in genut als Projekt importiert werden." in fuss.inner_text()
+    assert "Diese Datei kann in genUt als Projekt importiert werden." in fuss.inner_text()
     link = fuss.locator("a")
     assert link.get_attribute("href") == "https://github.com/RustamAkhmedov/genut-test"
     _kein_querscroll(pg)

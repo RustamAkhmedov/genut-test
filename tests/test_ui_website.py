@@ -162,8 +162,10 @@ def test_hell_dunkel(seite):
     s = seite(color_scheme="dark")
     farbe = "getComputedStyle(document.body).backgroundColor"
     assert s.evaluate(farbe) == "rgb(26, 25, 22)"
-    s.get_by_role("button", name="hell", exact=False).first.click()
-    assert s.evaluate(farbe) == "rgb(246, 243, 236)"
+    knopf = s.get_by_role("button", name="Dunkle Ansicht")
+    assert knopf.get_attribute("aria-pressed") == "true"
+    knopf.click()
+    assert s.evaluate(farbe) == "rgb(246, 243, 236)" and knopf.get_attribute("aria-pressed") == "false"
     s.reload()
     assert s.evaluate(farbe) == "rgb(246, 243, 236)"
 

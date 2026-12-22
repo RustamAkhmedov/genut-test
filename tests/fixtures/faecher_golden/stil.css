@@ -31,6 +31,9 @@
 :root[data-schema="fach"][data-profil="wissen"]{--accent:#8a5a10;--accent-soft:#f3e7d0;--plot-1:#8a5a10}
 @media (prefers-color-scheme:dark){:root[data-schema="fach"][data-profil="wissen"]:not([data-theme="light"]){--accent:#e2b466;--accent-soft:#34291a;--plot-1:#e2b466}}
 :root[data-schema="fach"][data-theme="dark"][data-profil="wissen"]{--accent:#e2b466;--accent-soft:#34291a;--plot-1:#e2b466}
+:root[data-schema="fach"][data-profil="wirtschaft"]{--accent:#8e3b4a;--accent-soft:#f4e1e3;--plot-1:#8e3b4a}
+@media (prefers-color-scheme:dark){:root[data-schema="fach"][data-profil="wirtschaft"]:not([data-theme="light"]){--accent:#e0929f;--accent-soft:#3a2226;--plot-1:#e0929f}}
+:root[data-schema="fach"][data-theme="dark"][data-profil="wirtschaft"]{--accent:#e0929f;--accent-soft:#3a2226;--plot-1:#e0929f}
 
 /* gen_Ut – Lernseite. Design „warm & ruhig“ */
 :root{
@@ -78,7 +81,10 @@ mjx-container svg{max-width:none}
 .schema-l select:focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-radius:999px}
 .schema-pkt{width:14px;height:14px;border-radius:50%;background:var(--accent);border:1px solid var(--rand-feld);flex:none}
 @media (max-width:380px){.schema-l select{max-width:5.5em}}
+/* 700–899 px (Tablet, Vorschau in der App): sonst ist die Leiste breiter als die Seite */
+@media (max-width:899px){.theme-l{display:none}.schema-l select{max-width:5.5em}}
 @media (min-width:700px){.topnav{display:flex}}
+@media (min-width:700px) and (max-width:899px){.topbar-in{gap:8px}.topnav a{padding:8px}}
 .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:20;display:grid;grid-template-columns:repeat(6,1fr);background:var(--surface);border-top:1px solid var(--border);padding-bottom:env(safe-area-inset-bottom)}
 .tabbar a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:60px;text-decoration:none;color:var(--muted);font-size:.72rem;font-weight:600}
 .tabbar svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round}
@@ -248,6 +254,7 @@ tr:last-child td{border-bottom:0}
 .flash .inner{position:relative;min-height:280px;transition:transform .4s ease;transform-style:preserve-3d}
 .flash.flipped .inner{transform:rotateY(180deg)}
 .face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;background:var(--surface);border:1px solid var(--border);border-radius:16px;box-shadow:0 6px 24px rgb(60 40 20 / .08);padding:22px;display:flex;flex-direction:column;gap:12px;overflow:auto}
+.face .badge{align-self:flex-start}
 .face.back{transform:rotateY(180deg);background:var(--accent-soft)}
 .fq,.fa{flex:1;display:flex;flex-direction:column;justify-content:center;font-size:1.08rem;overflow-x:auto}
 .fq{font-family:var(--serif);font-size:1.25rem;color:var(--ink)}
@@ -376,6 +383,24 @@ input.lk.falsch{border-bottom-color:var(--err);background:var(--err-soft)}
 .qz-ende .qz-score{font-family:var(--serif);font-size:2.4rem;color:var(--ink);margin:4px 0}
 .qz-bar{height:6px;background:var(--surface-2);border-radius:99px;overflow:hidden;margin:0 0 14px}
 .qz-bar span{display:block;height:100%;background:var(--accent);width:0;transition:width .3s}
+
+/* Wirtschaft (Feature 014): Buchungssatz und Kalkulation */
+.bs-text{margin:2px 0 10px}
+.bs-beleg{font-weight:500;letter-spacing:0;text-transform:none;color:var(--muted)}
+.bs-wrap{display:grid;grid-template-columns:minmax(0,1fr);border:1px solid var(--border);border-radius:10px;background:var(--surface);overflow-x:auto}
+.bs-seite{min-width:0;padding-bottom:10px}
+.bs-kopf{margin:0 0 8px;padding:7px 14px;background:var(--surface-2);font-size:.74rem;letter-spacing:.09em;text-transform:uppercase;font-weight:700;color:var(--muted)}
+.bs-liste{list-style:none;margin:0;padding:0 14px;display:grid;gap:6px}
+.bs-liste li{display:flex;justify-content:space-between;gap:16px}
+.bs-konto{min-width:0;overflow-wrap:anywhere}
+.bs-betrag{flex:none;font-variant-numeric:tabular-nums;font-weight:650;color:var(--ink);white-space:nowrap}
+.bs-an{text-align:center;color:var(--accent);font-weight:700;line-height:1;padding:2px 0 10px;margin-top:-2px}
+@media (min-width:560px){.bs-wrap{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}.bs-an{align-self:center;padding:0 12px;margin:0;line-height:1.4}}
+.kalk-t th[scope=row]{background:none;font-weight:500}
+.kalk-z{text-align:right!important;font-variant-numeric:tabular-nums}
+.kalk-t td{white-space:nowrap}
+.kalk-t .kalk-erg th,.kalk-t .kalk-erg td{background:var(--accent-soft);color:var(--ink);font-weight:700;border-top:2px solid var(--accent)}
+.kalk-t tr:last-child th{border-bottom:0}
 
 /* Vorschau im Tool */
 .vorschau-mark{outline:3px solid var(--accent);outline-offset:4px;border-radius:10px;transition:outline-color 1.2s}

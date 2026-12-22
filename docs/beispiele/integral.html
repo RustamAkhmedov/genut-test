@@ -92,7 +92,10 @@ mjx-container svg{max-width:none}
 .schema-l select:focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-radius:999px}
 .schema-pkt{width:14px;height:14px;border-radius:50%;background:var(--accent);border:1px solid var(--rand-feld);flex:none}
 @media (max-width:380px){.schema-l select{max-width:5.5em}}
+/* 700–899 px (Tablet, Vorschau in der App): sonst ist die Leiste breiter als die Seite */
+@media (max-width:899px){.theme-l{display:none}.schema-l select{max-width:5.5em}}
 @media (min-width:700px){.topnav{display:flex}}
+@media (min-width:700px) and (max-width:899px){.topbar-in{gap:8px}.topnav a{padding:8px}}
 .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:20;display:grid;grid-template-columns:repeat(6,1fr);background:var(--surface);border-top:1px solid var(--border);padding-bottom:env(safe-area-inset-bottom)}
 .tabbar a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:60px;text-decoration:none;color:var(--muted);font-size:.72rem;font-weight:600}
 .tabbar svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round}
@@ -1132,7 +1135,7 @@ mjx-container[jax="SVG"] path[data-c], mjx-container[jax="SVG"] use[data-c] {
   <a href="#aufgaben" data-tab="aufgaben"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8M6 8h12v12H6zM9 13l2 2 4-4"/></svg><span>Aufgaben</span></a>
   <a href="#karten" data-tab="karten"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h11a1 1 0 0 1 1 1v13M4 7h11a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z"/></svg><span>Karten</span></a>
   <a href="#quiz" data-tab="quiz"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17.2v.1"/></svg><span>Quiz</span></a>
-  <a href="#spick" data-tab="spick"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM14 3v5h5M9 12h7M9 16h7"/></svg><span>Spick</span></a>
+  <a href="#spick" data-tab="spick" aria-label="Spickzettel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM14 3v5h5M9 12h7M9 16h7"/></svg><span>Spick</span></a>
 </nav>
 
 <script type="application/json" id="genutDaten">{"slug": "integral", "graphen": {"b-00000003": {"x": [-1.0, 3.0], "y": [null, null], "f": [{"js": "a*Math.pow(x, 2)", "label": "f(x) = a·x²"}], "p": [{"name": "a", "min": -2.0, "max": 2.0, "schritt": 0.1, "start": 1.0, "bedeutung": "Streckfaktor"}], "fl": {"funktion": 0, "von": 0.0, "bis": 2.0}}, "b-00000013": {"x": [-2.0, 2.0], "y": [null, null], "f": [{"js": "k*Math.cosh(x/k)", "label": "k·cosh(x/k)"}, {"js": "(1/2)*Math.pow(x, 2) + 1", "label": "Näherung"}], "p": [{"name": "k", "min": 0.5, "max": 3.0, "schritt": 0.1, "start": 1.0, "bedeutung": ""}], "fl": null}}, "themen": ["t-00000001", "t-00000002"], "aufgaben": ["a-00000001", "a-00000901", "a-00000002", "a-00000003", "a-00000005", "a-00000904"], "karten": ["k-00000001", "k-00000002", "k-00000003", "k-00000004", "k-00000005", "k-00000006", "k-00000007"], "quiz": ["q-00000908", "q-00000909", "q-0000090a", "q-0000090b", "q-0000090c"]}</script>
@@ -1332,12 +1335,12 @@ mjx-container[jax="SVG"] path[data-c], mjx-container[jax="SVG"] use[data-c] {
   if ($('#printBtn')) $('#printBtn').addEventListener('click', () => window.print());
 
   /* ---------------- Karteikarten ---------------- */
-  let deck = [], pos = 0, cardsReady = false;
+  let deck = [], pos = 0, cardsReady = false, stapelFertig = false;
   const bank = $$('#cardBank .fc');
   function buildDeck() {
     const t = $('#kartThema') ? $('#kartThema').value : '';
     deck = bank.filter(c => !t || c.dataset.thema === t);
-    pos = 0;
+    pos = 0; stapelFertig = false;
     showCard();
   }
   function showCard() {
@@ -1347,6 +1350,10 @@ mjx-container[jax="SVG"] path[data-c], mjx-container[jax="SVG"] use[data-c] {
     if (!deck.length) {
       $('#cardFront').innerHTML = '<p>Keine Karten für dieses Thema.</p>'; $('#cardBack').innerHTML = '';
       $('#cardTopic').textContent = ''; $('#cardPos').textContent = '0 / 0';
+    } else if (stapelFertig) {
+      const html = `<p><b>Geschafft!</b></p><p>${deck.length === 1 ? 'Du hast die Karte gewusst.' : `Du hast alle ${deck.length} Karten gewusst.`}</p>`;
+      $('#cardFront').innerHTML = html; $('#cardBack').innerHTML = html;
+      $('#cardTopic').textContent = ''; $('#cardPos').textContent = deck.length + ' / ' + deck.length;
     } else {
       const c = deck[pos % deck.length];
       $('#cardFront').innerHTML = c.querySelector('.f').innerHTML;
@@ -1355,6 +1362,7 @@ mjx-container[jax="SVG"] path[data-c], mjx-container[jax="SVG"] use[data-c] {
       $('#cardPos').textContent = (pos % deck.length + 1) + ' / ' + deck.length;
     }
     const known = deck.filter(c => store.gewusst[c.dataset.k]).length;
+    if ($('#cardOk')) { $('#cardOk').hidden = stapelFertig; $('#cardAgain').textContent = stapelFertig ? 'Von vorn' : 'Nochmal'; }
     $('#cardKnown').textContent = known + ' gewusst';
   }
   function ensureCards() {
@@ -1367,10 +1375,13 @@ mjx-container[jax="SVG"] path[data-c], mjx-container[jax="SVG"] use[data-c] {
     $('#cardOk').addEventListener('click', () => {
       if (!deck.length) return;
       store.gewusst[deck[pos % deck.length].dataset.k] = true; save(); renderProgress();
-      pos = (pos + 1) % deck.length; showCard();
+      pos = (pos + 1) % deck.length;
+      stapelFertig = pos === 0 && deck.every(c => store.gewusst[c.dataset.k]);
+      showCard();
     });
     $('#cardAgain').addEventListener('click', () => {
       if (!deck.length) return;
+      if (stapelFertig) { stapelFertig = false; pos = 0; showCard(); return; }
       const i = pos % deck.length;
       const [c] = deck.splice(i, 1);
       store.gewusst[c.dataset.k] = false; save(); renderProgress();
@@ -1378,7 +1389,7 @@ mjx-container[jax="SVG"] path[data-c], mjx-container[jax="SVG"] use[data-c] {
       if (pos >= deck.length) pos = 0;
       showCard();
     });
-    $('#cardShuffle').addEventListener('click', () => { deck = shuffle(deck); pos = 0; showCard(); });
+    $('#cardShuffle').addEventListener('click', () => { deck = shuffle(deck); pos = 0; stapelFertig = false; showCard(); });
     if ($('#kartThema')) $('#kartThema').addEventListener('change', buildDeck);
     buildDeck();
   }
@@ -1564,7 +1575,7 @@ mjx-container[jax="SVG"] path[data-c], mjx-container[jax="SVG"] use[data-c] {
       box.innerHTML = `<div class="qz-ende"><div class="eyebrow">Geschafft</div><div class="qz-score">${r} / ${n}</div>
         <p>${r === n ? 'Alles beim ersten Versuch richtig – stark!' : 'beim ersten Versuch richtig'}</p>
         <div class="btn-row"><button type="button" class="btn primary" id="qzNeu">Nochmal alle</button>
-        ${falsch ? `<button type="button" class="btn" id="qzFalsch">Nur die ${falsch} falschen</button>` : ''}</div></div>`;
+        ${falsch ? `<button type="button" class="btn" id="qzFalsch">${falsch === 1 ? 'Nur die falsche' : `Nur die ${falsch} falschen`}</button>` : ''}</div></div>`;
       $('#qzNeu').addEventListener('click', () => quizStart(false));
       if ($('#qzFalsch')) $('#qzFalsch').addEventListener('click', () => quizStart(true));
       return;
@@ -1578,7 +1589,7 @@ mjx-container[jax="SVG"] path[data-c], mjx-container[jax="SVG"] use[data-c] {
     } else {
       opts = [{ html: '<p>Wahr</p>', i: 'true' }, { html: '<p>Falsch</p>', i: 'false' }];
     }
-    box.innerHTML = `<div class="qz-top"><span></span><span>Frage ${Math.min(qIdx + 1, qQueue.length)} von ${qQueue.length}${wiederholt ? ' · Wiederholung' : ''}</span></div>
+    box.innerHTML = `<div class="qz-top"><span></span><span>${wiederholt ? `Wiederholung · noch ${qQueue.length - qIdx}` : `Frage ${qIdx + 1} von ${qRunde.length}`}</span></div>
       <div class="qz-frage prose">${$('.qf', q).innerHTML}</div>
       <div class="qz-opts${mc ? '' : ' qz-wf'}">${opts.map((o, k) => `<button type="button" class="qz-opt" data-i="${o.i}">${mc ? `<span class="qz-l">${'ABCD'[k] || k + 1}</span>` : ''}<div class="prose">${o.html}</div></button>`).join('')}</div>
       <div class="qz-fb" hidden></div>`;

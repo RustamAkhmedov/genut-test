@@ -1,4 +1,4 @@
-"""genut als App-Fenster starten und mit dem Fenster beenden (Feature 013, research R1, R4–R6, R9, R10).
+"""genUt als App-Fenster starten und mit dem Fenster beenden (Feature 013, research R1, R4–R6, R9, R10).
 
     pruefen ─ frei ─▶ Server im Hintergrund-Thread ─▶ Browser öffnen ─▶ warten ─▶ Vorgänge abbrechen, Server aus
             ├ eigene Instanz läuft ─▶ nur ein Fenster öffnen, sofort fertig
@@ -62,7 +62,7 @@ zustand = Zustand()
 
 
 def kennung() -> str:
-    """Prüfsumme des genut-Ordners: erkennt dieselbe Installation, ohne den Pfad zu verraten."""
+    """Prüfsumme des genUt-Ordners: erkennt dieselbe Installation, ohne den Pfad zu verraten."""
     return hashlib.sha256(str(config.WURZEL.resolve()).encode("utf-8")).hexdigest()[:16]
 
 
@@ -85,7 +85,7 @@ class _Format(logging.Formatter):
 
 
 def _ausgabe_ins_log():
-    """stdout, stderr und Logging nach `server.log`. Angehängt, nicht überschrieben: Vielleicht läuft genut schon und
+    """stdout, stderr und Logging nach `server.log`. Angehängt, nicht überschrieben: Vielleicht läuft genUt schon und
     schreibt gerade hinein. Geleert wird sie erst, wenn dieser Start den Server übernimmt (`_log_leeren`)."""
     try:
         ordner().mkdir(parents=True, exist_ok=True)
@@ -169,7 +169,7 @@ def _binden(adresse: str, port: int) -> socket.socket | None:
 
 
 def _anfrage(adresse: str, port: int, methode: str, pfad: str, timeout: float = 1) -> tuple[int | None, dict]:
-    """(Status, JSON-Objekt) von genut auf diesem Rechner, ohne Proxy; (None, {}) ohne HTTP-Antwort."""
+    """(Status, JSON-Objekt) von genUt auf diesem Rechner, ohne Proxy; (None, {}) ohne HTTP-Antwort."""
     v = http.client.HTTPConnection(adresse, port, timeout=timeout)
     try:
         v.request(methode, pfad, headers={"Host": f"localhost:{port}", KOPFZEILE: "1"})
@@ -187,7 +187,7 @@ def _anfrage(adresse: str, port: int, methode: str, pfad: str, timeout: float = 
 
 
 def _instanz(adresse: str, port: int) -> str:
-    """Wer antwortet am Port? `eigen`, `fremd`, `endet` (genut beendet sich gerade) oder `keine` Antwort."""
+    """Wer antwortet am Port? `eigen`, `fremd`, `endet` (genUt beendet sich gerade) oder `keine` Antwort."""
     status, daten = _anfrage(adresse, port, "GET", "/api/fenster/instanz")
     if status is None:
         return "keine"
@@ -213,7 +213,7 @@ def _port_uebernehmen(adresse: str, port: int) -> socket.socket | str:
 # ---------------------------------------------------------------- Server
 
 class _Server:
-    """uvicorn im Hintergrund-Thread. Auch der Import von genut läuft dort: hängt oder scheitert er, merkt es die
+    """uvicorn im Hintergrund-Thread. Auch der Import von genUt läuft dort: hängt oder scheitert er, merkt es die
     Startfrist."""
 
     def __init__(self, sock: socket.socket, adresse: str, port: int):
@@ -235,7 +235,7 @@ class _Server:
             self.sock.close()
 
     def starten(self) -> bool:
-        """`True`, sobald genut antwortet; `False` nach `STARTFRIST_S`, bei einem Fehler oder wenn genut enden soll."""
+        """`True`, sobald genUt antwortet; `False` nach `STARTFRIST_S`, bei einem Fehler oder wenn genUt enden soll."""
         self.faden.start()
         frist = time.monotonic() + STARTFRIST_S
         while time.monotonic() < frist and self.faden.is_alive() and not zustand.ende.is_set():
@@ -366,7 +366,7 @@ def starten() -> int:
         return PORT_FREMD
     fund = browser.finden()
     if lage == "eigen":
-        _log.info("genut läuft schon, es öffnet sich nur ein weiteres Fenster")
+        _log.info("genUt läuft schon, es öffnet sich nur ein weiteres Fenster")
         if fund is None or _fenster_oeffnen(fund, url) is None:
             _tab_oeffnen(url)
         return OK
@@ -398,7 +398,7 @@ def starten() -> int:
             _auf_puls_warten()
         return OK
     finally:
-        _log.info("genut wird beendet")
+        _log.info("genUt wird beendet")
         zustand.ende.set()
         _browser_beenden(proc)
         if "genut.server" in sys.modules and server.faden.is_alive():
@@ -408,7 +408,7 @@ def starten() -> int:
 
 
 def verlassen(code: int) -> None:
-    """Prozess verlassen, spätestens nach 5 s hart: ein hängender Thread darf genut nicht im Hintergrund halten."""
+    """Prozess verlassen, spätestens nach 5 s hart: ein hängender Thread darf genUt nicht im Hintergrund halten."""
     wecker = threading.Timer(5, os._exit, (code,))
     wecker.daemon = True
     wecker.start()
@@ -420,19 +420,19 @@ def beenden() -> int:
     _ausgabe_ins_log()
     eintrag = installation.pid_datei_lesen()
     if eintrag is None:
-        _log.info("beenden: genut lief nicht")
+        _log.info("beenden: genUt lief nicht")
         return 0
     pid, port = eintrag
     adresse = next((a for a in ("127.0.0.1", "::1") if _instanz(a, port) == "eigen"), None)
     if adresse is None:   # nichts, etwas Fremdes (PID wiederverwendet) oder schon am Beenden
-        _log.info("beenden: genut dieser Installation lief nicht")
+        _log.info("beenden: genUt dieser Installation lief nicht")
         return 0
     _anfrage(adresse, port, "POST", "/api/fenster/beenden", timeout=5)
     frist = time.monotonic() + 10
     while time.monotonic() < frist:
         if s := _binden(adresse, port):
             s.close()
-            _log.info("beenden: genut ist beendet")
+            _log.info("beenden: genUt ist beendet")
             return 0
         time.sleep(0.2)
     _log.warning("beenden: keine Reaktion, Prozess %d wird beendet", pid)

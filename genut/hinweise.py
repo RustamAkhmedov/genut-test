@@ -44,21 +44,21 @@ START = Hinweis(
     "start", 1, _STAND, "Bevor du loslegst",
     (
         ("Deine Daten",
-         "genut läuft auf deinem Rechner. Deine Projekte, Fotos und Lernseiten bleiben in deinem Projektordner. Nur wenn "
+         "genUt läuft auf deinem Rechner. Deine Projekte, Fotos und Lernseiten bleiben in deinem Projektordner. Nur wenn "
          "du die KI etwas lesen oder schreiben lässt, gehen die dafür nötigen Fotos und Texte an den Anbieter der KI, "
          "die du gewählt hast. Manche KI-Anbieter verlangen ein Mindestalter. Prüfe ihre Bedingungen. "
          "Protokolle der KI-Aufrufe (für die Fehlersuche) bleiben 30 Tage im Projektordner und werden dann "
          "automatisch gelöscht. "
-         "Entfernen: Einstellungen → Daten, Module und Info → genut deinstallieren."),
+         "Entfernen: Einstellungen → Daten, Module und Info → genUt deinstallieren."),
         ("Die KI kann Fehler machen",
          "Die KI liest Handschrift manchmal falsch und kann sich Dinge ausdenken. Kontrolliere jedes Transkript, bevor "
          "du eine Lernseite bauen lässt, und rechne Wichtiges selbst nach. Das Zeichen „✓ geprüft“ gilt nur für "
-         "Dinge, die genut selbst nachrechnen kann."),
+         "Dinge, die genUt selbst nachrechnen kann."),
         ("Fotos von Unterlagen und Teilen",
          "Fotografiere nur deine eigenen Mitschriften. Lass Namen, Gesichter und private Daten weg. Skripten und "
          "Bücher sind oft urheberrechtlich geschützt: Gib fertige Lernseiten nur weiter, wenn du das darfst."),
         ("Hobbyprojekt ohne Haftung",
-         "genut ist ein kostenloses Hobbyprojekt ohne Gewähr. Es gibt keine Haftung für Fehler in Lernseiten oder für "
+         "genUt ist ein kostenloses Hobbyprojekt ohne Gewähr. Es gibt keine Haftung für Fehler in Lernseiten oder für "
          "Kosten bei deinem KI-Anbieter. Du bist selbst dafür verantwortlich, was du hochlädst und was du lernst. "
          "Stand Dezember 2026, kein Rechtsrat."),
     ),
@@ -135,7 +135,7 @@ KI: dict[str, Hinweis] = {h.kennung: h for h in (
         ("Laut den Bedingungen von Mistral sind die Mistral-API und Mistral Studio nur für Geschäftskunden gedacht. "
          "Privatpersonen nutzen Mistral Vibe (als Abo-Programm). Laut Mistral gilt dafür ein Mindestalter von 13, "
          "mit Erlaubnis der Eltern.",
-         "Mistral darf Eingaben zum Training verwenden, im Gratis-Modus von Studio und bei Vibe standardmäßig. Du kannst "
+         "Mistral darf Eingaben zum Training verwenden, bei Vibe standardmäßig. Du kannst "
          "in deinem Konto widersprechen.",
          "Schick keine Namen oder Personendaten auf Fotos. Lies vorher die Bedingungen von Mistral."),
         ("Bedingungen von Mistral", "https://legal.mistral.ai"),
@@ -168,10 +168,10 @@ KI: dict[str, Hinweis] = {h.kennung: h for h in (
         alter=("In den Bedingungen von LM Studio haben wir kein Mindestalter gefunden.", "https://lmstudio.ai/app-terms"),
         kosten="Gratis. Du brauchst nur genug Speicher."),
     _ki("api:eigen", "Eigener Anbieter: was mit deinen Daten passiert",
-        ("genut kennt die Regeln dieses Anbieters nicht. Deine Fotos und Texte gehen an ihn.",
+        ("genUt kennt die Regeln dieses Anbieters nicht. Deine Fotos und Texte gehen an ihn.",
          "Lies seine Datenschutzerklärung, bevor du Fotos schickst."),
         None,
-        "Eigener Anbieter: genut kennt seine Regeln nicht, lies seine Datenschutzerklärung.",
+        "Eigener Anbieter: genUt kennt seine Regeln nicht, lies seine Datenschutzerklärung.",
         alter=("Steht in den Bedingungen deines Anbieters.", None),
         kosten="Hängt von deinem Anbieter ab."),
 )}
@@ -184,7 +184,7 @@ def _cli_hinweis(v: cli_vorlagen.CliVorlage) -> Hinweis:
     (`genut/modelle/cli_vorlagen.py`): dort stehen sie an einer Stelle und werden nicht abgeschrieben."""
     einstufung, agb_link, agb_text = v.agb
     absaetze = (
-        f"genut ruft das Programm {v.name} mit deinem eigenen Abo-Konto auf. Deine Fotos und Texte gehen dabei an den "
+        f"genUt ruft das Programm {v.name} mit deinem eigenen Abo-Konto auf. Deine Fotos und Texte gehen dabei an den "
         "Anbieter des Abos.",
         v.alter[0], v.training[0],
         ("Bedingungen unklar: " if einstufung == "unklar" else "Bedingungen: ") + agb_text,

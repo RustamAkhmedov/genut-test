@@ -1,6 +1,6 @@
 """Unterprozesse ohne eigenes Konsolenfenster (Feature 013, research R18).
 
-Unter `pythonw.exe` hat genut keine Konsole. Startet es dann ein Konsolenprogramm (claude, node, git, ollama …),
+Unter `pythonw.exe` hat genUt keine Konsole. Startet es dann ein Konsolenprogramm (claude, node, git, ollama …),
 öffnet Windows dafür jedes Mal ein eigenes schwarzes Fenster. Deshalb übergibt jeder Prozessstart in `genut/`
 `**ohne_fenster()` bzw. `**losgeloest()`; `tests/test_konsolenfenster.py` prüft das. Unter Linux und macOS wirkungslos.
 """
@@ -20,5 +20,5 @@ def ohne_fenster(weitere_flags: int = 0) -> dict:
 
 
 def losgeloest() -> dict:
-    """Für Prozesse, die genut überleben (`ollama serve`): kein Fenster, und Strg+C am Server trifft sie nicht."""
+    """Für Prozesse, die genUt überleben (`ollama serve`): kein Fenster, und Strg+C am Server trifft sie nicht."""
     return ohne_fenster(DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP) or {"start_new_session": True}

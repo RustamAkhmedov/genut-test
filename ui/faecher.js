@@ -170,7 +170,7 @@ async function dialogZeigen(modus) {
     dlg.addEventListener('close', async () => {
       dlg.remove();
       if (ergebnis === null && start) {
-        try { await H.api('POST', '/faecher/auswahl/spaeter'); } catch (e) { /* dann fragt genut beim nächsten Start wieder */ }
+        try { await H.api('POST', '/faecher/auswahl/spaeter'); } catch (e) { /* dann fragt genUt beim nächsten Start wieder */ }
       }
       fertig(ergebnis === true);
     });

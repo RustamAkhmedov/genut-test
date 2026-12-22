@@ -33,7 +33,7 @@ MAX_STUECK = 60       # Zeichen je fremdem Textstück in Meldungen
 
 KEINE_DATEN = ("Diese Datei enthält keine Projektdaten. Bitte den Absender, sie mit dem Haken "
                "„Zum Importieren für Freunde“ neu herunterzuladen.")
-NEUER = "Diese Datei stammt aus einer neueren genut-Version. Bitte genut aktualisieren."
+NEUER = "Diese Datei stammt aus einer neueren genUt-Version. Bitte genUt aktualisieren."
 KEIN_HTML = "Die Datei ist keine genut-Lernseite (keine lesbare HTML-Datei)."
 MEHRERE = "Die Datei enthält mehrere Datenblöcke und wird nicht importiert."
 UNGUELTIG = "Die Datei enthält keine gültigen Projektdaten: "
@@ -181,7 +181,7 @@ def _vorpruefen(obj) -> None:
     if not isinstance(obj, dict):
         raise _ungueltig("Datenblock", "kein Objekt")
     if obj.get("art") != "genut-projekt":
-        raise _ungueltig("art", "kein genut-Projekt")
+        raise _ungueltig("art", "kein genUt-Projekt")
     f = obj.get("format")
     if type(f) is not int or f < 1:  # kein bool, keine Zeichenkette, keine Kommazahl
         raise _ungueltig("format", "fehlt oder ungültig")

@@ -21,7 +21,7 @@ SKRIPT = QUELLE / "deinstallieren.sh"
 SICHERUNG = QUELLE / "genut" / "funktionen" / "deinstallation" / "sicherung.py"
 GEHEIM = "GEMINI_API_KEY=geheim-xyz-123"
 ABSCHNITTE = ("== Entfernt ==", "== Nicht entfernt ==", "== Deine Projekte ==",
-              "== Programme, die genut genutzt hat ==", "== Schlüssel und Browserdaten ==")
+              "== Programme, die genUt genutzt hat ==", "== Schlüssel und Browserdaten ==")
 
 
 def baum(pfad: Path) -> dict[str, str]:
@@ -360,7 +360,7 @@ def test_laufender_server_ohne_terminal_verweigert(installation):
         _pid_datei(inst, p.pid)
         vorher = baum(inst.tmp)
         r = inst.lauf("--ja", "--kein-zip", "--projekte", "behalten")
-        assert r.returncode == 2 and "genut läuft" in r.stdout + r.stderr
+        assert r.returncode == 2 and "genUt läuft" in r.stdout + r.stderr
         assert baum(inst.tmp) == vorher and p.poll() is None
     finally:
         p.kill()
@@ -455,15 +455,15 @@ def test_bericht_datei(installation):
     assert "geheim-xyz" not in text and "GEMINI_API_KEY=" not in text
     assert str(inst.projekte) in text and "genut-Projekte-" in text
     assert "Widerrufe deine API-Schlüssel beim Anbieter, wenn du sie nicht mehr brauchst." in text
-    assert "Andere Programme können es ebenfalls nutzen." in text and "genut hat es nicht entfernt." in text
-    assert "So nutzt du sie wieder" in text
+    assert "Andere Programme können es ebenfalls nutzen." in text and "genUt hat es nicht entfernt." in text
+    assert "So nutzt du sie woanders" in text
 
 
 def test_bericht_mit_manifest(installation):
     inst = installation(manifest=True)
     r = inst.lauf("--ja", "--kein-zip", "--projekte", "behalten")
     assert r.returncode == 0
-    abschnitt = r.stdout.split("== Programme, die genut genutzt hat ==")[1]
+    abschnitt = r.stdout.split("== Programme, die genUt genutzt hat ==")[1]
     claude = abschnitt.split("Claude Code")[1].splitlines()[0]
     assert "vom genut-Setup installiert" in claude
     assert "uv" in abschnitt and "Ollama" in abschnitt and "Git" in abschnitt
@@ -474,7 +474,7 @@ def test_bericht_ohne_manifest(installation):
     inst = installation(manifest=False)
     r = inst.lauf("--ja", "--kein-zip", "--projekte", "behalten")
     assert r.returncode == 0, r.stdout + r.stderr
-    abschnitt = r.stdout.split("== Programme, die genut genutzt hat ==")[1].split("== Schlüssel")[0]
+    abschnitt = r.stdout.split("== Programme, die genUt genutzt hat ==")[1].split("== Schlüssel")[0]
     assert "vom genut-Setup installiert" not in abschnitt
     for programm in ("Claude Code", "uv", "Ollama", "Git"):
         assert programm in abschnitt

@@ -35,7 +35,7 @@ PROFILE: dict[str, Profil] = {
         "Einheiten gehören zur Zahl (z. B. `\\(12\\,\\mathrm{m/s}\\)`). "
         "Gezeichnete Strukturformeln bekommen eine SKIZZE-Zeile (`art=bild`); nenne in der beschreibung das Molekül "
         "und die Halbstrukturformel, z. B. „Valenzstrichformel von Ethanol, CH3-CH2-OH“.",
-        "Formeln, Graphen und Rechenaufgaben. genut rechnet die Ergebnisse nach.",
+        "Formeln, Graphen und Rechenaufgaben. genUt rechnet die Ergebnisse nach.",
     ),
     "programmieren": Profil(
         "Programmieren",
@@ -50,7 +50,7 @@ PROFILE: dict[str, Profil] = {
         frozenset({"code", "sql"}),
         frozenset({"sql"}),
         "SQL schreibst du exakt in einen Codeblock ```sql. Tabellen als Markdown-Tabellen.",
-        "SQL-Abfragen zum Ausprobieren. genut führt sie zur Kontrolle aus.",
+        "SQL-Abfragen zum Ausprobieren. genUt führt sie zur Kontrolle aus.",
     ),
     "netzwerk": Profil(
         "Netzwerktechnik",
@@ -58,7 +58,7 @@ PROFILE: dict[str, Profil] = {
         frozenset({"subnetz", "numerisch"}),
         "Befehle und Konfigurationen (Cisco IOS, Linux) schreibst du exakt in einen Codeblock. "
         "IP-Adressen und Masken genau übernehmen.",
-        "Subnetze, Befehle und Konfigurationen. genut rechnet Subnetze nach.",
+        "Subnetze, Befehle und Konfigurationen. genUt rechnet Subnetze nach.",
     ),
     "sprachen": Profil(
         "Sprachen",
@@ -75,7 +75,7 @@ PROFILE: dict[str, Profil] = {
         "Kontonummern, Kontennamen und Beträge schreibst du exakt so ab, wie sie in der Vorlage stehen. "
         "Nichts nachrechnen, nichts ergänzen und keine Konten erfinden. Buchungssätze und Kalkulationen "
         "schreibst du als Tabelle oder Zeile ab.",
-        "Buchungssätze, Kalkulationen und Rechenbeispiele. genut prüft, ob Soll und Haben gleich sind.",
+        "Buchungssätze, Kalkulationen und Rechenbeispiele. genUt prüft, ob Soll und Haben gleich sind.",
     ),
     "wissen": Profil(
         "Wissen",
@@ -225,7 +225,7 @@ def pruefen_katalog(roh: dict) -> Katalog:
 
 @lru_cache(maxsize=8)
 def laden(pfad: Path = KATALOG) -> Katalog:
-    """Katalog lesen und prüfen. Eine unlesbare Datei ergibt nur „Allgemein“ samt Fehlertext: genut startet trotzdem."""
+    """Katalog lesen und prüfen. Eine unlesbare Datei ergibt nur „Allgemein“ samt Fehlertext: genUt startet trotzdem."""
     try:
         roh = tomllib.loads(pfad.read_text(encoding="utf-8"))
     except (OSError, ValueError) as e:

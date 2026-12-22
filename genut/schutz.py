@@ -21,4 +21,4 @@ def schreibschutz(request: Request) -> None:
     if (request.headers.get(KOPFZEILE) != "1"
             or not server or host not in {f"{h}:{server[1]}" for h in _HOSTS}
             or (origin is not None and origin.lower() != f"http://{host}")):
-        raise HTTPException(403, "Anfrage abgelehnt: Sie kommt nicht aus der gen_Ut-Oberfläche")
+        raise HTTPException(403, "Anfrage abgelehnt: Sie kommt nicht aus der genUt-Oberfläche")

@@ -1,4 +1,4 @@
-[1mgen_Ut – Einrichtung (Linux)[0m
+[1mgenUt – Einrichtung (Linux)[0m
 
 [1m== Python ==[0m
 [32m✓[0m Python-Umgebung .venv ist schon da (Python <V>)
@@ -22,7 +22,7 @@ Seite jetzt im Browser öffnen? [J/n] Schlüssel einfügen (wird nicht angezeigt
 Schlüssel trotzdem ungeprüft speichern? [j/N] [32m✓[0m Schlüssel ungeprüft in .env gespeichert
 
 [1m== Standard-KI ==[0m
-[33m![0m Ohne KI kann gen_Ut nichts erzeugen. Später: im Tool oben auf eine KI klicken oder ./setup.sh --nur gemini
+[33m![0m Ohne KI kann genUt nichts erzeugen. Später: im Tool oben auf eine KI klicken oder ./setup.sh --nur gemini
 
 [1m== Startbefehl ==[0m
 [32m✓[0m start.sh angelegt
@@ -32,8 +32,8 @@ Schlüssel trotzdem ungeprüft speichern? [j/N] [32m✓[0m Schlüssel ungeprü
 [33m![0m Problem: Gemini – keine Verbindung
 [36m▸[0m Fehlende KIs kannst du später im Tool einrichten: oben im KI-Schalter auf die KI klicken.
 
-[32m[1mFertig![0m gen_Ut ist eingerichtet.
-Starten:  ./start.sh   – dann öffnet sich gen_Ut im Browser.
+[32m[1mFertig![0m genUt ist eingerichtet.
+Starten:  ./start.sh   – dann öffnet sich genUt im Browser.
 Entfernen: ./deinstallieren.sh
 
 Exit 0

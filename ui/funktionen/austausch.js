@@ -9,7 +9,7 @@ function exportHaken(el, { p, link }) {
   const mit = `/api/austausch/projekte/${encodeURIComponent(p.slug)}/download`;
   el.innerHTML = `<div class="at-export">
     <label class="at-haken"><input type="checkbox" checked autocomplete="off"><span>Zum Importieren für Freunde (mit Projektdaten)</span></label>
-    <p class="klein muted">Freunde mit genut können die Datei als Projekt importieren. Ohne Haken: nur die Lernseite.</p></div>`;
+    <p class="klein muted">Freunde mit genUt können die Datei als Projekt importieren. Ohne Haken: nur die Lernseite.</p></div>`;
   const haken = el.querySelector('input');
   const setzen = () => link.setAttribute('href', haken.checked ? mit : ohne);
   haken.onchange = setzen;
@@ -30,7 +30,7 @@ async function importieren(dateien) {
   if (!dateien.length) return;
   if (importLaeuft) { H.toast('Es läuft schon ein Import. Bitte warten.', true); return; }
   const datei = dateien[0];
-  if (!/\.html?$/i.test(datei.name)) { H.toast('Nur .html-Dateien aus genut lassen sich importieren', true); return; }
+  if (!/\.html?$/i.test(datei.name)) { H.toast('Nur .html-Dateien aus genUt lassen sich importieren', true); return; }
   importLaeuft = true;
   alleKnoepfe();
   H.toast(dateien.length > 1 ? 'Nur die erste Datei wird importiert. Importiere …' : 'Importiere …');

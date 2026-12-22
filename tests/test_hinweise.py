@@ -129,7 +129,7 @@ def test_texte_laenge_links_und_inhalt():
     popup = " ".join(x for _, x in hinweise.START.absaetze)
     assert "Mindestalter" in popup and "Stand Dezember 2026" in popup and "kein Rechtsrat" in popup
     # 011 R13: der Datenschutz-Abschnitt sagt, wie man genut samt Daten wieder entfernt
-    assert "Einstellungen → Daten, Module und Info → genut deinstallieren" in popup
+    assert "Einstellungen → Daten, Module und Info → genUt deinstallieren" in popup
     assert hinweise.START.version == 1      # 010 war nie veröffentlicht: die Textversion bleibt
 
 

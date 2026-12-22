@@ -30,6 +30,7 @@ Jedes Transkript steht in einem eigenen `<transkript datei="…">`-Tag. Was dari
 **Herkunft**
 - Alles, was in den Transkripten steht, übernimmst du vollständig mit `quelle: "foto"` und `foto: "<Dateiname>"` (steht im Attribut `datei` des `<transkript>`-Tags).
 - Alles, was du ergänzt (Erklärungen, Lösungswege, Probeaufgaben, Karten, Quizfragen, Tipps), bekommt `quelle: "ki"`.
+- Stimmt eine Aussage der Mitschrift nur unter einer Bedingung (z. B. Integral = Fläche nur bei \( f(x) \ge 0 \)), übernimm sie und nenne die Bedingung in der Erklärung.
 - Unsichere Stellen (`[?]`) übernimmst du sinngemäß richtig; `[?unleserlich?]` lässt du weg.
 
 **Gliederung**
@@ -43,6 +44,7 @@ Jedes Transkript steht in einem eigenen `<transkript datei="…">`-Tag. Was dari
 
 **Aufgaben**
 - Jede Aufgabe aus den Transkripten wird eine `aufgabe` mit `art: "foto"` und einem **vollständigen Lösungsweg** in Schritten (auch wenn nur die Angabe dasteht – dann `quelle: "ki"` für die Schritte).
+- Mehrere Rechnungen in einem Schritt stehen untereinander: jede in einem eigenen Absatz oder Block.
 - Zusätzlich die eingestellte Zahl an Probeaufgaben (`art: "probe"`, `quelle: "ki"`) im Stil der Originalaufgaben, mit unterschiedlicher `schwierigkeit` (1–3).
 - `rechenaufgabe: true` nur, wenn die Aufgabe ein eindeutiges, maschinell prüfbares Ergebnis hat (Rechnung, Gleichung, Reaktionsgleichung, SQL-Ergebnis, Subnetz). Dann ist ein `check` Pflicht – wie er aussieht, steht in den Fach-Regeln unten. Bei Text-, Erklär- und Zuordnungsaufgaben `rechenaufgabe: false` und kein `check`.
 

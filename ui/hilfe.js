@@ -4,7 +4,7 @@
 
 export const HILFE = {
   // ---- Einstellungsseite (Kennung = `einst.<abschnitt.schluessel>` aus dem Register in genut/einstellungen.py)
-  'einst.modell.standard': 'Diese KI nutzt genut für neue Projekte. Pro Projekt kannst du sie oben im KI-Schalter ändern.',
+  'einst.modell.standard': 'Diese KI nutzt genUt für neue Projekte. Pro Projekt kannst du sie oben im KI-Schalter ändern.',
   'einst.modell.auswahl': 'Diese KIs erscheinen oben im Schalter als Knöpfe. Mindestens eine bleibt immer sichtbar.',
   'einst.aussehen.schema': 'Die Farben der App. Sie gelten sofort und ändern nicht, wie deine fertigen Lernseiten aussehen.',
   'einst.aussehen.modus': 'Hell, dunkel oder so, wie es dein Gerät eingestellt hat.',
@@ -14,14 +14,14 @@ export const HILFE = {
   'einst.standards.karten': 'So viele Karteikarten legt die KI je Thema an. Bei „automatisch“ entscheidet sie nach dem Umfang des Themas. Gilt nur für neue Projekte.',
   'einst.standards.probeaufgaben_pro_thema': 'So viele Probeaufgaben mit Lösungsweg entstehen zu jedem Thema. Gilt nur für neue Projekte.',
   'einst.standards.erklaerstil': 'Knapp hält die Erklärungen kurz, ausführlich erklärt Schritt für Schritt. Gilt nur für neue Projekte.',
-  'einst.standards.max_korrekturrunden': 'Findet genut einen Fehler, darf die KI ihn so oft verbessern. Mehr Runden dauern länger. Gilt nur für neue Projekte.',
+  'einst.standards.max_korrekturrunden': 'Findet genUt einen Fehler, darf die KI ihn so oft verbessern. Mehr Runden dauern länger. Gilt nur für neue Projekte.',
   'einst.standards.farbschema': 'Mit diesen Farben startet die Lernseite neuer Projekte. „Wie Standard“ folgt der Einstellung unter Aussehen.',
   'einst.funktionen.lernplan': 'Der Lernplan hilft dir, vor einer Schularbeit Tage und Themen einzuteilen. Ausgeschaltet verschwindet er aus dem Menü.',
   'einst.funktionen.austausch': 'Damit teilst du Projekte mit anderen und holst ihre Projekte zu dir. Ausgeschaltet verschwindet der Menüpunkt.',
   'einst.funktionen.pruefung': 'Bei der mündlichen Prüfung stellt dir die KI Fragen zu deinem Thema. „Automatisch“ schaltet sie ein, sobald eine KI bereit ist.',
-  'einst.vorgaenge.geduld': 'Dauert etwas länger als üblich, fragt genut, ob du weiter warten willst. Hier bestimmst du, wie früh diese Frage kommt.',
-  'einst.aktualisierung.pruefen': 'genut fragt einmal am Tag bei GitHub nach, ob es eine neue Version gibt, und zeigt dir dann den Weg zur Download-Seite. Von selbst installiert wird nichts.',
-  'einst.server.port': 'Die Nummer in der Adresse, unter der genut im Browser läuft. Ändere sie nur, wenn ein anderes Programm sie schon benutzt. Sie gilt erst nach einem Neustart.',
+  'einst.vorgaenge.geduld': 'Dauert etwas länger als üblich, fragt genUt, ob du weiter warten willst. Hier bestimmst du, wie früh diese Frage kommt.',
+  'einst.aktualisierung.pruefen': 'genUt fragt einmal am Tag bei GitHub nach, ob es eine neue Version gibt, und zeigt dir dann den Weg zur Download-Seite. Von selbst installiert wird nichts.',
+  'einst.server.port': 'Die Nummer in der Adresse, unter der genUt im Browser läuft. Ändere sie nur, wenn ein anderes Programm sie schon benutzt. Sie gilt erst nach einem Neustart.',
   'einst.pages.aktiv': 'Veröffentlicht fertige Lernseiten auf GitHub Pages. Gibt es nur in der privaten Version.',
   'einst.pages.repo_pfad': 'Der Ordner auf deinem Rechner, in dem das GitHub-Repository für die Seiten liegt.',
   'einst.pages.basis_url': 'Die Internetadresse, unter der die veröffentlichten Seiten erreichbar sind. Sie beginnt mit https://.',
@@ -35,13 +35,14 @@ export const HILFE = {
   'feld.karten': 'So viele Karteikarten legt die KI je Thema an. Bei „automatisch“ entscheidet sie nach dem Umfang des Themas.',
   'feld.quiz': 'So viele Quizfragen schreibt die KI zu jedem Thema. 0 heißt: keine Quizfragen.',
   'feld.erklaerstil': 'Knapp hält die Erklärungen kurz, ausführlich erklärt Schritt für Schritt.',
-  'feld.korrekturrunden': 'Findet genut einen Fehler, darf die KI ihn so oft verbessern. Mehr Runden dauern länger.',
+  'feld.korrekturrunden': 'Findet genUt einen Fehler, darf die KI ihn so oft verbessern. Mehr Runden dauern länger.',
   'feld.farbschema': 'Mit diesen Farben startet die Lernseite dieses Projekts. Auf der Seite selbst kannst du immer umschalten. „Wie Standard“ folgt deiner Einstellung.',
 
   // ---- Knöpfe
   'knopf.transkribieren': 'Die KI liest deine Fotos ab und schreibt den Text auf. Danach kontrollierst du ihn.',
   'knopf.generieren': 'Die KI baut aus deinen kontrollierten Transkripten die Lernseite mit Erklärungen, Aufgaben und Quiz. Das kann einige Minuten dauern.',
-  'knopf.pruefen_bauen': 'genut rechnet Aufgaben und Formeln noch einmal nach, lässt Fehler von der KI verbessern und baut die Seite neu.',
+  'knopf.neu_erzeugen': 'Baut die ganze Lernseite noch einmal von vorn, zum Beispiel wenn du einen Text verbessert hast. Dafür fragt genUt die KI neu.',
+  'knopf.pruefen_bauen': 'genUt rechnet Aufgaben und Formeln noch einmal nach, lässt Fehler von der KI verbessern und baut die Seite neu.',
   'knopf.ergaenzen': 'Beschreibe, was fehlt oder was neue Fotos enthalten. Die KI ergänzt nur und ändert nichts Bestehendes.',
   'knopf.element_neu': 'Die KI schreibt genau dieses Element neu. Du kannst einen Hinweis mitgeben, was besser werden soll.',
   'knopf.markieren': 'Wähle Text im Transkript aus und drück ‚Markieren‘, um ihn als markiert zu kennzeichnen. Steht der Cursor in einer markierten Stelle, entfernt der Knopf die Markierung. Du kannst auch selbst <mark> und </mark> tippen.',
@@ -53,7 +54,7 @@ export const HILFE = {
 
   // ---- Leere Ansichten (Titel und Text)
   'leer.projekte.titel': 'Noch keine Projekte',
-  'leer.projekte': 'Lege ein Projekt an, lade Fotos deiner Mitschrift hoch, und genut macht daraus eine Lernseite.',
+  'leer.projekte': 'Lege ein Projekt an, lade Fotos deiner Mitschrift hoch, und genUt macht daraus eine Lernseite.',
   'leer.fotos.titel': 'Noch keine Fotos',
   'leer.fotos': 'Lade Fotos (JPG, PNG, HEIC) oder Dateien (PDF, Word, Text) hoch. Danach liest die KI sie ab.',
   'leer.transkripte.titel': 'Noch keine Transkripte',

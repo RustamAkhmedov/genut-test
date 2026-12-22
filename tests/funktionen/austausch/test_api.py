@@ -209,7 +209,7 @@ def test_import_schreibschutz(c, p, projekte, kopf):
     vorher = _anzahl(projekte)
     r = _senden(c, paket_html(gutes_paket(p)), kopf)
     assert r.status_code == 403
-    assert r.json() == {"detail": "Anfrage abgelehnt: Sie kommt nicht aus der gen_Ut-Oberfläche"}
+    assert r.json() == {"detail": "Anfrage abgelehnt: Sie kommt nicht aus der genUt-Oberfläche"}
     assert _anzahl(projekte) == vorher
 
 

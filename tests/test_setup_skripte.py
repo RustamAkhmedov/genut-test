@@ -124,8 +124,8 @@ DSH = WURZEL / "deinstallieren.sh"
 DPS1 = WURZEL / "deinstallieren.ps1"
 DBAT = WURZEL / "deinstallieren.bat"
 D_ABSCHNITTE = ("== Entfernt ==", "== Nicht entfernt ==", "== Deine Projekte ==",
-                "== Programme, die genut genutzt hat ==", "== Schlüssel und Browserdaten ==")
-D_PFLICHT = ("Andere Programme können es ebenfalls nutzen.", "genut hat es nicht entfernt.",
+                "== Programme, die genUt genutzt hat ==", "== Schlüssel und Browserdaten ==")
+D_PFLICHT = ("Andere Programme können es ebenfalls nutzen.", "genUt hat es nicht entfernt.",
              "Widerrufe deine API-Schlüssel beim Anbieter, wenn du sie nicht mehr brauchst.")
 
 

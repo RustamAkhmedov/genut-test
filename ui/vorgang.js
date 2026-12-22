@@ -80,7 +80,7 @@ export function vorgangZeigen(ziel, jobId, optionen = {}) {
     const wurzel = el('section', { class: 'vorgang', 'data-zustand': 'laeuft', 'aria-live': 'polite' });
     const balken = el('div', { class: 'vg-balken', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': '0' });
     const fuell = el('span'); fuell.style.width = '0%'; balken.append(fuell);
-    const verbindung = el('div', { class: 'vg-verbindung', hidden: '' }, 'Verbindung zu genut unterbrochen …');
+    const verbindung = el('div', { class: 'vg-verbindung', hidden: '' }, 'Verbindung zu genUt unterbrochen …');
     const liste = el('ol', { class: 'vg-schritte' });
     const lang = el('div', { class: 'vg-lang', hidden: '' }, 'Das dauert länger als üblich. Weiter warten oder abbrechen? ');
     const weiter = el('button', { class: 'btn klein vg-weiter', type: 'button' }, 'Weiter warten');
@@ -102,6 +102,7 @@ export function vorgangZeigen(ziel, jobId, optionen = {}) {
     function zeichnen() {
       const p = s.ende && s.ende.typ === 'fertig' ? 100 : prozentAus(s.schritte);
       fuell.style.width = p + '%';
+      balken.classList.toggle('unbestimmt', p === 0 && !s.ende);   // ein einziger langer Schritt: Bewegung statt leerem Balken
       balken.setAttribute('aria-valuenow', String(p));
       if (!s.schritte.length) {
         liste.replaceChildren(el('li', { 'data-zustand': 'laeuft' }, 'Wird gestartet …'));
@@ -230,8 +231,8 @@ export function vorgangZeigen(ziel, jobId, optionen = {}) {
         if (weg) {
           const k = s.schritte.findIndex((x) => x.zustand === 'laeuft');
           if (k >= 0) s.schritte[k].zustand = 'fehler';
-          ende({ typ: 'fehler', fehler_art: 'neustart', titel: 'Der Vorgang wurde durch einen Neustart von genut unterbrochen.',
-            tipp: 'Starte ihn bitte noch einmal.', text: 'Der Vorgang wurde durch einen Neustart von genut unterbrochen.' });
+          ende({ typ: 'fehler', fehler_art: 'neustart', titel: 'Der Vorgang wurde durch einen Neustart von genUt unterbrochen.',
+            tipp: 'Starte ihn bitte noch einmal.', text: 'Der Vorgang wurde durch einen Neustart von genUt unterbrochen.' });
           return;
         }
         verbindung.hidden = false;
@@ -248,7 +249,7 @@ export function vorgangZeigen(ziel, jobId, optionen = {}) {
     async function abbruchFragen() {
       if (abbruchGewuenscht || beendet) return;
       if (optionen.rueckfrage && hilfFrage) {
-        const ja = await hilfFrage('Wirklich abbrechen?', 'Das bisher Erzeugte wird verworfen.', 'Abbrechen', true);
+        const ja = await hilfFrage('Wirklich abbrechen?', 'Das bisher Erzeugte wird verworfen.', 'Ja, abbrechen', true, 'Weiterlaufen lassen');
         if (!ja) return;
       }
       abbruchSenden();

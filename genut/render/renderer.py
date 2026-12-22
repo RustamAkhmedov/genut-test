@@ -27,6 +27,17 @@ _md = MarkdownIt("commonmark", {"html": False, "linkify": False, "typographer": 
 _TEX = re.compile(r"\\\(.+?\\\)|\\\[.+?\\\]", re.S)
 
 
+_FORMELN = re.compile(r"<p>((?:GENUTTEX\d+XETTUNEG[\s,;]*){2,})</p>")
+
+
+def _formeln_untereinander(m: re.Match, stellen: list[str]) -> str:
+    """Ein Absatz nur aus mehreren Rechnungen („F(3) = … F(1) = …“): je Rechnung eine Zeile, sonst liest sie sich als eine."""
+    nummern = re.findall(r"GENUTTEX(\d+)XETTUNEG", m.group(1))
+    if not all("=" in stellen[int(n)] or r"\approx" in stellen[int(n)] for n in nummern):
+        return m.group(0)
+    return "<p>" + "<br>".join(f"GENUTTEX{n}XETTUNEG" for n in nummern) + "</p>"
+
+
 def md(text: str | None, inline: bool = False) -> Markup:
     """Markdown → HTML; TeX-Stellen werden vorher geschützt, damit Markdown sie nicht zerlegt."""
     if not text:
@@ -39,6 +50,7 @@ def md(text: str | None, inline: bool = False) -> Markup:
 
     roh = _TEX.sub(weg, text)
     out = _md.renderInline(roh) if inline else _md.render(roh)
+    out = _FORMELN.sub(lambda m: _formeln_untereinander(m, stellen), out)
     out = re.sub(r"GENUTTEX(\d+)XETTUNEG", lambda m: html.escape(stellen[int(m.group(1))], quote=False), out)
     return Markup(out)
 
@@ -65,6 +77,13 @@ def luecken(text: str | None) -> Markup:
                 f'spellcheck="false" aria-label="Lücke {i + 1}" data-loesung="{html.escape(json.dumps(loes[i], ensure_ascii=False))}">')
 
     return Markup(re.sub(r"GENUTLUECKE(\d+)X", ein, out))
+
+
+def betrag(wert: str, block) -> str:
+    """Hat ein Betrag im Buchungssatz Cent, bekommen auch die glatten „,00“ (sonst steht 600 neben 600,00)."""
+    if any(re.search(r",\d\d$", x.betrag.strip()) for x in [*block.soll, *block.haben]) and re.fullmatch(r"\d[\d.]*", wert.strip()):
+        return wert.strip() + ",00"
+    return wert
 
 
 MONATE = ["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"]
@@ -151,6 +170,7 @@ def _env() -> Environment:
     env.filters["mdi"] = lambda t: md(t, inline=True)
     env.filters["tex"] = lambda t: Markup(html.escape(t or "", quote=False))  # Markup: sonst escaped Jinja ein 2. Mal
     env.filters["luecken"] = luecken
+    env.filters["betrag"] = betrag
     from .struktur import struktur
     env.globals.update(klima=klima, sql_tabelle=sql_tabelle, struktur=struktur)
     env.tests["match"] = lambda wert, muster: re.match(muster, wert or "") is not None

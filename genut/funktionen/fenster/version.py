@@ -19,11 +19,11 @@ def aktive_version(wurzel: Path) -> str:
     except FileNotFoundError:
         return "genut"
     except (OSError, UnicodeDecodeError) as e:
-        _log.warning("versionen/AKTIV ist nicht lesbar (%s), es gilt genut", e)
+        _log.warning("versionen/AKTIV ist nicht lesbar (%s), es gilt genUt", e)
         return "genut"
     name = zeilen[0].strip() if zeilen else ""
     if name not in _NAMEN:
-        _log.warning("Unbekannte Version %r in versionen/AKTIV, es gilt genut", name)
+        _log.warning("Unbekannte Version %r in versionen/AKTIV, es gilt genUt", name)
         return "genut"
     return name
 

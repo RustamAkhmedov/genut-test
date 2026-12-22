@@ -183,7 +183,7 @@ def test_eigene_fotos_ergaenzen(paket, attrappe):
     ("", "Importiertes Projekt", "importiertes-projekt"),
     ("   ", "Importiertes Projekt", "importiertes-projekt"),
     ("???", "???", "projekt"),
-    ("ä" * 200, "ä" * 200, "ae" * 80),  # sonst wäre der Ordnername zu lang fürs Dateisystem
+    ("ä" * 200, "ä" * 200, "ae" * 30),  # sonst wäre der Ordnername zu lang fürs Dateisystem
 ])
 def test_namen(paket, attrappe, name, erwartet, slug):
     paket["projekt"]["name"] = name

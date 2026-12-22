@@ -5,6 +5,7 @@ Teile der Ortsliste und der Startschalter nach flaskwebgui (ClimenteA/flaskwebgu
 """
 from __future__ import annotations
 
+import json
 import os
 import shlex
 import shutil
@@ -15,6 +16,7 @@ from pathlib import Path
 
 _WURZEL = Path("/")   # Wurzel der festen Orte unter macOS/Linux (Tests: ein Ordner in tmp_path)
 CACHE_BYTES = 50 * 1024 * 1024
+ERSTE_GROESSE = "1280,860"
 
 
 @dataclass(frozen=True)
@@ -98,10 +100,36 @@ def finden(system: str | None = None, umgebung: Mapping[str, str] | None = None)
     return None
 
 
+def _plaetze(wert) -> Iterator[dict]:
+    """Gespeicherte Fensterplätze, egal wie tief: Chrome zerlegt den Schlüssel `127.0.0.1_/` an den Punkten."""
+    if isinstance(wert, dict):
+        if {"left", "top", "right", "bottom"} <= wert.keys():
+            yield wert
+        else:
+            for w in wert.values():
+                yield from _plaetze(w)
+
+
+def _groesse(profil: Path) -> list[str]:
+    """Chrome speichert die Größe des App-Fensters, nimmt sie beim nächsten Start aber nicht und öffnet ein halb so
+    breites Fenster (geprüft mit Chrome unter Wayland, 2026-12-22). Deshalb gibt genUt sie ihm mit."""
+    try:
+        daten = json.loads((profil / "Default" / "Preferences").read_text(encoding="utf-8"))
+        platz = next(_plaetze(daten["browser"]["app_window_placement"]))
+        if platz.get("maximized"):
+            return ["--start-maximized"]
+        breite, hoehe = int(platz["right"] - platz["left"]), int(platz["bottom"] - platz["top"])
+        if breite >= 300 and hoehe >= 300:
+            return [f"--window-size={breite},{hoehe}"]
+    except (OSError, ValueError, KeyError, TypeError, StopIteration):
+        pass
+    return [f"--window-size={ERSTE_GROESSE}"]
+
+
 def startschalter(fund: BrowserFund, url: str, profil: Path, app_id: str) -> list[str]:
     """Vollständiger Aufruf. `--disable-background-mode` und `msEdgeStartupBoost`: sonst läuft der Browser nach dem
-    letzten Fenster weiter, und genut würde nie enden."""
+    letzten Fenster weiter, und genUt würde nie enden."""
     return [str(fund.pfad), f"--app={url}", f"--user-data-dir={profil}", f"--class={app_id}", "--no-first-run",
             "--no-default-browser-check", "--disable-sync", f"--disk-cache-size={CACHE_BYTES}",
-            "--disable-background-mode", "--disable-features=msEdgeStartupBoost,Translate",
+            "--disable-background-mode", "--disable-features=msEdgeStartupBoost,Translate", *_groesse(profil),
             *shlex.split(os.environ.get("GENUT_BROWSER_EXTRA", ""), posix=os.name != "nt")]

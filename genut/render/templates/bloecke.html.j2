@@ -219,9 +219,9 @@
     <div class="box-k"><span class="formel-t">Buchungssatz</span>{% if b.beleg %}<span class="bs-beleg">{{ b.beleg }}</span>{% endif %}{{ badges(b, true) }}</div>
     <p class="bs-text">{{ b.text | mdi }}</p>
     <div class="bs-wrap" role="group" aria-label="Buchungssatz: Soll an Haben">
-      <div class="bs-seite"><div class="bs-kopf">Soll</div><ul class="bs-liste">{% for x in b.soll %}<li><span class="bs-konto">{{ x.konto }}</span><span class="bs-betrag">{{ x.betrag }}</span></li>{% endfor %}</ul></div>
+      <div class="bs-seite"><div class="bs-kopf">Soll</div><ul class="bs-liste">{% for x in b.soll %}<li><span class="bs-konto">{{ x.konto }}</span><span class="bs-betrag">{{ x.betrag | betrag(b) }}</span></li>{% endfor %}</ul></div>
       <div class="bs-an" aria-hidden="true">an</div>
-      <div class="bs-seite"><div class="bs-kopf">Haben</div><ul class="bs-liste">{% for x in b.haben %}<li><span class="bs-konto">{{ x.konto }}</span><span class="bs-betrag">{{ x.betrag }}</span></li>{% endfor %}</ul></div>
+      <div class="bs-seite"><div class="bs-kopf">Haben</div><ul class="bs-liste">{% for x in b.haben %}<li><span class="bs-konto">{{ x.konto }}</span><span class="bs-betrag">{{ x.betrag | betrag(b) }}</span></li>{% endfor %}</ul></div>
     </div>
   </figure>
 {% elif b.typ == 'kalkulation' %}

@@ -40,7 +40,7 @@ from .modelle.base import ModellFehler, waehlen
 from .modelle.lauf import Abgebrochen, Lauf, mit_lauf
 from .patch import finden, ids_vergeben, loeschen
 from .pipeline import Pipeline, fotos_hinzufuegen
-from .projekt import Projekt
+from .projekt import NAME_MAX, Projekt, atomar_schreiben
 from .pruefer import elemente
 from .render import renderer
 from .render.renderer import diagramm_hash
@@ -53,10 +53,10 @@ async def _lebenslauf(_app: FastAPI):
     yield
 
 
-app = FastAPI(title="gen_Ut", docs_url="/api/docs", redoc_url=None, lifespan=_lebenslauf)
+app = FastAPI(title="genUt", docs_url="/api/docs", redoc_url=None, lifespan=_lebenslauf)
 UI = WURZEL / "ui"
 VERSION_AKTIV = WURZEL / "versionen" / "AKTIV"  # Name der Version, fehlt auf master
-UI_STAND = 14  # steht auch in ui/index.html; nur nötig, um einmal alte Einträge im Browser-Cache zu umgehen
+UI_STAND = 15  # steht auch in ui/index.html; nur nötig, um einmal alte Einträge im Browser-Cache zu umgehen
 MATHJAX = WURZEL / "node_modules" / "mathjax-full" / "es5" / "tex-svg-full.js"
 
 
@@ -272,7 +272,7 @@ class Job:
                 modell = (laden().get(ki) or {}).get("modell") or "automatisch"
             except Exception:  # noqa: BLE001  defekte Konfiguration darf den Vorgang nicht stören
                 modell = "automatisch"
-            kopf = [f"genut {vorgang.genut_version()} ({vorgang.ausgabe()}) · Vorgang: "
+            kopf = [f"genUt {vorgang.genut_version()} ({vorgang.ausgabe()}) · Vorgang: "
                     f"{ART_NAMEN.get(self.art, self.art)} · Projekt: {self.slug}",
                     f"Start: {self.start_zeit:%Y-%m-%d %H:%M:%S} · KI: {ki} (Modell: {modell})"]
             self._protokoll = vorgang.Protokoll(self.protokoll_pfad, kopf)
@@ -341,7 +341,7 @@ class Jobs:
 
     def alle_abbrechen(self, warten_s: float = 5) -> int:
         """Bricht alle laufenden Vorgänge ab und wartet zusammen höchstens `warten_s` auf ihr Ende (Feature 013:
-        genut endet mit dem Fenster). Rückgabe: Anzahl der Vorgänge mit Abbruchwunsch."""
+        genUt endet mit dem Fenster). Rückgabe: Anzahl der Vorgänge mit Abbruchwunsch."""
         laufende = [j for j in list(self.jobs.values()) if j.abbrechen() == "laeuft"]
         ende = time.monotonic() + warten_s
         for j in laufende:
@@ -719,10 +719,16 @@ def projektliste_abfrage(modus: str = "gruppen", sortierung: str = "gebaut"):
         raise HTTPException(400, "Ungültiger Modus oder ungültige Sortierung")
 
 
+def _name_pruefen(name: str, bisher: str | None = None) -> None:
+    if not name.strip():
+        raise HTTPException(400, "Name fehlt")
+    if len(name.strip()) > NAME_MAX and name.strip() != bisher:   # ein alter, längerer Name darf bleiben
+        raise HTTPException(400, f"Der Name ist zu lang (höchstens {NAME_MAX} Zeichen)")
+
+
 @app.post("/api/projekte")
 def projekt_neu(daten: NeuesProjekt):
-    if not daten.name.strip():
-        raise HTTPException(400, "Name fehlt")
+    _name_pruefen(daten.name)
     if not faecher.gibt_es(daten.fach):   # ob es in „Meine Fächer“ aktiv ist, spielt keine Rolle (014, FR-007)
         raise HTTPException(400, f"Unbekanntes Fach {daten.fach!r}")
     modell = daten.modell or laden()["modell"]["standard"]
@@ -765,6 +771,9 @@ def projekt_aendern(slug: str, daten: ProjektAenderung, roh_body: dict = Depends
     if daten.modell is not None and daten.modell != m.modell and (
             api_profile.kennung_von(daten.modell) or cli_profile.kennung_von(daten.modell)):
         _ki_pruefen(daten.modell)   # ein Projekt darf auf ein fehlendes Profil zeigen, aber keines neu wählen
+    if daten.name is not None:
+        _name_pruefen(daten.name, m.name)
+        daten.name = daten.name.strip()
     roh = m.model_dump()
     for k, v in daten.model_dump(exclude_none=True).items():
         if k == "gruppe":
@@ -901,9 +910,9 @@ def transkript_speichern(slug: str, datei: str, daten: TranskriptDaten):
     f = next((f for f in m.fotos if f.datei == datei), None)
     if f is None:
         raise HTTPException(404)
-    if f.status == "verarbeitet":
-        raise HTTPException(400, "Foto ist schon verarbeitet; Änderungen wirken nicht mehr")
     p.transkript_speichern(datei, daten.md)
+    if f.status == "verarbeitet":   # schon in der Lernseite: wirkt erst, wenn sie ganz neu erzeugt wird
+        return {"ok": True, "status": f.status}
     f.status = "kontrolliert" if daten.kontrolliert else "transkribiert"
     if daten.ausgeschlossen is not None:
         f.ausgeschlossen = daten.ausgeschlossen
@@ -948,6 +957,7 @@ def nur_markiert_setzen(slug: str, daten: NurMarkiertDaten):
 
 class JobAuftrag(BaseModel):
     art: str
+    neu: bool = False   # nur „generieren“: die Lernseite von vorn erzeugen statt ergänzen
     dateien: list[str] | None = None
     id: str | None = None
     hinweis: str = ""
@@ -972,7 +982,7 @@ def job_starten(slug: str, auftrag: JobAuftrag):
     if auftrag.art == "transkribieren":
         fn = lambda job: {"dateien": pl(job).transkribieren(dateien=auftrag.dateien)}  # noqa: E731
     elif auftrag.art == "generieren":
-        fn = lambda job: pl(job).generieren()  # noqa: E731
+        fn = lambda job: pl(job).generieren(neu=auftrag.neu)  # noqa: E731
     elif auftrag.art == "block_neu":
         if not auftrag.id:
             raise HTTPException(400, "id fehlt")
@@ -1141,6 +1151,32 @@ def seite(slug: str):
     if not p.ausgabe.exists():
         return HTMLResponse("<p style='font:16px system-ui;padding:20px'>Noch keine Seite gebaut.</p>")
     return HTMLResponse(p.ausgabe.read_text(encoding="utf-8"), headers={"Cache-Control": "no-store"})
+
+
+FORTSCHRITT_MAX = 500_000   # Zeichen; eine große Lernseite braucht wenige Tausend
+
+
+@app.get("/api/fortschritt")
+def fortschritt_lesen():
+    """Gesicherter Übungsfortschritt je Projekt, `null` ohne Sicherung (ui/fortschritt.js)."""
+    aus = {}
+    for p in Projekt.alle():
+        try:
+            d = json.loads((p.ordner / "fortschritt.json").read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            d = None
+        aus[p.slug] = d if isinstance(d, dict) else None
+    return aus
+
+
+@app.put("/api/projekte/{slug}/fortschritt")
+def fortschritt_speichern(slug: str, daten: dict):
+    p = projekt(slug)
+    text = json.dumps(daten, ensure_ascii=False)
+    if len(text) > FORTSCHRITT_MAX:
+        raise HTTPException(413, "Der Fortschritt ist zu groß")
+    atomar_schreiben(p.ordner / "fortschritt.json", text)
+    return {"ok": True}
 
 
 @app.get("/api/projekte/{slug}/download")

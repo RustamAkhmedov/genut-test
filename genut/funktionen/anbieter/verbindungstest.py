@@ -42,7 +42,7 @@ PUNKT_LIMIT_S = 120.0   # s je Prüfpunkt
 CLI_LIMIT_S = 300.0     # s je Prüfpunkt bei Abo-Programmen (sie brauchen länger)
 VERFALL_S = 600.0       # s nach dem Ende, dann ist der Auftrag weg
 
-GRUND_BILD = ("Dieses Modell kann keine Bilder lesen. genut braucht das, um deine Fotos abzuschreiben. "
+GRUND_BILD = ("Dieses Modell kann keine Bilder lesen. genUt braucht das, um deine Fotos abzuschreiben. "
               "Wähle ein anderes Modell.")
 GRUND_JSON = "Dieses Modell liefert die Inhalte nicht im nötigen Format. Wähle ein anderes Modell."
 GRUND_ZEIT = "Das Modell hat zu lange gebraucht. Wähle ein anderes Modell."

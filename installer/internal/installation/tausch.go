@@ -213,6 +213,9 @@ func (v *Vorgang) Abschliessen() error {
 	if err := v.merken(); err != nil {
 		return err
 	}
+	if v.j.Neu && liesmichVonUns(v.j.Ziel) {
+		_ = os.Remove(v.ziel(Liesmich)) // „genUt wurde aus diesem Ordner entfernt“ stimmt jetzt nicht mehr
+	}
 	return v.wegraeumen()
 }
 
@@ -275,12 +278,13 @@ func (v *Vorgang) altesZurueck() error {
 // neuesEntfernen löscht eine unfertige Neuinstallation. Nur mit dem eigenen Marker im Ziel, und nie, wenn dort schon
 // Projekte liegen.
 func (v *Vorgang) neuesEntfernen() error {
-	if !datei(v.j.Ziel, Marker) || hatProjekte(v.j.Ziel) {
-		return nil
-	}
 	vorher := map[string]bool{Marker: true}
 	for _, name := range v.j.Vorhandenes {
 		vorher[name] = true
+	}
+	// Projekte, die schon vorher da waren, bleiben über `vorher` liegen und halten das Aufräumen nicht auf
+	if !datei(v.j.Ziel, Marker) || (hatProjekte(v.j.Ziel) && !vorher["projekte"]) {
+		return nil
 	}
 	eintraege, err := os.ReadDir(v.j.Ziel)
 	if err != nil {

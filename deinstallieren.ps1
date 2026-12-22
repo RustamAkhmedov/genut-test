@@ -1,4 +1,4 @@
-﻿# gen_Ut – Deinstallation für Windows (Feature 011)
+﻿# genUt – Deinstallation für Windows (Feature 011)
 #
 #   deinstallieren.bat                        (Doppelklick) fragt alles, wartet am Ende auf eine Taste
 #   deinstallieren.bat -Hilfe
@@ -78,21 +78,21 @@ function Beenden([int]$code) {
 
 function Hilfe {
     Write-Output @'
-gen_Ut – Deinstallation für Windows
+genUt – Deinstallation für Windows
 
   deinstallieren.bat                        fragt alles, wartet am Ende auf eine Taste
   deinstallieren.bat -Hilfe                 diese Hilfe, ändert nichts
   deinstallieren.bat -Ja                    Deinstallation bestätigen (ohne Rückfrage)
         -Zip <ordner> | -KeinZip            Projekte vorher als Zip sichern (Ziel-Ordner) oder nicht
-        -ZipVorhanden <datei>               Zip wurde schon angelegt (Knopf in genut), nur für den Bericht
+        -ZipVorhanden <datei>               Zip wurde schon angelegt (Knopf in genUt), nur für den Bericht
         -Projekte behalten|loeschen         Projekte behalten (Standard) oder löschen
         -WarteAuf <pid>                     erst weitermachen, wenn dieser Prozess beendet ist (max. 30 s)
         -Bericht <datei>                    Bericht zusätzlich in diese Datei schreiben
         -OhnePause                          am Ende nicht auf eine Taste warten
-        -Wurzel <ordner>                    genut-Ordner (nötig, wenn dieses Skript nicht darin liegt)
+        -Wurzel <ordner>                    genUt-Ordner (nötig, wenn dieses Skript nicht darin liegt)
 
 Auch die Schreibweise von deinstallieren.sh geht: --ja --kein-zip --projekte behalten.
-Entfernt wird nur genut selbst: der genut-Ordner mit Programm, Python-Umgebung, Node-Paketen, Einstellungen und
+Entfernt wird nur genUt selbst: der genUt-Ordner mit Programm, Python-Umgebung, Node-Paketen, Einstellungen und
 Schlüsseldatei (.env) sowie die Einträge genUt im Startmenü und auf dem Desktop, wenn sie auf diesen Ordner
 zeigen. Claude, Ollama, uv/Python und Git bleiben. Projekte bleiben, wenn du nichts anderes sagst.
 Ohne Konsole fragt das Skript nichts: Dann braucht es -Ja und, wenn es Projekte gibt, -Zip, -ZipVorhanden oder
@@ -290,7 +290,7 @@ function ProzessLebt([string]$id) {
     return ($null -ne $p -and -not $p.HasExited)
 }
 
-function IstGenutProzess([string]$id) {   # PID kann wiederverwendet sein: nur Prozesse, die genut nennen
+function IstGenutProzess([string]$id) {   # PID kann wiederverwendet sein: nur Prozesse, die genUt nennen
     $zeile = ""
     try { $zeile = [string](Get-CimInstance Win32_Process -Filter "ProcessId = $id" -ErrorAction Stop).CommandLine } catch { }
     if (-not $zeile) { try { $zeile = [string](Get-WmiObject Win32_Process -Filter "ProcessId = $id" -ErrorAction Stop).CommandLine } catch { } }
@@ -302,7 +302,7 @@ function IstGenutProzess([string]$id) {   # PID kann wiederverwendet sein: nur P
     return $false
 }
 
-function LaufenderServer {   # PID von genut aus der PID-Datei, falls er läuft, sonst ""
+function LaufenderServer {   # PID von genUt aus der PID-Datei, falls er läuft, sonst ""
     $datei = Join-Path $script:Wurzel ".werkzeuge\server.pid"
     if (-not (Test-Path -LiteralPath $datei -PathType Leaf)) { return "" }
     $z = @([IO.File]::ReadAllLines($datei))
@@ -324,14 +324,14 @@ function ProzessBeenden([string]$id) {
     return (Warten $id 30000)
 }
 
-function FensterProzesse {   # Browser, der mit dem Profil dieses genut-Ordners läuft (App-Fenster, 013)
+function FensterProzesse {   # Browser, der mit dem Profil dieses genUt-Ordners läuft (App-Fenster, 013)
     $profil = (Join-Path $script:Wurzel ".werkzeuge\fenster\profil").ToLowerInvariant()
     $alle = @()
     try { $alle = @(Get-CimInstance Win32_Process -Filter "Name = 'chrome.exe' OR Name = 'msedge.exe'" -ErrorAction Stop) } catch { }
     return @($alle | Where-Object { $_.CommandLine -and ([string]$_.CommandLine).ToLowerInvariant().Contains($profil) } | ForEach-Object { [int]$_.ProcessId })
 }
 
-function FensterSchliessen {   # Offen hielte der Browser sein Profil fest, Windows könnte den genut-Ordner nicht löschen
+function FensterSchliessen {   # Offen hielte der Browser sein Profil fest, Windows könnte den genUt-Ordner nicht löschen
     if (-not (Existiert (Join-Path $script:Wurzel ".werkzeuge\fenster\profil"))) { return }
     # Knopf im App-Fenster: Die letzte Seite (Den Bericht findest du ...) soll man noch lesen können
     if ($script:WarteAuf) {
@@ -364,7 +364,7 @@ function ZipName([string]$ziel) {   # wie sicherung.zip_name
 
 function ZipZielPruefen([string]$ziel) {
     if (-not $ziel -or -not (Test-Path -LiteralPath $ziel -PathType Container)) { $script:ZipFehler = "Den Ordner $ziel gibt es nicht."; return $false }
-    if (Unter $ziel $script:Wurzel) { $script:ZipFehler = "Das Ziel liegt im genut-Ordner und würde mit gelöscht."; return $false }
+    if (Unter $ziel $script:Wurzel) { $script:ZipFehler = "Das Ziel liegt im genUt-Ordner und würde mit gelöscht."; return $false }
     if ((Test-Path -LiteralPath $script:Proj) -and (Unter $ziel $script:Proj)) { $script:ZipFehler = "Das Ziel liegt im Projektordner."; return $false }
     return $true
 }
@@ -580,10 +580,10 @@ function AussenEntfernen {   # Verknüpfungen und Manifest-Einträge außerhalb 
             if ($passt) {
                 if (Weg $p) { Notiz-Entfernt "$p (Verknüpfung)" }
             } elseif ($art -ne "bekannt") {
-                Notiz-Uebrig $p "zeigt nicht auf diesen genut-Ordner"
+                Notiz-Uebrig $p "zeigt nicht auf diesen genUt-Ordner"
             }
         } else {
-            Notiz-Uebrig $p "liegt außerhalb des genut-Ordners, nicht sicher genut-eigen"
+            Notiz-Uebrig $p "liegt außerhalb des genUt-Ordners, nicht sicher genUt-eigen"
         }
     }
 }
@@ -593,19 +593,23 @@ function LiesmichSchreiben {   # Kennzeile für einen späteren Lauf (Rest), Tex
     try {
         if ($script:BehaltenInnen) {
             $rel = $script:Proj.Substring($script:Wurzel.Length).TrimStart([char]92)
-            TextSchreiben $datei @(
+            if ($rel -eq "projekte") {
+                $wieder = @("So nutzt du sie wieder: Installiere genUt in genau diesen Ordner, dann sind sie gleich wieder da.",
+                            "In einem anderen Ordner: Kopiere den Inhalt von '$rel' in den Ordner 'projekte' dort.")
+            } else {
+                $wieder = @("So nutzt du sie wieder: Installiere genUt neu und kopiere den Inhalt von '$rel'",
+                            "in den Ordner 'projekte' der neuen Installation.")
+            }
+            TextSchreiben $datei (@(
                 "genut-deinstalliert",
-                ("genut wurde am " + (Get-Date).ToString("dd.MM.yyyy") + " aus diesem Ordner entfernt."),
+                ("genUt wurde am " + (Get-Date).ToString("dd.MM.yyyy") + " aus diesem Ordner entfernt."),
                 "",
                 "Im Ordner '$rel' liegen deine Projekte, unverändert.",
-                "",
-                "So nutzt du sie wieder: Installiere genut neu und kopiere den Inhalt von '$rel'",
-                "in den Ordner 'projekte' der neuen Installation.",
-                "So löschst du sie: Lösche diesen ganzen Ordner.")
+                "") + $wieder + @("So löschst du sie: Lösche diesen ganzen Ordner."))
         } else {
             TextSchreiben $datei @(
                 "genut-deinstalliert",
-                "genut wird gerade aus diesem Ordner entfernt. Ist diese Datei noch da, wurde die Deinstallation",
+                "genUt wird gerade aus diesem Ordner entfernt. Ist diese Datei noch da, wurde die Deinstallation",
                 "unterbrochen: Du kannst diesen Ordner löschen.")
         }
     } catch { }
@@ -629,7 +633,7 @@ function Herkunft([string]$programm) {
 function Anleitung {
     $z = New-Object System.Collections.Generic.List[string]
     $z.Add("Claude Code – " + (Herkunft "claude"))
-    $z.Add("  genut hat es nicht entfernt. Andere Programme können es ebenfalls nutzen.")
+    $z.Add("  genUt hat es nicht entfernt. Andere Programme können es ebenfalls nutzen.")
     $z.Add("  Entfernen laut offizieller Anleitung (https://code.claude.com/docs/en/setup), in PowerShell:")
     $z.Add('    Remove-Item -Path "$env:USERPROFILE\.local\bin\claude.exe" -Force')
     $z.Add('    Remove-Item -Path "$env:USERPROFILE\.local\share\claude" -Recurse -Force')
@@ -637,7 +641,7 @@ function Anleitung {
     $z.Add("  sie, sind auch die Einstellungen anderer Claude-Programme weg. Andere Installationswege (npm, winget): siehe Anleitung.")
     $z.Add("")
     $z.Add("uv und das darüber geladene Python – " + (Herkunft "uv"))
-    $z.Add("  genut hat es nicht entfernt. Andere Programme können es ebenfalls nutzen.")
+    $z.Add("  genUt hat es nicht entfernt. Andere Programme können es ebenfalls nutzen.")
     $z.Add("  Entfernen laut offizieller Anleitung (https://docs.astral.sh/uv/getting-started/installation/), in PowerShell:")
     $z.Add('    uv cache clean')
     $z.Add('    rm -r "$(uv python dir)"')
@@ -647,12 +651,12 @@ function Anleitung {
     $z.Add('    rm $HOME\.local\bin\uvw.exe')
     $z.Add("")
     $z.Add("Ollama und die geladenen Modelle – " + (Herkunft "ollama"))
-    $z.Add("  genut hat es nicht entfernt. Andere Programme können es ebenfalls nutzen. Modelle belegen oft mehrere GB.")
+    $z.Add("  genUt hat es nicht entfernt. Andere Programme können es ebenfalls nutzen. Modelle belegen oft mehrere GB.")
     $z.Add("  Entfernen: Einstellungen > Apps > Installierte Apps > Ollama > Deinstallieren.")
     $z.Add("  Modelle löschen: den Ordner %HOMEPATH%\.ollama. Anleitung: https://docs.ollama.com/windows")
     $z.Add("")
     $z.Add("Git – " + (Herkunft "git"))
-    $z.Add("  genut hat es nicht entfernt. Andere Programme können es ebenfalls nutzen.")
+    $z.Add("  genUt hat es nicht entfernt. Andere Programme können es ebenfalls nutzen.")
     $z.Add("  Entfernen: Einstellungen > Apps > Installierte Apps > Git > Deinstallieren, oder in PowerShell:")
     $z.Add("    winget uninstall --id Git.Git -e")
     return ,$z
@@ -664,7 +668,7 @@ function BerichtText {
     if ($script:Entfernt.Count) { foreach ($e in $script:Entfernt) { $z.Add($e) } } else { $z.Add("- nichts") }
     $z.Add("")
     $z.Add("== Nicht entfernt ==")
-    if ($script:Uebrig.Count) { foreach ($e in $script:Uebrig) { $z.Add($e) } } else { $z.Add("- nichts, was zu genut gehört") }
+    if ($script:Uebrig.Count) { foreach ($e in $script:Uebrig) { $z.Add($e) } } else { $z.Add("- nichts, was zu genUt gehört") }
     if ($script:ManifestHinweis) { $z.Add("- " + $script:ManifestHinweis) }
     $z.Add("")
     $z.Add("== Deine Projekte ==")
@@ -677,21 +681,24 @@ function BerichtText {
     }
     if ($script:ZipPfad) { $z.Add("Zip: " + $script:ZipPfad) } else { $z.Add("Kein Zip angelegt.") }
     if ($script:ProjErgebnis -eq "behalten" -or $script:ZipPfad) {
-        $z.Add("So nutzt du sie wieder: Installiere genut neu und kopiere die Projekte (aus dem Zip den Inhalt von")
+        if ($script:BehaltenInnen -and $script:Proj.Substring($script:Wurzel.Length).TrimStart([char]92) -eq "projekte") {
+            $z.Add("Installierst du genUt wieder in denselben Ordner, sind deine Projekte gleich wieder da.")
+        }
+        $z.Add("So nutzt du sie woanders: Installiere genUt neu und kopiere die Projekte (aus dem Zip den Inhalt von")
         $z.Add("'genut-Projekte') in den Ordner 'projekte' der neuen Installation.")
     }
     $z.Add("")
-    $z.Add("== Programme, die genut genutzt hat ==")
+    $z.Add("== Programme, die genUt genutzt hat ==")
     foreach ($e in (Anleitung)) { $z.Add($e) }
     $z.Add("")
     $z.Add("== Schlüssel und Browserdaten ==")
     $z.Add("Widerrufe deine API-Schlüssel beim Anbieter, wenn du sie nicht mehr brauchst.")
     $z.Add("  Gemini: https://aistudio.google.com/apikey")
     $z.Add("  Weitere KIs (API-Profile): auf der Seite des jeweiligen Anbieters.")
-    if (Existiert (Join-Path $script:Wurzel ".env")) { $z.Add("Die Schlüsseldatei .env liegt noch im genut-Ordner.") }
+    if (Existiert (Join-Path $script:Wurzel ".env")) { $z.Add("Die Schlüsseldatei .env liegt noch im genUt-Ordner.") }
     else { $z.Add("Die Schlüsseldatei .env ist gelöscht.") }
-    $z.Add("Browserdaten: Lernseiten merken sich Einstellungen und Fortschritt im Browser. Das verschwindet, wenn du")
-    $z.Add("im Browser die Websitedaten löschst (für 127.0.0.1 und geöffnete Lernseiten-Dateien).")
+    $z.Add("Dein Übungsfortschritt liegt bei den Projekten. Lernseiten, die du als Datei geöffnet hast, merken ihn sich nur")
+    $z.Add("im Browser, bis du dort die Websitedaten löschst.")
     return ,$z
 }
 
@@ -710,8 +717,8 @@ function BerichtAusgeben {
 # ---------------------------------------------------------------- Ablauf
 function Uebersicht {
     Titel "Übersicht"
-    Info "genut-Ordner: $($script:Wurzel)"
-    Info "Das wird entfernt: der genut-Ordner mit Programm, Python-Umgebung (.venv), Node-Paketen, Einstellungen,"
+    Info "genUt-Ordner: $($script:Wurzel)"
+    Info "Das wird entfernt: der genUt-Ordner mit Programm, Python-Umgebung (.venv), Node-Paketen, Einstellungen,"
     Info "  Schlüsseldatei (.env) und Startbefehlen, dazu die Einträge genUt im Startmenü und auf dem Desktop."
     Info "Das bleibt: Claude, Ollama, uv/Python und Git. Der Bericht am Ende sagt, wie du sie selbst entfernst."
     if ($script:Anzahl -gt 0) { Info "Projekte: $($script:Anzahl) in $($script:Proj) (bleiben, wenn du nichts anderes sagst)" }
@@ -740,32 +747,32 @@ function Fragen {   # Rückfragen 2–4; $false = abgebrochen
         }
     }
     if (-not $script:Ja) {
-        if (-not (Frage "genut jetzt deinstallieren?" "n")) { Info "Abgebrochen, nichts wurde geändert."; return $false }
+        if (-not (Frage "genUt jetzt deinstallieren?" "n")) { Info "Abgebrochen, nichts wurde geändert."; return $false }
     }
     return $true
 }
 
 function GenutStoppen {   # 0 = weiter, sonst Exit-Code
     if ($script:WarteAuf) {
-        Info "Warte, bis genut sich beendet hat ..."
+        Info "Warte, bis genUt sich beendet hat ..."
         if (-not (Warten $script:WarteAuf 30000)) {
             $id = LaufenderServer
             if ($id -eq $script:WarteAuf) {
-                if (-not (ProzessBeenden $id)) { Fehler "genut (PID $id) ließ sich nicht beenden. Es wurde nichts gelöscht."; return 1 }
+                if (-not (ProzessBeenden $id)) { Fehler "genUt (PID $id) ließ sich nicht beenden. Es wurde nichts gelöscht."; return 1 }
             } else { Fehler "Prozess $($script:WarteAuf) läuft noch. Es wurde nichts gelöscht."; return 2 }
         }
     }
     $id = LaufenderServer
     if (-not $id) { return 0 }
     if ($script:Interaktiv) {
-        if (-not (Frage "genut läuft gerade (PID $id). Jetzt beenden?" "j")) { Info "Abgebrochen, nichts wurde geändert."; return 3 }
+        if (-not (Frage "genUt läuft gerade (PID $id). Jetzt beenden?" "j")) { Info "Abgebrochen, nichts wurde geändert."; return 3 }
     } elseif (-not $script:WarteAuf) {
-        Fehler "genut läuft gerade (PID $id). Beende genut zuerst. Es wurde nichts geändert."
+        Fehler "genUt läuft gerade (PID $id). Beende genUt zuerst. Es wurde nichts geändert."
         return 2
     }
-    Info "Beende genut (PID $id) ..."
-    if (-not (ProzessBeenden $id)) { Fehler "genut (PID $id) ließ sich nicht beenden. Es wurde nichts gelöscht."; return 1 }
-    Ok "genut ist beendet."
+    Info "Beende genUt (PID $id) ..."
+    if (-not (ProzessBeenden $id)) { Fehler "genUt (PID $id) ließ sich nicht beenden. Es wurde nichts gelöscht."; return 1 }
+    Ok "genUt ist beendet."
     return 0
 }
 
@@ -798,7 +805,7 @@ function Entfernen {   # Projekte (falls gewählt) -> außen -> Wurzel -> Merkma
         $script:ProjErgebnis = "behalten"
     }
     AussenEntfernen
-    Info "Lösche den genut-Ordner $($script:Wurzel) ..."
+    Info "Lösche den genUt-Ordner $($script:Wurzel) ..."
     Leeren $script:Wurzel
     LiesmichSchreiben
     foreach ($n in @("genut", "pyproject.toml", "setup.sh", "setup.ps1", "deinstallieren.sh", "deinstallieren.bat")) {
@@ -808,18 +815,18 @@ function Entfernen {   # Projekte (falls gewählt) -> außen -> Wurzel -> Merkma
     if ($script:BehaltenInnen) {
         $null = Weg $eigene
         $rel = $script:Proj.Substring($script:Wurzel.Length).TrimStart([char]92)
-        Notiz-Entfernt "alles im genut-Ordner $($script:Wurzel) außer '$rel' und LIESMICH.txt"
+        Notiz-Entfernt "alles im genUt-Ordner $($script:Wurzel) außer '$rel' und LIESMICH.txt"
     } else {
         $null = Weg (Join-Path $script:Wurzel "LIESMICH.txt")
         $null = Weg $eigene
         try { [IO.Directory]::Delete($script:Wurzel, $false) } catch { }
         if (Existiert $script:Wurzel) { Notiz-Uebrig $script:Wurzel "Ordner ist nicht leer oder in Benutzung" }
-        else { Notiz-Entfernt "$($script:Wurzel) (genut-Ordner mit Programm, Python-Umgebung, Node-Paketen, Einstellungen, Schlüsseldatei und Startbefehlen)" }
+        else { Notiz-Entfernt "$($script:Wurzel) (genUt-Ordner mit Programm, Python-Umgebung, Node-Paketen, Einstellungen, Schlüsseldatei und Startbefehlen)" }
     }
 }
 
 # ---------------------------------------------------------------- Start
-Write-Host "gen_Ut – Deinstallation" -ForegroundColor White
+Write-Host "genUt – Deinstallation" -ForegroundColor White
 try {
     if ($WurzelAngabe) { $Wurzel = Voll $WurzelAngabe } else { $Wurzel = Voll $PSScriptRoot }
 } catch { Fehler "Ungültiger Ordner: $WurzelAngabe"; Beenden 2 }
@@ -831,9 +838,9 @@ if ($Wurzel -eq [IO.Path]::GetPathRoot($Wurzel) -or ($profilVoll -and (Unter $pr
     Fehler "$Wurzel ist keine genut-Installation. Es wurde nichts geändert."; Beenden 2
 }
 if (-not (IstGenut)) {
-    if (IstRest) { Ok "genut ist hier schon entfernt (siehe LIESMICH.txt). Es wurde nichts geändert."; Beenden 0 }
+    if (IstRest) { Ok "genUt ist hier schon entfernt (siehe LIESMICH.txt). Es wurde nichts geändert."; Beenden 0 }
     Fehler "$Wurzel ist keine genut-Installation (es fehlen pyproject.toml, genut\ oder setup.ps1)."
-    Fehler "Das Skript muss im genut-Ordner liegen (oder -Wurzel nennen). Es wurde nichts geändert."
+    Fehler "Das Skript muss im genUt-Ordner liegen (oder -Wurzel nennen). Es wurde nichts geändert."
     Beenden 2
 }
 if (IstGit) {
@@ -847,7 +854,7 @@ if (IstSchule) {
     Beenden 0
 }
 if (-not (Projektordner)) {
-    Fehler "Der Projektordner $Proj ist ungültig (Benutzerordner, Laufwerk oder enthält genut). Es wurde nichts geändert."
+    Fehler "Der Projektordner $Proj ist ungültig (Benutzerordner, Laufwerk oder enthält genUt). Es wurde nichts geändert."
     Beenden 2
 }
 ManifestLesen
@@ -880,5 +887,5 @@ try {
 }
 BerichtAusgeben
 if ($Uebrig.Count -gt 0) { Warn "Fertig, aber nicht alles ließ sich entfernen (siehe 'Nicht entfernt')."; Beenden 1 }
-Ok "genut ist entfernt."
+Ok "genUt ist entfernt."
 Beenden 0
