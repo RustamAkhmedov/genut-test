@@ -27,7 +27,7 @@ export const HILFE = {
   'einst.pages.basis_url': 'Die Internetadresse, unter der die veröffentlichten Seiten erreichbar sind. Sie beginnt mit https://.',
 
   // ---- Felder der Dialoge „Neues Projekt“ und „Projekt-Einstellungen“
-  'feld.name': 'Der Name des Projekts, zum Beispiel das Thema oder das Kapitel. Du kannst ihn später ändern.',
+  'feld.name': 'Der Name des Projekts, zum Beispiel das Thema oder das Kapitel. Du kannst ihn später ändern, die Lernseite heißt dann auch so.',
   'feld.fach': 'Das Fach bestimmt, welche Bausteine und Prüfungen die KI nutzt, zum Beispiel Rechnungen in Mathematik.',
   'feld.modell': 'Diese KI liest die Fotos und schreibt die Lernseite. Du kannst sie pro Projekt wechseln.',
   'feld.gruppe': 'Mit Gruppen ordnest du deine Projekte, zum Beispiel nach Schuljahr oder Schularbeit.',

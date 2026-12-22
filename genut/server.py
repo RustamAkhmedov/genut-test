@@ -39,7 +39,7 @@ from .modelle import api_profile, cli_profile
 from .modelle.base import ModellFehler, waehlen
 from .modelle.lauf import Abgebrochen, Lauf, mit_lauf
 from .patch import finden, ids_vergeben, loeschen
-from .pipeline import Pipeline, fotos_hinzufuegen
+from .pipeline import Pipeline, fotos_hinzufuegen, seite_auffrischen
 from .projekt import NAME_MAX, Projekt, atomar_schreiben
 from .pruefer import elemente
 from .render import renderer
@@ -56,7 +56,7 @@ async def _lebenslauf(_app: FastAPI):
 app = FastAPI(title="genUt", docs_url="/api/docs", redoc_url=None, lifespan=_lebenslauf)
 UI = WURZEL / "ui"
 VERSION_AKTIV = WURZEL / "versionen" / "AKTIV"  # Name der Version, fehlt auf master
-UI_STAND = 15  # steht auch in ui/index.html; nur nötig, um einmal alte Einträge im Browser-Cache zu umgehen
+UI_STAND = 16  # steht auch in ui/index.html; nur nötig, um einmal alte Einträge im Browser-Cache zu umgehen
 MATHJAX = WURZEL / "node_modules" / "mathjax-full" / "es5" / "tex-svg-full.js"
 
 
@@ -81,6 +81,7 @@ def uebersicht(p: Projekt, markierungen: bool = True) -> dict:
             eintrag["markiert_wirksam"] = markierung.zustand(f.art, f.nur_markiert, md, f.ausgeschlossen)
     d["hat_seite"] = p.ausgabe.exists()
     d["laeuft"] = JOBS.laufend(p.slug)
+    d["dateiname"] = p.dateiname
     if p.hat_inhalt():
         doc = p.inhalt()
         d["zahlen"] = {"themen": len(doc.themen), "aufgaben": len(doc.aufgaben), "karten": len(doc.karten),
@@ -774,6 +775,9 @@ def projekt_aendern(slug: str, daten: ProjektAenderung, roh_body: dict = Depends
     if daten.name is not None:
         _name_pruefen(daten.name, m.name)
         daten.name = daten.name.strip()
+    umbenannt = daten.name is not None and daten.name != m.name and p.hat_inhalt()
+    if umbenannt and JOBS.laufend(slug):
+        raise HTTPException(409, "Für dieses Projekt läuft gerade ein Vorgang. Benenne es danach um.")
     roh = m.model_dump()
     for k, v in daten.model_dump(exclude_none=True).items():
         if k == "gruppe":
@@ -786,6 +790,11 @@ def projekt_aendern(slug: str, daten: ProjektAenderung, roh_body: dict = Depends
         p.meta_speichern(ProjektMeta.model_validate(roh))
     except ValidationError as e:
         raise HTTPException(400, str(e))
+    if umbenannt:   # auch die Lernseite heißt dann so; gebaut wird sie beim nächsten Öffnen
+        doc = p.inhalt()
+        doc.projekt.titel = daten.name
+        p.inhalt_speichern(doc)
+        p.vorlagen_stand_pfad.unlink(missing_ok=True)
     return uebersicht(p)
 
 
@@ -1150,6 +1159,8 @@ def seite(slug: str):
     p = projekt(slug)
     if not p.ausgabe.exists():
         return HTMLResponse("<p style='font:16px system-ui;padding:20px'>Noch keine Seite gebaut.</p>")
+    if not JOBS.laufend(slug):
+        seite_auffrischen(p)
     return HTMLResponse(p.ausgabe.read_text(encoding="utf-8"), headers={"Cache-Control": "no-store"})
 
 
@@ -1184,7 +1195,9 @@ def download(slug: str):
     p = projekt(slug)
     if not p.ausgabe.exists():
         raise HTTPException(404, "Noch keine Seite gebaut")
-    return FileResponse(p.ausgabe, filename=f"{p.slug}.html", media_type="text/html")
+    if not JOBS.laufend(slug):
+        seite_auffrischen(p)
+    return FileResponse(p.ausgabe, filename=p.dateiname, media_type="text/html")
 
 
 def _pages_aktiv():

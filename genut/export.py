@@ -8,6 +8,7 @@ from datetime import datetime
 from pathlib import Path
 
 from .config import laden
+from .pipeline import seite_auffrischen
 from .projekt import Projekt, atomar_schreiben
 from .prozess import ohne_fenster
 from .render.pages_index import index_html
@@ -60,6 +61,7 @@ def veroeffentlichen(p: Projekt, repo: Path | None = None, basis: str | None = N
 
     ziel = repo / p.slug / "index.html"
     ziel.parent.mkdir(parents=True, exist_ok=True)
+    seite_auffrischen(p)
     shutil.copy2(p.ausgabe, ziel)
 
     doc = p.inhalt()

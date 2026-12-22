@@ -6,6 +6,7 @@ from fastapi import APIRouter, HTTPException, Request, Response
 from fastapi.concurrency import run_in_threadpool
 from starlette.datastructures import UploadFile
 
+from ...pipeline import seite_auffrischen
 from ...projekt import Projekt
 from ...schutz import schreibschutz
 from .anlegen import alle_herkuenfte, importieren
@@ -94,5 +95,6 @@ def download(slug: str):
         raise HTTPException(404, "Projekt nicht gefunden")
     if not p.ausgabe.exists():
         raise HTTPException(404, "Noch keine Seite gebaut")
+    seite_auffrischen(p)
     return Response(importierbar(p), media_type="text/html; charset=utf-8",
-                    headers={"Content-Disposition": f'attachment; filename="{p.slug}.html"'})
+                    headers={"Content-Disposition": f'attachment; filename="{p.dateiname}"'})

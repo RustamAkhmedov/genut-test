@@ -1,0 +1,107 @@
+package installation
+
+import (
+	"encoding/binary"
+	"os"
+	"path/filepath"
+	"regexp"
+	"runtime"
+	"strings"
+	"unicode/utf16"
+)
+
+// Finden schlägt den Ordner vor: die schon installierte genUt-Version, sonst den Standardordner. Ohne das entstünde
+// eine zweite Installation, wenn genUt woanders liegt (Bot-Test Runde 2). Der Eintrag im System nennt den Ordner.
+func Finden(standard string) string {
+	heim, err := os.UserHomeDir()
+	if err != nil {
+		return standard
+	}
+	for _, o := range []string{ausEintrag(runtime.GOOS, heim, os.Getenv("APPDATA")), standard, filepath.Join(heim, "genUt")} {
+		if o == "" || !filepath.IsAbs(o) {
+			continue
+		}
+		if s, err := Pruefen(o); err == nil && s.Installation {
+			return s.Ordner
+		}
+	}
+	return standard
+}
+
+var (
+	pfadZeile = regexp.MustCompile(`(?m)^Path=(.+?)\r?$`)
+	cdZeile   = regexp.MustCompile(`(?m)^cd "(.+)" \|\| exit 1$`)
+	maskiert  = regexp.MustCompile(`\\(.)`)
+)
+
+// ausEintrag liest den genUt-Ordner aus dem Eintrag, den das Setup angelegt hat (setup.sh, setup.ps1).
+func ausEintrag(system, heim, appdata string) string {
+	switch system {
+	case "windows":
+		if appdata == "" {
+			return ""
+		}
+		b, _ := os.ReadFile(filepath.Join(appdata, "Microsoft", "Windows", "Start Menu", "Programs", "genUt.lnk"))
+		return lnkOrdner(b)
+	case "darwin":
+		b, _ := os.ReadFile(filepath.Join(heim, "Applications", "genUt.app", "Contents", "MacOS", "genut"))
+		if m := cdZeile.FindSubmatch(b); m != nil {
+			return maskiert.ReplaceAllString(string(m[1]), "$1")
+		}
+	default:
+		b, _ := os.ReadFile(filepath.Join(heim, ".local", "share", "applications", "genut-genut.desktop"))
+		if m := pfadZeile.FindSubmatch(b); m != nil {
+			return strings.NewReplacer(`\\`, `\`, `\s`, " ").Replace(string(m[1]))
+		}
+	}
+	return ""
+}
+
+// lnkOrdner liest „Ausführen in“ aus einer Windows-Verknüpfung ([MS-SHLLINK] 2.1–2.4), "" bei allem Unerwarteten.
+func lnkOrdner(b []byte) string {
+	if len(b) < 76 || binary.LittleEndian.Uint32(b) != 76 {
+		return ""
+	}
+	merkmale := binary.LittleEndian.Uint32(b[20:])
+	if merkmale&0x80 == 0 { // nicht Unicode
+		return ""
+	}
+	b = b[76:]
+	if merkmale&1 != 0 { // LinkTargetIDList: Länge ohne die zwei Bytes selbst
+		if len(b) < 2 || len(b) < 2+int(binary.LittleEndian.Uint16(b)) {
+			return ""
+		}
+		b = b[2+int(binary.LittleEndian.Uint16(b)):]
+	}
+	if merkmale&2 != 0 { // LinkInfo: Länge einschließlich der vier Bytes
+		if len(b) < 4 {
+			return ""
+		}
+		n := uint64(binary.LittleEndian.Uint32(b))
+		if n < 4 || n > uint64(len(b)) {
+			return ""
+		}
+		b = b[n:]
+	}
+	for _, bit := range []uint32{4, 8, 16} { // Name, relativer Pfad, Arbeitsordner
+		if merkmale&bit == 0 {
+			continue
+		}
+		if len(b) < 2 {
+			return ""
+		}
+		n := 2 * int(binary.LittleEndian.Uint16(b))
+		if len(b) < 2+n {
+			return ""
+		}
+		if bit == 16 {
+			zeichen := make([]uint16, n/2)
+			for i := range zeichen {
+				zeichen[i] = binary.LittleEndian.Uint16(b[2+2*i:])
+			}
+			return string(utf16.Decode(zeichen))
+		}
+		b = b[2+n:]
+	}
+	return ""
+}

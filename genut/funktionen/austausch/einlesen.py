@@ -34,7 +34,7 @@ MAX_STUECK = 60       # Zeichen je fremdem Textstück in Meldungen
 KEINE_DATEN = ("Diese Datei enthält keine Projektdaten. Bitte den Absender, sie mit dem Haken "
                "„Zum Importieren für Freunde“ neu herunterzuladen.")
 NEUER = "Diese Datei stammt aus einer neueren genUt-Version. Bitte genUt aktualisieren."
-KEIN_HTML = "Die Datei ist keine genut-Lernseite (keine lesbare HTML-Datei)."
+KEIN_HTML = "Die Datei ist keine genUt-Lernseite (keine lesbare HTML-Datei)."
 MEHRERE = "Die Datei enthält mehrere Datenblöcke und wird nicht importiert."
 UNGUELTIG = "Die Datei enthält keine gültigen Projektdaten: "
 ZU_VIELE = f"Die Datei enthält zu viele Bilder (höchstens {MAX_BILDER})."

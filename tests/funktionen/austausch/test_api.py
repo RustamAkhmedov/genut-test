@@ -3,6 +3,7 @@ import anyio
 import pytest
 from fastapi.testclient import TestClient
 
+from genut.render.renderer import vorlagen_stand
 from genut.config import laden
 from genut.pipeline import Pipeline
 from genut.projekt import Projekt
@@ -22,6 +23,7 @@ def c():
 @pytest.fixture
 def p(projekt_mit_inhalt):
     projekt_mit_inhalt.ausgabe.write_text(SEITE, encoding="utf-8")
+    projekt_mit_inhalt.vorlagen_stand_pfad.write_text(vorlagen_stand(), encoding="utf-8")   # gilt als aktuell gebaut
     return projekt_mit_inhalt
 
 

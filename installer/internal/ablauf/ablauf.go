@@ -146,7 +146,7 @@ func Neu(e Einstellungen) (*Ablauf, error) {
 		return nil, err
 	}
 	if e.Ziel == "" {
-		e.Ziel = standard
+		e.Ziel = installation.Finden(standard)
 	}
 	if e.Befehl == nil {
 		e.Befehl = setup.Befehl

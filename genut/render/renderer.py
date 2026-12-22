@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import base64
+import functools
+import hashlib
 import html
 import json
 import re
@@ -15,7 +17,7 @@ from markupsafe import Markup
 
 from .. import faecher, farbschemata
 from ..bilder import ausschnitt_base64
-from ..config import WURZEL, laden, node_befehl
+from ..config import PAKET, WURZEL, laden, node_befehl
 from ..prozess import ohne_fenster
 from ..schema import Dokument, FormelBlock, GraphBlock, SqlErgebnis
 
@@ -281,6 +283,17 @@ def html_bauen(doc: Dokument, fotos: Path | None, slug: str, diagramme: Path | N
         schemata=[(k, farbschemata.name(k)) for k in farbschemata.KENNUNGEN],
         js=Markup((ASSETS / "seite.js").read_text(encoding="utf-8")),
     )
+
+
+@functools.lru_cache(maxsize=1)
+def vorlagen_stand() -> str:
+    """Prüfsumme über alles, was das Aussehen einer Lernseite bestimmt. Ändert sie sich (Update), sind Seiten veraltet."""
+    h = hashlib.sha256()
+    for pfad in [*sorted(HIER.rglob("*")), PAKET / "farbschemata.py", PAKET / "daten" / "faecher.toml",
+                 WURZEL / "node" / "prerender.js"]:
+        if pfad.is_file() and pfad.suffix in (".py", ".j2", ".css", ".js", ".toml"):
+            h.update(pfad.name.encode() + b"\0" + pfad.read_bytes().replace(b"\r\n", b"\n") + b"\0")
+    return h.hexdigest()[:16]
 
 
 def rendern(doc: Dokument, fotos: Path | None, slug: str, ziel: Path, diagramme: Path | None = None,

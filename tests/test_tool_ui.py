@@ -1491,6 +1491,9 @@ def test_einst_standards_gelten_fuer_neue_projekte(seite):
     assert pg.locator('#dlg select[name="farbschema"] option').count() == 8   # „Wie Standard“ + sieben Schemata
     assert pg.locator('#dlg select[name="karten"] option').count() == 11      # automatisch + 1 bis 10
     _kein_querscroll(pg)
+    # zu langer Name: Meldung am Feld statt stillem Kürzen
+    pg.fill('#dlg input[name="name"]', "x" * 121)
+    assert pg.eval_on_selector('#dlg input[name="name"]', "e => e.validationMessage") == "Höchstens 120 Zeichen, das sind 121."
     pg.fill('#dlg input[name="name"]', "Mit Standards")
     pg.click('#dlg button[value="ja"]')
     pg.wait_for_function("location.hash.startsWith('#/p/')")
@@ -2537,7 +2540,7 @@ def test_tour_startet_nicht_bei_offenem_dialog(seite):
     _tour_mock(pg, start_ok=True, tour=True)
     pg.click("#neuBtn")
     pg.wait_for_selector("#dlg[open]")
-    gestartet = pg.evaluate("import('/ui/tour.js?v=15').then(m => m.tourStarten())")
+    gestartet = pg.evaluate("import('/ui/tour.js?v=16').then(m => m.tourStarten())")
     assert gestartet is False and pg.locator(".driver-popover").count() == 0
 
 
@@ -3402,7 +3405,7 @@ def test_browser_leiste_paketverwaltung_nur_unter_linux(seite, plattform, linux)
 def test_hinweise_nochmal_lesen_mit_spracherkennung(seite):
     """013 US7: Hinweise der Module sind nachlesbar; die Leiste hat keinen eigenen Text und fehlt dort."""
     pg, *_ = seite
-    pg.evaluate("import('/ui/hinweise.js?v=15').then(m => { m.hinweiseLesen(); })")
+    pg.evaluate("import('/ui/hinweise.js?v=16').then(m => { m.hinweiseLesen(); })")
     pg.wait_for_selector("#hinweis[open]")
     text = pg.inner_text("#hinweis")
     assert "Spracherkennung: wohin deine Stimme geht" in text and "Hinweis zum Browser" not in text

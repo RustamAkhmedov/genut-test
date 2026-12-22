@@ -1,11 +1,11 @@
 // gen_Ut – Werkzeug-UI (Vanilla JS, kein Build).
-import { vorgangZeigen, vorgangHelfer, alleStoppen, laufendeVorgaenge } from './vorgang.js?v=15';
-import { HILFE, hilfeEinsetzen, hilfeErgaenzen, leer } from './hilfe.js?v=15';
-import { einstellungenStart, seiteEinstellungen } from './einstellungen.js?v=15';
-import { hinweiseStart, popupPruefen, hinweiseVorAuftrag, hinweisModul, mitHinweis } from './hinweise.js?v=15';
-import { faecherStart, schuleBeimStart, fachAuswahlHtml, fachMerken } from './faecher.js?v=15';
-import { fortschrittStart } from './fortschritt.js?v=15';
-import { anzahl as markierungenZahl, ohneKennzeichenZeile, umschalten as markierungUmschalten, blockZeilen } from './markierung.js?v=15';
+import { vorgangZeigen, vorgangHelfer, alleStoppen, laufendeVorgaenge } from './vorgang.js?v=16';
+import { HILFE, hilfeEinsetzen, hilfeErgaenzen, leer } from './hilfe.js?v=16';
+import { einstellungenStart, seiteEinstellungen } from './einstellungen.js?v=16';
+import { hinweiseStart, popupPruefen, hinweiseVorAuftrag, hinweisModul, mitHinweis } from './hinweise.js?v=16';
+import { faecherStart, schuleBeimStart, fachAuswahlHtml, fachMerken } from './faecher.js?v=16';
+import { fortschrittStart } from './fortschritt.js?v=16';
+import { anzahl as markierungenZahl, ohneKennzeichenZeile, umschalten as markierungUmschalten, blockZeilen } from './markierung.js?v=16';
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
 const app = $('#app');
@@ -651,7 +651,7 @@ async function neuesProjekt() {
   const d = $('#dlg'), f = $('#dlgForm');
   f.innerHTML = `<h2>Neues Projekt</h2>
     <fieldset class="block"><legend>Projekt</legend><div class="raster raster-2">
-      <label class="feld"><span class="feld-kopf">Name<span data-hilfe="feld.name"></span></span><input type="text" name="name" required maxlength="${NAME_MAX}" placeholder="z. B. Integralrechnung" autofocus></label>
+      <label class="feld"><span class="feld-kopf">Name<span data-hilfe="feld.name"></span></span><input type="text" name="name" required placeholder="z. B. Integralrechnung" autofocus></label>
       <label class="feld"><span class="feld-kopf">Fach<span data-hilfe="feld.fach"></span></span><select name="fach">${fachAuswahlHtml(FAECHER)}</select></label></div></fieldset>
     <fieldset class="block"><legend>KI</legend><div class="raster raster-2">
       <label class="feld"><span class="feld-kopf">Modell<span data-hilfe="feld.modell"></span></span><select name="modell">
@@ -693,7 +693,11 @@ const NAME_MAX = 120;   // wie NAME_MAX in genut/projekt.py
 /** Ein Name nur aus Leerzeichen gilt als leer: Das Formular bleibt offen und sagt es am Feld. */
 function nameVerlangen(form) {
   const feld = form.elements.name;
-  const pruefen = () => feld.setCustomValidity(feld.value.trim() ? '' : 'Gib einen Namen ein.');
+  const alt = feld.value.trim();   // ein älteres Projekt darf seinen langen Namen behalten
+  const pruefen = () => {
+    const name = feld.value.trim();
+    feld.setCustomValidity(!name ? 'Gib einen Namen ein.' : name.length > NAME_MAX && name !== alt ? `Höchstens ${NAME_MAX} Zeichen, das sind ${name.length}.` : '');
+  };
   feld.addEventListener('input', pruefen); pruefen();
 }
 
@@ -752,7 +756,7 @@ async function projektEinstellungen(p) {
   const schemaAlt = e.farbschema || 'standard';
   f.innerHTML = `<h2>Einstellungen</h2>
     <fieldset class="block"><legend>Projekt</legend><div class="raster raster-2">
-      <label class="feld"><span class="feld-kopf">Name<span data-hilfe="feld.name"></span></span><input type="text" name="name" required maxlength="${Math.max(NAME_MAX, p.name.length)}" value="${esc(p.name)}"></label>
+      <label class="feld"><span class="feld-kopf">Name<span data-hilfe="feld.name"></span></span><input type="text" name="name" required value="${esc(p.name)}"></label>
       <label class="feld"><span class="feld-kopf">Gruppe<span data-hilfe="feld.gruppe"></span></span><select name="gruppe" id="gruppeSel">${gruppenOptionen(gruppen, p.gruppe || '')}</select></label>
       <label class="feld" id="gruppeNeuFeld" hidden>Name der neuen Gruppe<input type="text" name="gruppe_neu" maxlength="60"></label></div></fieldset>
     <fieldset class="block"><legend>KI</legend><div class="raster raster-2">
@@ -833,7 +837,7 @@ async function tabFotos(p, ziel) {
     try {
       const r = await api('POST', `/projekte/${p.slug}/fotos`, fd);
       const dok = r.neu.filter(f => f.art === 'dokument').length, foto = r.neu.length - dok;
-      toast([dok ? `${dok} Datei(en) eingelesen` : '', foto ? `${foto} Foto(s)/Seite(n) zum Transkribieren` : ''].filter(Boolean).join(' · '));
+      toast([dok ? `${dok} ${dok === 1 ? 'Datei' : 'Dateien'} eingelesen` : '', foto ? `${foto} ${foto === 1 ? 'Foto' : 'Fotos'} zum Ablesen` : ''].filter(Boolean).join(' · '));
     }
     catch (e) { toast(e.message, true); }
     route();
@@ -1096,7 +1100,7 @@ async function tabGenerieren(p, ziel) {
       </div>` : '';
   ziel.innerHTML = `
     ${schrittKopf('Lernseite generieren', `${bereit.length ? `<strong>${bereit.length} kontrollierte${bereit.length === 1 ? 's Foto' : ' Fotos'}</strong> werden verarbeitet${p.zahlen ? ' und in die bestehende Seite eingefügt (Bestehendes bleibt unverändert)' : ''}.` : p.zahlen ? 'Alle kontrollierten Texte sind schon in der Lernseite. Fehlt etwas, nimm „Ergänzen“ in der Vorschau oder lade neue Fotos hoch.' : 'Keine kontrollierten Fotos bereit.'}
-      ${offen.length ? `${offen.length} Foto(s) sind noch nicht kontrolliert und werden übersprungen.` : ''}`,
+      ${offen.length ? offen.length === 1 ? 'Ein Foto ist noch nicht kontrolliert und wird übersprungen.' : `${offen.length} Fotos sind noch nicht kontrolliert und werden übersprungen.` : ''}`,
       `<span class="knopf-hilfe"><button class="btn" id="bauen" ${p.zahlen && !p.laeuft ? '' : 'disabled'} title="Alles neu prüfen und bauen, ohne KI">Nur neu prüfen &amp; bauen</button><span data-hilfe="knopf.pruefen_bauen" data-name="Nur neu prüfen und bauen"></span></span>
        ${neuMoeglich ? `<span class="knopf-hilfe"><button class="btn" id="genNeu" ${p.laeuft ? 'disabled' : ''}>Ganz neu erzeugen …</button><span data-hilfe="knopf.neu_erzeugen" data-name="Ganz neu erzeugen"></span></span>` : ''}
        <span class="knopf-hilfe"><button class="btn primary" id="gen" ${bereit.length && !nurNichts && !p.laeuft ? '' : 'disabled'}>Generieren</button><span data-hilfe="knopf.generieren" data-name="Generieren"></span></span>`)}
@@ -1421,7 +1425,7 @@ async function tabExport(p, ziel) {
   ziel.innerHTML = `${schrittKopf('Herunterladen', 'Eine einzige HTML-Datei, funktioniert offline – per WhatsApp, Mail oder USB-Stick teilbar.',
     p.hat_seite ? `<span class="knopf-hilfe"><a class="btn primary" id="dlLink" href="/api/projekte/${p.slug}/download">Herunterladen</a><span data-hilfe="knopf.export" data-name="Herunterladen"></span></span>` : '')}
     <div class="raster">
-    ${p.hat_seite ? `<div class="export-datei block"><span class="dok-typ">HTML</span><div><strong>${esc(p.slug)}.html</strong><div data-bereich="export-herunterladen"></div></div></div>` : '<div data-leer="export"></div>'}
+    ${p.hat_seite ? `<div class="export-datei block"><span class="dok-typ">HTML</span><div><strong>${esc(p.dateiname)}</strong><div data-bereich="export-herunterladen"></div></div></div>` : '<div data-leer="export"></div>'}
     ${info ? `<div class="karte"><h2>Auf GitHub Pages veröffentlichen</h2>
       ${info.ok ? `<p>Ziel: <code>${esc(info.repo)}</code> → <a href="${esc(info.url)}" target="_blank" rel="noopener">${esc(info.url)}</a></p>
         ${info.status.veroeffentlicht ? `<p><span class="chip ok">online</span> zuletzt ${new Date(info.status.zuletzt).toLocaleString('de-AT')}</p>` : ''}

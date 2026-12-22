@@ -72,6 +72,16 @@ class Projekt:
         return self.ordner / "out" / "index.html"
 
     @property
+    def vorlagen_stand_pfad(self) -> Path:
+        """Mit welchem Stand der Vorlagen `ausgabe` gebaut wurde (renderer.vorlagen_stand)."""
+        return self.ordner / "out" / "vorlagen-stand.txt"
+
+    @property
+    def dateiname(self) -> str:
+        """Name der heruntergeladenen Lernseite: folgt dem Projektnamen, auch nach dem Umbenennen."""
+        return f"{slug_aus(self.meta().name)}.html"
+
+    @property
     def logs(self) -> Path:
         return self.ordner / "logs"
 

@@ -91,8 +91,10 @@ mjx-container svg{max-width:none}
 .schema-l select{font:inherit;font-size:.85rem;min-height:40px;border:0;background:transparent;color:var(--text);cursor:pointer;max-width:9.5em;padding:0 4px;text-overflow:ellipsis}
 .schema-l select:focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-radius:999px}
 .schema-pkt{width:14px;height:14px;border-radius:50%;background:var(--accent);border:1px solid var(--rand-feld);flex:none}
-@media (max-width:380px){.schema-l select{max-width:5.5em}}
+/* 700–899 px (Tablet, Vorschau in der App): sonst ist die Leiste breiter als die Seite */
+@media (max-width:899px){.theme-l{display:none}.schema-l{padding:0;width:44px;justify-content:center}.schema-l select{position:absolute;inset:0;width:100%;max-width:none;opacity:0}.schema-l:focus-within{outline:3px solid var(--accent);outline-offset:2px}}   /* nur der Farbpunkt: Platz für den Titel */
 @media (min-width:700px){.topnav{display:flex}}
+@media (min-width:700px) and (max-width:899px){.topbar-in{gap:8px}.topnav a{padding:8px}}
 .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:20;display:grid;grid-template-columns:repeat(6,1fr);background:var(--surface);border-top:1px solid var(--border);padding-bottom:env(safe-area-inset-bottom)}
 .tabbar a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:60px;text-decoration:none;color:var(--muted);font-size:.72rem;font-weight:600}
 .tabbar svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round}
@@ -268,6 +270,7 @@ tr:last-child td{border-bottom:0}
 .fq{font-family:var(--serif);font-size:1.25rem;color:var(--ink)}
 .fq p,.fa p{margin:.3em 0}
 .hint{font-size:.8rem;color:var(--muted);text-align:center}
+.fertig .hint{visibility:hidden}
 @media (prefers-reduced-motion:reduce){
   .flash .inner{transform:none!important}
   .face.back{transform:none;opacity:0}
@@ -279,6 +282,9 @@ tr:last-child td{border-bottom:0}
 .spick{columns:1;column-gap:28px}
 @media (min-width:900px){.spick{columns:2}}
 .spick-t{break-inside:avoid-column;margin-bottom:22px}
+.spick-t:only-child{break-inside:auto}   /* ein einziges Thema füllt beide Spalten */
+.spick .bs-wrap{grid-template-columns:minmax(0,1fr)}
+.spick .bs-an{padding:2px 0 10px}
 .spick-t h2{font-size:1.15rem;border-bottom:2px solid var(--accent);padding-bottom:4px;margin:0 0 10px}
 .spick-t .blk{break-inside:avoid;margin-bottom:10px}
 .spick .box,.spick .formel,.spick .graph-blk{padding:10px 14px;box-shadow:none}
@@ -400,7 +406,7 @@ input.lk.falsch{border-bottom-color:var(--err);background:var(--err-soft)}
 .bs-kopf{margin:0 0 8px;padding:7px 14px;background:var(--surface-2);font-size:.74rem;letter-spacing:.09em;text-transform:uppercase;font-weight:700;color:var(--muted)}
 .bs-liste{list-style:none;margin:0;padding:0 14px;display:grid;gap:6px}
 .bs-liste li{display:flex;justify-content:space-between;gap:16px}
-.bs-konto{min-width:0;overflow-wrap:anywhere}
+.bs-konto{min-width:0;overflow-wrap:break-word;hyphens:auto}
 .bs-betrag{flex:none;font-variant-numeric:tabular-nums;font-weight:650;color:var(--ink);white-space:nowrap}
 .bs-an{text-align:center;color:var(--accent);font-weight:700;line-height:1;padding:2px 0 10px;margin-top:-2px}
 @media (min-width:560px){.bs-wrap{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}.bs-an{align-self:center;padding:0 12px;margin:0;line-height:1.4}}
@@ -1311,7 +1317,7 @@ Q 105.2 101.4, 107.0 101.4
   <a href="#aufgaben" data-tab="aufgaben"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8M6 8h12v12H6zM9 13l2 2 4-4"/></svg><span>Aufgaben</span></a>
   <a href="#karten" data-tab="karten"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h11a1 1 0 0 1 1 1v13M4 7h11a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z"/></svg><span>Karten</span></a>
   <a href="#quiz" data-tab="quiz"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17.2v.1"/></svg><span>Quiz</span></a>
-  <a href="#spick" data-tab="spick"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM14 3v5h5M9 12h7M9 16h7"/></svg><span>Spick</span></a>
+  <a href="#spick" data-tab="spick" aria-label="Spickzettel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM14 3v5h5M9 12h7M9 16h7"/></svg><span>Spick</span></a>
 </nav>
 
 <script type="application/json" id="genutDaten">{"slug": "reaktionen-und-molekuele", "graphen": {}, "themen": ["t-00000101", "t-00000104"], "aufgaben": ["a-00000101", "a-00000910", "a-00000913"], "karten": ["k-00000101", "k-00000916", "k-00000917", "k-00000918", "k-00000919"], "quiz": ["q-00000101", "q-0000091a", "q-0000091b"]}</script>
@@ -1341,6 +1347,9 @@ Q 105.2 101.4, 107.0 101.4
   /* ---------------- Farbschema ---------------- */
   const THEMES = ['auto', 'light', 'dark'];
   const THEME_L = { auto: 'Auto', light: 'Hell', dark: 'Dunkel' };
+  // Die Wahl gilt auch für die anderen Lernseiten dieser Adresse (und auf der Website für die Website selbst)
+  const MODUS = 'genut-modus', MODUS_W = { auto: 'auto', light: 'hell', dark: 'dunkel' };
+  try { const m = localStorage.getItem(MODUS); for (const t in MODUS_W) if (MODUS_W[t] === m) store.theme = t; } catch (e) { /* nicht verfügbar */ }
   function applyTheme() {
     const t = store.theme || 'auto';
     if (t === 'auto') document.documentElement.removeAttribute('data-theme');
@@ -1351,6 +1360,7 @@ Q 105.2 101.4, 107.0 101.4
   applyTheme();
   $('#themeBtn').addEventListener('click', () => {
     store.theme = THEMES[(THEMES.indexOf(store.theme || 'auto') + 1) % THEMES.length];
+    try { localStorage.setItem(MODUS, MODUS_W[store.theme]); } catch (e) { /* nicht verfügbar */ }
     save(); applyTheme(); applySchema(); redrawVisible();
   });
 
@@ -1511,14 +1521,15 @@ Q 105.2 101.4, 107.0 101.4
   if ($('#printBtn')) $('#printBtn').addEventListener('click', () => window.print());
 
   /* ---------------- Karteikarten ---------------- */
-  let deck = [], pos = 0, cardsReady = false;
+  let deck = [], pos = 0, cardsReady = false, stapelFertig = false, runde = null;   // runde: gewusste Karten seit „Von vorn“
   const bank = $$('#cardBank .fc');
   function buildDeck() {
     const t = $('#kartThema') ? $('#kartThema').value : '';
     deck = bank.filter(c => !t || c.dataset.thema === t);
-    pos = 0;
+    pos = 0; stapelFertig = false; runde = null;
     showCard();
   }
+  const gewusst = (c) => (runde ? runde.has(c.dataset.k) : store.gewusst[c.dataset.k]);
   function showCard() {
     const flash = $('#flash');
     if (!flash) return;
@@ -1526,6 +1537,10 @@ Q 105.2 101.4, 107.0 101.4
     if (!deck.length) {
       $('#cardFront').innerHTML = '<p>Keine Karten für dieses Thema.</p>'; $('#cardBack').innerHTML = '';
       $('#cardTopic').textContent = ''; $('#cardPos').textContent = '0 / 0';
+    } else if (stapelFertig) {
+      const html = `<p><b>Geschafft!</b></p><p>${deck.length === 1 ? 'Du hast die Karte gewusst.' : `Du hast alle ${deck.length} Karten gewusst.`}</p>`;
+      $('#cardFront').innerHTML = html; $('#cardBack').innerHTML = html;
+      $('#cardTopic').textContent = ''; $('#cardPos').textContent = deck.length + ' / ' + deck.length;
     } else {
       const c = deck[pos % deck.length];
       $('#cardFront').innerHTML = c.querySelector('.f').innerHTML;
@@ -1533,31 +1548,37 @@ Q 105.2 101.4, 107.0 101.4
       $('#cardTopic').textContent = c.dataset.themaTitel || '';
       $('#cardPos').textContent = (pos % deck.length + 1) + ' / ' + deck.length;
     }
-    const known = deck.filter(c => store.gewusst[c.dataset.k]).length;
+    flash.classList.toggle('fertig', stapelFertig);
+    const known = deck.filter(gewusst).length;
+    if ($('#cardOk')) { $('#cardOk').hidden = stapelFertig; $('#cardAgain').textContent = stapelFertig ? 'Von vorn' : 'Nochmal'; }
     $('#cardKnown').textContent = known + ' gewusst';
   }
   function ensureCards() {
     if (cardsReady || !$('#flash')) return;
     cardsReady = true;
     const flash = $('#flash');
-    const flip = () => flash.classList.toggle('flipped');
+    const flip = () => { if (!stapelFertig) flash.classList.toggle('flipped'); };
     flash.addEventListener('click', flip);
     flash.addEventListener('keydown', (e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); flip(); } });
     $('#cardOk').addEventListener('click', () => {
       if (!deck.length) return;
-      store.gewusst[deck[pos % deck.length].dataset.k] = true; save(); renderProgress();
-      pos = (pos + 1) % deck.length; showCard();
+      store.gewusst[deck[pos % deck.length].dataset.k] = true; if (runde) runde.add(deck[pos % deck.length].dataset.k);
+      save(); renderProgress();
+      pos = (pos + 1) % deck.length;
+      stapelFertig = pos === 0 && deck.every(gewusst);
+      showCard();
     });
     $('#cardAgain').addEventListener('click', () => {
       if (!deck.length) return;
+      if (stapelFertig) { stapelFertig = false; runde = new Set(); pos = 0; showCard(); return; }
       const i = pos % deck.length;
       const [c] = deck.splice(i, 1);
-      store.gewusst[c.dataset.k] = false; save(); renderProgress();
+      store.gewusst[c.dataset.k] = false; if (runde) runde.delete(c.dataset.k); save(); renderProgress();
       deck.splice(Math.min(i + 3, deck.length), 0, c);
       if (pos >= deck.length) pos = 0;
       showCard();
     });
-    $('#cardShuffle').addEventListener('click', () => { deck = shuffle(deck); pos = 0; showCard(); });
+    $('#cardShuffle').addEventListener('click', () => { deck = shuffle(deck); pos = 0; stapelFertig = false; showCard(); });
     if ($('#kartThema')) $('#kartThema').addEventListener('change', buildDeck);
     buildDeck();
   }
@@ -1743,7 +1764,7 @@ Q 105.2 101.4, 107.0 101.4
       box.innerHTML = `<div class="qz-ende"><div class="eyebrow">Geschafft</div><div class="qz-score">${r} / ${n}</div>
         <p>${r === n ? 'Alles beim ersten Versuch richtig – stark!' : 'beim ersten Versuch richtig'}</p>
         <div class="btn-row"><button type="button" class="btn primary" id="qzNeu">Nochmal alle</button>
-        ${falsch ? `<button type="button" class="btn" id="qzFalsch">Nur die ${falsch} falschen</button>` : ''}</div></div>`;
+        ${falsch ? `<button type="button" class="btn" id="qzFalsch">${falsch === 1 ? 'Nur die falsche' : `Nur die ${falsch} falschen`}</button>` : ''}</div></div>`;
       $('#qzNeu').addEventListener('click', () => quizStart(false));
       if ($('#qzFalsch')) $('#qzFalsch').addEventListener('click', () => quizStart(true));
       return;
@@ -1757,7 +1778,7 @@ Q 105.2 101.4, 107.0 101.4
     } else {
       opts = [{ html: '<p>Wahr</p>', i: 'true' }, { html: '<p>Falsch</p>', i: 'false' }];
     }
-    box.innerHTML = `<div class="qz-top"><span></span><span>Frage ${Math.min(qIdx + 1, qQueue.length)} von ${qQueue.length}${wiederholt ? ' · Wiederholung' : ''}</span></div>
+    box.innerHTML = `<div class="qz-top"><span></span><span>${wiederholt ? `Wiederholung · noch ${qQueue.length - qIdx}` : `Frage ${qIdx + 1} von ${qRunde.length}`}</span></div>
       <div class="qz-frage prose">${$('.qf', q).innerHTML}</div>
       <div class="qz-opts${mc ? '' : ' qz-wf'}">${opts.map((o, k) => `<button type="button" class="qz-opt" data-i="${o.i}">${mc ? `<span class="qz-l">${'ABCD'[k] || k + 1}</span>` : ''}<div class="prose">${o.html}</div></button>`).join('')}</div>
       <div class="qz-fb" hidden></div>`;
@@ -1960,7 +1981,7 @@ Q 105.2 101.4, 107.0 101.4
   route();
 })();
 </script>
-<script type="application/json" id="genutQuelle">{"art":"genut-projekt","format":1,"projekt":{"name":"Reaktionen und Moleküle","fach":"chemie","einstellungen":{"probeaufgaben_pro_thema":2,"karten":"auto","max_korrekturrunden":3,"erklaerstil":"knapp","quiz_pro_thema":5,"farbschema":"standard"}},"inhalt":{"schema_version":1,"projekt":{"titel":"Reaktionen und Moleküle","untertitel":"Gleichungen ausgleichen, Strukturen lesen","fach":"chemie","sprache":"de"},"themen":[{"id":"t-00000101","titel":"Reaktionsgleichungen","kurz":"Atome und Ladungen ausgleichen","quelle":"foto","bloecke":[{"id":"b-00000101","quelle":"foto","foto":null,"spick":true,"gesperrt":false,"pruefung":{"status":"ungeprueft","meldungen":[],"runden":0,"zeit":"2026-12-22T13:54:18"},"typ":"definition","begriff":"Stoffmenge","md":"Die Stoffmenge \\(n\\) gibt die Teilchenzahl in Mol an: \\(n = \\frac{m}{M}\\)."},{"id":"b-0000090d","quelle":"foto","foto":null,"spick":true,"gesperrt":false,"pruefung":{"status":"ungeprueft","meldungen":[],"runden":0,"zeit":"2026-12-22T13:54:18"},"typ":"regel","titel":"Ausgleichen","md":"Links und rechts stehen gleich viele Atome jedes Elements, und die Ladung stimmt überein. Verändert werden nur die Zahlen **vor** den Stoffen, nie die kleinen Zahlen in der Formel.","beispiele":["\\(\\ce{N2 + 3H2 -> 2NH3}\\)"]},{"id":"b-00000102","quelle":"foto","foto":null,"spick":true,"gesperrt":true,"pruefung":{"status":"ok","meldungen":[],"runden":0,"zeit":"2026-12-22T13:54:18"},"typ":"reaktion","titel":"Knallgasreaktion","gleichung":"2H2 + O2 -> 2H2O","erklaerung_md":"Wasserstoff verbrennt mit Sauerstoff zu Wasser.","ausgleichen":true},{"id":"b-00000103","quelle":"ki","foto":null,"spick":false,"gesperrt":true,"pruefung":{"status":"ok","meldungen":[],"runden":0,"zeit":"2026-12-22T13:54:18"},"typ":"reaktion","titel":"Fällung","gleichung":"Fe^3+ + 3OH- -> Fe(OH)3 v","erklaerung_md":"Eisen(III)-hydroxid fällt aus.","ausgleichen":true},{"id":"b-00000105","quelle":"ki","foto":null,"spick":false,"gesperrt":false,"pruefung":{"status":"ungeprueft","meldungen":[],"runden":0,"zeit":"2026-12-22T13:54:18"},"typ":"text","md":"Im Fließtext: \\(\\ce{H2SO4}\\) ist Schwefelsäure, \\(\\ce{SO4^2-}\\) das Sulfat-Ion."}]},{"id":"t-00000104","titel":"Strukturformeln","kurz":"Valenzstrich und Gerüst","quelle":"foto","bloecke":[{"id":"b-0000090e","quelle":"foto","foto":null,"spick":true,"gesperrt":false,"pruefung":{"status":"ungeprueft","meldungen":[],"runden":0,"zeit":"2026-12-22T13:54:18"},"typ":"definition","begriff":"Gerüstformel","md":"Jede Ecke und jedes Ende ist ein Kohlenstoffatom. Wasserstoffatome am Kohlenstoff werden weggelassen."},{"id":"b-00000106","quelle":"foto","foto":null,"spick":true,"gesperrt":true,"pruefung":{"status":"ok","meldungen":[],"runden":0,"zeit":"2026-12-22T13:54:18"},"typ":"struktur","name":"Essigsäureethylester","smiles":"CC(=O)OCC","summenformel":"C4H8O2","halbstruktur":"CH3-COO-CH2-CH3","darstellung":"beide","erklaerung_md":"Ester aus Essigsäure und Ethanol. Riecht nach Klebstoff."},{"id":"b-00000107","quelle":"ki","foto":null,"spick":false,"gesperrt":true,"pruefung":{"status":"ok","meldungen":[],"runden":0,"zeit":"2026-12-22T13:54:18"},"typ":"struktur","name":"cis-But-2-en","smiles":"C/C=C\\C","summenformel":"C4H8","halbstruktur":"CH3-CH=CH-CH3","darstellung":"valenzstrich","erklaerung_md":"Beide Methylgruppen liegen auf derselben Seite der Doppelbindung."},{"id":"b-00000108","quelle":"ki","foto":null,"spick":false,"gesperrt":true,"pruefung":{"status":"ok","meldungen":[],"runden":0,"zeit":"2026-12-22T13:54:18"},"typ":"struktur","name":"Benzol","smiles":"c1ccccc1","summenformel":"C6H6","halbstruktur":null,"darstellung":"skelett","erklaerung_md":"Ein Ring aus sechs Kohlenstoffatomen."}]}],"aufgaben":[{"id":"a-00000101","art":"foto","quelle":"foto","foto":null,"thema_id":"t-00000101","titel":"Verbrennung von Methan","schwierigkeit":2,"angabe_md":"Gleiche die Reaktion \\(\\ce{CH4 + O2 -> CO2 + H2O}\\) aus.","rechenaufgabe":true,"schritte":[{"titel":"Kohlenstoff und Wasserstoff","quelle":"ki","bloecke":[{"id":"b-00000121","quelle":"ki","foto":null,"spick":false,"gesperrt":false,"pruefung":null,"typ":"text","md":"C ist schon gleich (1 und 1). H: links 4, also braucht es rechts \\(\\ce{2H2O}\\)."}]},{"titel":"Sauerstoff","quelle":"ki","bloecke":[{"id":"b-0000090f","quelle":"ki","foto":null,"spick":false,"gesperrt":false,"pruefung":null,"typ":"text","md":"Rechts stehen \\(2 + 2 = 4\\) Sauerstoffatome, links braucht es also \\(\\ce{2O2}\\)."}]}],"ergebnis":{"md":"\\(\\ce{CH4 + 2O2 -> CO2 + 2H2O}\\)","check":{"art":"reaktion","gleichung":"CH4 + 2O2 -> CO2 + 2H2O"}},"gesperrt":true,"pruefung":{"status":"ok","meldungen":[],"runden":0,"zeit":"2026-12-22T13:54:18"}},{"id":"a-00000910","art":"probe","quelle":"ki","foto":null,"thema_id":"t-00000101","titel":"Ammoniaksynthese","schwierigkeit":2,"angabe_md":"Gleiche \\(\\ce{N2 + H2 -> NH3}\\) aus.","rechenaufgabe":true,"schritte":[{"titel":"Stickstoff","quelle":"ki","bloecke":[{"id":"b-00000911","quelle":"ki","foto":null,"spick":false,"gesperrt":false,"pruefung":null,"typ":"text","md":"Links 2 N, also rechts \\(\\ce{2NH3}\\)."}]},{"titel":"Wasserstoff","quelle":"ki","bloecke":[{"id":"b-00000912","quelle":"ki","foto":null,"spick":false,"gesperrt":false,"pruefung":null,"typ":"text","md":"Rechts stehen jetzt 6 H, links braucht es \\(\\ce{3H2}\\)."}]}],"ergebnis":{"md":"\\(\\ce{N2 + 3H2 -> 2NH3}\\)","check":{"art":"reaktion","gleichung":"N2 + 3H2 -> 2NH3"}},"gesperrt":true,"pruefung":{"status":"ok","meldungen":[],"runden":0,"zeit":"2026-12-22T13:54:18"}},{"id":"a-00000913","art":"probe","quelle":"ki","foto":null,"thema_id":"t-00000101","titel":"Stoffmenge von Wasser","schwierigkeit":1,"angabe_md":"Wie viel Mol sind 36 g Wasser (\\(M = 18\\,\\mathrm{g/mol}\\))?","rechenaufgabe":true,"schritte":[{"titel":"Formel","quelle":"ki","bloecke":[{"id":"b-00000914","quelle":"ki","foto":null,"spick":false,"gesperrt":false,"pruefung":null,"typ":"text","md":"\\(n = \\frac{m}{M}\\)"}]},{"titel":"Einsetzen","quelle":"ki","bloecke":[{"id":"b-00000915","quelle":"ki","foto":null,"spick":false,"gesperrt":false,"pruefung":null,"typ":"text","md":"\\(n = \\frac{36}{18}\\)"}]}],"ergebnis":{"md":"\\(n = 2\\,\\mathrm{mol}\\)","check":{"art":"numerisch","ausdruck":"36/18","erwartet":2.0,"toleranz":0.001}},"gesperrt":true,"pruefung":{"status":"ok","meldungen":[],"runden":0,"zeit":"2026-12-22T13:54:18"}}],"karten":[{"id":"k-00000101","thema_id":"t-00000101","quelle":"ki","vorne_md":"Was bleibt bei einer Reaktion erhalten?","hinten_md":"Atome jedes Elements und die Ladung.","gesperrt":false,"pruefung":{"status":"ungeprueft","meldungen":[],"runden":0,"zeit":"2026-12-22T13:54:18"}},{"id":"k-00000916","thema_id":"t-00000101","quelle":"ki","vorne_md":"Welche Zahlen darfst du beim Ausgleichen ändern?","hinten_md":"Nur die Zahlen vor den Stoffen.","gesperrt":false,"pruefung":{"status":"ungeprueft","meldungen":[],"runden":0,"zeit":"2026-12-22T13:54:18"}},{"id":"k-00000917","thema_id":"t-00000101","quelle":"ki","vorne_md":"Formel für die Stoffmenge?","hinten_md":"\\(n = \\frac{m}{M}\\)","gesperrt":false,"pruefung":{"status":"ungeprueft","meldungen":[],"runden":0,"zeit":"2026-12-22T13:54:18"}},{"id":"k-00000918","thema_id":"t-00000104","quelle":"ki","vorne_md":"Was bedeutet eine Ecke in der Gerüstformel?","hinten_md":"Ein Kohlenstoffatom.","gesperrt":false,"pruefung":{"status":"ungeprueft","meldungen":[],"runden":0,"zeit":"2026-12-22T13:54:18"}},{"id":"k-00000919","thema_id":"t-00000104","quelle":"ki","vorne_md":"Summenformel von Benzol?","hinten_md":"\\(\\ce{C6H6}\\)","gesperrt":false,"pruefung":{"status":"ungeprueft","meldungen":[],"runden":0,"zeit":"2026-12-22T13:54:18"}}],"quiz":[{"id":"q-00000101","thema_id":"t-00000101","quelle":"ki","art":"mc","frage_md":"Welche Gleichung ist ausgeglichen?","optionen":["\\(\\ce{H2 + O2 -> H2O}\\)","\\(\\ce{2H2 + O2 -> 2H2O}\\)","\\(\\ce{H2 + 2O2 -> H2O}\\)","\\(\\ce{2H2 + 2O2 -> H2O}\\)"],"richtig":1,"wahr":null,"erklaerung_md":"Links 4 H und 2 O, rechts ebenfalls.","check":{"art":"reaktion","gleichung":"2H2 + O2 -> 2H2O"},"gesperrt":true,"pruefung":{"status":"ok","meldungen":[],"runden":0,"zeit":"2026-12-22T13:54:18"}},{"id":"q-0000091a","thema_id":"t-00000101","quelle":"ki","art":"wahrfalsch","frage_md":"Beim Ausgleichen darf man aus \\(\\ce{H2O}\\) auch \\(\\ce{H2O2}\\) machen.","optionen":[],"richtig":null,"wahr":false,"erklaerung_md":"Das wäre ein anderer Stoff (Wasserstoffperoxid).","check":null,"gesperrt":false,"pruefung":{"status":"ungeprueft","meldungen":[],"runden":0,"zeit":"2026-12-22T13:54:18"}},{"id":"q-0000091b","thema_id":"t-00000104","quelle":"ki","art":"mc","frage_md":"Welcher Stoff ist ein Ester?","optionen":["Benzol","Ethanol","Essigsäureethylester","cis-But-2-en"],"richtig":2,"wahr":null,"erklaerung_md":"Er entsteht aus einer Säure und einem Alkohol.","check":null,"gesperrt":false,"pruefung":{"status":"ungeprueft","meldungen":[],"runden":0,"zeit":"2026-12-22T13:54:18"}}]},"bilder":{}}</script>
-<footer class="genut-austausch"><style>.genut-austausch{margin:32px auto 0;padding:16px;max-width:40rem;text-align:center;font:13px/1.5 var(--sans,system-ui,sans-serif);color:var(--muted,#6f6f6f);border-top:1px solid var(--border,#ccc)}.genut-austausch a{color:var(--accent,#a8482a)}</style>Diese Datei kann in genut als Projekt importiert werden. <a href="https://github.com/RustamAkhmedov/genut">genut auf GitHub</a></footer>
+<script type="application/json" id="genutQuelle">{"art":"genut-projekt","format":1,"projekt":{"name":"Reaktionen und Moleküle","fach":"chemie","einstellungen":{"probeaufgaben_pro_thema":2,"karten":"auto","max_korrekturrunden":3,"erklaerstil":"knapp","quiz_pro_thema":5,"farbschema":"standard"}},"inhalt":{"schema_version":1,"projekt":{"titel":"Reaktionen und Moleküle","untertitel":"Gleichungen ausgleichen, Strukturen lesen","fach":"chemie","sprache":"de"},"themen":[{"id":"t-00000101","titel":"Reaktionsgleichungen","kurz":"Atome und Ladungen ausgleichen","quelle":"foto","bloecke":[{"id":"b-00000101","quelle":"foto","foto":null,"spick":true,"gesperrt":false,"pruefung":{"status":"ungeprueft","meldungen":[],"runden":0,"zeit":"2026-12-22T19:24:42"},"typ":"definition","begriff":"Stoffmenge","md":"Die Stoffmenge \\(n\\) gibt die Teilchenzahl in Mol an: \\(n = \\frac{m}{M}\\)."},{"id":"b-0000090d","quelle":"foto","foto":null,"spick":true,"gesperrt":false,"pruefung":{"status":"ungeprueft","meldungen":[],"runden":0,"zeit":"2026-12-22T19:24:42"},"typ":"regel","titel":"Ausgleichen","md":"Links und rechts stehen gleich viele Atome jedes Elements, und die Ladung stimmt überein. Verändert werden nur die Zahlen **vor** den Stoffen, nie die kleinen Zahlen in der Formel.","beispiele":["\\(\\ce{N2 + 3H2 -> 2NH3}\\)"]},{"id":"b-00000102","quelle":"foto","foto":null,"spick":true,"gesperrt":true,"pruefung":{"status":"ok","meldungen":[],"runden":0,"zeit":"2026-12-22T19:24:42"},"typ":"reaktion","titel":"Knallgasreaktion","gleichung":"2H2 + O2 -> 2H2O","erklaerung_md":"Wasserstoff verbrennt mit Sauerstoff zu Wasser.","ausgleichen":true},{"id":"b-00000103","quelle":"ki","foto":null,"spick":false,"gesperrt":true,"pruefung":{"status":"ok","meldungen":[],"runden":0,"zeit":"2026-12-22T19:24:42"},"typ":"reaktion","titel":"Fällung","gleichung":"Fe^3+ + 3OH- -> Fe(OH)3 v","erklaerung_md":"Eisen(III)-hydroxid fällt aus.","ausgleichen":true},{"id":"b-00000105","quelle":"ki","foto":null,"spick":false,"gesperrt":false,"pruefung":{"status":"ungeprueft","meldungen":[],"runden":0,"zeit":"2026-12-22T19:24:42"},"typ":"text","md":"Im Fließtext: \\(\\ce{H2SO4}\\) ist Schwefelsäure, \\(\\ce{SO4^2-}\\) das Sulfat-Ion."}]},{"id":"t-00000104","titel":"Strukturformeln","kurz":"Valenzstrich und Gerüst","quelle":"foto","bloecke":[{"id":"b-0000090e","quelle":"foto","foto":null,"spick":true,"gesperrt":false,"pruefung":{"status":"ungeprueft","meldungen":[],"runden":0,"zeit":"2026-12-22T19:24:42"},"typ":"definition","begriff":"Gerüstformel","md":"Jede Ecke und jedes Ende ist ein Kohlenstoffatom. Wasserstoffatome am Kohlenstoff werden weggelassen."},{"id":"b-00000106","quelle":"foto","foto":null,"spick":true,"gesperrt":true,"pruefung":{"status":"ok","meldungen":[],"runden":0,"zeit":"2026-12-22T19:24:42"},"typ":"struktur","name":"Essigsäureethylester","smiles":"CC(=O)OCC","summenformel":"C4H8O2","halbstruktur":"CH3-COO-CH2-CH3","darstellung":"beide","erklaerung_md":"Ester aus Essigsäure und Ethanol. Riecht nach Klebstoff."},{"id":"b-00000107","quelle":"ki","foto":null,"spick":false,"gesperrt":true,"pruefung":{"status":"ok","meldungen":[],"runden":0,"zeit":"2026-12-22T19:24:42"},"typ":"struktur","name":"cis-But-2-en","smiles":"C/C=C\\C","summenformel":"C4H8","halbstruktur":"CH3-CH=CH-CH3","darstellung":"valenzstrich","erklaerung_md":"Beide Methylgruppen liegen auf derselben Seite der Doppelbindung."},{"id":"b-00000108","quelle":"ki","foto":null,"spick":false,"gesperrt":true,"pruefung":{"status":"ok","meldungen":[],"runden":0,"zeit":"2026-12-22T19:24:42"},"typ":"struktur","name":"Benzol","smiles":"c1ccccc1","summenformel":"C6H6","halbstruktur":null,"darstellung":"skelett","erklaerung_md":"Ein Ring aus sechs Kohlenstoffatomen."}]}],"aufgaben":[{"id":"a-00000101","art":"foto","quelle":"foto","foto":null,"thema_id":"t-00000101","titel":"Verbrennung von Methan","schwierigkeit":2,"angabe_md":"Gleiche die Reaktion \\(\\ce{CH4 + O2 -> CO2 + H2O}\\) aus.","rechenaufgabe":true,"schritte":[{"titel":"Kohlenstoff und Wasserstoff","quelle":"ki","bloecke":[{"id":"b-00000121","quelle":"ki","foto":null,"spick":false,"gesperrt":false,"pruefung":null,"typ":"text","md":"C ist schon gleich (1 und 1). H: links 4, also braucht es rechts \\(\\ce{2H2O}\\)."}]},{"titel":"Sauerstoff","quelle":"ki","bloecke":[{"id":"b-0000090f","quelle":"ki","foto":null,"spick":false,"gesperrt":false,"pruefung":null,"typ":"text","md":"Rechts stehen \\(2 + 2 = 4\\) Sauerstoffatome, links braucht es also \\(\\ce{2O2}\\)."}]}],"ergebnis":{"md":"\\(\\ce{CH4 + 2O2 -> CO2 + 2H2O}\\)","check":{"art":"reaktion","gleichung":"CH4 + 2O2 -> CO2 + 2H2O"}},"gesperrt":true,"pruefung":{"status":"ok","meldungen":[],"runden":0,"zeit":"2026-12-22T19:24:42"}},{"id":"a-00000910","art":"probe","quelle":"ki","foto":null,"thema_id":"t-00000101","titel":"Ammoniaksynthese","schwierigkeit":2,"angabe_md":"Gleiche \\(\\ce{N2 + H2 -> NH3}\\) aus.","rechenaufgabe":true,"schritte":[{"titel":"Stickstoff","quelle":"ki","bloecke":[{"id":"b-00000911","quelle":"ki","foto":null,"spick":false,"gesperrt":false,"pruefung":null,"typ":"text","md":"Links 2 N, also rechts \\(\\ce{2NH3}\\)."}]},{"titel":"Wasserstoff","quelle":"ki","bloecke":[{"id":"b-00000912","quelle":"ki","foto":null,"spick":false,"gesperrt":false,"pruefung":null,"typ":"text","md":"Rechts stehen jetzt 6 H, links braucht es \\(\\ce{3H2}\\)."}]}],"ergebnis":{"md":"\\(\\ce{N2 + 3H2 -> 2NH3}\\)","check":{"art":"reaktion","gleichung":"N2 + 3H2 -> 2NH3"}},"gesperrt":true,"pruefung":{"status":"ok","meldungen":[],"runden":0,"zeit":"2026-12-22T19:24:42"}},{"id":"a-00000913","art":"probe","quelle":"ki","foto":null,"thema_id":"t-00000101","titel":"Stoffmenge von Wasser","schwierigkeit":1,"angabe_md":"Wie viel Mol sind 36 g Wasser (\\(M = 18\\,\\mathrm{g/mol}\\))?","rechenaufgabe":true,"schritte":[{"titel":"Formel","quelle":"ki","bloecke":[{"id":"b-00000914","quelle":"ki","foto":null,"spick":false,"gesperrt":false,"pruefung":null,"typ":"text","md":"\\(n = \\frac{m}{M}\\)"}]},{"titel":"Einsetzen","quelle":"ki","bloecke":[{"id":"b-00000915","quelle":"ki","foto":null,"spick":false,"gesperrt":false,"pruefung":null,"typ":"text","md":"\\(n = \\frac{36}{18}\\)"}]}],"ergebnis":{"md":"\\(n = 2\\,\\mathrm{mol}\\)","check":{"art":"numerisch","ausdruck":"36/18","erwartet":2.0,"toleranz":0.001}},"gesperrt":true,"pruefung":{"status":"ok","meldungen":[],"runden":0,"zeit":"2026-12-22T19:24:42"}}],"karten":[{"id":"k-00000101","thema_id":"t-00000101","quelle":"ki","vorne_md":"Was bleibt bei einer Reaktion erhalten?","hinten_md":"Atome jedes Elements und die Ladung.","gesperrt":false,"pruefung":{"status":"ungeprueft","meldungen":[],"runden":0,"zeit":"2026-12-22T19:24:42"}},{"id":"k-00000916","thema_id":"t-00000101","quelle":"ki","vorne_md":"Welche Zahlen darfst du beim Ausgleichen ändern?","hinten_md":"Nur die Zahlen vor den Stoffen.","gesperrt":false,"pruefung":{"status":"ungeprueft","meldungen":[],"runden":0,"zeit":"2026-12-22T19:24:42"}},{"id":"k-00000917","thema_id":"t-00000101","quelle":"ki","vorne_md":"Formel für die Stoffmenge?","hinten_md":"\\(n = \\frac{m}{M}\\)","gesperrt":false,"pruefung":{"status":"ungeprueft","meldungen":[],"runden":0,"zeit":"2026-12-22T19:24:42"}},{"id":"k-00000918","thema_id":"t-00000104","quelle":"ki","vorne_md":"Was bedeutet eine Ecke in der Gerüstformel?","hinten_md":"Ein Kohlenstoffatom.","gesperrt":false,"pruefung":{"status":"ungeprueft","meldungen":[],"runden":0,"zeit":"2026-12-22T19:24:42"}},{"id":"k-00000919","thema_id":"t-00000104","quelle":"ki","vorne_md":"Summenformel von Benzol?","hinten_md":"\\(\\ce{C6H6}\\)","gesperrt":false,"pruefung":{"status":"ungeprueft","meldungen":[],"runden":0,"zeit":"2026-12-22T19:24:42"}}],"quiz":[{"id":"q-00000101","thema_id":"t-00000101","quelle":"ki","art":"mc","frage_md":"Welche Gleichung ist ausgeglichen?","optionen":["\\(\\ce{H2 + O2 -> H2O}\\)","\\(\\ce{2H2 + O2 -> 2H2O}\\)","\\(\\ce{H2 + 2O2 -> H2O}\\)","\\(\\ce{2H2 + 2O2 -> H2O}\\)"],"richtig":1,"wahr":null,"erklaerung_md":"Links 4 H und 2 O, rechts ebenfalls.","check":{"art":"reaktion","gleichung":"2H2 + O2 -> 2H2O"},"gesperrt":true,"pruefung":{"status":"ok","meldungen":[],"runden":0,"zeit":"2026-12-22T19:24:42"}},{"id":"q-0000091a","thema_id":"t-00000101","quelle":"ki","art":"wahrfalsch","frage_md":"Beim Ausgleichen darf man aus \\(\\ce{H2O}\\) auch \\(\\ce{H2O2}\\) machen.","optionen":[],"richtig":null,"wahr":false,"erklaerung_md":"Das wäre ein anderer Stoff (Wasserstoffperoxid).","check":null,"gesperrt":false,"pruefung":{"status":"ungeprueft","meldungen":[],"runden":0,"zeit":"2026-12-22T19:24:42"}},{"id":"q-0000091b","thema_id":"t-00000104","quelle":"ki","art":"mc","frage_md":"Welcher Stoff ist ein Ester?","optionen":["Benzol","Ethanol","Essigsäureethylester","cis-But-2-en"],"richtig":2,"wahr":null,"erklaerung_md":"Er entsteht aus einer Säure und einem Alkohol.","check":null,"gesperrt":false,"pruefung":{"status":"ungeprueft","meldungen":[],"runden":0,"zeit":"2026-12-22T19:24:42"}}]},"bilder":{}}</script>
+<footer class="genut-austausch"><style>.genut-austausch{margin:32px auto 0;padding:16px;max-width:40rem;text-align:center;font:13px/1.5 var(--sans,system-ui,sans-serif);color:var(--muted,#6f6f6f);border-top:1px solid var(--border,#ccc)}.genut-austausch a{color:var(--accent,#a8482a)}</style>Diese Datei kann in genUt als Projekt importiert werden. <a href="https://github.com/RustamAkhmedov/genut-test">genut auf GitHub</a></footer>
 </body>
 </html>

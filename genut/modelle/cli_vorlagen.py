@@ -113,7 +113,7 @@ VORLAGEN: dict[str, CliVorlage] = {v.kennung: v for v in (
         agb=("dokumentiert", "https://learn.chatgpt.com/docs/non-interactive-mode",
              "OpenAI beschreibt den Einsatz in Skripten („nicht interaktiver Modus“) ausdrücklich. genUt ruft das "
              "unveränderte Programm mit deinem eigenen Konto auf."),
-        alter=("OpenAI: ab 13 Jahren, unter 18 nur mit Erlaubnis der Eltern.",
+        alter=("OpenAI: ab 13 Jahren (in Österreich ab 14), unter 18 nur mit Erlaubnis der Eltern.",
                "https://openai.com/policies/eu-terms-of-use/"),
         training=("Deine Eingaben können zum Training verwendet werden. Das lässt sich in den ChatGPT-Einstellungen "
                   "abschalten.", "https://help.openai.com/en/articles/11369540"),

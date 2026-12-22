@@ -221,7 +221,7 @@ def test_teilen_und_importieren(farbschema, gebaut, projekte, tmp_path):
 
         # Foto ziehen: Hinweis, kein Projekt
         _ziehen(pg, "foto.jpg", "kein html", "image/jpeg")
-        _toast_mit(pg, "Nur .html-Dateien aus genut lassen sich importieren")
+        _toast_mit(pg, "Nur .html-Dateien aus genUt lassen sich importieren")
         pg.wait_for_timeout(500)
         assert len(Projekt.alle()) == 2 and pg.evaluate("location.hash") == "#/"
 

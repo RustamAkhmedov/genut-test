@@ -91,9 +91,8 @@ mjx-container svg{max-width:none}
 .schema-l select{font:inherit;font-size:.85rem;min-height:40px;border:0;background:transparent;color:var(--text);cursor:pointer;max-width:9.5em;padding:0 4px;text-overflow:ellipsis}
 .schema-l select:focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-radius:999px}
 .schema-pkt{width:14px;height:14px;border-radius:50%;background:var(--accent);border:1px solid var(--rand-feld);flex:none}
-@media (max-width:380px){.schema-l select{max-width:5.5em}}
 /* 700–899 px (Tablet, Vorschau in der App): sonst ist die Leiste breiter als die Seite */
-@media (max-width:899px){.theme-l{display:none}.schema-l select{max-width:5.5em}}
+@media (max-width:899px){.theme-l{display:none}.schema-l{padding:0;width:44px;justify-content:center}.schema-l select{position:absolute;inset:0;width:100%;max-width:none;opacity:0}.schema-l:focus-within{outline:3px solid var(--accent);outline-offset:2px}}   /* nur der Farbpunkt: Platz für den Titel */
 @media (min-width:700px){.topnav{display:flex}}
 @media (min-width:700px) and (max-width:899px){.topbar-in{gap:8px}.topnav a{padding:8px}}
 .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:20;display:grid;grid-template-columns:repeat(6,1fr);background:var(--surface);border-top:1px solid var(--border);padding-bottom:env(safe-area-inset-bottom)}
@@ -271,6 +270,7 @@ tr:last-child td{border-bottom:0}
 .fq{font-family:var(--serif);font-size:1.25rem;color:var(--ink)}
 .fq p,.fa p{margin:.3em 0}
 .hint{font-size:.8rem;color:var(--muted);text-align:center}
+.fertig .hint{visibility:hidden}
 @media (prefers-reduced-motion:reduce){
   .flash .inner{transform:none!important}
   .face.back{transform:none;opacity:0}
@@ -282,6 +282,9 @@ tr:last-child td{border-bottom:0}
 .spick{columns:1;column-gap:28px}
 @media (min-width:900px){.spick{columns:2}}
 .spick-t{break-inside:avoid-column;margin-bottom:22px}
+.spick-t:only-child{break-inside:auto}   /* ein einziges Thema füllt beide Spalten */
+.spick .bs-wrap{grid-template-columns:minmax(0,1fr)}
+.spick .bs-an{padding:2px 0 10px}
 .spick-t h2{font-size:1.15rem;border-bottom:2px solid var(--accent);padding-bottom:4px;margin:0 0 10px}
 .spick-t .blk{break-inside:avoid;margin-bottom:10px}
 .spick .box,.spick .formel,.spick .graph-blk{padding:10px 14px;box-shadow:none}
@@ -403,7 +406,7 @@ input.lk.falsch{border-bottom-color:var(--err);background:var(--err-soft)}
 .bs-kopf{margin:0 0 8px;padding:7px 14px;background:var(--surface-2);font-size:.74rem;letter-spacing:.09em;text-transform:uppercase;font-weight:700;color:var(--muted)}
 .bs-liste{list-style:none;margin:0;padding:0 14px;display:grid;gap:6px}
 .bs-liste li{display:flex;justify-content:space-between;gap:16px}
-.bs-konto{min-width:0;overflow-wrap:anywhere}
+.bs-konto{min-width:0;overflow-wrap:break-word;hyphens:auto}
 .bs-betrag{flex:none;font-variant-numeric:tabular-nums;font-weight:650;color:var(--ink);white-space:nowrap}
 .bs-an{text-align:center;color:var(--accent);font-weight:700;line-height:1;padding:2px 0 10px;margin-top:-2px}
 @media (min-width:560px){.bs-wrap{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}.bs-an{align-self:center;padding:0 12px;margin:0;line-height:1.4}}
@@ -1138,7 +1141,7 @@ mjx-container[jax="SVG"] path[data-c], mjx-container[jax="SVG"] use[data-c] {
   <a href="#spick" data-tab="spick" aria-label="Spickzettel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM14 3v5h5M9 12h7M9 16h7"/></svg><span>Spick</span></a>
 </nav>
 
-<script type="application/json" id="genutDaten">{"slug": "integral", "graphen": {"b-00000003": {"x": [-1.0, 3.0], "y": [null, null], "f": [{"js": "a*Math.pow(x, 2)", "label": "f(x) = a·x²"}], "p": [{"name": "a", "min": -2.0, "max": 2.0, "schritt": 0.1, "start": 1.0, "bedeutung": "Streckfaktor"}], "fl": {"funktion": 0, "von": 0.0, "bis": 2.0}}, "b-00000013": {"x": [-2.0, 2.0], "y": [null, null], "f": [{"js": "k*Math.cosh(x/k)", "label": "k·cosh(x/k)"}, {"js": "(1/2)*Math.pow(x, 2) + 1", "label": "Näherung"}], "p": [{"name": "k", "min": 0.5, "max": 3.0, "schritt": 0.1, "start": 1.0, "bedeutung": ""}], "fl": null}}, "themen": ["t-00000001", "t-00000002"], "aufgaben": ["a-00000001", "a-00000901", "a-00000002", "a-00000003", "a-00000005", "a-00000904"], "karten": ["k-00000001", "k-00000002", "k-00000003", "k-00000004", "k-00000005", "k-00000006", "k-00000007"], "quiz": ["q-00000908", "q-00000909", "q-0000090a", "q-0000090b", "q-0000090c"]}</script>
+<script type="application/json" id="genutDaten">{"slug": "integral", "graphen": {"b-00000003": {"x": [-1.0, 3.0], "y": [null, null], "f": [{"js": "a*Math.pow(x, 2)", "label": "f(x) = a·x²"}], "p": [{"name": "a", "min": -2.0, "max": 2.0, "schritt": 0.1, "start": 1.0, "bedeutung": "Streckfaktor"}], "fl": {"funktion": 0, "von": 0.0, "bis": 2.0}}, "b-00000013": {"x": [-2.0, 2.0], "y": [null, null], "f": [{"js": "k*Math.cosh(x/k)", "label": "k·cosh(x/k)"}, {"js": "k + (1/2)*Math.pow(x, 2)/k", "label": "Näherung"}], "p": [{"name": "k", "min": 0.5, "max": 3.0, "schritt": 0.1, "start": 1.0, "bedeutung": ""}], "fl": null}}, "themen": ["t-00000001", "t-00000002"], "aufgaben": ["a-00000001", "a-00000901", "a-00000002", "a-00000003", "a-00000005", "a-00000904"], "karten": ["k-00000001", "k-00000002", "k-00000003", "k-00000004", "k-00000005", "k-00000006", "k-00000007"], "quiz": ["q-00000908", "q-00000909", "q-0000090a", "q-0000090b", "q-0000090c"]}</script>
 <script>(function () {
   'use strict';
 
@@ -1165,6 +1168,9 @@ mjx-container[jax="SVG"] path[data-c], mjx-container[jax="SVG"] use[data-c] {
   /* ---------------- Farbschema ---------------- */
   const THEMES = ['auto', 'light', 'dark'];
   const THEME_L = { auto: 'Auto', light: 'Hell', dark: 'Dunkel' };
+  // Die Wahl gilt auch für die anderen Lernseiten dieser Adresse (und auf der Website für die Website selbst)
+  const MODUS = 'genut-modus', MODUS_W = { auto: 'auto', light: 'hell', dark: 'dunkel' };
+  try { const m = localStorage.getItem(MODUS); for (const t in MODUS_W) if (MODUS_W[t] === m) store.theme = t; } catch (e) { /* nicht verfügbar */ }
   function applyTheme() {
     const t = store.theme || 'auto';
     if (t === 'auto') document.documentElement.removeAttribute('data-theme');
@@ -1175,6 +1181,7 @@ mjx-container[jax="SVG"] path[data-c], mjx-container[jax="SVG"] use[data-c] {
   applyTheme();
   $('#themeBtn').addEventListener('click', () => {
     store.theme = THEMES[(THEMES.indexOf(store.theme || 'auto') + 1) % THEMES.length];
+    try { localStorage.setItem(MODUS, MODUS_W[store.theme]); } catch (e) { /* nicht verfügbar */ }
     save(); applyTheme(); applySchema(); redrawVisible();
   });
 
@@ -1335,14 +1342,15 @@ mjx-container[jax="SVG"] path[data-c], mjx-container[jax="SVG"] use[data-c] {
   if ($('#printBtn')) $('#printBtn').addEventListener('click', () => window.print());
 
   /* ---------------- Karteikarten ---------------- */
-  let deck = [], pos = 0, cardsReady = false, stapelFertig = false;
+  let deck = [], pos = 0, cardsReady = false, stapelFertig = false, runde = null;   // runde: gewusste Karten seit „Von vorn“
   const bank = $$('#cardBank .fc');
   function buildDeck() {
     const t = $('#kartThema') ? $('#kartThema').value : '';
     deck = bank.filter(c => !t || c.dataset.thema === t);
-    pos = 0; stapelFertig = false;
+    pos = 0; stapelFertig = false; runde = null;
     showCard();
   }
+  const gewusst = (c) => (runde ? runde.has(c.dataset.k) : store.gewusst[c.dataset.k]);
   function showCard() {
     const flash = $('#flash');
     if (!flash) return;
@@ -1361,7 +1369,8 @@ mjx-container[jax="SVG"] path[data-c], mjx-container[jax="SVG"] use[data-c] {
       $('#cardTopic').textContent = c.dataset.themaTitel || '';
       $('#cardPos').textContent = (pos % deck.length + 1) + ' / ' + deck.length;
     }
-    const known = deck.filter(c => store.gewusst[c.dataset.k]).length;
+    flash.classList.toggle('fertig', stapelFertig);
+    const known = deck.filter(gewusst).length;
     if ($('#cardOk')) { $('#cardOk').hidden = stapelFertig; $('#cardAgain').textContent = stapelFertig ? 'Von vorn' : 'Nochmal'; }
     $('#cardKnown').textContent = known + ' gewusst';
   }
@@ -1369,22 +1378,23 @@ mjx-container[jax="SVG"] path[data-c], mjx-container[jax="SVG"] use[data-c] {
     if (cardsReady || !$('#flash')) return;
     cardsReady = true;
     const flash = $('#flash');
-    const flip = () => flash.classList.toggle('flipped');
+    const flip = () => { if (!stapelFertig) flash.classList.toggle('flipped'); };
     flash.addEventListener('click', flip);
     flash.addEventListener('keydown', (e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); flip(); } });
     $('#cardOk').addEventListener('click', () => {
       if (!deck.length) return;
-      store.gewusst[deck[pos % deck.length].dataset.k] = true; save(); renderProgress();
+      store.gewusst[deck[pos % deck.length].dataset.k] = true; if (runde) runde.add(deck[pos % deck.length].dataset.k);
+      save(); renderProgress();
       pos = (pos + 1) % deck.length;
-      stapelFertig = pos === 0 && deck.every(c => store.gewusst[c.dataset.k]);
+      stapelFertig = pos === 0 && deck.every(gewusst);
       showCard();
     });
     $('#cardAgain').addEventListener('click', () => {
       if (!deck.length) return;
-      if (stapelFertig) { stapelFertig = false; pos = 0; showCard(); return; }
+      if (stapelFertig) { stapelFertig = false; runde = new Set(); pos = 0; showCard(); return; }
       const i = pos % deck.length;
       const [c] = deck.splice(i, 1);
-      store.gewusst[c.dataset.k] = false; save(); renderProgress();
+      store.gewusst[c.dataset.k] = false; if (runde) runde.delete(c.dataset.k); save(); renderProgress();
       deck.splice(Math.min(i + 3, deck.length), 0, c);
       if (pos >= deck.length) pos = 0;
       showCard();

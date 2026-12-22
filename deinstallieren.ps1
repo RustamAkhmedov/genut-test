@@ -624,8 +624,8 @@ function LiesmichSchreiben {   # Kennzeile für einen späteren Lauf (Rest), Tex
 function Herkunft([string]$programm) {
     if ($script:ManifestOk -and $script:Fremd.ContainsKey($programm)) {
         $a = $script:Fremd[$programm]
-        if ($a) { return "vom genut-Setup installiert ($a)" }
-        return "vom genut-Setup installiert"
+        if ($a) { return "vom genUt-Setup installiert ($a)" }
+        return "vom genUt-Setup installiert"
     }
     return "falls vorhanden"
 }
@@ -835,11 +835,11 @@ try {
 $profilVoll = ""
 if ($env:USERPROFILE) { $profilVoll = Voll $env:USERPROFILE }
 if ($Wurzel -eq [IO.Path]::GetPathRoot($Wurzel) -or ($profilVoll -and (Unter $profilVoll $Wurzel))) {
-    Fehler "$Wurzel ist keine genut-Installation. Es wurde nichts geändert."; Beenden 2
+    Fehler "$Wurzel ist keine genUt-Installation. Es wurde nichts geändert."; Beenden 2
 }
 if (-not (IstGenut)) {
     if (IstRest) { Ok "genUt ist hier schon entfernt (siehe LIESMICH.txt). Es wurde nichts geändert."; Beenden 0 }
-    Fehler "$Wurzel ist keine genut-Installation (es fehlen pyproject.toml, genut\ oder setup.ps1)."
+    Fehler "$Wurzel ist keine genUt-Installation (es fehlen pyproject.toml, genut\ oder setup.ps1)."
     Fehler "Das Skript muss im genUt-Ordner liegen (oder -Wurzel nennen). Es wurde nichts geändert."
     Beenden 2
 }

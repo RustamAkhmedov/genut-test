@@ -156,7 +156,7 @@ def test_kopie_ausserhalb_aendert_nichts(installation):
     shutil.copy(SKRIPT, kopie)
     vorher = baum(inst.tmp)
     r = inst.lauf("--ja", "--kein-zip", "--projekte", "loeschen", skript=kopie)
-    assert r.returncode == 2 and "keine genut-Installation" in r.stdout + r.stderr
+    assert r.returncode == 2 and "keine genUt-Installation" in r.stdout + r.stderr
     _unveraendert(inst, vorher)
 
 
@@ -465,7 +465,7 @@ def test_bericht_mit_manifest(installation):
     assert r.returncode == 0
     abschnitt = r.stdout.split("== Programme, die genUt genutzt hat ==")[1]
     claude = abschnitt.split("Claude Code")[1].splitlines()[0]
-    assert "vom genut-Setup installiert" in claude
+    assert "vom genUt-Setup installiert" in claude
     assert "uv" in abschnitt and "Ollama" in abschnitt and "Git" in abschnitt
 
 
@@ -475,7 +475,7 @@ def test_bericht_ohne_manifest(installation):
     r = inst.lauf("--ja", "--kein-zip", "--projekte", "behalten")
     assert r.returncode == 0, r.stdout + r.stderr
     abschnitt = r.stdout.split("== Programme, die genUt genutzt hat ==")[1].split("== Schlüssel")[0]
-    assert "vom genut-Setup installiert" not in abschnitt
+    assert "vom genUt-Setup installiert" not in abschnitt
     for programm in ("Claude Code", "uv", "Ollama", "Git"):
         assert programm in abschnitt
     assert abschnitt.count("falls vorhanden") >= 4
@@ -487,7 +487,7 @@ def test_manifest_format_2_wie_ohne_manifest(installation):
     m.write_text(m.read_text(encoding="utf-8").replace("format\t1", "format\t2"), encoding="utf-8")
     r = inst.lauf("--ja", "--kein-zip", "--projekte", "behalten")
     assert r.returncode == 0, r.stdout + r.stderr
-    assert "vom genut-Setup installiert" not in r.stdout
+    assert "vom genUt-Setup installiert" not in r.stdout
     assert "Format" in r.stdout   # Hinweis: Manifest unbekannt
 
 

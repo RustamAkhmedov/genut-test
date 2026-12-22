@@ -24,6 +24,9 @@
   /* ---------------- Farbschema ---------------- */
   const THEMES = ['auto', 'light', 'dark'];
   const THEME_L = { auto: 'Auto', light: 'Hell', dark: 'Dunkel' };
+  // Die Wahl gilt auch für die anderen Lernseiten dieser Adresse (und auf der Website für die Website selbst)
+  const MODUS = 'genut-modus', MODUS_W = { auto: 'auto', light: 'hell', dark: 'dunkel' };
+  try { const m = localStorage.getItem(MODUS); for (const t in MODUS_W) if (MODUS_W[t] === m) store.theme = t; } catch (e) { /* nicht verfügbar */ }
   function applyTheme() {
     const t = store.theme || 'auto';
     if (t === 'auto') document.documentElement.removeAttribute('data-theme');
@@ -34,6 +37,7 @@
   applyTheme();
   $('#themeBtn').addEventListener('click', () => {
     store.theme = THEMES[(THEMES.indexOf(store.theme || 'auto') + 1) % THEMES.length];
+    try { localStorage.setItem(MODUS, MODUS_W[store.theme]); } catch (e) { /* nicht verfügbar */ }
     save(); applyTheme(); applySchema(); redrawVisible();
   });
 
@@ -194,14 +198,15 @@
   if ($('#printBtn')) $('#printBtn').addEventListener('click', () => window.print());
 
   /* ---------------- Karteikarten ---------------- */
-  let deck = [], pos = 0, cardsReady = false, stapelFertig = false;
+  let deck = [], pos = 0, cardsReady = false, stapelFertig = false, runde = null;   // runde: gewusste Karten seit „Von vorn“
   const bank = $$('#cardBank .fc');
   function buildDeck() {
     const t = $('#kartThema') ? $('#kartThema').value : '';
     deck = bank.filter(c => !t || c.dataset.thema === t);
-    pos = 0; stapelFertig = false;
+    pos = 0; stapelFertig = false; runde = null;
     showCard();
   }
+  const gewusst = (c) => (runde ? runde.has(c.dataset.k) : store.gewusst[c.dataset.k]);
   function showCard() {
     const flash = $('#flash');
     if (!flash) return;
@@ -220,7 +225,8 @@
       $('#cardTopic').textContent = c.dataset.themaTitel || '';
       $('#cardPos').textContent = (pos % deck.length + 1) + ' / ' + deck.length;
     }
-    const known = deck.filter(c => store.gewusst[c.dataset.k]).length;
+    flash.classList.toggle('fertig', stapelFertig);
+    const known = deck.filter(gewusst).length;
     if ($('#cardOk')) { $('#cardOk').hidden = stapelFertig; $('#cardAgain').textContent = stapelFertig ? 'Von vorn' : 'Nochmal'; }
     $('#cardKnown').textContent = known + ' gewusst';
   }
@@ -228,22 +234,23 @@
     if (cardsReady || !$('#flash')) return;
     cardsReady = true;
     const flash = $('#flash');
-    const flip = () => flash.classList.toggle('flipped');
+    const flip = () => { if (!stapelFertig) flash.classList.toggle('flipped'); };
     flash.addEventListener('click', flip);
     flash.addEventListener('keydown', (e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); flip(); } });
     $('#cardOk').addEventListener('click', () => {
       if (!deck.length) return;
-      store.gewusst[deck[pos % deck.length].dataset.k] = true; save(); renderProgress();
+      store.gewusst[deck[pos % deck.length].dataset.k] = true; if (runde) runde.add(deck[pos % deck.length].dataset.k);
+      save(); renderProgress();
       pos = (pos + 1) % deck.length;
-      stapelFertig = pos === 0 && deck.every(c => store.gewusst[c.dataset.k]);
+      stapelFertig = pos === 0 && deck.every(gewusst);
       showCard();
     });
     $('#cardAgain').addEventListener('click', () => {
       if (!deck.length) return;
-      if (stapelFertig) { stapelFertig = false; pos = 0; showCard(); return; }
+      if (stapelFertig) { stapelFertig = false; runde = new Set(); pos = 0; showCard(); return; }
       const i = pos % deck.length;
       const [c] = deck.splice(i, 1);
-      store.gewusst[c.dataset.k] = false; save(); renderProgress();
+      store.gewusst[c.dataset.k] = false; if (runde) runde.delete(c.dataset.k); save(); renderProgress();
       deck.splice(Math.min(i + 3, deck.length), 0, c);
       if (pos >= deck.length) pos = 0;
       showCard();

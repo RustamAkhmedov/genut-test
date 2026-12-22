@@ -64,7 +64,7 @@ a{color:var(--accent);text-decoration-thickness:1px;text-underline-offset:.2em}
   .ki-schalter .ki-lang{display:none}.ki-schalter .ki-kurz{display:inline}.ki-api-wahl{max-width:9rem}
 }
 main{max-width:var(--breite);margin:0 auto;padding:clamp(24px,4vw,48px) var(--rand) 72px}
-.eng{max-width:56.25rem}   /* rem: wächst mit der Schriftgröße, sonst klebt der Inhalt links */
+.eng p{max-width:80ch}   /* so breit wie die Projektliste, nur Fließtext bleibt lesbar kurz */
 
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border-radius:99px;border:1px solid var(--feld);background:transparent;color:var(--ink);font:.875rem/1.25 var(--mono);cursor:pointer;text-decoration:none;white-space:nowrap;transition:background-color var(--klick),border-color var(--klick),color var(--klick)}
 .btn:hover{border-color:var(--ink)}
@@ -283,7 +283,7 @@ label.feld span.feld-hinweis{font-weight:400;color:var(--muted);font-size:.8rem}
 .fehlerliste{color:var(--err);font-size:.85rem;margin:0;padding-left:18px}
 
 /* Dialog + Toast */
-dialog{border:1px solid var(--border);border-radius:14px;background:var(--surface);color:var(--text);padding:0;max-width:min(560px,94vw);width:100%}
+dialog{border:1px solid var(--border);border-radius:14px;background:var(--surface);color:var(--text);padding:0;max-width:min(35rem,94vw);width:100%}
 dialog::backdrop{background:rgb(20 15 10 / .45)}
 #dlgForm{padding:24px;display:flex;flex-direction:column;gap:16px;overflow-wrap:anywhere}
 #dlgForm>*{min-width:0}

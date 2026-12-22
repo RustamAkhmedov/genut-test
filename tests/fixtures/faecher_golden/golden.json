@@ -22,7 +22,7 @@
    "numerisch",
    "reaktion"
   ],
-  "seite": "0515751d2f2ab2537bb67be8bdced9980efc6a6c8a53c1904695f37510eb2f6e"
+  "seite": "d1286b75d90900dd654d6d206a2cfc5e68967a6b33f3319df6ba14eb8597d013"
  },
  "physik": {
   "abschreiben": "1b19db6dbd2b2655fe12ce0523a6541e52572a96be9d2010d5b8d4b17a7b792d",
@@ -47,7 +47,7 @@
    "numerisch",
    "reaktion"
   ],
-  "seite": "fa65cca497f7e75551c7694c130f747ae8984f53570cc9cef02461fc52a627bd"
+  "seite": "bfcfa8c92cc0f128782c3b2aa131e904166d0a1bc7a393629405ef8ec53d3243"
  },
  "chemie": {
   "abschreiben": "7e19d80a19d8a3bb39b8c63e33dc8aedb33c124f849034c0c3e0b314f93c8628",
@@ -73,7 +73,7 @@
    "numerisch",
    "reaktion"
   ],
-  "seite": "af9902048ed85489c6de844b67609a162dfea5a52d1aaaeb090cbfee2ccb0bc3"
+  "seite": "a32c8a8a06ac5e5c047ad0695b2e8f1ec3eac54eef5defe502298cfeb750d8dc"
  },
  "pos": {
   "abschreiben": "dcaf8e1cfe6cac879e5c188ca439eb9785024cf60f84e9953dacb74013bc769f",
@@ -91,7 +91,7 @@
    "text"
   ],
   "pruefarten": [],
-  "seite": "7fe951519afed933482604ce47684b40d3baffcb9b68a8276cea959cea7a34f6"
+  "seite": "2692858a799d42acf1d7a29632fee0288ffd8c3564b82b8b264f875c6b36e31f"
  },
  "wmc": {
   "abschreiben": "51b0d0e97cff1375d0412fd4177261905f073e9af90098a9d07d997977260b96",
@@ -109,7 +109,7 @@
    "text"
   ],
   "pruefarten": [],
-  "seite": "aacec201b5bc09778327d2193d678852f3ef4a265f591e558e34f8601491313b"
+  "seite": "7a1bca1fe57fc3c9992167732605204bde7bd8edfc6294a1eda0a2341acd6c40"
  },
  "dsai": {
   "abschreiben": "c1b69155ff75aa545e5f9bd71fc09739d23de8e80e95b972bdbf837d6c32f10e",
@@ -127,7 +127,7 @@
    "text"
   ],
   "pruefarten": [],
-  "seite": "e38e7089b1dd9d946fc5460ceb5aa2b2987b7074c46210ed1f7d090ac7e6ed37"
+  "seite": "7decd6db500b267aaad6cb3c09775918d5c53c068967402de6b98521b0ae2b23"
  },
  "dbi": {
   "abschreiben": "b6dc79f593467a08ee718a727369282f85bbd5316466d643b85dfd234dc16305",
@@ -147,7 +147,7 @@
   "pruefarten": [
    "sql"
   ],
-  "seite": "719eae663d34d4043393e0f603d4cc2096e238e1b8d84b6d27907152ac4da087"
+  "seite": "2ae4caf94e683029f592e84f5dbdfb5461f5cf63d1d74e619cc4875c15c701fc"
  },
  "nscs": {
   "abschreiben": "a9bde5558aeb368e674ea93bfb176c3f85f280a16b10c4051c85b87ad811148f",
@@ -169,7 +169,7 @@
    "numerisch",
    "subnetz"
   ],
-  "seite": "e68d9cd26f34f37dd028dd8b87c44d1833e2d2ad612693c64280c8c7116af79c"
+  "seite": "17bca6deee90865af1a0ec9ca479bdbdf013d23aec1f8de7d55b0da7699f2a29"
  },
  "englisch": {
   "abschreiben": "4711179d4656de45a7e9eb423d83b93bd661d01ea02352516e77efa54dad667b",
@@ -189,7 +189,7 @@
    "werk"
   ],
   "pruefarten": [],
-  "seite": "ce80e1fc7cf5adbed76e9ece31d1ef0da3ea51524632cf51a4a8c15ef816ea30"
+  "seite": "2569b1e61277ea3873cec55bca90d5d8ad2e81444663dd410b7a9de47d6126da"
  },
  "deutsch": {
   "abschreiben": "5d8ad0e78855312991a8335002babbe775ddb17c782fd5a2b5d7778e332f507d",
@@ -209,7 +209,7 @@
    "werk"
   ],
   "pruefarten": [],
-  "seite": "8be383736e76376162784ed26bb80ee3b66f380cdd28b7fb2468993ff5fafb6d"
+  "seite": "6c298f03f7c10b8baec00b1618f803a869a1015d94b593fe2b4287f205bd1875"
  },
  "geographie": {
   "abschreiben": "d94a2981d76ff2d55c7008128cbd3bbe36701e4b7367fd067d4b796851e6cb25",
@@ -231,7 +231,7 @@
    "gleich",
    "numerisch"
   ],
-  "seite": "1666a967e4c32b113182854452a35ee7a7dbf80f1701cf9995faa44e8c88471f"
+  "seite": "22f728b7d6efd5663e29cac7749af227d3d656fceddfc3ca7c479b3d9bdf01e4"
  },
  "syp": {
   "abschreiben": "8758ff3156ddddc5a076ecf46e3c1877831d8983b8833c3a1eccc1f5e34f5f82",
@@ -253,7 +253,7 @@
    "gleich",
    "numerisch"
   ],
-  "seite": "81663344991f7ed4ce5a9c908f72ee3574461e0e1500ee1c8f8cf027663f2ea1"
+  "seite": "3ccdb97afe0f6a4754d854c1e67883edfb0eaffb5174c359a7cf7470d8925597"
  },
  "sonstiges": {
   "abschreiben": "80d6cc8efbd5a3633acfdd1873640f1529a517c418f668341d92ed95bae60df9",
@@ -275,7 +275,7 @@
    "gleich",
    "numerisch"
   ],
-  "seite": "dede13acfc05de121a7f06b5878d5c96a95bb04404108fbdc9bb01d04cb366f5"
+  "seite": "97f82cf745f8dc7bdca892c40bf52ca64d9b6c005be645a453ca02dc187b3fef"
  },
  "netzwerk": {
   "abschreiben": "a9bde5558aeb368e674ea93bfb176c3f85f280a16b10c4051c85b87ad811148f",
@@ -297,6 +297,6 @@
    "numerisch",
    "subnetz"
   ],
-  "seite": "e68d9cd26f34f37dd028dd8b87c44d1833e2d2ad612693c64280c8c7116af79c"
+  "seite": "17bca6deee90865af1a0ec9ca479bdbdf013d23aec1f8de7d55b0da7699f2a29"
  }
 }

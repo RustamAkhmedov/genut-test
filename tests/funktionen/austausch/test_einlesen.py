@@ -144,11 +144,11 @@ def test_ohne_type():
 
 
 def test_kein_utf8():
-    assert abgelehnt(b"<html>\xff\xfe</html>") == "Die Datei ist keine genut-Lernseite (keine lesbare HTML-Datei)."
+    assert abgelehnt(b"<html>\xff\xfe</html>") == "Die Datei ist keine genUt-Lernseite (keine lesbare HTML-Datei)."
 
 
 def test_binaerdatei():
-    assert abgelehnt(bild_bytes(Image.new("RGB", (4, 4)), "PNG")).startswith("Die Datei ist keine genut-Lernseite")
+    assert abgelehnt(bild_bytes(Image.new("RGB", (4, 4)), "PNG")).startswith("Die Datei ist keine genUt-Lernseite")
 
 
 @pytest.mark.parametrize("html", [

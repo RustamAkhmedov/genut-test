@@ -114,7 +114,7 @@ export async function popupPruefen() {
     const d = await holen();
     if (!d.start.bestaetigt) await startPopup(d);
     await H.nachStart();
-    if (!d.start.bestaetigt && !d.tour) await (await import('./tour.js?v=15')).tourStarten();
+    if (!d.start.bestaetigt && !d.tour) await (await import('./tour.js?v=16')).tourStarten();
   } catch (e) { /* ohne Antwort des Servers kein Popup: der Server sperrt Aufträge ohnehin */ }
 }
 

@@ -498,10 +498,10 @@ liesmich_schreiben() {  # LIESMICH.txt: Kennzeile für einen späteren Lauf (Res
 #   uv:          https://docs.astral.sh/uv/getting-started/installation/ („Uninstallation“)
 #   Ollama:      https://docs.ollama.com/macos, https://docs.ollama.com/linux („Uninstall“), https://docs.ollama.com/windows
 #   Git:         https://git-scm.com/ (unter macOS/Linux installiert das Setup Git nie)
-herkunft() {  # herkunft <programm> → „vom genut-Setup installiert (…)“ oder „falls vorhanden“
+herkunft() {  # herkunft <programm> → „vom genUt-Setup installiert (…)“ oder „falls vorhanden“
   local a
   if [ "$MANIFEST_OK" = 1 ] && a="$(fremd_angabe "$1")" && [ -n "$a" ]; then
-    printf 'vom genut-Setup installiert (%s)' "$a"
+    printf 'vom genUt-Setup installiert (%s)' "$a"
   else
     printf 'falls vorhanden'
   fi
@@ -541,7 +541,7 @@ anleitung() {
 
   printf 'Git – %s\n' "$(herkunft git)"
   printf '  genUt hat es nicht entfernt. Andere Programme können es ebenfalls nutzen.\n'
-  printf '  Unter macOS und Linux installiert das genut-Setup Git nie; es gehört meist zum System. Lass es am besten da.\n'
+  printf '  Unter macOS und Linux installiert das genUt-Setup Git nie; es gehört meist zum System. Lass es am besten da.\n'
 }
 
 bericht_text() {
@@ -741,14 +741,14 @@ main() {
 
   # ---- Prüfungen, vor jeder Änderung (data-model „Zustände der Prüfung“)
   if [ "$WURZEL" = / ] || [ "$WURZEL" = "$(home_echt)" ] || unter "$(home_echt)" "$WURZEL"; then
-    fehler "${WURZEL} ist keine genut-Installation. Es wurde nichts geändert."; return 2
+    fehler "${WURZEL} ist keine genUt-Installation. Es wurde nichts geändert."; return 2
   fi
   if ! ist_genut; then
     if ist_rest; then
       ok "genUt ist hier schon entfernt (siehe LIESMICH.txt). Es wurde nichts geändert."
       return 0
     fi
-    fehler "${WURZEL} ist keine genut-Installation (es fehlen pyproject.toml, genut/ oder setup.sh)."
+    fehler "${WURZEL} ist keine genUt-Installation (es fehlen pyproject.toml, genut/ oder setup.sh)."
     fehler "Das Skript muss im genUt-Ordner liegen. Es wurde nichts geändert."
     return 2
   fi

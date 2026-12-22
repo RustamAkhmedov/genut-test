@@ -2,7 +2,9 @@
 from __future__ import annotations
 
 import json
+import logging
 import re
+import threading
 import time
 from datetime import datetime
 from pathlib import Path
@@ -16,9 +18,9 @@ from .config import PAKET
 from .modelle import lauf
 from .modelle.base import Modell, ModellFehler, waehlen
 from .patch import ersetzen, finden, patch_anwenden, patch_fehler
-from .projekt import Projekt
+from .projekt import Projekt, atomar_schreiben
 from .pruefer import elemente, pruefe
-from .render.renderer import rendern
+from .render.renderer import rendern, vorlagen_stand
 from .schema import (Aufgabe, Dokument, FotoEintrag, Karte, Korrektur, NeuAufgabe, NeuBlock, NeuFrage,
                      NeuKarte, Patch, ki_schema)
 
@@ -598,8 +600,10 @@ class Pipeline:
     def bauen(self, doc: Dokument | None = None) -> dict:
         doc = doc or self.p.inhalt()
         m = self.p.meta()
-        info = rendern(doc, self.p.fotos, self.p.slug, self.p.ausgabe, self.p.ordner / "diagramme",
-                       m.einstellungen.farbschema)
+        with _AUFFRISCHEN:
+            info = rendern(doc, self.p.fotos, self.p.slug, self.p.ausgabe, self.p.ordner / "diagramme",
+                           m.einstellungen.farbschema)
+            atomar_schreiben(self.p.vorlagen_stand_pfad, vorlagen_stand())
         m.letzter_build = datetime.now().isoformat(timespec="seconds")
         self.p.meta_speichern(m)
         self.log(f"Seite gebaut: {info['log']}")
@@ -608,4 +612,27 @@ class Pipeline:
         return info
 
 
-__all__ = ["Pipeline", "fotos_hinzufuegen", "prompt_laden", "json", "Aufgabe", "Karte"]
+_AUFFRISCHEN = threading.Lock()
+
+
+def seite_auffrischen(p: Projekt) -> None:
+    """Eine Seite, die mit einer älteren genUt-Version oder vor dem Umbenennen gebaut wurde, ohne KI neu rendern.
+    Scheitert das, bleibt die alte Seite. `letzter_build` ändert sich nicht, sonst spränge die Sortierung."""
+    with _AUFFRISCHEN:
+        try:
+            if p.vorlagen_stand_pfad.read_text(encoding="utf-8") == vorlagen_stand():
+                return
+        except OSError:
+            pass
+        if not p.ausgabe.exists() or not p.hat_inhalt():
+            return
+        alt = p.ausgabe.read_bytes()
+        try:
+            rendern(p.inhalt(), p.fotos, p.slug, p.ausgabe, p.ordner / "diagramme", p.meta().einstellungen.farbschema)
+            atomar_schreiben(p.vorlagen_stand_pfad, vorlagen_stand())
+        except Exception as e:  # noqa: BLE001  lieber die alte Seite als keine
+            logging.getLogger("genut").warning("Seite von %s ließ sich nicht auffrischen: %s", p.slug, e)
+            p.ausgabe.write_bytes(alt)
+
+
+__all__ = ["Pipeline", "seite_auffrischen", "fotos_hinzufuegen", "prompt_laden", "json", "Aufgabe", "Karte"]
