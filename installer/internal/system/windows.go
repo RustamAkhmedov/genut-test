@@ -53,9 +53,10 @@ func ProzessLebt(pid int) bool {
 	return syscall.GetExitCodeProcess(h, &code) == nil && code == laeuftNoch
 }
 
-// OhneKonsole: kein sichtbares Konsolenfenster (research R9).
+// OhneKonsole: kein sichtbares Konsolenfenster (research R9). Nie HideWindow: Das versteckt auch die Fenster von Programmen
+// mit Oberfläche, und damit startete der Browser des Installers bis 0.4.3 unsichtbar.
 func OhneKonsole(cmd *exec.Cmd) {
-	cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CreationFlags: ohneFenster}
+	cmd.SysProcAttr = &syscall.SysProcAttr{CreationFlags: ohneFenster}
 }
 
 // EigeneGruppe: taskkill /T findet die Kinder über den Prozessbaum, hier reicht „ohne Konsole“.

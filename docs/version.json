@@ -1,27 +1,27 @@
 {
- "version": "0.4.3",
- "datum": "2026-12-22",
+ "version": "0.4.4",
+ "datum": "2026-12-23",
  "pfad": "https://github.com/RustamAkhmedov/genut-test/releases/latest/download/",
  "dateien": {
   "windows": {
    "name": "genUt-Installer-windows-x64.exe",
    "bytes": 8544768,
-   "sha256": "74c7b9c33978761a73018e14fb37582caac5ce66bb46394e0a8bde4897833f22"
+   "sha256": "05480437c592cdf6afe786977457a4281f88c914f482ae26c6cede45ac9eafd8"
   },
   "macos": {
    "name": "genUt-Installer-macos.zip",
-   "bytes": 6939036,
-   "sha256": "8a5de187c9c8d7a4cd4050df234ca71c50a4005ae90213a986ab1cab1bb0bbc2"
+   "bytes": 6938997,
+   "sha256": "5e6b917a52af106b6c1fbbc4b24e2cf2e042cf321d4e56c3728521cbfbae238e"
   },
   "linux": {
    "name": "genUt-Installer-linux-x64.tar.gz",
-   "bytes": 3471115,
-   "sha256": "af5e1369af5585419865b6c25c3a488deec4d45ab17821b5989fb66df846abf8"
+   "bytes": 3471026,
+   "sha256": "5938796292568bb01caa05e07ea2da849124974b76b0dc950047ab06da616ba1"
   }
  },
  "zip": {
-  "name": "genut-v0.4.3.zip",
-  "bytes": 5482251,
-  "sha256": "425229c1d811aca9aa5608e9ef11ec2c62c4958bb3b0abc66ee748de45cbad7b"
+  "name": "genut-v0.4.4.zip",
+  "bytes": 5482333,
+  "sha256": "efba1290b7a40c8c77516e730f04e7d49eb4b9277b613a619673cde007da7d57"
  }
 }
