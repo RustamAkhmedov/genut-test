@@ -24,7 +24,10 @@ type journal struct {
 	Version     string    `json:"version"`
 	Beginn      time.Time `json:"beginn"`
 	Eintraege   []tausch  `json:"eintraege"`
-	Fertig      bool      `json:"fertig"` // alles steht, nur noch wegräumen
+	Fertig      bool      `json:"fertig"`              // alles steht, nur noch wegräumen
+	PaketNeu    bool      `json:"paket_neu,omitempty"` // macOS: Die App gab es vorher nicht
+	Starter     string    `json:"starter,omitempty"`   // macOS: Starter der App vor dem Umzug
+	Daten       []string  `json:"daten,omitempty"`     // macOS: kopierte Einstellungen außerhalb der App
 }
 
 type tausch struct {
@@ -51,6 +54,7 @@ func Beginnen(s Stand, version string) (*Vorgang, error) {
 			}
 		}
 	}
+	v.paketMerken()
 	if err := os.MkdirAll(filepath.Dir(s.Ordner), 0o755); err != nil {
 		return nil, fehler.Neu("E_SCHREIBEN", err)
 	}
@@ -235,6 +239,13 @@ func (v *Vorgang) wegraeumen() error {
 func (v *Vorgang) Zurueck() error {
 	if v.j.Neu {
 		if err := v.neuesEntfernen(); err != nil {
+			return err
+		}
+		if v.j.PaketNeu && Paket(v.j.Ziel) != "" {
+			if _, err := os.Lstat(v.j.Ziel); err != nil {
+				return v.paketZurueck() // samt Arbeitsordner, der in der App liegt
+			}
+		} else if err := v.paketZurueck(); err != nil {
 			return err
 		}
 	} else if err := v.altesZurueck(); err != nil {

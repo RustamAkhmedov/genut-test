@@ -167,14 +167,14 @@ Dann die KI einrichten:
 Starte **genUt** wie jedes andere Programm:
 
 - **Windows:** im Startmenü oder auf dem Desktop.
-- **macOS:** in „Programme“ deines Benutzerordners (`~/Applications`) oder über Spotlight.
+- **macOS:** in „Programme“ deines Benutzerordners (`~/Applications`) oder über Spotlight. Mit dem Installer ist genUt eine einzige App; Projekte und Einstellungen liegen in `~/Library/Application Support/genUt`.
 - **Linux:** in der App-Suche.
 
 Es öffnet sich ein eigenes Fenster. **Schließt du das Fenster, ist genUt beendet.** Läuft gerade noch etwas (zum Beispiel ein Transkript), fragt der Browser vorher nach. Unter Linux gibt es zusätzlich „genUt beenden“ (Rechtsklick auf das Symbol).
 
 **Chrome oder Edge:** Das eigene Fenster und die Spracherkennung in der mündlichen Prüfung brauchen Google Chrome oder Microsoft Edge. genUt nutzt dafür ein eigenes Browser-Profil und ändert nichts an deinem. Hast du beide nicht, öffnet sich genUt als Tab in deinem normalen Browser. Es beendet sich dann von selbst, etwa 10 Minuten nachdem du den letzten Tab geschlossen hast und nichts mehr läuft.
 
-**Für die Fehlersuche** startest du genUt mit sichtbarer Ausgabe: `start.bat` (Windows), `start.command` (macOS) oder `./start.sh` (macOS, Linux). Der Browser öffnet sich mit **http://127.0.0.1:8765**, und das Terminal muss offen bleiben. Beenden kannst du mit **Strg+C**.
+**Für die Fehlersuche** startest du genUt mit sichtbarer Ausgabe: `start.bat` (Windows), `./start.sh` (Linux, macOS mit Zip) oder `bash ~/Applications/genUt.app/Contents/Resources/genut/start.sh` (Mac-App). Der Browser öffnet sich mit **http://127.0.0.1:8765**, und das Terminal muss offen bleiben. Beenden kannst du mit **Strg+C**.
 
 genUt ist nur auf deinem eigenen Computer erreichbar, nicht im Netzwerk.
 
@@ -390,7 +390,7 @@ Trotzdem gilt: Die KI kann sich bei Erklärungen irren. Lies die Seite durch, be
 Du kannst genUt jederzeit wieder entfernen. Es wird nur entfernt, was zu genUt gehört, auch die Einträge „genUt“ in Startmenü, App-Suche, „Programme“ und auf dem Desktop. **Claude, Ollama (samt Modellen), uv, Python und Git bleiben**, auch wenn das Setup sie installiert hat, denn andere Programme können sie ebenfalls nutzen. Am Ende steht ein Bericht mit den Orten und mit Anleitungen, wie du sie selbst entfernst.
 
 - **Mit dem Knopf:** In genUt unter **Einstellungen → Daten, Module und Info → genut deinstallieren**. Ein Dialog fragt, ob du deine Projekte vorher als Zip sichern willst (Fortschritt sichtbar) und ob sie bleiben oder gelöscht werden. Danach beendet sich genUt, und der Bericht liegt auf deinem Schreibtisch (`genut-entfernt-<Datum>.txt`).
-- **Mit dem Skript** (geht auch, wenn genUt nicht mehr startet): unter Windows `deinstallieren.bat` doppelklicken, unter macOS und Linux im genUt-Ordner `./deinstallieren.sh` eingeben. Das Skript fragt alles im Terminal. Ohne Terminal brauchst du die Schalter `--ja`, `--projekte behalten|loeschen` und `--zip <Ordner>` oder `--kein-zip` (`./deinstallieren.sh --hilfe`).
+- **Mit dem Skript** (geht auch, wenn genUt nicht mehr startet): unter Windows `deinstallieren.bat` doppelklicken, unter macOS und Linux im genUt-Ordner `./deinstallieren.sh` eingeben (Mac-App: `bash ~/Applications/genUt.app/Contents/Resources/genut/deinstallieren.sh`). Das Skript fragt alles im Terminal. Ohne Terminal brauchst du die Schalter `--ja`, `--projekte behalten|loeschen` und `--zip <Ordner>` oder `--kein-zip` (`./deinstallieren.sh --hilfe`).
 
 **Deine Projekte** bleiben standardmäßig an Ort und Stelle (im Ordner `projekte`, mit einer `LIESMICH.txt`). Wählst du das Zip, liegt es als `genut-Projekte-<Datum>.zip` auf dem Schreibtisch. **Wiederherstellen:** genUt neu installieren und den Zip-Inhalt (den Ordner `genut-Projekte`) in den Ordner `projekte` entpacken. Gelöscht wird erst, wenn das Zip geprüft ist.
 

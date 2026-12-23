@@ -14,7 +14,7 @@ from pathlib import Path
 
 import httpx
 
-from ..config import WURZEL
+from ..config import WURZEL, daten_ordner
 from . import lauf, netz
 from .base import ModellFehler, anhang_hinweis, b64, bild_hinweis_einsetzen, json_aus_text, schema_im_prompt
 
@@ -29,7 +29,7 @@ def schluessel() -> str | None:
     key = os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY")
     if key:
         return key.strip()
-    env = WURZEL / ".env"
+    env = daten_ordner(WURZEL) / ".env"
     if env.exists():
         for zeile in env.read_text(encoding="utf-8").splitlines():
             m = re.match(r"\s*(?:export\s+)?(GEMINI_API_KEY|GOOGLE_API_KEY)\s*=\s*['\"]?([^'\"\s#]+)", zeile)

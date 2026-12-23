@@ -25,7 +25,7 @@ func Standardordner() (string, error) {
 		}
 		return filepath.Join(heim, "AppData", "Local", "genUt"), nil
 	case "darwin":
-		return filepath.Join(heim, "Applications", "genUt"), nil
+		return filepath.Join(heim, "Applications", "genUt.app"), nil // ein Paket, siehe installation/paket.go
 	}
 	if daten := os.Getenv("XDG_DATA_HOME"); filepath.IsAbs(daten) {
 		return filepath.Join(daten, "genUt"), nil
@@ -50,6 +50,9 @@ func OrdnerOeffnen(ordner string) error {
 	}
 	if runtime.GOOS == "windows" {
 		return losschicken([]string{"explorer.exe", ordner})
+	}
+	if runtime.GOOS == "darwin" && strings.HasSuffix(ordner, ".app") && os.Getenv("GENUT_INSTALLER_OEFFNER") == "" {
+		return losschicken([]string{"/usr/bin/open", "-R", ordner}) // zeigen, nicht starten
 	}
 	return losschicken(oeffner(ordner))
 }

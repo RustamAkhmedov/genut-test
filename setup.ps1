@@ -693,8 +693,12 @@ if (VenvOk) {
     }
 }
 
+# Bei einem Update sind meist noch alle Pakete da (genut\pakete_stand.py): dann kein pip install und kein npm ci
+function PaketePassen([string]$art) { & $VenvPy -m genut.pakete_stand pruefen $art 2>$null | Out-Null; return ($LASTEXITCODE -eq 0) }
+function PaketeMerken([string]$art) { & $VenvPy -m genut.pakete_stand merken $art 2>$null | Out-Null }
 $genutDa = $false
 if ($Nur) { & $VenvPy -c "import genut" 2>$null | Out-Null; $genutDa = ($LASTEXITCODE -eq 0) }
+if (-not $genutDa) { $genutDa = PaketePassen "python" }
 if ($genutDa) {
     Ok "Python-Pakete sind schon installiert"
 } else {
@@ -706,6 +710,7 @@ if ($genutDa) {
         if ($Gui) { Get-Content ".werkzeuge\pip.log" -Tail 25 | ForEach-Object { LogZeile "$_" "" } } else { Get-Content ".werkzeuge\pip.log" -Tail 25 }
         Abbruch "pip install ist fehlgeschlagen (ganzes Protokoll: .werkzeuge\pip.log)."
     }
+    PaketeMerken "python"
     Ok "Python-Pakete installiert"
 }
 
@@ -758,7 +763,7 @@ if (NodeLaeuft $NodeExe) {
 }
 Ok "Node.js $(& (Join-Path $NodeDir 'node.exe') --version)"
 $env:Path = "$NodeDir;$env:Path"
-if ($Nur -and (Test-Path -LiteralPath "node_modules")) {
+if (($Nur -and (Test-Path -LiteralPath "node_modules")) -or (PaketePassen "node")) {
     Ok "Node-Pakete sind schon installiert"
 } else {
     Info "Installiere die Node-Pakete (MathJax, Mermaid, sql.js, PDFKit) …"
@@ -768,6 +773,7 @@ if ($Nur -and (Test-Path -LiteralPath "node_modules")) {
         if ($Gui) { Get-Content ".werkzeuge\npm.log" -Tail 25 | ForEach-Object { LogZeile "$_" "" } } else { Get-Content ".werkzeuge\npm.log" -Tail 25 }
         Abbruch "npm ci ist fehlgeschlagen (Protokoll: .werkzeuge\npm.log)."
     }
+    PaketeMerken "node"
     Ok "Node-Pakete installiert"
 }
 
@@ -1337,7 +1343,6 @@ function BatPfad([string]$pfad) {
 
 Schritt "start" "Startbefehl"
 $pfadExtra = @(PfadExtra)
-$ollamaStart = $script:OllamaNoetig
 $batPfade = @()
 foreach ($p in $pfadExtra) {
     $b = BatPfad $p
@@ -1350,7 +1355,6 @@ $start = @(
     'set PYTHONUTF8=1'
 )
 if ($batPfade.Count -gt 0) { $start += 'set "PATH=' + ($batPfade -join ";") + ';%PATH%"' }
-if ($ollamaStart) { $start += 'where ollama >nul 2>nul && (ollama list >nul 2>nul || (start "" /min ollama serve & ping -n 4 127.0.0.1 >nul))' }
 $start += @(
     'for /f %%p in (''.venv\Scripts\python.exe -c "from genut.config import laden; print(laden()[''server''][''port''])"'') do set PORT=%%p',
     'start "" /b cmd /c "timeout /t 3 /nobreak >nul & start http://127.0.0.1:%PORT%"',

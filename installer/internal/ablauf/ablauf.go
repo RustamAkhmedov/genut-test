@@ -318,14 +318,14 @@ func (a *Ablauf) ermitteln(ctx context.Context) (installation.Stand, release.Rel
 		bekannt = &r
 	}
 	phase := Willkommen
-	if s.Installation {
+	if s.Installation || s.Zieht {
 		phase = Aktualisieren
-		if n, ok := release.Vergleich(s.Version, bekannt.Version); ok && n == 0 {
+		if n, ok := release.Vergleich(s.Version, bekannt.Version); ok && n == 0 && !s.Zieht {
 			phase = Reparieren
 		} else if ok && n > 0 {
 			return s, *bekannt, fehler.Neu("E_NEUER", fmt.Errorf("%s ist neuer als %s", s.Version, bekannt.Version))
 		}
-		if installation.Laeuft(s.Ordner) {
+		if laeuft(s) {
 			return s, *bekannt, fehler.Neu("E_LAEUFT", nil)
 		}
 	}
@@ -333,9 +333,13 @@ func (a *Ablauf) ermitteln(ctx context.Context) (installation.Stand, release.Rel
 	a.neueste = bekannt
 	a.mu.Unlock()
 	a.aendern(func(z *Zustand) {
-		z.Phase, z.Ziel, z.Warnung, z.VersionNeu, z.VersionAlt = phase, s.Ordner, s.Warnung, bekannt.Version, s.Version
+		z.Phase, z.Ziel, z.Warnung, z.VersionNeu, z.VersionAlt = phase, installation.Anzeige(s.Ordner), s.Warnung, bekannt.Version, s.Version
 	})
 	return s, *bekannt, nil
+}
+
+func laeuft(s installation.Stand) bool {
+	return installation.Laeuft(s.Ordner) || (s.Umzug != "" && installation.Laeuft(s.Umzug))
 }
 
 // Starten installiert, aktualisiert oder repariert. Ein leerer Modus richtet sich nach dem Zustand („Nochmal versuchen“).
@@ -366,7 +370,7 @@ func (a *Ablauf) Starten(ziel, modus string) error {
 		} else if err != nil {
 			a.scheitern(err, errors.Is(err, setup.ErrKeinProtokoll) && z.VersionAlt == "")
 		}
-		a.Verlauf.Speichern(z.Ziel)
+		a.Verlauf.Speichern(installation.Innen(z.Ziel))
 	})
 }
 
@@ -375,7 +379,9 @@ func (a *Ablauf) ausfuehren(ctx context.Context, modus string) error {
 	if err != nil {
 		return err
 	}
-	if !s.Installation {
+	if s.Zieht {
+		modus = Aktualisieren
+	} else if !s.Installation {
 		modus = "installieren"
 	} else if modus != Aktualisieren || a.Zustand().Phase == Reparieren {
 		modus = Reparieren
@@ -411,7 +417,7 @@ func (a *Ablauf) ausfuehren(ctx context.Context, modus string) error {
 	if err := entpacken.Entpacken(ctx, v.Zip(), v.Neu(), func(p int) { a.fortschritt(p, "") }); err != nil {
 		return zurueck(err)
 	}
-	if s.Installation && installation.Laeuft(s.Ordner) { // inzwischen gestartet?
+	if (s.Installation || s.Umzug != "") && laeuft(s) { // inzwischen gestartet?
 		return zurueck(fehler.Neu("E_LAEUFT", nil))
 	}
 	if err := ctx.Err(); err != nil {
@@ -423,9 +429,12 @@ func (a *Ablauf) ausfuehren(ctx context.Context, modus string) error {
 		}
 		return err
 	}
+	if err := v.DatenHolen(s); err != nil {
+		return zurueck(err)
+	}
 	a.schritt(Einrichten)
 	if err := a.einrichten(ctx, s.Ordner, modus); err != nil {
-		if ctx.Err() == nil && !s.Installation {
+		if ctx.Err() == nil && !s.Installation && !s.Zieht {
 			// Die Programmdateien sind vollständig: behalten, „Nochmal versuchen“ macht beim Einrichten weiter.
 			if e := v.Abschliessen(); e != nil {
 				a.Verlauf.Zeile("Aufräumen: " + e.Error())
@@ -436,6 +445,13 @@ func (a *Ablauf) ausfuehren(ctx context.Context, modus string) error {
 	}
 	if err := v.Abschliessen(); err != nil {
 		a.Verlauf.Zeile("Aufräumen (der nächste Start holt es nach): " + err.Error())
+	}
+	if ok, meldung := installation.Umziehen(s); meldung != "" {
+		art := map[bool]string{true: "ok", false: "warn"}[ok]
+		a.Verlauf.Zeile(strings.ToUpper(art) + " " + meldung)
+		a.mu.Lock()
+		a.z.Ergebnis = append(a.z.Ergebnis, Meldung{art, meldung})
+		a.mu.Unlock()
 	}
 	a.schritt(Fertig)
 	a.aendern(func(z *Zustand) { z.Prozent = 100 })
@@ -619,7 +635,7 @@ func (a *Ablauf) GenutOeffnen() error {
 	if _, err := os.Stat(befehl[0]); err != nil {
 		return err
 	}
-	return system.Losgeloest(z.Ziel, befehl...)
+	return system.Losgeloest(installation.Innen(z.Ziel), befehl...)
 }
 
 // TerminalOeffnen startet das Setup eines genUt ohne Protokoll-Modus im Terminal.
@@ -628,7 +644,7 @@ func (a *Ablauf) TerminalOeffnen() error {
 	if z.Fehler == nil || !z.Fehler.Terminal {
 		return ErrPhase
 	}
-	return system.SetupImTerminal(z.Ziel)
+	return system.SetupImTerminal(installation.Innen(z.Ziel))
 }
 
 // OrdnerOeffnen zeigt die fertige Installation.

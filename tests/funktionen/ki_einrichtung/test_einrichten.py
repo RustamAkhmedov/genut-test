@@ -367,7 +367,8 @@ def test_ollama_starten(netz, c, monkeypatch):
         netz.ollama_an = True
 
     monkeypatch.setattr(einrichten, "_popen", popen)
-    assert zustand(c, "ollama")["zustand"] == "bereit"   # aus, aber installiert: kein Warnzeichen (Adapter startet selbst)
+    z = zustand(c, "ollama")
+    assert (z["zustand"], z["aktion"]) == ("problem", "starten")
     r = c.post("/api/ki/ollama/starten")
     assert r.status_code == 202
     a = warten(c, r.json()["auftrag"])

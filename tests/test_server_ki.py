@@ -271,3 +271,25 @@ def test_modelltest_fehler_zeigt_titel_nie_den_originaltext(cli_client, fake_cli
     assert r["ok"] is False and "Codex" in r["fehler"] and "usage limit" not in r["fehler"]
     r = cli_client.post("/api/modelle/cli:gibt-es-nicht/test").json()
     assert r == {"ok": False, "fehler": "Das Profil dieses Projekts gibt es nicht mehr."}
+
+
+@pytest.mark.parametrize("meldung, soll", [
+    ("Claude Code meldet Fehler: Subscription paused", "Etwas ist schiefgegangen. Meldung: Claude Code meldet Fehler: Subscription paused"),
+    ("Claude Code meldet Fehler: Failed to authenticate: OAuth session expired", "Claude ist nicht angemeldet."),
+    ("key sk-ant-oat01-Ab_c lea.m@example.com 0123456789abcdef0123456789abcdef /home/lea/x",
+     "Etwas ist schiefgegangen. Meldung: key ••• ••• ••• /home/lea/x"),
+])
+def test_claude_test_nennt_unbekannte_fehler_ohne_geheimes(client, monkeypatch, meldung, soll):
+    """„Etwas ist schiefgegangen“ allein half auf Rustams Mac nicht weiter (2026-12-23)."""
+    from genut import server
+    from genut.modelle.base import ModellFehler
+
+    class Kaputt:
+        def text(self, prompt, bilder):
+            raise ModellFehler(meldung)
+
+    monkeypatch.setattr(server, "waehlen", lambda name: Kaputt())
+    r = client.post("/api/modelle/claude_code/test").json()
+    assert r["ok"] is False and r["fehler"].startswith(soll.split(" ist nicht")[0]) and (soll == r["fehler"] or "angemeldet" in soll)
+    assert "sk-ant" not in r["fehler"] and "@" not in r["fehler"]
+    assert client.post("/api/modelle/gemini/test").json()["fehler"].count("Meldung:") == 0   # nur Claude: dort stehen keine Schlüssel

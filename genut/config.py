@@ -34,8 +34,25 @@ STANDARD = {
 }
 
 
+def app_paket(wurzel: Path | None = None) -> Path | None:
+    """`…/genUt.app`, wenn das Programm in einem Mac-Paket liegt (`….app/Contents/Resources/genut`), sonst None.
+    Dieselbe Regel steht in setup.sh, deinstallieren.sh und im Installer (paket.go)."""
+    w = Path(wurzel if wurzel is not None else WURZEL)
+    if w.parts[-3:] == ("Contents", "Resources", "genut") and len(w.parts) > 4 and w.parts[-4].endswith(".app"):
+        return w.parents[2]
+    return None
+
+
+def daten_ordner(wurzel: Path | None = None) -> Path:
+    """Wo `projekte`, `config.toml` und `.env` liegen: im genUt-Ordner, beim Mac-Paket außerhalb der App. Wer die App
+    löscht, verliert so keine Projekte."""
+    if app_paket(wurzel):
+        return Path.home() / "Library" / "Application Support" / "genUt"
+    return Path(wurzel if wurzel is not None else WURZEL)
+
+
 def config_pfad() -> Path:
-    return Path(os.environ.get("GENUT_CONFIG", WURZEL / "config.toml"))
+    return Path(os.environ.get("GENUT_CONFIG") or daten_ordner() / "config.toml")
 
 
 # Die Konfiguration wird bei jeder Anfrage über `laden()` gelesen, aber nur neu eingelesen, wenn sich die Datei
@@ -337,4 +354,4 @@ def node_befehl() -> str:
 
 
 def projekte_ordner() -> Path:
-    return Path(os.environ.get("GENUT_PROJEKTE", WURZEL / "projekte"))
+    return Path(os.environ.get("GENUT_PROJEKTE") or daten_ordner() / "projekte")

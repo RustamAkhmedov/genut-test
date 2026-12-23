@@ -41,6 +41,8 @@ type Stand struct {
 	Version      string // dessen Version
 	Projekte     bool   // hier liegen nur noch die beim Entfernen behaltenen Projekte
 	Warnung      string // erlaubt, aber heikel (OneDrive, Netzlaufwerk)
+	Umzug        string // macOS: genUt-Ordner von früher neben der App; seine Projekte ziehen nach dem Einrichten um
+	Zieht        bool   // er enthält ein ganzes genUt, das durch dieses ersetzt wird
 }
 
 // Saeubern macht aus der Eingabe einen vollen Pfad („~/…“ erlaubt).
@@ -60,7 +62,10 @@ func Saeubern(eingabe string) (string, error) {
 	if filepath.Dir(p) == p {
 		return "", fehler.Neu("E_PFAD", errors.New("Wurzel des Laufwerks"))
 	}
-	return p, nil
+	if standard, err := system.Standardordner(); err == nil && p == strings.TrimSuffix(standard, ".app") {
+		p = standard // macOS: der Ordner früherer Versionen; genUt steckt jetzt in der App daneben
+	}
+	return Innen(p), nil
 }
 
 // Pruefen beurteilt den Ordner, ohne etwas zu ändern (FR-004).
@@ -99,6 +104,7 @@ func Pruefen(ziel string) (Stand, error) {
 			s.Warnung = strings.TrimSpace("Hier liegen noch deine Projekte von früher. Sie bleiben und sind nach der Installation wieder da. " + s.Warnung)
 		}
 	}
+	umzugPruefen(&s)
 	if err := schreibbar(vorhanden(filepath.Dir(ziel))); err != nil {
 		return s, fehler.Neu("E_SCHREIBEN", err)
 	}
@@ -266,6 +272,7 @@ func Laeuft(ziel string) bool {
 
 // Startbefehl: das App-Fenster aus 013 mit demselben Befehl wie die Einträge im System (FR-006).
 func Startbefehl(ziel string) []string {
+	ziel = Innen(ziel)
 	if runtime.GOOS == "windows" {
 		return []string{filepath.Join(ziel, ".venv", "Scripts", "pythonw.exe"), "-X", "utf8", "-m", "genut", "fenster"}
 	}

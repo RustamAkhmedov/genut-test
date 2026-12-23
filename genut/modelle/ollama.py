@@ -1,57 +1,14 @@
 """Adapter für ein lokales Modell über Ollama (/api/chat mit images und format=Schema)."""
 from __future__ import annotations
 
-import os
-import shutil
-import subprocess
-import sys
-import time
 from pathlib import Path
-from urllib.parse import urlsplit
 
 import httpx
 
-from ..prozess import losgeloest
 from . import lauf, netz
 from .base import ModellFehler, anhang_hinweis, b64, bild_hinweis_einsetzen, json_aus_text
 
 TIMEOUT = 1800
-STARTFRIST = 20   # Sekunden, die genut auf einen selbst gestarteten Ollama wartet
-
-
-def _programm() -> str | None:
-    if gefunden := shutil.which("ollama"):
-        return gefunden
-    if sys.platform == "win32" and (lokal := os.environ.get("LOCALAPPDATA")):
-        exe = Path(lokal) / "Programs" / "Ollama" / "ollama.exe"
-        if exe.is_file():
-            return str(exe)
-    return None
-
-
-def _selbst_starten(basis: str) -> bool:
-    """Ollama ist installiert, läuft aber nicht: `ollama serve` losgelöst starten und auf die Antwort warten.
-    Nur für eine Adresse auf diesem Rechner; sonst oder ohne installiertes Ollama False."""
-    teile = urlsplit(basis)
-    if teile.hostname not in ("localhost", "127.0.0.1", "::1") or not (programm := _programm()):
-        return False
-    umgebung = dict(os.environ)
-    if teile.port and teile.port != 11434:
-        umgebung["OLLAMA_HOST"] = f"{teile.hostname}:{teile.port}"
-    try:
-        subprocess.Popen([programm, "serve"], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
-                         stderr=subprocess.DEVNULL, env=umgebung, **losgeloest())
-    except OSError:
-        return False
-    ende = time.monotonic() + STARTFRIST
-    while time.monotonic() < ende:
-        try:
-            if netz.get(f"{basis}/api/tags", timeout=2).status_code < 500:
-                return True
-        except httpx.HTTPError:
-            pass
-        time.sleep(0.5)
-    return False
 
 
 class Ollama:
@@ -71,13 +28,7 @@ class Ollama:
         if schema is not None:
             body["format"] = schema
         try:
-            try:
-                r = netz.post(self.url, json=body, timeout=TIMEOUT)
-            except httpx.ConnectError:
-                # Lokal ist „bereit“, auch wenn Ollama gerade nicht läuft: dann starten wir es einmal selbst.
-                if not _selbst_starten(self.basis):
-                    raise
-                r = netz.post(self.url, json=body, timeout=TIMEOUT)
+            r = netz.post(self.url, json=body, timeout=TIMEOUT)
         except httpx.TimeoutException as e:
             raise ModellFehler(f"Ollama antwortet nicht ({self.url}): {e}", art="zeit") from e
         except httpx.HTTPError as e:

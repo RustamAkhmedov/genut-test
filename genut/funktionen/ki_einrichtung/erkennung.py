@@ -32,6 +32,9 @@ from .daten import KiZustand
 GEPRUEFT = ("claude_code", "gemini", "ollama")
 ZEITLIMIT = 5.0        # Sekunden je Prüfung
 VERBINDUNGSZEIT = 1.0  # Sekunden für den Verbindungsaufbau zu Ollama
+# Auf diesem Rechner antwortet Ollama sofort oder gar nicht. Windows lehnt einen freien Port aber nicht gleich ab, sondern
+# wartet die ganze Frist, und das für ::1 und 127.0.0.1: gemessen 2,2 s je Statusabfrage (GitHub, 2026-12-23).
+VERBINDUNGSZEIT_HIER = 0.25
 SPEICHERZEIT = 15.0    # Sekunden, die ein Ergebnis gilt
 GEMINI_BASIS = _gemini.BASIS
 
@@ -101,6 +104,15 @@ def _json_objekt(text: str) -> dict | None:
     return None
 
 
+def _abgelaufen(ende: object) -> bool:
+    """Ist die Anmeldung laut Claude schon zu Ende? `loggedIn` bleibt bis zum ersten echten Aufruf trotzdem wahr."""
+    try:
+        zeit = datetime.fromisoformat(ende.replace("Z", "+00:00"))  # type: ignore[attr-defined]
+        return zeit.timestamp() < time.time()
+    except (AttributeError, ValueError, OverflowError, OSError):
+        return False   # keine oder eine unbekannte Angabe
+
+
 def claude_angemeldet(befehl: str) -> Literal["ja", "nein", "unbekannt", "keine_antwort", "fehlt", "startet_nicht"]:
     """`<befehl> auth status --json` (keine Anfrage an das Modell). Entscheidet am Inhalt, nicht am Exit-Code:
     `unbekannt` = keine lesbare Angabe, aber `--version` nennt Claude Code (ältere CLI ohne den Befehl) → laut
@@ -123,7 +135,7 @@ def claude_angemeldet(befehl: str) -> Literal["ja", "nein", "unbekannt", "keine_
     if daten is not None:
         for feld in ("loggedIn", "logged_in"):
             if daten.get(feld) is True:
-                return "ja"
+                return "nein" if _abgelaufen(daten.get("loginExpiresAt")) else "ja"
             if daten.get(feld) is False:
                 return "nein"
     try:
@@ -210,7 +222,8 @@ def ollama_modelle(url: str | None = None) -> list[dict] | None:
     nicht erreichbar ist oder unlesbar antwortet. Verbindungsaufbau höchstens 1 s."""
     url = (url or ollama_url()).rstrip("/")
     try:
-        with _client(httpx.Timeout(ZEITLIMIT, connect=VERBINDUNGSZEIT)) as c:
+        hier = httpx.URL(url).host in ("localhost", "127.0.0.1", "::1")
+        with _client(httpx.Timeout(ZEITLIMIT, connect=VERBINDUNGSZEIT_HIER if hier else VERBINDUNGSZEIT)) as c:
             r = c.get(f"{url}/api/tags")
         r.raise_for_status()
         modelle = r.json().get("models", [])
@@ -231,8 +244,7 @@ def ollama_pruefen(cfg: dict | None = None) -> KiZustand:
     modelle = ollama_modelle(ollama_url(cfg))
     if modelle is None:
         if ollama_programm():
-            # installiert, nur gerade aus: kein Problem, der Adapter startet Ollama beim ersten Aufruf selbst
-            return _zustand("ollama", "bereit")
+            return _zustand("ollama", "problem", "Ollama läuft nicht", "starten")   # genUt startet es nie von selbst
         return _zustand("ollama", "nicht_eingerichtet", "", "einrichten")
     if not modell:
         return _zustand("ollama", "nicht_eingerichtet", "kein Modell gewählt", "einrichten")

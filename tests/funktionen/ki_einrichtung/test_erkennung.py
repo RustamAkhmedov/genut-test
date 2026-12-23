@@ -293,11 +293,24 @@ def test_gemini_zeitlimit(welt):
 # ---------------------------------------------------------------- Ollama
 
 
+@pytest.mark.parametrize("ende, zustand", [
+    ("2020-01-01T00:00:00.000Z", "problem"), ("2999-01-01T00:00:00.000Z", "bereit"), (None, "bereit"), ("bald", "bereit")])
+def test_claude_anmeldung_schon_beendet(welt, ende, zustand):
+    """`auth status` sagt auch bei einer abgelaufenen Anmeldung „loggedIn“; das genannte Ende zählt."""
+    welt.claude = (0, json.dumps({"loggedIn": True, "loginExpiresAt": ende}))
+    assert _eins("claude_code").zustand == zustand
+
+
 def test_ollama_bereit(welt):
     assert _eins("ollama").zustand == "bereit"
     [r] = welt.anfragen
     assert (r.method, str(r.url)) == ("GET", "http://localhost:11434/api/tags")
-    assert r.extensions["timeout"]["connect"] == 1
+    assert r.extensions["timeout"]["connect"] == 0.25   # dieser Rechner; Windows wartet sonst je Adresse die ganze Frist
+
+
+def test_ollama_auf_anderem_rechner_bekommt_mehr_zeit(welt):
+    erkennung.ollama_modelle("http://192.168.0.7:11434")
+    assert welt.anfragen[0].extensions["timeout"]["connect"] == 1
 
 
 def test_ollama_modell_ohne_tag(welt):
@@ -313,11 +326,11 @@ def test_ollama_modell_fehlt(welt):
 
 
 @pytest.mark.parametrize("fehler", [httpx.ConnectError("aus"), httpx.ConnectTimeout("aus"), 500])
-def test_ollama_installiert_aber_aus_ist_bereit(welt, fehler):
-    """Kein Warnzeichen: der Adapter startet Ollama beim ersten Aufruf selbst."""
+def test_ollama_installiert_aber_aus(welt, fehler):
+    """genUt startet Ollama nicht von selbst: „bereit“ wäre falsch, der Knopf „Ollama starten“ hilft."""
     welt.ollama = fehler
     z = _eins("ollama")
-    assert (z.zustand, z.ursache, z.aktion) == ("bereit", "", "")
+    assert (z.zustand, z.ursache, z.aktion) == ("problem", "Ollama läuft nicht", "starten")
 
 
 def test_ollama_aus_windows(welt, monkeypatch):
@@ -328,7 +341,7 @@ def test_ollama_aus_windows(welt, monkeypatch):
     exe.parent.mkdir(parents=True)
     exe.write_bytes(b"")
     monkeypatch.setenv("LOCALAPPDATA", str(welt.tmp / "appdata"))
-    assert _eins("ollama").zustand == "bereit"   # gefunden über LOCALAPPDATA, nur gerade aus
+    assert _eins("ollama").aktion == "starten"   # gefunden über LOCALAPPDATA, nur gerade aus
     assert erkennung.ollama_programm() == str(exe)
 
 

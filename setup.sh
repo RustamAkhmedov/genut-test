@@ -9,6 +9,12 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 WURZEL="$PWD"
+# macOS: Liegt das Programm in der App (genUt.app/Contents/Resources/genut), liegen Projekte, config.toml und .env
+# außerhalb. Dieselbe Regel: config.app_paket(), deinstallieren.sh, installer/internal/installation/paket.go
+APP=""; DATEN="$WURZEL"
+case "$WURZEL" in
+  *?.app/Contents/Resources/genut) APP="${WURZEL%/Contents/Resources/genut}"; DATEN="$HOME/Library/Application Support/genUt" ;;
+esac
 export PYTHONUTF8=1
 
 hilfe() {
@@ -284,14 +290,13 @@ ollama_finden() {  # → 0 und PATH ergänzt, wenn ollama da ist
   return 1
 }
 
-PFAD_EXTRA=""; OLLAMA_START=0
+PFAD_EXTRA=""
 pfad_extra_bestimmen() {  # Ordner, die beim Start vor PATH gehören: Node.js des Systems, Ollama (nur mit lokalem Modell)
-  PFAD_EXTRA=""; OLLAMA_START=0
+  PFAD_EXTRA=""
   if [ "$NODE_BIN" != "$WURZEL/.werkzeuge/node/bin" ]; then PFAD_EXTRA="$NODE_BIN"; fi
   if ollama_finden; then
     # nur wenn ein lokales Modell eingetragen ist (sonst braucht genUt Ollama nicht)
     if [ -n "$("$PYBIN" -c 'from genut.config import laden; print((laden().get("ollama") or {}).get("modell") or "")' 2>/dev/null || true)" ]; then
-      OLLAMA_START=1
       case ":$PFAD_EXTRA:" in *":$OLLAMA_DIR:"*) ;; *) PFAD_EXTRA="${PFAD_EXTRA:+$PFAD_EXTRA:}$OLLAMA_DIR" ;; esac
     fi
   fi
@@ -413,19 +418,40 @@ EOF
 }
 
 mac_starter() {
+  if [ -n "$APP" ]; then   # Pfad ab dem Starter: genUt.app darf auch verschoben werden
+    printf '#!/bin/bash\n# genUt starten (angelegt von setup.sh), losgelöst wie unten beschrieben.\n'
+    printf 'cd "$(dirname "$0")/../Resources/genut" || exit 1\n'
+  else
+    printf '#!/bin/bash\n# genUt starten (angelegt von setup.sh).\n'
+    printf 'cd "%s" || exit 1\n' "$(sh_text "$WURZEL")"
+  fi
   cat <<EOF
-#!/bin/bash
-# genUt starten (angelegt von setup.sh). Losgelöst: Bliebe dieser Prozess offen, hielte macOS genUt für noch
-# geöffnet, und ein weiterer Klick würde nichts tun.
-cd "$(sh_text "$WURZEL")" || exit 1
+# Losgelöst: Bliebe dieser Prozess offen, hielte macOS genUt für noch geöffnet, und ein weiterer Klick würde nichts tun.
 exec "./.venv/bin/python" -c 'import subprocess, sys
 aus = subprocess.DEVNULL
 subprocess.Popen([sys.executable, "-m", "genut", "fenster"], stdin=aus, stdout=aus, stderr=aus, start_new_session=True)'
 EOF
 }
 
+paket_macos() {  # paket_macos <anzeigename> <app-id> <symbol>: Das Programm liegt schon in der App, es fehlt nur der Starter
+  local c="$APP/Contents"
+  if ! { mkdir -p "$c/MacOS" && cp "$WURZEL/ui/symbol/$3.icns" "$c/Resources/genut.icns" \
+      && info_plist "$1" "$2" > "$c/Info.plist.neu" && mv -f "$c/Info.plist.neu" "$c/Info.plist" \
+      && mac_starter > "$c/MacOS/genut.neu" && chmod 755 "$c/MacOS/genut.neu" && mv -f "$c/MacOS/genut.neu" "$c/MacOS/genut"; } 2>/dev/null; then
+    warn "Eintrag nicht angelegt: ${APP} ließ sich nicht schreiben."
+    return 1
+  fi
+  touch "$APP" 2>/dev/null || true
+  EINTRAG_ORT="in Programme ($(printf '%s' "$(dirname "$APP")" | sed "s|^$HOME/|~/|"))"
+}
+
 eintrag_macos() {  # eintrag_macos <anzeigename> <app-id> <symbol>
   local ziel="$HOME/Applications/$1.app" neu="$HOME/Applications/.$2.neu"
+  if [ -n "$APP" ]; then paket_macos "$@"; return; fi
+  if [ -f "$ziel/Contents/Resources/genut/pyproject.toml" ]; then   # nie überschreiben: Darin steckt ein ganzes genUt
+    warn "Eintrag nicht angelegt: ${ziel} ist schon ein vollständiges genUt."
+    return 1
+  fi
   eintrag_erlaubt "$ziel" "$1" || return 1
   if ! { rm -rf "$neu" && mkdir -p "$neu/Contents/MacOS" "$neu/Contents/Resources" \
       && info_plist "$1" "$2" > "$neu/Contents/Info.plist" \
@@ -443,7 +469,7 @@ eintrag_macos() {  # eintrag_macos <anzeigename> <app-id> <symbol>
 
 verknuepfungen() {
   local angaben="" name="" kennung="" symbol="" browser=""
-  if [ "$OHNE_VERKNUEPFUNG" = 1 ]; then return 0; fi
+  if [ "$OHNE_VERKNUEPFUNG" = 1 ] && [ -z "$APP" ]; then return 0; fi   # ohne Starter wäre die App kaputt
   if [ -n "$NUR" ] && [ "$NUR" != verknuepfung ]; then return 0; fi
   schritt verknuepfungen "Verknüpfungen"
   if ist_git; then
@@ -546,7 +572,10 @@ else
 fi
 
 mkdir -p .werkzeuge
-if [ -n "$NUR" ] && .venv/bin/python -c 'import genut' >/dev/null 2>&1; then
+# Bei einem Update sind meist noch alle Pakete da (genut/pakete_stand.py): dann kein pip install und kein npm ci
+pakete_passen() { .venv/bin/python -m genut.pakete_stand pruefen "$1" >/dev/null 2>&1; }
+pakete_merken() { .venv/bin/python -m genut.pakete_stand merken "$1" >/dev/null 2>&1 || true; }
+if { [ -n "$NUR" ] && .venv/bin/python -c 'import genut' >/dev/null 2>&1; } || pakete_passen python; then
   ok "Python-Pakete sind schon installiert"
 else
   if [ "$GUI" = 1 ]; then schritt pakete "Pakete installieren"; fi
@@ -559,6 +588,7 @@ else
     "$(uv_finden)" pip install --python .venv/bin/python -e . > .werkzeuge/pip.log 2>&1 \
       || { tail -n 25 .werkzeuge/pip.log | mitschreiben; abbruch "Paketinstallation ist fehlgeschlagen (Protokoll: .werkzeuge/pip.log)."; }
   fi
+  pakete_merken python
   ok "Python-Pakete installiert"
 fi
 
@@ -598,13 +628,14 @@ print(" ".join(gesehen[m] for m in sorted(gesehen, reverse=True)))')"
   [ -n "$NODE_BIN" ] || abbruch "Keine Node.js-Version läuft hier. Bitte Node.js 20+ über die Paketverwaltung installieren (z. B. sudo apt install nodejs npm)."
 fi
 ok "Node.js $("$NODE_BIN/node" --version)"
-if [ -n "$NUR" ] && [ -d node_modules ]; then
+if { [ -n "$NUR" ] && [ -d node_modules ]; } || pakete_passen node; then
   ok "Node-Pakete sind schon installiert"
 else
   info "Installiere die Node-Pakete (MathJax, Mermaid, sql.js, PDFKit) …"
   fortschritt - "Node-Pakete werden installiert"
   PATH="$NODE_BIN:$PATH" npm ci --no-audit --no-fund --loglevel=error > .werkzeuge/npm.log 2>&1 \
     || { tail -n 25 .werkzeuge/npm.log | mitschreiben; abbruch "npm ci ist fehlgeschlagen (Protokoll: .werkzeuge/npm.log)."; }
+  pakete_merken node
   ok "Node-Pakete installiert"
 fi
 
@@ -614,7 +645,7 @@ KI_DA=0
 if "$PYBIN" -m genut ki --help >/dev/null 2>&1; then KI_DA=1; fi
 US=$'\037'  # Trenner für Felder (auch leere Felder bleiben erhalten)
 
-std_aus_config() { sed -n 's/^standard *= *"\([a-z_]*\)".*/\1/p' config.toml 2>/dev/null | head -n 1; }
+std_aus_config() { sed -n 's/^standard *= *"\([a-z_]*\)".*/\1/p' "$DATEN/config.toml" 2>/dev/null | head -n 1; }
 
 # kurz_zeigen NAME: der eine Satz zu Alter, Kosten und Training (Quelle: genut/hinweise.py), ohne Fehler wenn es ihn nicht gibt
 kurz_zeigen() {
@@ -670,9 +701,11 @@ case "$AKTIV" in
   *) if [ -f "versionen/$AKTIV.toml" ]; then VORLAGE="$AKTIV"; else warn "versionen/$AKTIV.toml fehlt – nehme versionen/genut.toml."; fi ;;
 esac
 CONFIG_NEU=0
-if [ ! -f config.toml ]; then
+mkdir -p "$DATEN" || abbruch "Der Ordner $DATEN lässt sich nicht anlegen."
+if [ -n "$APP" ] && [ "$(head -n 1 "$DATEN/LIESMICH.txt" 2>/dev/null | tr -d '\r')" = genut-deinstalliert ]; then rm -f "$DATEN/LIESMICH.txt"; fi
+if [ ! -f "$DATEN/config.toml" ]; then
   [ -f "versionen/$VORLAGE.toml" ] || abbruch "versionen/$VORLAGE.toml fehlt (ist das der genUt-Ordner?)"
-  cp "versionen/$VORLAGE.toml" config.toml
+  cp "versionen/$VORLAGE.toml" "$DATEN/config.toml"
   CONFIG_NEU=1
   ok "config.toml angelegt (Vorlage: versionen/$VORLAGE.toml)"
 elif [ "$KI_DA" = 1 ]; then
@@ -1126,9 +1159,6 @@ pfad_extra_bestimmen
   if [ -n "$PFAD_EXTRA" ]; then
     # beim Setup gefundenes Node.js/Ollama (z. B. Homebrew) – per Doppelklick im Finder ist der PATH nicht immer derselbe
     echo "export PATH=\"$PFAD_EXTRA:\$PATH\""
-  fi
-  if [ "$OLLAMA_START" = 1 ]; then
-    echo 'if command -v ollama >/dev/null 2>&1 && ! ollama list >/dev/null 2>&1; then (nohup ollama serve >/dev/null 2>&1 &); sleep 3; fi'
   fi
   echo 'PORT="$(.venv/bin/python -c '"'"'from genut.config import laden; print(laden()["server"]["port"])'"'"')"'
   echo 'URL="http://127.0.0.1:$PORT"'

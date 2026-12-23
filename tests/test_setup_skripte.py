@@ -404,7 +404,8 @@ class Kopie:
 
     def __init__(self, tmp: Path, name: str = "Mein genut für Übung"):
         self.wurzel, self.home, self.att = tmp / name, tmp / "home", tmp / "att"
-        for d in (self.wurzel / ".venv" / "bin", self.wurzel / "versionen", self.home, self.att):
+        self.home.mkdir(parents=True, exist_ok=True)
+        for d in (self.wurzel / ".venv" / "bin", self.wurzel / "versionen", self.att):
             d.mkdir(parents=True)
         for datei in ("setup.sh", "deinstallieren.sh", "pyproject.toml"):
             shutil.copy(WURZEL / datei, self.wurzel / datei)
@@ -740,3 +741,84 @@ def test_ausgabe_unveraendert(name, tmp_path):
         l.ende()
     assert GUT not in aus and SCHLECHT not in aus
     vergleichen(name + ".txt", f"{aus}\nExit {code}\n")
+
+
+# ---------------------------------------------------------------- macOS: alles in einem Paket (2026-12-23)
+
+IM_PAKET = "home/Applications/genUt.app/Contents/Resources/genut"
+
+
+@pytest.fixture
+def paket(tmp_path):
+    k = Kopie(tmp_path, name=IM_PAKET)
+    k.attrappe("uname", 'case "$1" in -m) echo arm64 ;; *) echo Darwin ;; esac')
+    k.attrappe("open", "exit 0")
+    k.app, k.daten = k.home / "Applications/genUt.app", k.home / "Library/Application Support/genUt"
+    return k
+
+
+@nur_unix
+def test_paket_bekommt_nur_den_starter(paket):
+    import plistlib
+
+    for _ in range(2):   # auch beim Aktualisieren bleibt das Programm in der App unberührt
+        aus = paket.lauf("--nur", "verknuepfung", "--ohne-verknuepfung")
+        assert "Eingerichtet: genUt in Programme (~/Applications)" in aus
+        assert (paket.wurzel / "pyproject.toml").is_file() and paket.eintraege() == ["genUt.app"]
+        assert plistlib.loads((paket.app / "Contents/Info.plist").read_bytes())["CFBundleIdentifier"] == "at.genut.genut-genut"
+        assert sorted(p.name for p in (paket.app / "Contents").iterdir()) == ["Info.plist", "MacOS", "Resources"]
+        assert paket.manifest() == []   # die App ist kein Eintrag außerhalb, sondern genUt selbst
+
+
+@nur_unix
+def test_paket_startet_auch_verschoben(paket):
+    paket.lauf("--nur", "verknuepfung")
+    zettel = paket.home / "aufruf.txt"
+    (paket.wurzel / "genut" / "__main__.py").write_text(
+        f"import os, sys\nopen({str(zettel)!r}, 'w').write(' '.join(sys.argv[1:]) + '|' + os.getcwd())\n", encoding="utf-8")
+    neu = paket.home / "Programme & mehr" / "genUt.app"
+    neu.parent.mkdir()
+    paket.app.rename(neu)
+    subprocess.run([str(neu / "Contents/MacOS/genut")], env=paket.env, check=True, timeout=10, cwd="/")
+    for _ in range(50):
+        if zettel.exists() and zettel.read_text(encoding="utf-8"):
+            break
+        __import__("time").sleep(0.1)
+    assert zettel.read_text(encoding="utf-8") == f"fenster|{neu}/Contents/Resources/genut"
+
+
+@nur_unix
+def test_ordner_setup_ueberschreibt_kein_paket(tmp_path, paket):
+    paket.lauf("--nur", "verknuepfung")
+    vorher = (paket.app / "Contents/MacOS/genut").read_text(encoding="utf-8")
+    anderes = tmp_path / "zip" / "genUt"
+    shutil.copytree(paket.wurzel, anderes)
+    r = subprocess.run(["bash", str(anderes / "setup.sh"), "--nur", "verknuepfung", "--ja"], env=paket.env, cwd=paket.home,
+                       stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8", timeout=60)
+    assert "schon ein vollständiges genUt" in r.stdout + r.stderr
+    assert (paket.app / "Contents/MacOS/genut").read_text(encoding="utf-8") == vorher and (paket.wurzel / "pyproject.toml").is_file()
+
+
+@nur_unix
+@pytest.mark.parametrize("wahl", ["behalten", "loeschen"])
+def test_paket_deinstallieren(paket, wahl):
+    paket.lauf("--nur", "verknuepfung")
+    (paket.daten / "projekte" / "mathe").mkdir(parents=True)
+    (paket.daten / "projekte" / "mathe" / "projekt.json").write_text("{}", encoding="utf-8")
+    for n in ("config.toml", ".env"):
+        (paket.daten / n).write_text("x", encoding="utf-8")
+    aus = paket.lauf("--ja", "--kein-zip", "--projekte", wahl, skript="deinstallieren.sh")
+    assert paket.eintraege() == [] and str(paket.app) in aus and "== Nicht entfernt ==\n- nichts" in aus
+    if wahl == "loeschen":
+        assert not paket.daten.exists() and "Schlüsseldatei .env ist gelöscht" in aus
+    else:
+        assert sorted(p.name for p in paket.daten.iterdir()) == ["LIESMICH.txt", "projekte"]
+        assert (paket.daten / "projekte/mathe/projekt.json").is_file() and "gleich wieder da" in aus
+
+
+@nur_unix
+def test_paket_deinstallieren_ohne_projekte_laesst_nichts_uebrig(paket):
+    (paket.daten / "projekte").mkdir(parents=True)
+    (paket.daten / "projekte" / "zustand.json").write_text("{}", encoding="utf-8")
+    paket.lauf("--ja", skript="deinstallieren.sh")
+    assert paket.eintraege() == [] and not paket.daten.exists()

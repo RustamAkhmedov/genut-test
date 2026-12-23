@@ -6,13 +6,14 @@ from __future__ import annotations
 from pathlib import Path
 
 from ... import env_datei
+from ...config import daten_ordner
 from ...modelle import gemini as _gemini
 
 MAX_LAENGE = 200
 
 
 def env_pfad() -> Path:
-    return _gemini.WURZEL / ".env"
+    return daten_ordner(_gemini.WURZEL) / ".env"
 
 
 def schluessel_gueltig(schluessel: str) -> bool:

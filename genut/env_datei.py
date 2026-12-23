@@ -16,7 +16,7 @@ MAX_LAENGE = 300
 
 
 def pfad() -> Path:
-    return config.WURZEL / ".env"
+    return config.daten_ordner() / ".env"
 
 
 def gueltig(wert: str, maximum: int = MAX_LAENGE) -> bool:

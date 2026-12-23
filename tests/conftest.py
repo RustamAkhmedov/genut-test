@@ -115,14 +115,6 @@ def alle_hinweise_bestaetigen(projekte=None) -> None:
 
 
 @pytest.fixture(autouse=True)
-def kein_echtes_ollama(monkeypatch):
-    """Kein Test startet das echte Ollama des Rechners (der Adapter startet es bei Verbindungsfehlern selbst)."""
-    from genut.modelle import ollama
-
-    monkeypatch.setattr(ollama, "_selbst_starten", lambda basis: False)
-
-
-@pytest.fixture(autouse=True)
 def env_nicht_im_projekt(tmp_path, monkeypatch):
     """`genut.env_datei.pfad()` zeigt in jedem Test in einen Temp-Ordner: kein Test fasst Rustams echte `.env` an."""
     from genut import env_datei

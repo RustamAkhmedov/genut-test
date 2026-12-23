@@ -121,29 +121,6 @@ def _pfad_setzen() -> None:
         os.environ["PATH"] = os.pathsep.join([*neu, os.environ.get("PATH", "")])
 
 
-def _ollama_starten() -> None:
-    """Wie `start.sh`: Ist ein lokales Modell eingetragen und Ollama nicht erreichbar, losgelöst starten."""
-    cfg = config.laden().get("ollama") or {}
-    if not cfg.get("modell"):
-        return
-
-    def arbeit() -> None:
-        try:
-            import httpx
-
-            from ...modelle import ollama
-
-            basis = (cfg.get("url") or "http://localhost:11434").rstrip("/")
-            try:
-                httpx.get(f"{basis}/api/tags", timeout=2)
-            except httpx.HTTPError:
-                ollama._selbst_starten(basis)
-        except Exception:  # noqa: BLE001  das lokale Modell darf den Start nie stören
-            _log.warning("Ollama ließ sich nicht starten", exc_info=True)
-
-    threading.Thread(target=arbeit, name="ollama", daemon=True).start()
-
-
 # ---------------------------------------------------------------- Port und laufende Instanz
 
 def _adresse(host: str) -> str:
@@ -387,7 +364,6 @@ def starten() -> int:
             server.beenden()
             meldung.zeigen(meldung.TITEL, meldung.STARTET_NICHT.format(log=log_datei()))
             return STARTET_NICHT
-        _ollama_starten()
         proc = _fenster_oeffnen(fund, url) if fund else None
         if proc is None:
             zustand.modus, zustand.browser = "tab", None

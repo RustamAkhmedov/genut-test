@@ -27,6 +27,7 @@ FEHLERMUSTER: tuple[tuple[str, str], ...] = (
     ("not logged in", "nicht_angemeldet"),
     ("please run /login", "nicht_angemeldet"),
     ("invalid api key", "nicht_angemeldet"),
+    ("failed to authenticate", "nicht_angemeldet"),   # abgelaufen; `auth status` sagt vorher trotzdem „loggedIn“
     ("rate_limit_error", "zu_viele_anfragen"),
     ("overloaded_error", "ueberlastet"),
     ("usage limit", "tageslimit"),

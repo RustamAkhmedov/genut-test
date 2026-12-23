@@ -17,12 +17,16 @@ func Finden(standard string) string {
 	if err != nil {
 		return standard
 	}
-	for _, o := range []string{ausEintrag(runtime.GOOS, heim, os.Getenv("APPDATA")), standard, filepath.Join(heim, "genUt")} {
+	orte := []string{ausEintrag(runtime.GOOS, heim, os.Getenv("APPDATA")), standard, filepath.Join(heim, "genUt")}
+	if runtime.GOOS == "darwin" { // die App lässt sich verschieben
+		orte = append(orte, "/Applications/genUt.app")
+	}
+	for _, o := range orte {
 		if o == "" || !filepath.IsAbs(o) {
 			continue
 		}
-		if s, err := Pruefen(o); err == nil && s.Installation {
-			return s.Ordner
+		if s, err := Pruefen(o); err == nil && (s.Installation || s.Zieht) {
+			return Anzeige(s.Ordner)
 		}
 	}
 	return standard

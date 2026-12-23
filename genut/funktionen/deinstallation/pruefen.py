@@ -172,7 +172,10 @@ def _bekannte_orte() -> list[Path]:
 def _entfernt_wird(wurzel: Path) -> list[str]:
     """Die Wurzel, dazu Verknüpfungen außerhalb: Manifest-Einträge `genut` und die festen Orte des Setups, jeweils
     nur, wenn es sie gibt und sie auf diesen Ordner zeigen."""
-    erg = [str(config.WURZEL)]
+    paket = config.app_paket()
+    erg = [str(paket or config.WURZEL)]
+    if paket:   # Einstellungen und Schlüssel liegen außerhalb der App
+        erg += [str(p) for n in ("config.toml", "config.toml.bak", ".env") if (p := config.daten_ordner() / n).exists()]
     kandidaten: list[tuple[str, str]] = []
     for art, eigentum, *felder in installation.lesen().eintraege:
         if eigentum == "genut" and art in ("verknuepfung", "startmenue") and felder:
@@ -181,7 +184,7 @@ def _entfernt_wird(wurzel: Path) -> list[str]:
     gesehen = {_norm(wurzel)}
     for art, roh in kandidaten:
         pfad = Path(roh)
-        if not pfad.is_absolute() or _unter(pfad, wurzel) or _norm(pfad) in gesehen:
+        if not pfad.is_absolute() or _unter(pfad, wurzel) or _unter(wurzel, pfad) or _norm(pfad) in gesehen:
             continue                       # relativ = in der Wurzel, schon gezählt
         gesehen.add(_norm(pfad))
         if os.path.lexists(pfad) and _zeigt_auf_genut(pfad, wurzel, art):
@@ -224,7 +227,7 @@ def zustand() -> dict:
     return {
         "moeglich": grund is None,
         "grund": grund,
-        "wurzel": str(wurzel),
+        "wurzel": str(config.app_paket(wurzel) or wurzel),
         "projekte": projekte,
         "schreibtisch": str(sicherung.schreibtisch()),
         "entfernt_wird": _entfernt_wird(wurzel),

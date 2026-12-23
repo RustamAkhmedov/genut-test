@@ -1438,7 +1438,11 @@ def modell_test(name: str):
         antwort = m.text("Antworte nur mit dem Wort OK.", [])
         return {"ok": True, "antwort": antwort[:200]}
     except (ModellFehler, ValueError) as e:
-        return {"ok": False, "fehler": fehlertexte.einordnen(e, name).titel}   # nie der Originaltext (könnte Geheimes enthalten)
+        f = fehlertexte.einordnen(e, name)
+        # Der Originaltext könnte Geheimes enthalten: nur bei Claude, nur bei Unbekanntem und bereinigt
+        if f.art == "unbekannt" and name == "claude_code":
+            return {"ok": False, "fehler": f"{f.titel} Meldung: {fehlertexte.ohne_geheimes(f.original)}"}
+        return {"ok": False, "fehler": f.titel}
 
 
 @app.exception_handler(hinweise.HinweisFehlt)

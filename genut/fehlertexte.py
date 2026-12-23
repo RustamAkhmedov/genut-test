@@ -1,6 +1,7 @@
 """Verständliche Fehlertexte: übersetzt Ausnahmen in Titel und Tipp in Klartext."""
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 
 import httpx
@@ -55,6 +56,7 @@ MUSTER: list[tuple[str, str]] = [
     ("not logged in", "nicht_angemeldet"),
     ("please run /login", "nicht_angemeldet"),
     ("invalid api key", "nicht_angemeldet"),
+    ("failed to authenticate", "nicht_angemeldet"),
     ("credit balance is too low", "guthaben"),
     ("overloaded_error", "ueberlastet"),
     ("überlastet", "ueberlastet"),
@@ -167,6 +169,14 @@ def _nach_muster(text: str) -> str:
         if muster in klein:
             return art
     return "unbekannt"
+
+
+_GEHEIM = re.compile(r"\S+@\S+|\b(?:sk|pk)-\S+|\bAIza\S+|\beyJ\S+|\b(?=[\w-]*\d)[\w-]{24,}")
+
+
+def ohne_geheimes(text: str, laenge: int = 300) -> str:
+    """Meldung eines Programms zum Anzeigen: E-Mail-Adressen, Schlüssel und lange Kennungen werden zu •••."""
+    return _GEHEIM.sub("•••", " ".join(text.split()))[:laenge]
 
 
 def einordnen(exc: BaseException, ki: str) -> VerstaendlicherFehler:

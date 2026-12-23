@@ -39,6 +39,7 @@ EOF
 
 # ---------------------------------------------------------------- Zustand
 WURZEL=""; WURZEL_ROH=""; SKRIPT=""
+APP=""; DATEN=""; ORT=""   # Mac-Paket: genUt.app, Ordner für Projekte und Einstellungen; ORT = was der Bericht nennt
 JA=0; ZIP_ZIEL=""; KEIN_ZIP=0; ZIP_VORHANDEN=""; PROJEKTE_WAHL=""; WARTE_AUF=""; BERICHT_DATEI=""
 INTERAKTIV=0
 PROJ=""; PROJ_INNEN=0; ANZAHL=0; BEHALTEN_INNEN=0
@@ -176,7 +177,7 @@ ist_schule() {
 
 projektordner() {  # setzt PROJ, PROJ_INNEN, ANZAHL; 1 = ungültig
   local p="${GENUT_PROJEKTE:-}" home d
-  if [ -z "$p" ]; then p="$WURZEL/projekte"; fi
+  if [ -z "$p" ]; then p="$DATEN/projekte"; fi
   case "$p" in /*) ;; *) p="$WURZEL/$p" ;; esac
   if [ -d "$p" ]; then p="$(echter_ordner "$p")"; fi
   p="${p%/}"; [ -z "$p" ] && p=/
@@ -425,6 +426,7 @@ app_zeigt_auf_wurzel() {  # macOS-Bündel vom Setup: Contents/MacOS/genut enthä
 }
 
 startmenue_entfernen() {  # startmenue_entfernen <pfad> → 0 entfernt oder nicht löschbar (steht im Bericht), 1 = nicht von hier
+  if [ -n "$APP" ] && [ "$(echter_ordner "$1")" = "$APP" ]; then return 0; fi   # die eigene App geht ganz zum Schluss
   case "$1" in
     *.desktop) { [ -f "$1" ] && desktop_zeigt_auf_wurzel "$1"; } || return 1 ;;
     *.app) { [ -d "$1" ] && [ ! -L "$1" ] && app_zeigt_auf_wurzel "$1"; } || return 1 ;;
@@ -490,6 +492,30 @@ liesmich_schreiben() {  # LIESMICH.txt: Kennzeile für einen späteren Lauf (Res
       printf 'unterbrochen: Du kannst diesen Ordner löschen.\n'
     } > "$WURZEL/LIESMICH.txt" 2>/dev/null
   fi
+}
+
+paket_entfernen() {  # macOS: Einstellungen außerhalb und die App selbst; die Projekte sind hier schon behandelt
+  local n
+  [ -n "$APP" ] || return 0
+  if [ "$ANZAHL" = 0 ] && [ "$PROJEKTE_WAHL" != behalten ] && [ -d "$PROJ" ] && unter "$PROJ" "$DATEN"; then
+    for n in gruppen.json .lernplaene .geloescht zustand.json; do weg "$PROJ/$n"; done   # Reste ohne Projekte
+    rmdir "$PROJ" 2>/dev/null
+  fi
+  for n in config.toml config.toml.bak .env; do
+    if [ -e "$DATEN/$n" ] && weg "$DATEN/$n"; then entfernt "${DATEN}/${n}"; fi
+  done
+  if [ -d "$PROJ" ] && unter "$PROJ" "$DATEN"; then
+    {
+      printf 'genut-deinstalliert\n'
+      printf 'genUt wurde am %s entfernt.\n\n' "$(date +%d.%m.%Y)"
+      printf 'Im Ordner „projekte“ liegen deine Projekte, unverändert.\n'
+      printf 'So nutzt du sie wieder: Installiere genUt neu, dann sind sie gleich wieder da.\n'
+      printf 'So löschst du sie: Lösche diesen ganzen Ordner.\n'
+    } > "$DATEN/LIESMICH.txt" 2>/dev/null
+  else
+    rmdir "$DATEN" 2>/dev/null
+  fi
+  if [ ! -d "$WURZEL" ] && weg "$APP"; then entfernt "${APP} (genUt mit Python-Umgebung, Node-Paketen und Startbefehlen)"; fi
 }
 
 # ---------------------------------------------------------------- Bericht und Anleitung (research R12)
@@ -566,6 +592,9 @@ bericht_text() {
   esac
   if [ -n "$ZIP_PFAD" ]; then printf 'Zip: %s\n' "$ZIP_PFAD"; else printf 'Kein Zip angelegt.\n'; fi
   if [ "$PROJ_ERGEBNIS" = behalten ] || [ -n "$ZIP_PFAD" ]; then
+    if [ -n "$APP" ] && [ "$PROJ_ERGEBNIS" = behalten ] && [ "$PROJ" = "$(echter_ordner "$DATEN")/projekte" ]; then
+      printf 'Installierst du genUt wieder, sind deine Projekte gleich wieder da.\n'
+    fi
     if [ "$BEHALTEN_INNEN" = 1 ] && [ "${PROJ#"$WURZEL"/}" = projekte ]; then
       printf 'Installierst du genUt wieder in denselben Ordner, sind deine Projekte gleich wieder da.\n'
     fi
@@ -580,7 +609,7 @@ bericht_text() {
   printf 'Widerrufe deine API-Schlüssel beim Anbieter, wenn du sie nicht mehr brauchst.\n'
   printf '  Gemini: https://aistudio.google.com/apikey\n'
   printf '  Weitere KIs (API-Profile): auf der Seite des jeweiligen Anbieters.\n'
-  if [ -e "$WURZEL/.env" ]; then stand="liegt noch im genUt-Ordner"; else stand="ist gelöscht"; fi
+  if [ -e "$DATEN/.env" ]; then stand="liegt noch im genUt-Ordner"; else stand="ist gelöscht"; fi
   printf 'Die Schlüsseldatei .env %s.\n' "$stand"
   printf 'Dein Übungsfortschritt liegt bei den Projekten. Lernseiten, die du als Datei geöffnet hast, merken ihn sich nur\n'
   printf 'im Browser, bis du dort die Websitedaten löschst.\n'
@@ -609,7 +638,7 @@ am_ende() {  # trap EXIT: auch bei Abbruch entsteht ein Bericht, sobald etwas ge
 # ---------------------------------------------------------------- Ablauf
 uebersicht() {
   titel "Übersicht"
-  info "genUt-Ordner: ${WURZEL}"
+  info "genUt-Ordner: ${ORT}"
   info "Das wird entfernt: der genUt-Ordner mit Programm, Python-Umgebung (.venv), Node-Paketen, Einstellungen,"
   info "  Schlüsseldatei (.env) und Startbefehlen."
   info "Das bleibt: Claude, Ollama, uv/Python und Git. Der Bericht am Ende sagt, wie du sie selbst entfernst."
@@ -710,7 +739,7 @@ entfernen() {  # Schritt 7: Projekte (falls gewählt) → außen → Wurzel → 
   fi
   aussen_entfernen
   bekannte_eintraege_entfernen
-  info "Lösche den genUt-Ordner ${WURZEL} …"
+  info "Lösche den genUt-Ordner ${ORT} …"
   leeren "$WURZEL"
   liesmich_schreiben
   weg "$WURZEL/genut"; weg "$WURZEL/pyproject.toml"; weg "$WURZEL/setup.sh"; weg "$WURZEL/setup.ps1"
@@ -722,11 +751,12 @@ entfernen() {  # Schritt 7: Projekte (falls gewählt) → außen → Wurzel → 
     weg "$WURZEL/LIESMICH.txt"
     if [ -f "$SKRIPT" ] && [ "$(dirname "$SKRIPT")" = "$WURZEL" ]; then rm -f -- "$SKRIPT"; fi
     if rmdir "$WURZEL" 2>/dev/null; then
-      entfernt "${WURZEL} (genUt-Ordner mit Programm, Python-Umgebung, Node-Paketen, Einstellungen, Schlüsseldatei und Startbefehlen)"
+      [ -n "$APP" ] || entfernt "${WURZEL} (genUt-Ordner mit Programm, Python-Umgebung, Node-Paketen, Einstellungen, Schlüsseldatei und Startbefehlen)"
     elif [ -d "$WURZEL" ]; then
       uebrig "$WURZEL" "Ordner ist nicht leer"
     fi
   fi
+  paket_entfernen
 }
 
 main() {
@@ -740,6 +770,11 @@ main() {
   WURZEL_ROH="$(cd "$(dirname "$SKRIPT")" && pwd)"
   WURZEL="$(echter_ordner "$WURZEL_ROH")"
   SKRIPT="$WURZEL/$(basename "$SKRIPT")"
+  DATEN="$WURZEL"; ORT="$WURZEL"
+  case "$WURZEL" in   # dieselbe Regel wie in setup.sh und config.app_paket()
+    *?.app/Contents/Resources/genut)
+      APP="${WURZEL%/Contents/Resources/genut}"; ORT="$APP"; DATEN="$HOME/Library/Application Support/genUt" ;;
+  esac
   case "$(uname -s)" in Darwin|Linux) ;; *) fehler "Dieses Skript ist für macOS und Linux. Unter Windows: deinstallieren.bat"; return 2 ;; esac
   printf '%sgenUt – Deinstallation%s\n' "$B" "$N"
 

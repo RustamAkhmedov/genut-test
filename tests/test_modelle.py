@@ -17,7 +17,6 @@ from genut.modelle import ollama as ollama_modul
 from genut.modelle.ollama import Ollama
 from tests.conftest import FIX
 
-_SELBST_STARTEN = ollama_modul._selbst_starten   # echte Funktion, bevor conftest.py sie sperrt
 FOTO = FIX / "fotos" / "001.jpg"
 
 
@@ -71,45 +70,19 @@ def test_ollama_netzfehler_art(monkeypatch, fehler, art):
     assert e.value.art == art
 
 
-def test_ollama_startet_sich_bei_verbindungsfehler_selbst_und_wiederholt_einmal(monkeypatch):
-    aufrufe = []
+def test_ollama_wird_nie_von_selbst_gestartet(monkeypatch):
+    """Läuft Ollama nicht, kommt die Meldung; starten tut es nur der Knopf in den Einstellungen (2026-12-23)."""
+    aufrufe, gestartet = [], []
 
     def post(url, json, timeout):
         aufrufe.append(url)
-        if len(aufrufe) == 1:
-            raise httpx.ConnectError("refused")
-        return Antwort(200, {"message": {"content": "hallo"}})
-
-    gestartet = []
-    monkeypatch.setattr(ollama_modul.netz, "post", post)
-    monkeypatch.setattr(ollama_modul, "_selbst_starten", lambda basis: gestartet.append(basis) or True)
-    assert Ollama({"url": "http://localhost:11434", "modell": "m"}).text("x", []) == "hallo"
-    assert gestartet == ["http://localhost:11434"] and len(aufrufe) == 2
-
-
-def test_ollama_start_ohne_erfolg_bleibt_lokal_aus(monkeypatch):
-    def post(url, json, timeout):
         raise httpx.ConnectError("refused")
 
     monkeypatch.setattr(ollama_modul.netz, "post", post)
-    monkeypatch.setattr(ollama_modul, "_selbst_starten", lambda basis: False)
+    monkeypatch.setattr(subprocess, "Popen", lambda *a, **k: gestartet.append(a))
     with pytest.raises(ModellFehler) as e:
         Ollama({"url": "http://localhost:11434", "modell": "m"}).text("x", [])
-    assert e.value.art == "lokal_aus"
-
-
-def test_ollama_selbst_starten_nur_lokal_und_nur_wenn_installiert(monkeypatch):
-    gestartet = []
-    monkeypatch.setattr(ollama_modul.subprocess, "Popen", lambda *a, **k: gestartet.append((a, k)))
-    monkeypatch.setattr(ollama_modul, "_programm", lambda: "/usr/bin/ollama")
-    assert _SELBST_STARTEN("http://fremd.example:11434") is False and gestartet == []
-    monkeypatch.setattr(ollama_modul, "_programm", lambda: None)
-    assert _SELBST_STARTEN("http://localhost:11434") is False and gestartet == []
-    monkeypatch.setattr(ollama_modul, "_programm", lambda: "/usr/bin/ollama")
-    monkeypatch.setattr(ollama_modul.netz, "get", lambda url, **k: Antwort(200, {"models": []}))
-    assert _SELBST_STARTEN("http://localhost:11500") is True
-    (args, kw), = gestartet
-    assert args[0] == ["/usr/bin/ollama", "serve"] and kw["env"]["OLLAMA_HOST"] == "localhost:11500"
+    assert e.value.art == "lokal_aus" and len(aufrufe) == 1 and gestartet == []
 
 
 def test_ollama_http_fehler_art(monkeypatch):
@@ -261,6 +234,8 @@ def test_claude_code_fehlerarten(fake, modus, art, text):
 @pytest.mark.parametrize("ausgabe, art", [
     ("Credit balance is too low", "guthaben"),
     ("Not logged in · Please run /login", "nicht_angemeldet"),
+    # abgelaufene bzw. ungültige Anmeldung, echt gesehen mit 2.1.355 (2026-12-23)
+    ("Failed to authenticate: OAuth session expired and could not be refreshed", "nicht_angemeldet"),
     ('API Error: 429 {"error":{"type":"rate_limit_error"}}', "zu_viele_anfragen"),
     ("You've hit your limit · resets 5pm", "tageslimit"),
     ("irgendwas anderes", None),
