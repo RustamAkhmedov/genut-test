@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import json
 import os
-import shutil  # noqa: F401  (Tests stellen `claude_code.shutil.which` um)
+import shutil
 import subprocess  # noqa: F401  (Tests stellen `claude_code.subprocess.Popen` um)
 from pathlib import Path
 
@@ -56,15 +56,56 @@ def _verbrauch_melden(daten: dict) -> None:
 _zeile_passt = prozess.zeile_passt
 
 
+# Orte neben dem Suchpfad: offizieller Installer, Homebrew, npm. Aus dem Finder oder einem Menüeintrag gestartet fehlt
+# der PATH des Terminals.
+ORTE_POSIX = ("~/.local/bin", "/opt/homebrew/bin", "/usr/local/bin", "~/.npm-global/bin", "~/.claude/local")
+
+
+def _windows_programm(pfad: Path) -> Path:
+    """npm legt unter Windows nur `claude.cmd` an (dazu `claude`, ein Shell-Skript). Das eigentliche Programm liegt
+    daneben in `node_modules`: direkt gestartet entfallen cmd.exe und dessen Grenzen (Länge, Sonderzeichen)."""
+    if pfad.suffix.lower() == ".exe":
+        return pfad
+    exe = pfad.parent / "node_modules" / "@anthropic-ai" / "claude-code" / "bin" / "claude.exe"
+    if exe.is_file():
+        return exe
+    cmd = pfad.with_name(pfad.name + ".cmd")
+    return cmd if not pfad.suffix and cmd.is_file() else pfad
+
+
+def befehl_finden(befehl: str = "claude", windows: bool | None = None) -> str | None:
+    """Voller Pfad der Claude-CLI oder None. Reihenfolge: `befehl`, `claude` im Suchpfad, die bekannten Orte.
+    Erkennung, Setup und Adapter nutzen nur diese Suche: was „bereit“ heißt, wird auch genau so gestartet.
+    Nie nur der Name: `Popen(["claude"])` findet unter Windows kein `claude.cmd`."""
+    windows = os.name == "nt" if windows is None else windows
+    for kandidat in (str(befehl or "").strip(), "claude"):
+        if kandidat and (gefunden := shutil.which(kandidat)):
+            return str(_windows_programm(Path(gefunden))) if windows else gefunden
+    if windows:
+        heim = Path(os.environ.get("USERPROFILE") or Path.home())
+        dateien = [heim / ".local" / "bin" / "claude.exe"]
+        if appdata := os.environ.get("APPDATA"):
+            dateien.append(Path(appdata) / "npm" / "claude.cmd")
+    else:
+        dateien = [Path(str(Path.home()) + ort[1:] if ort.startswith("~") else ort) / "claude" for ort in ORTE_POSIX]
+    for datei in dateien:
+        if datei.is_file() and (windows or os.access(datei, os.X_OK)):
+            return str(_windows_programm(datei)) if windows else str(datei)
+    return None
+
+
+def umgebung(befehl: str) -> dict[str, str]:
+    """Umgebung für die CLI: ihr Ordner steht vorne im PATH. Ein npm-Claude startet `node` von dort (nvm, Homebrew),
+    und das fehlt sonst, wenn genUt nicht aus dem Terminal gestartet wurde."""
+    env = dict(os.environ)
+    ordner = os.path.dirname(befehl)
+    if ordner:
+        env["PATH"] = os.pathsep.join(t for t in (ordner, env.get("PATH", "")) if t)
+    return env
+
+
 def _befehl_finden(befehl: str) -> str:
-    """Gibt es `befehl` nicht, dann `claude` im Suchpfad, sonst der Ort des offiziellen Installers
-    (~/.local/bin): dieselbe Reihenfolge wie die Erkennung (Feature 005b), damit „bereit“ auch stimmt."""
-    if prozess.befehl_finden(befehl):
-        return befehl
-    if befehl != "claude" and prozess.befehl_finden("claude"):
-        return "claude"
-    lokal = Path.home() / ".local" / "bin" / ("claude.exe" if os.name == "nt" else "claude")
-    return str(lokal) if lokal.is_file() else befehl
+    return befehl_finden(befehl) or befehl
 
 
 class ClaudeCode:
@@ -98,7 +139,8 @@ class ClaudeCode:
             # --json-schema nimmt nur JSON, keinen Dateipfad. Passt es nicht auf die Zeile (Windows:
             # das Patch-Schema allein hat maskiert rund 31 500 Zeichen), steht es im Prompt.
             mit_schema = cmd + ["--json-schema", json.dumps(schema, ensure_ascii=False)]
-            if _zeile_passt(mit_schema):
+            # Über cmd.exe (altes npm) nie: es wertet | & % auch in Anführungszeichen aus.
+            if _zeile_passt(mit_schema) and not self.befehl.lower().endswith((".cmd", ".bat")):
                 cmd = mit_schema
             else:
                 prompt = schema_im_prompt(prompt, schema)
@@ -120,7 +162,7 @@ class ClaudeCode:
 
     def _ausfuehren(self, cmd: list[str], prompt: str, cwd: Path | None) -> tuple[str, str, int]:
         """Startet die CLI über das gemeinsame Prozessmodul (Prompt über stdin, Abbruch, Zeitgrenze, Lebenszeichen)."""
-        return prozess.ausfuehren(cmd, prompt, cwd, None, TIMEOUT, "Claude arbeitet", "Claude Code",
+        return prozess.ausfuehren(cmd, prompt, cwd, umgebung(self.befehl), TIMEOUT, "Claude arbeitet", "Claude Code",
                                   fehlt_text=f"Claude-Code-CLI nicht gefunden ({self.befehl})")
 
     def text(self, prompt: str, bilder: list[Path]) -> str:

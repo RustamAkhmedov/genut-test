@@ -15,7 +15,7 @@ genUt – Einrichtung (Linux)
 
 == Claude ==
 ▸ Claude (Abo): Fotos und Texte gehen an Anthropic, Training lässt sich in den Claude-Einstellungen abschalten, Mindestalter laut Anthropic 18.
-✓ Claude gefunden: <HOME>/.local/bin/claude
+✓ Claude gefunden und schon angemeldet: <HOME>/.local/bin/claude
 ▸ Voller Pfad in config.toml eingetragen: <HOME>/.local/bin/claude
 
 == Gemini ==

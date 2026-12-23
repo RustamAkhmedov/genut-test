@@ -243,10 +243,12 @@ def _manifest_eintragen(programm: str, pfad: str) -> None:
 
 def _claude_installieren(melden: Melden) -> str:
     melden("Lade den Installer von claude.ai …")
+    # Modulpfad einer PowerShell 7 nicht vererben: die Windows PowerShell findet damit ihre eigenen Befehle nicht
+    umgebung = {k: v for k, v in os.environ.items() if k.upper() != "PSMODULEPATH"} | {"NO_COLOR": "1"}
     try:
         p = _popen(_installer_befehl(), stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
                    stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace",
-                   env={**os.environ, "NO_COLOR": "1"}, **ohne_fenster())
+                   env=umgebung, **ohne_fenster())
     except OSError:
         raise AuftragFehler("Der Installer ließ sich nicht starten") from None
     wecker = threading.Timer(INSTALLER_FRIST, p.kill)

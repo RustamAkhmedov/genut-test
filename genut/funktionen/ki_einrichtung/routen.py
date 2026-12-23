@@ -7,7 +7,8 @@ Fehler kommen als `{"detail": "<deutsche Meldung>"}`.
 Antwortformate (für die Oberfläche):
 
 - `GET  /api/ki/zustaende?neu=0|1` → `{"zustaende": [KiZustand], "keine_bereit": bool}`.
-  KiZustand = `{"name", "zustand", "ursache", "aktion", "geprueft", "auftrag"}`; `auftrag` ist die Kennung
+  KiZustand = `{"name", "zustand", "ursache", "aktion", "anmelden_mit", "geprueft", "auftrag"}`; `anmelden_mit` ist
+  bei Claude mit Aktion „anmelden“ der Befehl fürs Terminal, sonst leer; `auftrag` ist die Kennung
   eines laufenden Einrichtungsauftrags dieser KI oder `null`, unabhängig vom Zustand (auch bei „bereit“).
 - `POST /api/ki/gemini/schluessel` `{"schluessel": "…"}` → 200 KiZustand (Gemini, „bereit“);
   400 „Bitte gib einen Schlüssel ein“ bzw. „Schlüssel wird nicht akzeptiert“ (`.env` unverändert),

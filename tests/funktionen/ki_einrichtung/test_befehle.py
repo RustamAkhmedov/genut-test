@@ -93,7 +93,7 @@ def test_zustand_alle_json(monkeypatch, capsys):
     assert set(aus) == {"zustaende", "keine_bereit"}
     assert aus["keine_bereit"] is False
     assert aus["zustaende"][0] == {"name": "claude_code", "zustand": "problem", "ursache": "nicht angemeldet",
-                                   "aktion": "anmelden", "geprueft": "2026-01-02T03:04:05", "auftrag": None}
+                                   "aktion": "anmelden", "anmelden_mit": "", "geprueft": "2026-01-02T03:04:05", "auftrag": None}
     assert all("befehl" not in z for z in aus["zustaende"])
     assert aufrufe == [("alle", True)]
 

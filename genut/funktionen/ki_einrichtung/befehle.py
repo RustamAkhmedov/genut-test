@@ -37,6 +37,9 @@ def _zustand(args) -> None:
                 print(_zeile(z))
         return
     z = erkennung.zustand(args.name, neu=True)
+    if z.ursache == erkennung.KEINE_ANTWORT and z.name == "claude_code":
+        # Frisch installiert prüft der Virenscanner (Windows) bzw. macOS das große Programm beim ersten Start
+        z = erkennung.zustand(args.name, neu=True)
     if args.json:
         objekt = z.model_dump(mode="json")
         # voller Pfad: das Setup trägt ihn ein, wenn `claude` nicht im PATH liegt

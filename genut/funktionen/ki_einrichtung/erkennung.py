@@ -11,6 +11,8 @@ from __future__ import annotations
 
 import json
 import os
+import re
+import shlex
 import shutil
 import subprocess
 import threading
@@ -22,6 +24,7 @@ from typing import Callable, Literal
 import httpx
 
 from ...config import laden
+from ...modelle import claude_code as _claude
 from ...modelle import gemini as _gemini
 from ...prozess import ohne_fenster
 from .daten import KiZustand
@@ -35,6 +38,7 @@ GEMINI_BASIS = _gemini.BASIS
 # Ursachen (data-model.md KiZustand)
 NICHT_ANGEMELDET = "nicht angemeldet"
 KEINE_ANTWORT = "keine Antwort"
+STARTET_NICHT = "Claude Code startet nicht richtig"
 SCHLUESSEL_ABGELEHNT = "Schlüssel wird nicht akzeptiert"
 KEINE_VERBINDUNG = "keine Verbindung"
 PRUEFUNG_GESCHEITERT = "Prüfung fehlgeschlagen"
@@ -64,25 +68,22 @@ def _zustand(name: str, zustand: str, ursache: str = "", aktion: str = "") -> Ki
 # ---------------------------------------------------------------- Claude
 
 
-def _claude_lokal() -> Path:
-    """Ablage des offiziellen Installers."""
-    if _windows():
-        return Path(os.environ.get("USERPROFILE") or Path.home()) / ".local" / "bin" / "claude.exe"
-    return Path.home() / ".local" / "bin" / "claude"
-
-
 def claude_befehl(befehl: str | None = None) -> str | None:
-    """Voller Pfad der Claude-CLI oder None. Reihenfolge: `befehl` (Standard: `[claude_code] befehl`),
-    dann `claude` im PATH, dann `~/.local/bin/claude` (Windows: `%USERPROFILE%\\.local\\bin\\claude.exe`)."""
+    """Voller Pfad der Claude-CLI oder None (Standard: `[claude_code] befehl`); dieselbe Suche wie der Adapter."""
     if befehl is None:
         befehl = laden().get("claude_code", {}).get("befehl") or ""
-    for kandidat in (str(befehl).strip(), "claude"):
-        if kandidat and (gefunden := shutil.which(kandidat)):
-            return gefunden
-    lokal = _claude_lokal()
-    if lokal.is_file() and (_windows() or os.access(lokal, os.X_OK)):
-        return str(lokal)
-    return None
+    return _claude.befehl_finden(befehl, windows=_windows())
+
+
+def anmeldebefehl(pfad: str, windows: bool | None = None) -> str:
+    """Was man zum Anmelden ins Terminal (Windows: PowerShell) eingibt. Der offizielle Installer legt Claude nach
+    ~/.local/bin, und das liegt im Terminal oft nicht im Suchpfad: dann mit vollem Pfad."""
+    windows = _windows() if windows is None else windows
+    if not re.search(r"[\\/]\.local[\\/]bin[\\/][^\\/]+$", pfad):
+        return "claude auth login"
+    if windows:
+        return (f"& '{pfad.replace(chr(39), chr(39) * 2)}'" if re.search(r"[^\w\\:.-]", pfad) else pfad) + " auth login"
+    return f"{shlex.quote(pfad)} auth login"
 
 
 def _json_objekt(text: str) -> dict | None:
@@ -100,13 +101,20 @@ def _json_objekt(text: str) -> dict | None:
     return None
 
 
-def claude_angemeldet(befehl: str) -> Literal["ja", "nein", "unbekannt", "keine_antwort", "fehlt"]:
+def claude_angemeldet(befehl: str) -> Literal["ja", "nein", "unbekannt", "keine_antwort", "fehlt", "startet_nicht"]:
     """`<befehl> auth status --json` (keine Anfrage an das Modell). Entscheidet am Inhalt, nicht am Exit-Code:
-    `unbekannt` = keine lesbare Angabe (z. B. ältere CLI ohne den Befehl) → laut Rückfallregel bereit."""
+    `unbekannt` = keine lesbare Angabe, aber `--version` nennt Claude Code (ältere CLI ohne den Befehl) → laut
+    Rückfallregel bereit. Nennt es sich nicht, ist es kaputt oder ein anderes Programm: `startet_nicht`."""
+    ende = time.monotonic() + ZEITLIMIT
+
+    def lauf(*argumente: str) -> subprocess.CompletedProcess:
+        rest = ZEITLIMIT if argumente[0] == "auth" else max(0.5, ende - time.monotonic())
+        return subprocess.run([befehl, *argumente], capture_output=True, text=True, encoding="utf-8",
+                              errors="replace", timeout=rest, stdin=subprocess.DEVNULL,
+                              env=_claude.umgebung(befehl), **ohne_fenster())
+
     try:
-        r = subprocess.run([befehl, "auth", "status", "--json"], capture_output=True, text=True,
-                           encoding="utf-8", errors="replace", timeout=ZEITLIMIT, stdin=subprocess.DEVNULL,
-                           **ohne_fenster())
+        r = lauf("auth", "status", "--json")
     except subprocess.TimeoutExpired:
         return "keine_antwort"
     except OSError:
@@ -118,7 +126,10 @@ def claude_angemeldet(befehl: str) -> Literal["ja", "nein", "unbekannt", "keine_
                 return "ja"
             if daten.get(feld) is False:
                 return "nein"
-    return "unbekannt"
+    try:
+        return "unbekannt" if "claude code" in (lauf("--version").stdout or "").lower() else "startet_nicht"
+    except (OSError, subprocess.TimeoutExpired):
+        return "startet_nicht"
 
 
 def claude_pruefen(cfg: dict | None = None) -> KiZustand:
@@ -128,7 +139,10 @@ def claude_pruefen(cfg: dict | None = None) -> KiZustand:
         return _zustand("claude_code", "nicht_eingerichtet", "", "einrichten")
     ergebnis = claude_angemeldet(befehl)
     if ergebnis == "nein":
-        return _zustand("claude_code", "problem", NICHT_ANGEMELDET, "anmelden")
+        z = _zustand("claude_code", "problem", NICHT_ANGEMELDET, "anmelden")
+        return z.model_copy(update={"anmelden_mit": anmeldebefehl(befehl)})
+    if ergebnis == "startet_nicht":
+        return _zustand("claude_code", "problem", STARTET_NICHT)
     if ergebnis == "keine_antwort":
         return _zustand("claude_code", "problem", KEINE_ANTWORT)
     if ergebnis == "fehlt":

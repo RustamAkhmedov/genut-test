@@ -947,7 +947,7 @@ function SchrittClaude {
     KiKurz "claude_code"
     $z = KiZustand "claude_code"
     if ($z.Zustand -eq "bereit") {
-        if ($z.Befehl) { Ok "Claude gefunden: $($z.Befehl)" } else { Ok "Claude gefunden" }
+        if ($z.Befehl) { Ok "Claude gefunden und schon angemeldet: $($z.Befehl)" } else { Ok "Claude gefunden und schon angemeldet" }
         ClaudePfadEintragen $z
         return
     }

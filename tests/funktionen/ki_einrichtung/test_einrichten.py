@@ -455,6 +455,20 @@ def test_claude_installieren(netz, c, claude, monkeypatch):
     assert (r.status_code, r.json()) == (409, {"detail": "Claude Code ist schon installiert"})
 
 
+def test_claude_installer_erbt_keinen_fremden_modulpfad(netz, c, claude, monkeypatch):
+    """Aus PowerShell 7 gestartet fände die Windows PowerShell sonst `Get-FileHash` nicht, und der Installer bricht ab."""
+    monkeypatch.setenv("PSMODULEPATH", "C:\\Program Files\\PowerShell\\7\\Modules")
+    umgebung = {}
+
+    def popen(befehl, **kw):
+        umgebung.update(kw["env"])
+        return Prozess(["ok\n"], danach=lambda: claude.update(pfad="/home/x/.local/bin/claude"))
+
+    monkeypatch.setattr(einrichten, "_popen", popen)
+    assert warten(c, c.post("/api/ki/claude/installieren").json()["auftrag"])["status"] == "fertig"
+    assert umgebung["NO_COLOR"] == "1" and "PSMODULEPATH" not in {k.upper() for k in umgebung}
+
+
 def test_claude_installieren_traegt_das_manifest_ein(netz, c, claude, monkeypatch):
     """011 T014: Was die App installiert hat, steht im Manifest (die Deinstallation nennt es im Bericht)."""
     monkeypatch.setattr(einrichten, "_popen", lambda befehl, **kw: Prozess(

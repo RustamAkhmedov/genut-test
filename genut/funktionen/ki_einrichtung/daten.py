@@ -19,6 +19,7 @@ class KiZustand(BaseModel):
     zustand: Literal["bereit", "nicht_eingerichtet", "problem"]
     ursache: str = ""  # leer bei „bereit“, sonst kurz, ohne Pfade und Schlüssel
     aktion: Literal["", "einrichten", "anmelden", "starten", "schluessel"] = ""
+    anmelden_mit: str = ""  # nur Claude, nur bei „anmelden“: Befehl fürs Terminal
     geprueft: datetime
     auftrag: str | None = None  # Kennung eines laufenden Einrichtungsauftrags
 

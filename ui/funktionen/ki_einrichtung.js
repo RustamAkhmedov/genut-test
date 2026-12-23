@@ -3,6 +3,7 @@
 let H = null;
 const esc = (s) => H.esc(s);
 
+const WINDOWS = /^win/i.test(navigator.userAgentData?.platform || navigator.platform || '');
 const NAMEN = { claude_code: 'Claude', gemini: 'Gemini', ollama: 'Lokal' };
 const KLASSE = { bereit: 'ki-bereit', nicht_eingerichtet: 'ki-fehlt', problem: 'ki-problem' };
 const SYMBOL = { nicht_eingerichtet: '＋', problem: '⚠' };
@@ -218,7 +219,7 @@ function claudeZeichnen(element, z, helfer) {
   }
   if (z.aktion !== 'anmelden') { ursacheZeichnen(element, z); return false; }
   element.innerHTML = `${ursacheKasten(z)}
-    <p class="ki-anleitung">Öffne ein Terminal, gib <code>claude</code> ein und melde dich an.</p>
+    <p class="ki-anleitung">Öffne ${WINDOWS ? 'die PowerShell' : 'ein Terminal'}, gib <code>${esc(z.anmelden_mit || 'claude auth login')}</code> ein und melde dich im Browser an.</p>
     <p class="muted klein">Komm danach hierher zurück und wähle „Erneut prüfen“.</p>`;
   return false;
 }
@@ -244,12 +245,11 @@ function ollamaZeichnen(element, z, helfer) {
 
 function ollamaFehlt(element, z) {
   // Server und Browser laufen auf demselben Rechner, also gilt das System des Browsers.
-  const windows = /win/i.test(navigator.userAgentData?.platform || navigator.platform || '');
-  const befehl = windows ? '.\\setup.bat -Nur lokal' : './setup.sh --nur lokal';
+  const befehl = WINDOWS ? '.\\setup.bat -Nur lokal' : './setup.sh --nur lokal';
   element.innerHTML = `${ursacheKasten(z)}
     <p>Für die lokale KI brauchst du das Programm Ollama. Das Setup von genUt richtet es ein:</p>
     <ol class="ki-liste">
-      <li>Öffne ${windows ? 'die PowerShell' : 'ein Terminal'} im genUt-Ordner.</li>
+      <li>Öffne ${WINDOWS ? 'die PowerShell' : 'ein Terminal'} im genUt-Ordner.</li>
       <li>Führe diesen Befehl aus und beantworte die Fragen:</li>
     </ol>
     <div class="ki-befehl"><code>${esc(befehl)}</code><button type="button" class="btn klein">Kopieren</button></div>

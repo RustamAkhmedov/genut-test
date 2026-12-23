@@ -62,7 +62,7 @@ def test_antwortformat(fake):
     assert set(daten) == {"zustaende", "keine_bereit"} and daten["keine_bereit"] is False
     assert [(z["name"], z["zustand"]) for z in daten["zustaende"]] == [
         ("claude_code", "bereit"), ("gemini", "problem"), ("ollama", "nicht_eingerichtet")]
-    assert set(daten["zustaende"][0]) == {"name", "zustand", "ursache", "aktion", "geprueft", "auftrag"}
+    assert set(daten["zustaende"][0]) == {"name", "zustand", "ursache", "aktion", "anmelden_mit", "geprueft", "auftrag"}
 
 
 def test_keine_bereit(fake):

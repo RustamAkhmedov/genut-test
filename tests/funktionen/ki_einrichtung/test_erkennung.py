@@ -3,6 +3,7 @@ Kein echter Unterprozess, kein echtes Netz: `subprocess.run`, `shutil.which` und
 from __future__ import annotations
 
 import json
+import shlex
 import subprocess
 import threading
 import time
@@ -22,6 +23,7 @@ class Welt:
     def __init__(self):
         self.pfad: dict[str, str] = {}             # Befehl → gefundener Pfad (shutil.which)
         self.claude = (0, json.dumps({"loggedIn": True}))  # (Exit-Code, stdout) oder eine Ausnahme
+        self.version = "2.1.0 (Claude Code)"       # Ausgabe von `claude --version`
         self.aufrufe: list[list[str]] = []
         self.run_kw: list[dict] = []
         self.schluessel: str | None = SCHLUESSEL
@@ -42,6 +44,8 @@ class Welt:
         if isinstance(self.claude, BaseException):
             raise self.claude
         code, aus = self.claude
+        if cmd[1:] == ["--version"]:
+            code, aus = 0, self.version
         return subprocess.CompletedProcess(cmd, code, aus, "")
 
     def http(self, request: httpx.Request) -> httpx.Response:
@@ -85,6 +89,7 @@ def welt(tmp_path, monkeypatch):
     monkeypatch.setattr(erkennung._gemini, "schluessel", lambda: w.schluessel)
     monkeypatch.setattr(erkennung, "transport", httpx.MockTransport(w.http))
     monkeypatch.setattr(erkennung, "_windows", lambda: False)
+    monkeypatch.setattr(erkennung._claude, "ORTE_POSIX", ("~/.local/bin",))   # nie ein echtes claude finden
     w.pfad["claude"] = "/usr/bin/claude"
     w.pfad["ollama"] = "/usr/bin/ollama"
     w.tmp = tmp_path
@@ -143,6 +148,19 @@ def test_claude_unter_local_bin(welt):
     assert erkennung.claude_befehl() == str(datei)
 
 
+def test_erkennung_und_adapter_nehmen_dasselbe_programm(welt):
+    """Sonst steht „bereit“ da, und der Aufruf findet Claude nicht (Windows mit npm, 2026-12-23)."""
+    from genut.modelle.claude_code import ClaudeCode
+
+    assert erkennung.claude_befehl("claude") == ClaudeCode({"befehl": "claude"}).befehl == "/usr/bin/claude"
+    del welt.pfad["claude"]
+    datei = welt.heim / ".local" / "bin" / "claude"
+    datei.parent.mkdir(parents=True)
+    datei.write_text("#!/bin/sh\n")
+    datei.chmod(0o755)
+    assert erkennung.claude_befehl("claude") == ClaudeCode({"befehl": "claude"}).befehl == str(datei)
+
+
 def test_claude_unter_windows(welt, monkeypatch):
     monkeypatch.setattr(erkennung, "_windows", lambda: True)
     del welt.pfad["claude"]
@@ -183,6 +201,28 @@ def test_claude_nicht_angemeldet_unabhaengig_vom_exit_code(welt, code, aus):
 def test_claude_rueckfall_und_angemeldet(welt, code, aus):
     welt.claude = (code, aus)
     assert _eins("claude_code").zustand == "bereit"
+
+
+@pytest.mark.parametrize("aus", ["", "env: node: No such file or directory", "Claude Desktop"])
+def test_claude_ohne_lesbare_antwort_ist_nicht_bereit(welt, aus):
+    """Startet das gefundene Programm nicht richtig oder ist es ein anderes, darf nie „bereit“ dastehen."""
+    welt.claude, welt.version = (127, aus), aus
+    z = _eins("claude_code")
+    assert (z.zustand, z.ursache, z.aktion) == ("problem", "Claude Code startet nicht richtig", "")
+
+
+def test_claude_anmeldebefehl(welt, monkeypatch):
+    """`claude` allein geht im Terminal nur, wenn der Ordner im Suchpfad liegt; ~/.local/bin liegt dort oft nicht."""
+    welt.claude = (1, json.dumps({"loggedIn": False}))
+    assert _eins("claude_code").anmelden_mit == "claude auth login"
+    del welt.pfad["claude"]
+    datei = welt.heim / ".local" / "bin" / "claude"
+    datei.parent.mkdir(parents=True)
+    datei.write_text("#!/bin/sh\n")
+    datei.chmod(0o755)
+    assert _eins("claude_code").anmelden_mit == f"{shlex.quote(str(datei))} auth login"
+    assert erkennung.anmeldebefehl("/Users/Lea M/.local/bin/claude", windows=False) == "'/Users/Lea M/.local/bin/claude' auth login"
+    assert erkennung.anmeldebefehl("C:\\Users\\Lea M\\.local\\bin\\claude.exe", windows=True) == "& 'C:\\Users\\Lea M\\.local\\bin\\claude.exe' auth login"
 
 
 def test_claude_zeitueberschreitung(welt):
@@ -406,7 +446,7 @@ def test_keine_generierung_sc004(welt):
                 for z in erkennung.zustaende(neu=True):
                     _sauber(z)
     assert {(r.method, r.url.path) for r in welt.anfragen} == {("GET", "/v1beta/models"), ("GET", "/api/tags")}
-    assert all(c[1:] == ["auth", "status", "--json"] for c in welt.aufrufe)
+    assert all(c[1:] in (["auth", "status", "--json"], ["--version"]) for c in welt.aufrufe)
     for r in welt.anfragen:
         assert not any(t in str(r.url) for t in ("generateContent", "/api/generate", "/api/chat", "/api/pull"))
 

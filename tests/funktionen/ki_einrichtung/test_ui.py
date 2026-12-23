@@ -647,7 +647,7 @@ def test_claude_installieren_dann_anmelde_hinweis(fake, oeffnen):
     pg.click('.ki-dlg button:text-is("Claude installieren")')
     pg.wait_for_selector('.ki-dlg .ki-ausgabe:has-text("Lade Claude Code")')
     pg.wait_for_selector(".ki-dlg .ki-anleitung")
-    assert "Öffne ein Terminal, gib claude ein" in pg.inner_text(".ki-dlg .ki-anleitung")
+    assert "gib claude auth login ein" in pg.inner_text(".ki-dlg .ki-anleitung")
     assert pg.locator(".ki-dlg button").all_inner_texts() == ["Schließen", "Erneut prüfen"]
     assert pg.locator(".ki-dlg [role=alert]").count() == 0
     pg.wait_for_selector('.ki-schalter [data-ki="claude_code"].ki-problem')

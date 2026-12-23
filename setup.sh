@@ -766,7 +766,7 @@ schritt_claude() {
   ki_zustand claude_code
   case "$ZU" in
     bereit)
-      ok "Claude gefunden${BE:+: $BE}"
+      ok "Claude gefunden und schon angemeldet${BE:+: $BE}"
       claude_pfad_eintragen ;;
     problem)
       claude_pfad_eintragen
