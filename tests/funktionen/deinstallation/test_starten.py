@@ -21,7 +21,19 @@ from tests.test_deinstallieren_sh import baum, installation  # noqa: F401  (Fixt
 
 JETZT = datetime(2026, 12, 19, 14, 5, 9)
 BREAKAWAY = 0x01000000
-ALLE_FLAGS = 0x08000000 | 0x00000008 | 0x00000200 | BREAKAWAY
+ALLE_FLAGS = 0x08000000 | 0x00000200 | BREAKAWAY   # ohne DETACHED_PROCESS (0x8): damit läuft PowerShell nicht los
+
+
+class Laeuft:
+    """Prozess, der nach der Probezeit noch läuft."""
+
+    def wait(self, timeout=None):
+        raise subprocess.TimeoutExpired("x", timeout)
+
+
+class Beendet:
+    def wait(self, timeout=None):
+        return 1
 
 
 class Aufrufe:
@@ -37,11 +49,12 @@ class Aufrufe:
             f = self.fehler.pop(0)
             if f is not None:
                 raise f
-        return object()
+        return Laeuft()
 
 
 @pytest.fixture
 def wurzel(tmp_path, monkeypatch):
+    monkeypatch.setattr(starten, "_temp_ordner", lambda: Path(os.environ.get("TEMP") or tmp_path))
     w = tmp_path / "genut"
     w.mkdir()
     (w / "deinstallieren.sh").write_text("#!/usr/bin/env bash\n", encoding="utf-8")
@@ -85,8 +98,18 @@ def test_linux_mit_zip(linux, wurzel, projekte):
                    "--bericht", "/d/bericht.txt", "--zip-vorhanden", "/x/genut-Projekte.zip"]
     assert Path(kw["cwd"]) == home
     assert kw["start_new_session"] is True
-    assert kw["stdin"] == kw["stdout"] == kw["stderr"] == subprocess.DEVNULL
+    assert kw["stdin"] == subprocess.DEVNULL and kw["stderr"] == subprocess.STDOUT
+    assert Path(kw["stdout"].name).suffix == ".log"
     assert kw["env"] is os.environ
+
+
+@pytest.mark.parametrize("system", ["linux", "windows"])
+def test_skript_endet_sofort(request, monkeypatch, system):
+    """Genau so blieb genUt unter Windows still installiert: Das Skript war weg, bevor es etwas tat."""
+    request.getfixturevalue(system)
+    monkeypatch.setattr(starten, "_popen", lambda *a, **k: Beendet())
+    with pytest.raises(starten.StartFehler, match="sofort wieder beendet"):
+        starten.starten("behalten", None, "/d/b.txt", pid=1)
 
 
 @pytest.mark.parametrize("projekte", ["behalten", "loeschen"])
@@ -157,7 +180,8 @@ def test_windows_befehl(windows, wurzel):
     assert Path(kw["cwd"]) == temp
     assert not Path(kw["cwd"]).resolve().is_relative_to(wurzel.resolve())
     assert kw["close_fds"] is True
-    assert kw["stdin"] == kw["stdout"] == kw["stderr"] == subprocess.DEVNULL
+    assert kw["stdin"] == subprocess.DEVNULL and kw["stderr"] == subprocess.STDOUT
+    assert Path(kw["stdout"].name).suffix == ".log"
 
 
 def test_windows_ohne_zip(windows):
@@ -313,8 +337,9 @@ def test_ende_zu_ende_linux(installation, monkeypatch):  # noqa: F811
         monkeypatch.delenv("GENUT_PROJEKTE", raising=False)
     monkeypatch.delenv("GENUT_PID_DATEI", raising=False)
     monkeypatch.setattr(config, "WURZEL", inst.wurzel)
+    monkeypatch.setattr(starten, "_temp_ordner", lambda: inst.home)
     bericht = inst.home / "Desktop" / "genut-entfernt-test.txt"
-    server = subprocess.Popen(["sleep", "2"])
+    server = subprocess.Popen(["sleep", "3"])
     try:
         starten.starten("behalten", None, str(bericht), pid=server.pid)
         server.wait(timeout=10)  # abholen, sonst bleibt ein Zombie und das Skript wartet bis zur Frist

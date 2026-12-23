@@ -459,6 +459,14 @@ def test_bericht_datei(installation):
     assert "So nutzt du sie woanders" in text
 
 
+def test_bericht_schreibtisch_gesperrt(installation):
+    """macOS kann den Schreibtisch verweigern: dann liegt der Bericht im Benutzerordner."""
+    inst = installation()
+    r = inst.lauf("--ja", "--kein-zip", "--projekte", "behalten", "--bericht", str(inst.home / "gibtsnicht" / "bericht.txt"))
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert "== Entfernt ==" in (inst.home / "bericht.txt").read_text(encoding="utf-8")
+
+
 def test_bericht_mit_manifest(installation):
     inst = installation(manifest=True)
     r = inst.lauf("--ja", "--kein-zip", "--projekte", "behalten")

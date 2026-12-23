@@ -204,8 +204,11 @@ def test_claude_code_aufruf(fake):
     assert "Bash" in cmd[cmd.index("--disallowedTools") + 1]
     assert cmd[cmd.index("--add-dir") + 1] == str(FOTO.resolve().parent)
     assert fake.starts[0]["kwargs"]["encoding"] == "utf-8"   # Windows: Ausgabe der CLI ist UTF-8, nicht cp1252
-    assert str(FOTO.resolve()) in fake.prompt() and "--json-schema" in cmd
-    if os.name != "nt":
+    assert str(FOTO.resolve()) in fake.prompt()
+    if os.name == "nt":   # fake_claude.cmd: über cmd.exe geht das Schema in den Prompt
+        assert "--json-schema" not in cmd and '{"type":"object"}' in fake.prompt()
+    else:
+        assert "--json-schema" in cmd
         assert fake.starts[0]["kwargs"]["start_new_session"] is True
 
 

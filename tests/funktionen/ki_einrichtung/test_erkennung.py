@@ -3,10 +3,12 @@ Kein echter Unterprozess, kein echtes Netz: `subprocess.run`, `shutil.which` und
 from __future__ import annotations
 
 import json
+import os
 import shlex
 import subprocess
 import threading
 import time
+from pathlib import Path
 
 import httpx
 import pytest
@@ -148,13 +150,14 @@ def test_claude_unter_local_bin(welt):
     assert erkennung.claude_befehl() == str(datei)
 
 
-def test_erkennung_und_adapter_nehmen_dasselbe_programm(welt):
+def test_erkennung_und_adapter_nehmen_dasselbe_programm(welt, monkeypatch):
     """Sonst steht „bereit“ da, und der Aufruf findet Claude nicht (Windows mit npm, 2026-12-23)."""
     from genut.modelle.claude_code import ClaudeCode
 
-    assert erkennung.claude_befehl("claude") == ClaudeCode({"befehl": "claude"}).befehl == "/usr/bin/claude"
+    monkeypatch.setattr(erkennung, "_windows", lambda: os.name == "nt")   # beide sehen das echte System
+    assert Path(erkennung.claude_befehl("claude")) == Path(ClaudeCode({"befehl": "claude"}).befehl) == Path("/usr/bin/claude")
     del welt.pfad["claude"]
-    datei = welt.heim / ".local" / "bin" / "claude"
+    datei = welt.heim / ".local" / "bin" / ("claude.exe" if os.name == "nt" else "claude")
     datei.parent.mkdir(parents=True)
     datei.write_text("#!/bin/sh\n")
     datei.chmod(0o755)

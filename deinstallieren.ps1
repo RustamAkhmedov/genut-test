@@ -709,8 +709,11 @@ function BerichtAusgeben {
     Write-Host ""
     foreach ($zeile in $text) { Write-Host $zeile }
     if ($script:BerichtDatei) {
-        try { TextSchreiben $script:BerichtDatei ([string[]]$text); Info "Bericht gespeichert: $($script:BerichtDatei)" }
-        catch { Warn "Bericht ließ sich nicht speichern: $($script:BerichtDatei)" }
+        # Ist der Schreibtisch gesperrt (überwachter Ordnerzugriff), landet der Bericht im Benutzerordner
+        foreach ($ziel in @($script:BerichtDatei, (Join-Path $env:USERPROFILE (Split-Path -Leaf $script:BerichtDatei)))) {
+            try { TextSchreiben $ziel ([string[]]$text); Info "Bericht gespeichert: $ziel"; return }
+            catch { Warn "Bericht ließ sich nicht speichern: $ziel" }
+        }
     }
 }
 

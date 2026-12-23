@@ -593,8 +593,12 @@ bericht_ausgeben() {
   text="$(bericht_text)"
   printf '\n%s\n' "$text"
   if [ -n "$BERICHT_DATEI" ]; then
-    if printf '%s\n' "$text" > "$BERICHT_DATEI" 2>/dev/null; then info "Bericht gespeichert: ${BERICHT_DATEI}"
-    else warn "Bericht ließ sich nicht speichern: ${BERICHT_DATEI}"; fi
+    # macOS fragt vor dem Schreibtisch um Erlaubnis; abgelehnt landet der Bericht im Benutzerordner
+    local ziel
+    for ziel in "$BERICHT_DATEI" "$HOME/$(basename "$BERICHT_DATEI")"; do
+      if { printf '%s\n' "$text" > "$ziel"; } 2>/dev/null; then info "Bericht gespeichert: ${ziel}"; return 0; fi
+      warn "Bericht ließ sich nicht speichern: ${ziel}"
+    done
   fi
 }
 

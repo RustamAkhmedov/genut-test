@@ -4,6 +4,9 @@ Ablauf in der Route: `bericht = bericht_pfad()`, `starten(projekte, zip_pfad, be
 Das Skript läuft ohne Fenster und ohne Terminal, wartet, bis der Server (`--warte-auf <pid>`) weg ist, und löscht
 dann den genut-Ordner. Das Arbeitsverzeichnis liegt nie im genut-Ordner (Windows könnte ihn sonst nicht löschen).
 
+Stirbt das Skript sofort wieder, gibt es einen `StartFehler` und genUt bleibt offen. Seine Ausgabe steht in
+`<Temp>/genut-deinstallieren-*.log`.
+
 Testhaken: `_popen`, `_exit`, `_jetzt`, `_pid_loeschen`, `_windows`.
 """
 from __future__ import annotations
@@ -18,12 +21,13 @@ from pathlib import Path
 from typing import Callable
 
 from ... import config, installation
-from ...prozess import CREATE_NEW_PROCESS_GROUP, CREATE_NO_WINDOW, DETACHED_PROCESS, ohne_fenster
+from ...prozess import CREATE_NEW_PROCESS_GROUP, CREATE_NO_WINDOW, ohne_fenster
 from . import sicherung
 
 CREATE_BREAKAWAY_FROM_JOB = 0x01000000   # als Zahl: `subprocess` kennt den Namen nur unter Windows
 
 PROJEKTE_WERTE = ("behalten", "loeschen")
+PROBE_S = 1.5   # so lange muss das Skript mindestens laufen: Es wartet ja noch auf das Ende des Servers
 
 
 class StartFehler(Exception):
@@ -49,6 +53,23 @@ def _fehler(grund: str) -> StartFehler:
                        "genUt bleibt installiert. Du kannst das Deinstallationsskript im genUt-Ordner selbst starten.")
 
 
+def _protokoll():
+    """Datei für die Ausgabe des Skripts (außerhalb des genut-Ordners); ohne Schreibrecht verworfen."""
+    try:
+        return tempfile.NamedTemporaryFile(prefix="genut-deinstallieren-", suffix=".log", dir=_temp_ordner(), delete=False)
+    except OSError:
+        return open(os.devnull, "wb")
+
+
+def _laeuft(prozess: subprocess.Popen) -> None:
+    """`StartFehler`, wenn das Skript gleich wieder endet; sonst ginge genUt zu, und nichts würde entfernt."""
+    try:
+        code = prozess.wait(timeout=PROBE_S)
+    except subprocess.TimeoutExpired:
+        return
+    raise _fehler(f"das Skript hat sich sofort wieder beendet (Code {code})")
+
+
 def _schalter_unix(projekte: str, zip_pfad: str | None, bericht: str, pid: int) -> list[str]:
     zip_teil = ["--zip-vorhanden", str(zip_pfad)] if zip_pfad is not None else ["--kein-zip"]
     return ["--ja", "--projekte", projekte, "--warte-auf", str(pid), "--bericht", str(bericht), *zip_teil]
@@ -64,13 +85,15 @@ def _starten_unix(wurzel: Path, schalter: list[str]) -> None:
     if not skript.is_file():
         raise _fehler(f"deinstallieren.sh fehlt im genUt-Ordner ({wurzel})")
     try:
-        _popen(["bash", str(skript), *schalter], cwd=str(Path.home()), start_new_session=True,
-               stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=os.environ,
-               **ohne_fenster())
+        with _protokoll() as aus:
+            prozess = _popen(["bash", str(skript), *schalter], cwd=str(Path.home()), start_new_session=True,
+                             stdin=subprocess.DEVNULL, stdout=aus, stderr=subprocess.STDOUT, env=os.environ,
+                             **ohne_fenster())
     except FileNotFoundError:
         raise _fehler("das Programm bash wurde nicht gefunden") from None
     except OSError as e:
         raise _fehler(f"bash ließ sich nicht starten ({e.strerror or type(e).__name__})") from None
+    _laeuft(prozess)
 
 
 def _starten_windows(wurzel: Path, schalter: list[str]) -> None:
@@ -83,20 +106,21 @@ def _starten_windows(wurzel: Path, schalter: list[str]) -> None:
                       f"({e.strerror or type(e).__name__})") from None
     cmd = ["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden",
            "-File", str(kopie), "-Wurzel", str(wurzel), *schalter]
-    flags = CREATE_NO_WINDOW | DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP | CREATE_BREAKAWAY_FROM_JOB
-    kw = dict(cwd=str(temp), close_fds=True, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
-              stderr=subprocess.DEVNULL)
-    try:
-        _popen(cmd, creationflags=flags, **kw)
-        return
-    except OSError:  # auch PermissionError: der Job verbietet das Ausbrechen → ohne BREAKAWAY nochmal
-        pass
-    try:
-        _popen(cmd, creationflags=flags & ~CREATE_BREAKAWAY_FROM_JOB, **kw)
-    except FileNotFoundError:
-        raise _fehler("das Programm powershell.exe wurde nicht gefunden") from None
-    except OSError as e:
-        raise _fehler(f"PowerShell ließ sich nicht starten ({e.strerror or type(e).__name__})") from None
+    # Nie DETACHED_PROCESS: PowerShell bekommt damit gar keine Konsole und endet, ohne das Skript auszuführen
+    # (Rustams Windows-Probe, 2026-12-23). CREATE_NO_WINDOW gibt ihm eine unsichtbare; es überlebt genUt auch so.
+    flags = CREATE_NO_WINDOW | CREATE_NEW_PROCESS_GROUP | CREATE_BREAKAWAY_FROM_JOB
+    with _protokoll() as aus:
+        kw = dict(cwd=str(temp), close_fds=True, stdin=subprocess.DEVNULL, stdout=aus, stderr=subprocess.STDOUT)
+        try:
+            prozess = _popen(cmd, creationflags=flags, **kw)
+        except OSError:  # auch PermissionError: der Job verbietet das Ausbrechen → ohne BREAKAWAY nochmal
+            try:
+                prozess = _popen(cmd, creationflags=flags & ~CREATE_BREAKAWAY_FROM_JOB, **kw)
+            except FileNotFoundError:
+                raise _fehler("das Programm powershell.exe wurde nicht gefunden") from None
+            except OSError as e:
+                raise _fehler(f"PowerShell ließ sich nicht starten ({e.strerror or type(e).__name__})") from None
+    _laeuft(prozess)
 
 
 def starten(projekte: str, zip_pfad: str | None, bericht: str, pid: int | None = None) -> None:
