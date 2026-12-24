@@ -20,7 +20,7 @@ $v = [regex]::Match([IO.File]::ReadAllText((Join-Path $PSScriptRoot "pyproject.t
 if ($env:GENUT_MINI_FEHLER -and (Test-Path -LiteralPath $env:GENUT_MINI_FEHLER)) { P "LOG" "ERROR: kein Netz"; Ende 1 "pip install ist fehlgeschlagen." }
 P "OK" "Pakete installiert"
 P "SCHRITT" "claude" "Claude"
-P "FRAGE" "claude_installieren" "n" "Claude einrichten?"; Merken "claude=$(Lies)"
+P "FRAGE" "claude_installieren" "j" "Claude einrichten?"; Merken "claude=$(Lies)"
 P "SCHRITT" "gemini" "Gemini"
 P "EINGABE" "gemini_schluessel" "geheim" "Gemini-Schlüssel einfügen (leer = überspringen)"; $k = Lies
 if ($k) { [IO.File]::WriteAllText((Join-Path $PSScriptRoot ".env"), "GEMINI_API_KEY=$k`n"); P "LOG" "ein Programm verplappert sich: $k"; P "OK" "Schlüssel gespeichert" }

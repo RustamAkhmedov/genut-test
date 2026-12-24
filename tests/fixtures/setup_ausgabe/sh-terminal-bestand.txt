@@ -20,31 +20,8 @@
 [36m▸[0m Zum Anmelden startet Claude im Terminal: folge der Anmeldung (Browser), danach mit /exit beenden.
 Claude jetzt zum Anmelden starten? [J/n] [33m![0m Claude ist noch nicht angemeldet. Später: im Terminal „<HOME>/.local/bin/claude“ starten und anmelden.
 
-[1m== Gemini ==[0m
-[36m▸[0m Gemini: Fotos und Texte gehen an Google; in der EU gelten auch im Gratis-Kontingent die Datenregeln des bezahlten Zugangs; Mindestalter laut Google 18.
-Gemini ist gratis mit einem Schlüssel von Google AI Studio:
-  1. https://aistudio.google.com/apikey öffnen und mit einem Google-Konto anmelden
-  2. „Create API key“ klicken und den Schlüssel kopieren
-Seite jetzt im Browser öffnen? [J/n] Schlüssel einfügen (wird nicht angezeigt, Enter = überspringen): 
-[36m▸[0m Gemini übersprungen. Später: im Tool oben auf Gemini klicken oder ./setup.sh --nur gemini
-
-[1m== Lokal (Ollama) ==[0m
-[36m▸[0m Ein lokales Modell läuft auf deinem Computer, ohne Internet – langsamer und einfacher als Claude oder Gemini.
-Lokales Modell einrichten? [j/N] [32m✓[0m Ollama läuft
-Modelle, die Fotos verstehen (Urteil für diesen Computer):
-  1) gemma3:4b (3,3 GB) – Läuft langsam: ohne passende Grafikkarte; dein Arbeitsspeicher reicht (16 GB, nötig sind 10 GB). [Vorwahl]
-  2) qwen3-vl:8b (6,1 GB) – Läuft langsam: ohne passende Grafikkarte; dein Arbeitsspeicher reicht (16 GB, nötig sind 14 GB).
-  3) gemma3:12b (8,1 GB) – Zu groß: braucht 18 GB Arbeitsspeicher, du hast 16 GB.
-[33m![0m Kein Modell läuft auf diesem Computer gut. Empfehlung: Gemini (ab 18). Wählen kannst du trotzdem.
-Modell wählen [1-3, Enter = 1, 0 = keins]: [36m▸[0m Lade qwen3-vl:8b (das kann eine Weile dauern) …
-pulling manifest
-pulling abc:  35%pulling abc: 100%
-success
-[32m✓[0m Modell qwen3-vl:8b geladen
-[32m✓[0m Lokales Modell in config.toml: qwen3-vl:8b
-
 [1m== Standard-KI ==[0m
-Standard-KI auf Lokal umstellen? (bisher: Gemini, nicht bereit) [J/n] [32m✓[0m Standard-KI für neue Projekte: Lokal
+[33m![0m Ohne KI kann genUt nichts erzeugen. Später: im Tool oben auf eine KI klicken oder ./setup.sh --nur gemini
 
 [1m== Startbefehl ==[0m
 [32m✓[0m start.sh angelegt
@@ -52,8 +29,8 @@ Standard-KI auf Lokal umstellen? (bisher: Gemini, nicht bereit) [J/n] [32m✓[
 [1m== Verknüpfungen ==[0m
 Es gibt schon einen Eintrag „genUt“ (<HOME>/.local/share/applications/genut-genut.desktop), der nicht von dieser Installation stammt. Ersetzen? [j/N] [33m![0m Eintrag nicht angelegt: <HOME>/.local/share/applications/genut-genut.desktop gibt es schon und stammt nicht von dieser Installation.
 
-[32m✓[0m bereit: Lokal
-[36m▸[0m nicht eingerichtet: Gemini
+[33m![0m bereit: keine
+[36m▸[0m nicht eingerichtet: Gemini, Lokal
 [33m![0m Problem: Claude – nicht angemeldet
 [36m▸[0m Fehlende KIs kannst du später im Tool einrichten: oben im KI-Schalter auf die KI klicken.
 

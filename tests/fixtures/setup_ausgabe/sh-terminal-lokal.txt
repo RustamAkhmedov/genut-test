@@ -1,0 +1,44 @@
+[1mgenUt – Einrichtung (Linux)[0m
+
+[1m== Python ==[0m
+[32m✓[0m Python-Umgebung .venv ist schon da (Python <V>)
+[32m✓[0m Python-Pakete sind schon installiert
+
+[1m== Node.js ==[0m
+[32m✓[0m Node.js v22.0.0
+[36m▸[0m Installiere die Node-Pakete (MathJax, Mermaid, sql.js, PDFKit) …
+[32m✓[0m Node-Pakete installiert
+
+[1m== Konfiguration ==[0m
+[32m✓[0m config.toml angelegt (Vorlage: versionen/genut.toml)
+
+[1m== Lokal (Ollama) ==[0m
+[36m▸[0m Starte Ollama …
+[32m✓[0m Ollama läuft
+Modelle, die Fotos verstehen (Urteil für diesen Computer):
+  1) gemma3:4b (3,3 GB) – Läuft langsam: ohne passende Grafikkarte; dein Arbeitsspeicher reicht (16 GB, nötig sind 10 GB). [Vorwahl]
+  2) qwen3-vl:8b (6,1 GB) – Läuft langsam: ohne passende Grafikkarte; dein Arbeitsspeicher reicht (16 GB, nötig sind 14 GB).
+  3) gemma3:12b (8,1 GB) – Zu groß: braucht 18 GB Arbeitsspeicher, du hast 16 GB.
+[33m![0m Kein Modell läuft auf diesem Computer gut. Empfehlung: Gemini (ab 18). Wählen kannst du trotzdem.
+Modell wählen [1-3, Enter = 1, 0 = keins]: [36m▸[0m Lade qwen3-vl:8b (das kann eine Weile dauern) …
+pulling manifest
+pulling abc:  35%pulling abc: 100%
+success
+[32m✓[0m Modell qwen3-vl:8b geladen
+[32m✓[0m Lokales Modell in config.toml: qwen3-vl:8b
+
+[1m== Standard-KI ==[0m
+[32m✓[0m Standard-KI für neue Projekte: Lokal
+
+[1m== Startbefehl ==[0m
+[32m✓[0m start.sh angelegt
+
+[32m✓[0m bereit: Lokal
+[36m▸[0m nicht eingerichtet: Claude, Gemini
+[36m▸[0m Fehlende KIs kannst du später im Tool einrichten: oben im KI-Schalter auf die KI klicken.
+
+[32m[1mFertig![0m genUt ist eingerichtet.
+Starten:  ./start.sh   – dann öffnet sich genUt im Browser.
+Entfernen: ./deinstallieren.sh
+
+Exit 0

@@ -9,7 +9,8 @@ import oeffentlich  # noqa: E402
 
 DATEIEN = ["genut/daten/faecher.toml", "genut/faecherwahl.py", "genut/faecher.py", "ui/faecher.js",
            "genut/prompts/profile/wirtschaft.md", "genut/prompts/beispiele/wirtschaft.json"]
-INTERN = ["specs/014-alle-faecher/tasks.md", "specs/014-alle-faecher/lehrplan-abgleich.md", "DECISIONS.md", "TODO.md"]
+INTERN = ["specs/014-alle-faecher/tasks.md", "specs/014-alle-faecher/lehrplan-abgleich.md", "DECISIONS.md",
+          "DECISIONS-ARCHIV.md", "TODO.md", "TODO-ARCHIV.md"]
 
 
 def test_spiegel_enthaelt_katalog_und_dialog_aber_nichts_internes():

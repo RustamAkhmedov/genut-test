@@ -1,0 +1,40 @@
+[1mgenUt – Einrichtung (Linux)[0m
+
+[1m== Python ==[0m
+[32m✓[0m Python-Umgebung .venv ist schon da (Python <V>)
+[32m✓[0m Python-Pakete sind schon installiert
+
+[1m== Node.js ==[0m
+[32m✓[0m Node.js v22.0.0
+[36m▸[0m Installiere die Node-Pakete (MathJax, Mermaid, sql.js, PDFKit) …
+[32m✓[0m Node-Pakete installiert
+
+[1m== Konfiguration ==[0m
+[32m✓[0m config.toml angelegt (Vorlage: versionen/genut.toml)
+
+[1m== Gemini ==[0m
+[36m▸[0m Gemini: Fotos und Texte gehen an Google; in der EU gelten auch im Gratis-Kontingent die Datenregeln des bezahlten Zugangs; Mindestalter laut Google 18.
+Gemini ist gratis mit einem Schlüssel von Google AI Studio:
+  1. https://aistudio.google.com/apikey öffnen und mit einem Google-Konto anmelden
+  2. „Create API key“ klicken und den Schlüssel kopieren
+Seite jetzt im Browser öffnen? [J/n] Schlüssel einfügen (wird nicht angezeigt, Enter = überspringen): 
+[33m![0m Schlüssel wird nicht akzeptiert. Nichts gespeichert.
+[36m▸[0m Prüfe den Schlüssel auf aistudio.google.com und füge ihn noch einmal ein.
+Schlüssel einfügen (wird nicht angezeigt, Enter = überspringen): 
+[32m✓[0m Schlüssel funktioniert und ist in .env gespeichert (nur auf diesem Computer).
+
+[1m== Standard-KI ==[0m
+[32m✓[0m Standard-KI für neue Projekte: Gemini
+
+[1m== Startbefehl ==[0m
+[32m✓[0m start.sh angelegt
+
+[32m✓[0m bereit: Gemini
+[36m▸[0m nicht eingerichtet: Claude, Lokal
+[36m▸[0m Fehlende KIs kannst du später im Tool einrichten: oben im KI-Schalter auf die KI klicken.
+
+[32m[1mFertig![0m genUt ist eingerichtet.
+Starten:  ./start.sh   – dann öffnet sich genUt im Browser.
+Entfernen: ./deinstallieren.sh
+
+Exit 0

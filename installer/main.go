@@ -152,7 +152,7 @@ func ohneFenster(a *ablauf.Ablauf, signale chan os.Signal, aus io.Writer) int {
 			case ablauf.Meldung:
 				fmt.Fprintf(aus, "  %-4s %s\n", d.Art, d.Text)
 			case ablauf.Zustand:
-				if d.Phase == ablauf.Willkommen || d.Phase == ablauf.Aktualisieren || d.Phase == ablauf.Reparieren {
+				if d.Phase == ablauf.Willkommen || d.Phase == ablauf.Aktualisieren || d.Phase == ablauf.Reparieren || d.Phase == ablauf.Fortsetzen {
 					fmt.Fprintf(aus, "%s: %s (alt %q, neu %q)\n", d.Phase, d.Ziel, d.VersionAlt, d.VersionNeu)
 				}
 			case map[string]string:
@@ -177,6 +177,8 @@ func ohneFenster(a *ablauf.Ablauf, signale chan os.Signal, aus io.Writer) int {
 		modus := z.Phase
 		if modus == ablauf.Willkommen {
 			modus = "installieren"
+		} else if modus == ablauf.Fortsetzen {
+			modus = ablauf.Reparieren
 		}
 		_ = a.Starten("", modus)
 		a.Warten()

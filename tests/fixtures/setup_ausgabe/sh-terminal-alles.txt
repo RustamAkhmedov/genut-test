@@ -18,7 +18,7 @@ Python über „uv“ in deinen Benutzerordner installieren (ohne Admin-Rechte, 
 [1m== Claude ==[0m
 [36m▸[0m Claude (Abo): Fotos und Texte gehen an Anthropic, Training lässt sich in den Claude-Einstellungen abschalten, Mindestalter laut Anthropic 18.
 [36m▸[0m Claude (ab 18) braucht ein Claude-Abo (Pro oder höher) und liefert die beste Qualität.
-Claude einrichten (offizieller Installer von claude.ai, ohne Admin-Rechte)? [j/N] [36m▸[0m Installiere Claude Code …
+Claude einrichten (offizieller Installer von claude.ai, ohne Admin-Rechte)? [J/n] [36m▸[0m Installiere Claude Code …
 [32mClaude Code (Attrappe) installiert[0m
 [32m✓[0m Claude Code installiert: <HOME>/.local/bin/claude
 [36m▸[0m Voller Pfad in config.toml eingetragen: <HOME>/.local/bin/claude
@@ -26,26 +26,8 @@ Claude einrichten (offizieller Installer von claude.ai, ohne Admin-Rechte)? [j/N
 Claude jetzt zum Anmelden starten? [J/n] Claude (Attrappe)
 [32m✓[0m Claude ist angemeldet und bereit
 
-[1m== Gemini ==[0m
-[36m▸[0m Gemini: Fotos und Texte gehen an Google; in der EU gelten auch im Gratis-Kontingent die Datenregeln des bezahlten Zugangs; Mindestalter laut Google 18.
-Gemini ist gratis mit einem Schlüssel von Google AI Studio:
-  1. https://aistudio.google.com/apikey öffnen und mit einem Google-Konto anmelden
-  2. „Create API key“ klicken und den Schlüssel kopieren
-Seite jetzt im Browser öffnen? [J/n] Schlüssel einfügen (wird nicht angezeigt, Enter = überspringen): 
-[33m![0m Schlüssel wird nicht akzeptiert. Nichts gespeichert.
-[36m▸[0m Prüfe den Schlüssel auf aistudio.google.com und füge ihn noch einmal ein.
-Schlüssel einfügen (wird nicht angezeigt, Enter = überspringen): 
-[32m✓[0m Schlüssel funktioniert und ist in .env gespeichert (nur auf diesem Computer).
-
-[1m== Lokal (Ollama) ==[0m
-[36m▸[0m Ein lokales Modell läuft auf deinem Computer, ohne Internet – langsamer und einfacher als Claude oder Gemini.
-Lokales Modell einrichten? [j/N] [36m▸[0m Lokal übersprungen. Später: ./setup.sh --nur lokal
-
 [1m== Standard-KI ==[0m
-Mehrere KIs sind bereit. Welche soll neue Projekte erzeugen? (im Tool jederzeit umschaltbar)
-  1) Claude
-  2) Gemini
-Auswahl [Enter = 1]: [32m✓[0m Standard-KI für neue Projekte: Gemini
+[32m✓[0m Standard-KI für neue Projekte: Claude
 
 [1m== Startbefehl ==[0m
 [32m✓[0m start.sh angelegt
@@ -53,8 +35,8 @@ Auswahl [Enter = 1]: [32m✓[0m Standard-KI für neue Projekte: Gemini
 [1m== Verknüpfungen ==[0m
 [32m✓[0m Eingerichtet: genUt in der App-Suche
 
-[32m✓[0m bereit: Claude, Gemini
-[36m▸[0m nicht eingerichtet: Lokal
+[32m✓[0m bereit: Claude
+[36m▸[0m nicht eingerichtet: Gemini, Lokal
 [36m▸[0m Fehlende KIs kannst du später im Tool einrichten: oben im KI-Schalter auf die KI klicken.
 
 [32m[1mFertig![0m genUt ist eingerichtet.

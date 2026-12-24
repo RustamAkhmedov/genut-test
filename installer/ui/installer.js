@@ -14,6 +14,7 @@ const TEILE = ["umgebung", "python", "pakete", "node", "config", "claude", "gemi
 const ORDNERFEHLER = ["E_ZIEL", "E_PFAD", "E_GIT", "E_SCHREIBEN", "E_PLATZ", "E_NEUER"];
 
 let z = null, ansicht = "", beendet = false, dialogNr = 0, voll = 0;
+const STARTSEITEN = ["willkommen", "aktualisieren", "reparieren", "fortsetzen"];
 let gewollt = ""; // der angeklickte Modus: „Nochmal versuchen“ nach einer Installation heißt für den Server „reparieren“
 
 async function senden(pfad, daten = {}) {
@@ -39,11 +40,12 @@ function zeichnen() {
   ansicht = neu;
   for (const s of document.querySelectorAll("[data-ansicht]")) s.hidden = s.dataset.ansicht !== neu;
   for (const f of document.querySelectorAll("[data-feld]")) f.textContent = z[f.dataset.feld] || "unbekannt";
-  $("warnung").hidden = !z.warnung || !["willkommen", "aktualisieren", "reparieren"].includes(neu);
+  $("warnung").hidden = !z.warnung || !STARTSEITEN.includes(neu);
   $("warnung").textContent = z.warnung;
   $("pfad").textContent = z.ziel;
+  $("setup-datei").textContent = z.plattform === "windows" ? "setup.bat" : "./setup.sh";
   const ordnerfehler = neu === "fehler" && ORDNERFEHLER.includes(z.fehler?.code);
-  $("ordner").hidden = !(["willkommen", "aktualisieren", "reparieren"].includes(neu) || ordnerfehler);
+  $("ordner").hidden = !(STARTSEITEN.includes(neu) || ordnerfehler);
   $("technik").hidden = ["start", "beendet"].includes(neu);
   if (gewechselt) {
     $("erweitert").open = ordnerfehler;
@@ -54,7 +56,7 @@ function zeichnen() {
     document.querySelector('[data-ansicht="fertig"] h1').textContent = fertig;
     document.title = {arbeit: z.modus === "aktualisieren" ? "genUt wird aktualisiert" : "genUt wird eingerichtet", fertig, fehler: "Fehler – genUt-Installer"}[neu] || "genUt-Installer";
     if (neu === "fehler") $("fehler-text").textContent = z.fehler?.text || "";
-    if (neu === "abgebrochen") $("abgebrochen-text").textContent = z.version_alt
+    if (neu === "abgebrochen") $("abgebrochen-text").textContent = z.unfertig ? "Was schon da war, bleibt. Du kannst später weitermachen." : z.version_alt
       ? `genUt ${z.version_alt} ist unverändert da.` : "Alles, was der Installer angelegt hat, ist wieder weg.";
   }
   if (neu === "arbeit") arbeitZeichnen();
@@ -68,8 +70,9 @@ function knoepfe(seite) {
   const starten = (modus) => () => { gewollt = modus; return senden("/api/start", {ziel: "", modus}); };
   switch (seite) {
     case "willkommen": return [knopf("Installieren", starten("installieren"), true)];
-    case "aktualisieren": return [knopf("Aktualisieren", starten("aktualisieren"), true), knopf("Aktualisieren und KI neu einrichten", starten("reparieren"))];
+    case "aktualisieren": return [knopf("Aktualisieren", starten("aktualisieren"), true), knopf("Aktualisieren und Claude einrichten", starten("reparieren"))];
     case "reparieren": return [knopf("Reparieren", starten("reparieren"), true), knopf("Ordner zeigen", () => senden("/api/ordner"))];
+    case "fortsetzen": return [knopf("Weitermachen", starten("reparieren"), true), knopf("Ordner zeigen", () => senden("/api/ordner"))];
     case "arbeit": return [knopf("Abbrechen", abbruchFragen)];
     case "fertig": return [knopf("genUt öffnen", genutOeffnen, true), knopf("Ordner zeigen", () => senden("/api/ordner"))];
     case "abgebrochen": return [knopf("Von vorne", pruefen, true), knopf("Schließen", schliessen)];
@@ -88,7 +91,7 @@ function knoepfe(seite) {
 }
 
 function arbeitZeichnen() {
-  $("arbeit-titel").textContent = {aktualisieren: "genUt wird aktualisiert", reparieren: "genUt wird repariert"}[gewollt || z.modus] || "genUt wird installiert";
+  $("arbeit-titel").textContent = z.unfertig ? "genUt wird installiert" : {aktualisieren: "genUt wird aktualisiert", reparieren: "genUt wird repariert"}[gewollt || z.modus] || "genUt wird installiert";
   const nr = ARBEIT.indexOf(z.phase);
   for (const li of $("schritte").children) {
     const i = ARBEIT.indexOf(li.dataset.schritt);
@@ -246,7 +249,7 @@ function linksZeichnen(f) {
 }
 
 function abbruchFragen() {
-  $("abbruch-text").textContent = z.modus === "aktualisieren" || z.modus === "reparieren"
+  $("abbruch-text").textContent = z.unfertig ? "Du kannst später weitermachen." : z.modus === "aktualisieren" || z.modus === "reparieren"
     ? "Dann bleibt deine bisherige Version, wie sie war." : "Dann wird alles entfernt, was der Installer bisher angelegt hat.";
   $("abbruch").showModal();
   $("abbruch-nein").focus();

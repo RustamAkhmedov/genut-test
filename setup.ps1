@@ -1,12 +1,13 @@
 ﻿# genUt – Einrichtung für Windows
 #
-#   setup.bat                                 (Doppelklick) alles einrichten, fragt nach Claude, Gemini und Lokal
+#   setup.bat                                 (Doppelklick) genUt einrichten, fragt von den KIs nur nach Claude
 #   setup.bat -Nur lokal                      Schalter reicht setup.bat weiter (auch --nur lokal wie bei setup.sh)
 #   powershell -ExecutionPolicy Bypass -File setup.ps1 -Nur gemini
 #
 # Installiert nichts systemweit. Python und Node.js landen bei Bedarf im Benutzer- bzw. Projektordner (keine
-# Admin-Rechte nötig). Danach fragt das Setup der Reihe nach Claude, Gemini und ein lokales Modell ab (jeweils
-# überspringbar) und zum Schluss die Standard-KI für neue Projekte. Was sich in Python prüfen lässt (Zustand,
+# Admin-Rechte nötig). Danach fragt das Setup, ob es Claude einrichten soll. Gemini und ein lokales Modell richtet es nur mit
+# -Nur gemini bzw. -Nur lokal ein (oder später in genUt); Ollama installiert und startet es sonst nie. Zum Schluss
+# setzt es die Standard-KI für neue Projekte. Was sich in Python prüfen lässt (Zustand,
 # Modellvorschläge, Schlüssel), fragt es über `python -m genut ki …` ab (specs/005b-ein-genut/contracts/cli.md).
 # Ablauf wie setup.sh. Läuft mit Windows PowerShell 5.1 und PowerShell 7.
 #
@@ -209,8 +210,9 @@ function Hilfe {
     Write-Output @'
 genUt – Einrichtung für Windows
 
-  setup.bat                                  alles einrichten, fragt nach Claude, Gemini und Lokal
-  .\setup.ps1 -Nur claude|gemini|lokal       nur diesen Teil nachholen
+  setup.bat                                  genUt einrichten, fragt von den KIs nur nach Claude
+  .\setup.ps1 -Nur claude|gemini|lokal       nur diese KI einrichten (Gemini und Lokal kommen nur so dran,
+                                             oder später in genUt)
   .\setup.ps1 -Nur verknuepfung              nur die Einträge genUt im Startmenü und auf dem Desktop anlegen
   .\setup.ps1 -OhneVerknuepfung              keine Einträge im Startmenü und auf dem Desktop
   .\setup.ps1 -Standard claude|gemini|lokal  Standard-KI für neue Projekte vorgeben
@@ -304,7 +306,7 @@ if ($AltVersion) {
         Warn "-Version ist veraltet und wird neben -Standard ignoriert."
     } else {
         $AltVorschlag = KiName $AltVersion
-        Warn "-Version ist veraltet: '$AltVersion' gilt nur noch als Vorschlag für die Standard-KI (alle KIs werden abgefragt)."
+        Warn "-Version ist veraltet: '$AltVersion' gilt nur noch als Vorschlag für die Standard-KI."
     }
 }
 
@@ -969,8 +971,7 @@ function SchrittClaude {
         return
     }
     if ($Interaktiv) { Info "Claude (ab 18) braucht ein Claude-Abo (Pro oder höher) und liefert die beste Qualität." }
-    $vorgabe = "n"; if (Explizit "claude") { $vorgabe = "j" }
-    if (-not (InstallierenErlaubt "Claude einrichten (offizieller Installer von claude.ai, ohne Admin-Rechte)?" "claude" $vorgabe "claude_installieren")) {
+    if (-not (InstallierenErlaubt "Claude einrichten (offizieller Installer von claude.ai, ohne Admin-Rechte)?" "claude" "j" "claude_installieren")) {
         Info "Claude übersprungen. Später: im Tool oben auf Claude klicken oder .\setup.ps1 -Nur claude"
         return
     }
@@ -1156,25 +1157,17 @@ function ModellWaehlen {
     $script:Modell = $w   # eigener Modellname
 }
 
-function SchrittLokal {
+function SchrittLokal {   # nur auf Wunsch (-Nur lokal, -LokalModell): installiert und startet Ollama
     Schritt "lokal" "Lokal (Ollama)"
     $z = KiZustand "ollama"
     # installiert, aber nicht gestartet: erst starten, vielleicht ist dann alles da
-    if ($z.Aktion -eq "starten" -and ($Interaktiv -or (Explizit "lokal"))) {
+    if ($z.Aktion -eq "starten") {
         if ((OllamaFinden) -and (OllamaStarten)) { $z = KiZustand "ollama" }
     }
     $jetzt = KonfigModell
     if ($z.Zustand -eq "bereit" -and (-not $LokalModell -or $LokalModell -eq $jetzt)) {
         Ok "Lokal ist bereit (Modell $jetzt)"
         return
-    }
-    if (-not (Explizit "lokal")) {
-        if (-not $Interaktiv) { Info "Lokal übersprungen (ohne Konsole nur mit -LokalModell)."; return }
-        Info "Ein lokales Modell läuft auf deinem Computer, ohne Internet – langsamer und einfacher als Claude oder Gemini."
-        if (-not (Frage "Lokales Modell einrichten?" "n" "lokal_einrichten")) {
-            Info "Lokal übersprungen. Später: .\setup.ps1 -Nur lokal"
-            return
-        }
     }
     if (-not (OllamaFinden)) {
         if (-not (OllamaInstallieren)) { return }
@@ -1307,18 +1300,11 @@ function Zusammenfassung {
 
 # ---------------------------------------------------------------- KI-Schritte
 if ($KiDa) {
-    if ($Gui -and -not $Nur) {   # Liste und Reihenfolge aus "ki zustand" ([modell] auswahl), wie in der App
-        AlleZustaende
-        $kiListe = @($Zustaende | ForEach-Object { [string]$_.name } | Where-Object { $_ })
-        if ($kiListe.Count -eq 0) { $kiListe = @("claude_code", "gemini", "ollama") }
-        foreach ($ki in $kiListe) {
-            if ($ki -eq "claude_code") { SchrittClaude } elseif ($ki -eq "gemini") { SchrittGemini } elseif ($ki -eq "ollama") { SchrittLokal }
-        }
-    } else {
-        if (-not $Nur -or $Nur -eq "claude") { SchrittClaude }
-        if (-not $Nur -or $Nur -eq "gemini") { SchrittGemini }
-        if (-not $Nur -or $Nur -eq "lokal") { SchrittLokal }
-    }
+    # Von selbst kommt nur Claude dran. Gemini braucht -Nur gemini oder einen vorgegebenen GEMINI_API_KEY (nicht im
+    # Installer), Lokal -Nur lokal oder -LokalModell. Den Rest richtet man in genUt über den KI-Schalter ein.
+    if (-not $Nur -or $Nur -eq "claude") { SchrittClaude }
+    if ($Nur -eq "gemini" -or (-not $Nur -and -not $Gui -and $env:GEMINI_API_KEY)) { SchrittGemini }
+    if ($Nur -eq "lokal" -or (-not $Nur -and $LokalModell)) { SchrittLokal }
     SchrittStandard
 } else {
     Schritt "standard" "KI"

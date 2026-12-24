@@ -17,13 +17,6 @@ genUt – Einrichtung (Linux)
 ▸ Claude (Abo): Fotos und Texte gehen an Anthropic, Training lässt sich in den Claude-Einstellungen abschalten, Mindestalter laut Anthropic 18.
 ▸ Claude übersprungen. Später: im Tool oben auf Claude klicken oder ./setup.sh --nur claude
 
-== Gemini ==
-▸ Gemini: Fotos und Texte gehen an Google; in der EU gelten auch im Gratis-Kontingent die Datenregeln des bezahlten Zugangs; Mindestalter laut Google 18.
-▸ Gemini übersprungen (ohne Terminal nur mit GEMINI_API_KEY=…).
-
-== Lokal (Ollama) ==
-▸ Lokal übersprungen (ohne Terminal nur mit --lokal-modell).
-
 == Standard-KI ==
 ! Ohne KI kann genUt nichts erzeugen. Später: im Tool oben auf eine KI klicken oder ./setup.sh --nur gemini
 

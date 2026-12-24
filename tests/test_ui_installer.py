@@ -130,12 +130,10 @@ def test_neuinstallation(bauen):
     dialog = s.get_by_role("dialog")
     expect(dialog).to_contain_text("Claude einrichten")
     expect(dialog).to_contain_text("Mindestalter 18")
-    expect(i.knopf("Nein")).to_be_focused()   # Standard des Setups
+    expect(i.knopf("Ja")).to_be_focused()   # Standard des Setups
     s.keyboard.press("Escape")
     expect(dialog).to_be_visible()
     bild(i, "2-frage")
-    s.keyboard.press("Shift+Tab")
-    expect(i.knopf("Ja")).to_be_focused()
     s.keyboard.press("Enter")
 
     expect(dialog).to_contain_text("Melde dich im Browser bei Claude an.")
@@ -191,6 +189,32 @@ def test_fehler_und_nochmal(bauen):
     i.knopf("Nochmal versuchen").click()
     expect(i.s.get_by_role("dialog")).to_contain_text("Claude einrichten")
     expect(i.s.locator("#arbeit-titel")).to_have_text("genUt wird installiert")
+
+
+def test_abgeschossen_und_weitermachen(bauen):
+    """Ein Virenscanner beendet den Installer beim Einrichten (2026-12-24): Dateien und Protokoll bleiben, der nächste macht weiter."""
+    i = bauen()
+    i.titel("genUt installieren")
+    i.knopf("Installieren").click()
+    expect(i.s.locator("#dialog")).to_be_visible()
+    i.prozess.kill()
+    i.prozess.wait(10)
+    assert "FRAGE claude_installieren" in i.lesen(".werkzeuge/installer.log")
+
+    n = bauen(ziel=i.ziel)
+    n.titel("Installation fortsetzen")
+    bild(n, "8-fortsetzen")
+    n.knopf("Weitermachen").click()
+    expect(n.s.locator("#arbeit-titel")).to_have_text("genUt wird installiert")
+    dialog = n.s.locator("#dialog")
+    expect(dialog).to_contain_text("Claude einrichten")
+    n.knopf("Nein").click()
+    n.knopf("Überspringen").click()
+    n.knopf("Übernehmen").click()
+    n.titel("genUt ist eingerichtet")
+    assert "FRAGE claude_installieren" in n.lesen(".werkzeuge/installer-vorher.log")
+    fertig = bauen(ziel=i.ziel)
+    fertig.titel("genUt reparieren")
 
 
 def test_abbrechen_raeumt_auf(bauen):

@@ -66,7 +66,7 @@
   </div>
 </div>
 </div>
-<p>Version 0.4.7 vom 23.12.2026.</p>
+<p>Version 0.4.8 vom 24.12.2026.</p>
 <h2 id="voraussetzungen">Was du brauchst</h2>
 <ul>
   <li>Internet und rund 1,5 GB freien Speicher. Willst du ein lokales Modell, brauchst du dazu mindestens 4 GB für Ollama und 3 bis 17 GB für das Modell.</li>
@@ -79,7 +79,7 @@
   <li><p>Warnt dein Computer, lies <a href="#warnungen">weiter unten</a>, was zu tun ist.</p></li>
   <li><p>Klicke auf <strong>Installieren</strong>. Python und Node.js holt sich der Installer selbst, falls sie fehlen.</p>
   <figure class="bild " style="--b:760px"><img src="bilder/installer/willkommen.webp" alt="Erstes Fenster des Installers mit dem Knopf Installieren" width="760" height="456" decoding="async"></figure></li>
-  <li><p>Der Installer fragt nach der KI. Alles lässt sich überspringen und später in genUt nachholen.</p></li>
+  <li><p>Der Installer will standardmäßig <strong>Claude</strong> einrichten und fragt dich vorher. Mit <strong>Nein</strong> überspringst du das. Andere KIs wie Gemini oder Ollama richtest du danach in genUt ein, der Installer fasst sie nicht an.</p></li>
 </ol>
 <p>Ausführlich mit Bildern: <a href="tutorials/installieren-windows.html">Windows</a>, <a href="tutorials/installieren-macos.html">macOS</a>, <a href="tutorials/installieren-linux.html">Linux</a>.</p>
 <h2 id="warnungen">Warnungen beim Öffnen</h2>
@@ -91,6 +91,13 @@
 </ol>
 <figure class="bild schmal" style="--b:532px"><img src="bilder/system/smartscreen.webp" alt="Blaue Warnung von Windows SmartScreen nach dem Klick auf Weitere Informationen: App genUt-Installer-windows-x64.exe, Herausgeber unbekannt, Knöpfe Trotzdem ausführen und Nicht ausführen" width="532" height="498" loading="lazy" decoding="async"><figcaption>So sieht es nach „Weitere Informationen“ aus, hier auf einem englischen Windows. „Run anyway“ heißt bei dir „Trotzdem ausführen“.</figcaption></figure><p>Fehlt der Knopf „Trotzdem ausführen“, ist meist die intelligente App-Steuerung von Windows 11 oder eine Regel deiner Schule aktiv. Nimm dann den <a href="#ohne-installer">Weg ohne Installer</a>. Wir raten davon ab, die App-Steuerung dafür auszuschalten.</p>
 <p class="quelle">Quelle: <a href="https://learn.microsoft.com/de-de/windows/apps/package-and-deploy/smartscreen-reputation" rel="noopener">Microsoft zu SmartScreen</a></p>
+<h3 id="defender">Windows: Der Virenschutz stoppt den Installer</h3>
+<p>Windows Defender hält neue, unsignierte Programme manchmal für gefährlich, auch wenn sie es nicht sind. Er beendet den Installer dann mittendrin und verschiebt ihn in die Quarantäne. Das Fenster geht zu oder reagiert nicht mehr, und in der <strong>Windows-Sicherheit</strong> steht unter <strong>Schutzverlauf</strong> eine Meldung.</p>
+<ol>
+  <li>Schalte den Virenschutz nicht aus und lass die Datei in der Quarantäne.</li>
+  <li>Nimm den <a href="#ohne-installer">Weg ohne Installer</a>. Er kommt ohne die gemeldete Datei aus. Hat der Installer schon einen genUt-Ordner angelegt (<code>%LOCALAPPDATA%\genUt</code>), kannst du dort gleich <code>setup.bat</code> doppelklicken.</li>
+  <li>Schreib uns auf <a href="https://github.com/RustamAkhmedov/genut-test/issues" rel="noopener">GitHub</a>, was genau in der Meldung steht. Einen Fehlalarm kann man bei Microsoft melden, und das hilft auch den anderen.</li>
+</ol>
 <h3 id="gatekeeper">macOS: „kann nicht geöffnet werden“</h3>
 <ol>
   <li>Versuche einmal, den Installer zu öffnen, und schließe die Meldung mit <strong>Fertig</strong>.</li>
@@ -102,10 +109,10 @@
 <h2 id="pruefsummen">Prüfsummen</h2>
 <p>Eine Prüfsumme ist der Fingerabdruck einer Datei. Stimmt sie überein, hat unterwegs niemand etwas verändert.</p>
 <dl class="kurz breit">
-  <div><dt>Windows</dt><dd class="summe"><code>dddb1c673aa228e0ba14afc4db0b2d7743d351056cd0f3fb7a497b9d1c49b268</code><button type="button" class="kopieren" data-kopieren="dddb1c673aa228e0ba14afc4db0b2d7743d351056cd0f3fb7a497b9d1c49b268">Kopieren</button></dd></div>
-  <div><dt>macOS</dt><dd class="summe"><code>9182fb0dee56382660fefddbb3e774560ae80d6039e197f372bb17e032834dd0</code><button type="button" class="kopieren" data-kopieren="9182fb0dee56382660fefddbb3e774560ae80d6039e197f372bb17e032834dd0">Kopieren</button></dd></div>
-  <div><dt>Linux</dt><dd class="summe"><code>7b2fb2b5fe96513fbfd93c577e7ef0f1c4b0e42f4119b7e7c61dc9e2ea843f07</code><button type="button" class="kopieren" data-kopieren="7b2fb2b5fe96513fbfd93c577e7ef0f1c4b0e42f4119b7e7c61dc9e2ea843f07">Kopieren</button></dd></div>
-  <div><dt>Zip</dt><dd class="summe"><code>76dc4c9ef88fe6895ea917d8931c6b864c7441c499a201bfed22c9fe43761107</code><button type="button" class="kopieren" data-kopieren="76dc4c9ef88fe6895ea917d8931c6b864c7441c499a201bfed22c9fe43761107">Kopieren</button></dd></div>
+  <div><dt>Windows</dt><dd class="summe"><code>e93de86206a4debc9bccc4f071412ba04fbdd7ff44d96fe887d74cbfaa139317</code><button type="button" class="kopieren" data-kopieren="e93de86206a4debc9bccc4f071412ba04fbdd7ff44d96fe887d74cbfaa139317">Kopieren</button></dd></div>
+  <div><dt>macOS</dt><dd class="summe"><code>9b398d28d2ace7b0ef4799b111e729039b222318e245f2c83cd9f07571aa09b9</code><button type="button" class="kopieren" data-kopieren="9b398d28d2ace7b0ef4799b111e729039b222318e245f2c83cd9f07571aa09b9">Kopieren</button></dd></div>
+  <div><dt>Linux</dt><dd class="summe"><code>c90503f9f3aeb7875e31e11a04df5ce9138413a6f154a4bff061b6338413c219</code><button type="button" class="kopieren" data-kopieren="c90503f9f3aeb7875e31e11a04df5ce9138413a6f154a4bff061b6338413c219">Kopieren</button></dd></div>
+  <div><dt>Zip</dt><dd class="summe"><code>0085f326a8fcd05924c5a9afea4468985843f30d3946b0b25e3269049491c84c</code><button type="button" class="kopieren" data-kopieren="0085f326a8fcd05924c5a9afea4468985843f30d3946b0b25e3269049491c84c">Kopieren</button></dd></div>
 </dl>
 <p>So rechnest du sie auf deinem Computer aus:</p>
 <div class="befehl"><span class="befehl-name">Windows, Eingabeaufforderung im Download-Ordner</span><pre tabindex="0"><code>certutil -hashfile genUt-Installer-windows-x64.exe SHA256</code></pre><button type="button" class="kopieren" data-kopieren="certutil -hashfile genUt-Installer-windows-x64.exe SHA256">Kopieren</button></div>
@@ -114,20 +121,20 @@
 <h2 id="ohne-installer">Ohne Installer</h2>
 <p>Der Installer macht nichts, was du nicht auch von Hand machen könntest:</p>
 <ol>
-  <li>Lade <a href="https://github.com/RustamAkhmedov/genut-test/releases/latest/download/genut-v0.4.7.zip" rel="noopener">genut-v0.4.7.zip</a> (5,5 MB) und entpacke es in einen Ordner, in dem genUt bleiben soll.</li>
+  <li>Lade <a href="https://github.com/RustamAkhmedov/genut-test/releases/latest/download/genut-v0.4.8.zip" rel="noopener">genut-v0.4.8.zip</a> (5,4 MB) und entpacke es in einen Ordner, in dem genUt bleiben soll.</li>
   <li>Windows: Doppelklicke <code>setup.bat</code>. macOS und Linux: Öffne in diesem Ordner ein Terminal und gib den Befehl unten ein.</li>
   <li>Das Setup fragt dasselbe wie der Installer, nur als Text.</li>
 </ol>
 <div class="befehl"><span class="befehl-name">macOS und Linux</span><pre tabindex="0"><code>./setup.sh</code></pre><button type="button" class="kopieren" data-kopieren="./setup.sh">Kopieren</button></div>
 <h2 id="aktualisieren">Aktualisieren und entfernen</h2>
-<p>Gibt es eine neue Version, zeigt genUt oben eine Leiste. Lade dann den neuen Installer und starte ihn. Projekte, Schlüssel und Einstellungen bleiben. Wie du genUt wieder entfernst, steht in der <a href="hilfe.html#entfernen">Hilfe</a>.</p>
+<p>Gibt es eine neue Version, zeigt genUt oben eine Leiste. Lade dann den neuen Installer und starte ihn. Projekte, Schlüssel und Einstellungen bleiben. Meist geht das viel schneller als beim ersten Mal, weil der Installer die großen Pakete nur neu holt, wenn sie sich geändert haben. Wie du genUt wieder entfernst, steht in der <a href="hilfe.html#entfernen">Hilfe</a>.</p>
     <p class="weiter"><span>Weiter mit</span> <a href="tutorials/index.html#welche">Welche KI passt zu mir?</a></p>
   </div>
 </article>
 </main>
 <footer class="fuss">
 <div class="breite">
-  <p><span class="marke">genUt</span> Version 0.4.7. Kostenlos, quelloffen, MIT-Lizenz.</p>
+  <p><span class="marke">genUt</span> Version 0.4.8. Kostenlos, quelloffen, MIT-Lizenz.</p>
   <ul>
     <li><a href="datenschutz.html">Datenschutz</a></li>
     <li><a href="offenlegung.html">Offenlegung</a></li>

@@ -25,6 +25,7 @@ type journal struct {
 	Beginn      time.Time `json:"beginn"`
 	Eintraege   []tausch  `json:"eintraege"`
 	Fertig      bool      `json:"fertig"`              // alles steht, nur noch wegräumen
+	Behalten    bool      `json:"behalten,omitempty"`  // Neuinstallation: Programmdateien stehen, nur das Einrichten fehlt
 	PaketNeu    bool      `json:"paket_neu,omitempty"` // macOS: Die App gab es vorher nicht
 	Starter     string    `json:"starter,omitempty"`   // macOS: Starter der App vor dem Umzug
 	Daten       []string  `json:"daten,omitempty"`     // macOS: kopierte Einstellungen außerhalb der App
@@ -211,6 +212,28 @@ func oben(schutz []string, name string) bool {
 	return false
 }
 
+// unfertig liegt in einer neuen Installation, bis das Einrichten einmal durchgelaufen ist.
+const unfertig = ".werkzeuge/installer-unfertig"
+
+// Behalten: Ab jetzt lohnt es sich, eine Neuinstallation fortzusetzen. Wird der Installer abgeschossen (z. B. von einem
+// Virenscanner), lässt der nächste Start alles liegen und macht beim Einrichten weiter. Abbrechen löscht weiterhin alles.
+func (v *Vorgang) Behalten() error {
+	if !v.j.Neu {
+		return nil
+	}
+	if err := os.MkdirAll(v.ziel(".werkzeuge"), 0o755); err != nil {
+		return err
+	}
+	if err := os.WriteFile(v.ziel(unfertig), []byte(v.j.Version+"\n"), 0o644); err != nil {
+		return err
+	}
+	v.j.Behalten = true
+	return v.merken()
+}
+
+// Eingerichtet vermerkt, dass das Einrichten einmal ganz durchgelaufen ist.
+func Eingerichtet(ziel string) { _ = os.Remove(filepath.Join(ziel, filepath.FromSlash(unfertig))) }
+
 // Abschliessen behält den neuen Stand und räumt auf. Fehler beim Aufräumen schaden nicht (nächster Start).
 func (v *Vorgang) Abschliessen() error {
 	v.j.Fertig = true
@@ -237,6 +260,12 @@ func (v *Vorgang) wegraeumen() error {
 
 // Zurueck stellt den Stand vor Einsetzen wieder her; beliebig oft wiederholbar.
 func (v *Vorgang) Zurueck() error {
+	if v.j.Behalten { // sonst setzte der nächste Start eine halb gelöschte Installation fort
+		v.j.Behalten = false
+		if err := v.merken(); err != nil {
+			return err
+		}
+	}
 	if v.j.Neu {
 		if err := v.neuesEntfernen(); err != nil {
 			return err
@@ -328,7 +357,7 @@ func hatProjekte(ziel string) bool {
 }
 
 // Aufraeumen beseitigt Reste eines abgebrochenen Versuchs neben diesem Ziel: Der alte Stand kommt zurück, eine halbe
-// Neuinstallation verschwindet.
+// Neuinstallation verschwindet, außer es fehlte nur noch das Einrichten (siehe Behalten).
 func Aufraeumen(ziel string) error {
 	ordner := arbeitsordner(ziel)
 	info, err := os.Lstat(ordner)
@@ -354,6 +383,8 @@ func Aufraeumen(ziel string) error {
 	}
 	if v.j.Fertig {
 		err = v.wegraeumen()
+	} else if v.j.Behalten {
+		err = v.Abschliessen()
 	} else {
 		err = v.Zurueck()
 	}

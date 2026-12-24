@@ -714,13 +714,15 @@ AUSGABE_FAELLE = {
     "sh-ohne-terminal-schluessel": ({"claude": "angemeldet"}, None, "ohne", [], {"GEMINI_API_KEY": GUT}),
     "sh-ja-lokal": ({"ollama": True}, None, "ohne", ["--ja", "--nur", "lokal", "--lokal-modell", "test:1b"], {}),
     "sh-pip-kaputt": ({}, lambda l: (l.zustand / "pip-kaputt").touch(), "ohne", [], {}),
-    # uv holen, Claude einrichten und anmelden, Google-Seite, falscher und richtiger Schlüssel, Lokal nein, Standard 2
-    "sh-terminal-alles": ({"venv": False, "python": False}, None, "terminal", [],
-                          f"j\nj\nj\nj\n{SCHLECHT}\n{GUT}\nn\n2\nn\n"),
-    # alte config.toml, Claude abgemeldet und später, kein Gemini, Lokal mit Modell 2, fremder Eintrag bleibt
+    # uv holen, Claude einrichten und anmelden; Gemini und Lokal kommen nur mit --nur dran (2026-12-24)
+    "sh-terminal-alles": ({"venv": False, "python": False}, None, "terminal", [], "j\nj\nj\nn\n"),
+    # Google-Seite, falscher und richtiger Schlüssel
+    "sh-terminal-gemini": ({}, None, "terminal", ["--nur", "gemini"], f"j\n{SCHLECHT}\n{GUT}\n"),
+    "sh-terminal-lokal": ({"ollama": True}, None, "terminal", ["--nur", "lokal"], "2\n"),
+    # alte config.toml, Claude abgemeldet und später, Ollama läuft und bleibt in Ruhe, fremder Eintrag bleibt
     "sh-terminal-bestand": ({"claude": "abgemeldet", "ollama": True},
                             lambda l: (_alte_config(l), _fremder_eintrag(l), (l.zustand / "ollama-laeuft").touch()),
-                            "terminal", [], "n\nn\n\nj\n2\nj\nn\n"),
+                            "terminal", [], "n\nn\n"),
     "sh-terminal-kein-python": ({"venv": False, "python": False}, None, "terminal", [], "n\n"),
     "sh-terminal-ungeprueft": ({"netz": False}, None, "terminal", ["--nur", "gemini"], f"n\n{GUT}\nj\n"),
 }
@@ -729,7 +731,7 @@ AUSGABE_FAELLE = {
 @nur_linux
 @pytest.mark.parametrize("name", sorted(AUSGABE_FAELLE))
 def test_ausgabe_unveraendert(name, tmp_path):
-    """SC-007: Ohne `--gui` bleibt jedes Byte der Ausgabe wie vor 015 (Dateien vom unveränderten Skript)."""
+    """SC-007: Ohne `--gui` bleibt jedes Byte der Ausgabe wie vor 015, bis auf gewollte Änderungen."""
     bauart, vorbereiten, art, argumente, eingabe = AUSGABE_FAELLE[name]
     l = Lauf(tmp_path, **bauart)
     try:

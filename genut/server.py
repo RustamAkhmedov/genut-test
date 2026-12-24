@@ -89,6 +89,27 @@ def uebersicht(p: Projekt, markierungen: bool = True) -> dict:
     return d
 
 
+def _beschaedigte_datei(p: Projekt) -> str:
+    """Welche Datei schuld ist, wenn `uebersicht()` scheitert."""
+    try:
+        p.meta()
+    except (OSError, ValueError):
+        return "projekt.json"
+    return "inhalt.json"
+
+
+def uebersichten() -> tuple[list[dict], list[dict]]:
+    """Alle Projekte und getrennt davon die unlesbaren: Eine kaputte Datei darf die anderen Projekte nicht verdecken."""
+    heil, beschaedigt = [], []
+    for p in Projekt.alle():
+        try:
+            heil.append(uebersicht(p, markierungen=False))
+        except (OSError, ValueError):   # auch ungültiges JSON, falsche Kodierung und Schemafehler
+            if (p.ordner / "projekt.json").exists():   # sonst eben gelöscht
+                beschaedigt.append({"slug": p.slug, "datei": _beschaedigte_datei(p), "ordner": str(p.ordner)})
+    return heil, beschaedigt
+
+
 # ---------------------------------------------------------------- Jobs
 
 ART_NAMEN = {"transkribieren": "Transkribieren", "generieren": "Generieren", "ergaenzen": "Ergänzen",
@@ -708,14 +729,14 @@ def gruppe_loeschen(id_: str):
 
 @app.get("/api/projekte")
 def projekte():
-    return [uebersicht(p, markierungen=False) for p in Projekt.alle()]
+    return uebersichten()[0]
 
 
 @app.get("/api/projektliste")
 def projektliste_abfrage(modus: str = "gruppen", sortierung: str = "gebaut"):
+    heil, beschaedigt = uebersichten()
     try:
-        return {"abschnitte": projektliste.abschnitte([uebersicht(p, markierungen=False) for p in Projekt.alle()],
-                                                         modus, sortierung)}
+        return {"abschnitte": projektliste.abschnitte(heil, modus, sortierung), "beschaedigt": beschaedigt}
     except ValueError:
         raise HTTPException(400, "Ungültiger Modus oder ungültige Sortierung")
 
@@ -742,7 +763,12 @@ def projekt_neu(daten: NeuesProjekt):
 
 @app.get("/api/projekte/{slug}")
 def projekt_lesen(slug: str):
-    return uebersicht(projekt(slug))
+    p = projekt(slug)
+    try:
+        return uebersicht(p)
+    except (OSError, ValueError):
+        raise HTTPException(422, f"Dieses Projekt lässt sich nicht öffnen: {_beschaedigte_datei(p)} ist beschädigt. "
+                                 f"Seine Dateien sind noch da: {p.ordner}")
 
 
 class ProjektAenderung(BaseModel):

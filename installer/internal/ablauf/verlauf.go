@@ -56,6 +56,12 @@ func (v *Verlauf) Text() string {
 	return strings.Join(v.zeilen, "\n") + "\n"
 }
 
+// VorherSichern hebt den Verlauf eines abgebrochenen Versuchs auf, bevor der neue ihn überschreibt.
+func VorherSichern(ziel string) {
+	ordner := filepath.Join(ziel, ".werkzeuge")
+	_ = os.Rename(filepath.Join(ordner, "installer.log"), filepath.Join(ordner, "installer-vorher.log"))
+}
+
 // Speichern legt den Verlauf in `.werkzeuge/installer.log` ab, wenn es dort eine Installation gibt.
 func (v *Verlauf) Speichern(ziel string) {
 	ordner := filepath.Join(ziel, ".werkzeuge")

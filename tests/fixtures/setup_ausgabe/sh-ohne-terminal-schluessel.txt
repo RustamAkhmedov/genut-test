@@ -23,9 +23,6 @@ genUt – Einrichtung (Linux)
 ▸ Prüfe den Schlüssel aus GEMINI_API_KEY …
 ✓ Schlüssel funktioniert und ist in .env gespeichert (nur auf diesem Computer).
 
-== Lokal (Ollama) ==
-▸ Lokal übersprungen (ohne Terminal nur mit --lokal-modell).
-
 == Standard-KI ==
 ✓ Standard-KI für neue Projekte: Claude
 

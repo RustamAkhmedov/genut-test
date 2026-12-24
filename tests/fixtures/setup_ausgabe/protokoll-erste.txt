@@ -21,7 +21,7 @@ OK	config.toml angelegt (Vorlage: versionen/genut.toml)
 SCHRITT	claude	Claude
 INFO	Claude (Abo): Fotos und Texte gehen an Anthropic, Training lässt sich in den Claude-Einstellungen abschalten, Mindestalter laut Anthropic 18.
 INFO	Claude (ab 18) braucht ein Claude-Abo (Pro oder höher) und liefert die beste Qualität.
-FRAGE	claude_installieren	n	Claude einrichten (offizieller Installer von claude.ai, ohne Admin-Rechte)?
+FRAGE	claude_installieren	j	Claude einrichten (offizieller Installer von claude.ai, ohne Admin-Rechte)?
 INFO	Installiere Claude Code …
 FORTSCHRITT	-	Claude wird installiert
 LOG	Claude Code (Attrappe) installiert
@@ -31,32 +31,15 @@ FRAGE	claude_anmelden	j	Jetzt bei Claude anmelden? Es öffnet sich dein Browser.
 WARTEN	claude_anmelden	300	Melde dich im Browser bei Claude an.
 WARTEN_ENDE	claude_anmelden
 OK	Claude ist angemeldet und bereit
-SCHRITT	gemini	Gemini
-INFO	Gemini: Fotos und Texte gehen an Google; in der EU gelten auch im Gratis-Kontingent die Datenregeln des bezahlten Zugangs; Mindestalter laut Google 18.
-INFO	Gemini ist gratis mit einem Schlüssel von Google AI Studio:
-INFO	  1. https://aistudio.google.com/apikey öffnen und mit einem Google-Konto anmelden
-INFO	  2. „Create API key“ klicken und den Schlüssel kopieren
-LINK	https://aistudio.google.com/apikey	Google AI Studio öffnen
-EINGABE	gemini_schluessel	geheim	Gemini-Schlüssel einfügen (leer = überspringen)
-WARN	Schlüssel wird nicht akzeptiert. Nichts gespeichert.
-INFO	Prüfe den Schlüssel auf aistudio.google.com und füge ihn noch einmal ein.
-LINK	https://aistudio.google.com/apikey	Google AI Studio öffnen
-EINGABE	gemini_schluessel	geheim	Gemini-Schlüssel einfügen (leer = überspringen)
-OK	Schlüssel funktioniert und ist in .env gespeichert (nur auf diesem Computer).
-SCHRITT	lokal	Lokal (Ollama)
-INFO	Ein lokales Modell läuft auf deinem Computer, ohne Internet – langsamer und einfacher als Claude oder Gemini.
-FRAGE	lokal_einrichten	n	Lokales Modell einrichten?
-INFO	Lokal übersprungen. Später: in genUt einrichten.
 SCHRITT	standard	Standard-KI
-WAHL	standard_ki	1	Mehrere KIs sind bereit. Welche soll neue Projekte erzeugen? (in genUt jederzeit umschaltbar)	1=Claude2=Gemini
-OK	Standard-KI für neue Projekte: Gemini
+OK	Standard-KI für neue Projekte: Claude
 SCHRITT	start	Startbefehl
 OK	start.sh angelegt
 SCHRITT	verknuepfungen	Verknüpfungen
 OK	Eingerichtet: genUt in der App-Suche
 SCHRITT	fertig	Fertig
-OK	bereit: Claude, Gemini
-INFO	nicht eingerichtet: Lokal
+OK	bereit: Claude
+INFO	nicht eingerichtet: Gemini, Lokal
 INFO	Fehlende KIs kannst du später im Tool einrichten: oben im KI-Schalter auf die KI klicken.
 FRAGE	jetzt_starten	j	genUt jetzt starten?
 ENDE	0	genUt ist eingerichtet

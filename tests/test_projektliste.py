@@ -207,3 +207,31 @@ def test_fortschritt_wird_beim_projekt_gesichert(client):
     assert client.put(f"/api/projekte/{p.slug}/fortschritt", json=[1]).status_code == 422
     (p.ordner / "fortschritt.json").write_text("kaputt", encoding="utf-8")
     assert client.get("/api/fortschritt").json()[p.slug] is None
+
+
+@pytest.mark.parametrize("datei, inhalt", [
+    ("projekt.json", b'{"name": "halb'),              # abgebrochen
+    ("projekt.json", b""),
+    ("projekt.json", b"\xff\xfe\x00"),                # kein UTF-8
+    ("projekt.json", b'{"name": "ohne slug"}'),
+    ("inhalt.json", b'{"themen": '),
+])
+def test_beschaedigtes_projekt_verdeckt_die_anderen_nicht(client, datei, inhalt):
+    """Früher war die ganze Übersicht weg, mit „Ungültiger Modus oder ungültige Sortierung“ (2026-12-23)."""
+    anlegen("Heil")
+    kaputt = anlegen("Kaputt")
+    (kaputt.ordner / datei).write_bytes(inhalt)
+    for modus in MODI:
+        r = client.get("/api/projektliste", params={"modus": modus})
+        assert r.status_code == 200
+        assert [p["slug"] for a in r.json()["abschnitte"] for p in a["projekte"]] == ["heil"]
+        assert r.json()["beschaedigt"] == [{"slug": "kaputt", "datei": datei, "ordner": str(kaputt.ordner)}]
+    assert [p["slug"] for p in client.get("/api/projekte").json()] == ["heil"]
+    r = client.get("/api/projekte/kaputt")
+    assert r.status_code == 422 and datei in r.json()["detail"]
+    assert (kaputt.ordner / datei).read_bytes() == inhalt      # nur gemeldet, nie angefasst
+
+
+def test_ohne_beschaedigte_projekte_leere_liste(client):
+    anlegen("Heil")
+    assert client.get("/api/projektliste").json()["beschaedigt"] == []

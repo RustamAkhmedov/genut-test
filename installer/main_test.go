@@ -132,13 +132,13 @@ func TestVonAnfangBisEnde(t *testing.T) {
 		t.Error("Rückweg fehlt")
 	}
 
-	// Neuinstallation mit Setup-Fehler: Programm bleibt, zweiter Versuch repariert
+	// Neuinstallation mit Setup-Fehler: Programm bleibt, zweiter Versuch macht weiter
 	neu := filepath.Join(t.TempDir(), "genUt")
 	if code, _ := start(t, "--ziel", neu, "--quelle", miniRelease(t, "0.7.0", "")); code != 1 {
 		t.Error("Fehler erwartet:", code)
 	}
 	_ = os.Remove(fehler)
-	if code, aus := start(t, "--ziel", neu, "--quelle", miniRelease(t, "0.7.0", ""), "--ki-aus"); code != 0 || !strings.Contains(aus, "reparieren: ") {
+	if code, aus := start(t, "--ziel", neu, "--quelle", miniRelease(t, "0.7.0", ""), "--ki-aus"); code != 0 || !strings.Contains(aus, "fortsetzen: ") {
 		t.Error(code, aus)
 	}
 	for _, z := range []string{ziel, neu} {

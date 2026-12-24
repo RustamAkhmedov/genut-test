@@ -28,7 +28,7 @@ python installer/testdaten/server.py --port 8099 &
 cd installer && GENUT_INSTALLER_TEST=1 go run . --quelle http://127.0.0.1:8099 --ziel /tmp/genut-probe
 ```
 
-Das Mini-Release in `testdaten/mini/` stellt dieselben Fragen wie das echte Setup, installiert aber nichts.
+Das Mini-Release in `testdaten/mini/` spricht dasselbe Protokoll wie das echte Setup, installiert aber nichts. Es fragt zusätzlich nach Gemini und der Standard-KI, damit alle Arten von Fragen geprüft bleiben.
 
 ## Aufbau
 

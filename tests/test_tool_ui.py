@@ -142,6 +142,21 @@ def test_ansicht_bleibt_nach_neuladen(seite):
     _kein_querscroll(pg)
 
 
+def test_beschaedigtes_projekt_als_hinweis(seite, tmp_path):
+    pg, _, projekte, _ = seite
+    kaputt, heil = projekte[0]["slug"], projekte[1]["slug"]
+    treffer = [p for p in tmp_path.rglob("projekt.json") if p.parent.name == kaputt]
+    treffer[0].write_text('{"name": "<img src=x>', encoding="utf-8")
+    pg.reload()
+    pg.wait_for_selector("[data-beschaedigt]")
+    text = pg.locator("[data-beschaedigt]").inner_text()
+    assert "Ein Projekt lässt sich nicht öffnen." in text and kaputt in text and "projekt.json" in text
+    assert pg.locator(f'select[data-slug="{heil}"]').count() == 1
+    assert pg.locator(f'select[data-slug="{kaputt}"]').count() == 0
+    _kein_querscroll(pg)
+    pg.screenshot(path=str(tmp_path / "beschaedigt.png"))
+
+
 def test_enter_im_gruppendialog_legt_an(seite):
     pg, *_ = seite
     basis = pg.url.split("/ui/")[0]

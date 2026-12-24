@@ -27,6 +27,7 @@ const (
 	Willkommen    = "willkommen"
 	Aktualisieren = "aktualisieren"
 	Reparieren    = "reparieren"
+	Fortsetzen    = "fortsetzen" // das Einrichten wurde nie fertig
 	Laden         = "laden"
 	PruefenPhase  = "pruefen"
 	Entpacken     = "entpacken"
@@ -100,10 +101,11 @@ type Zustand struct {
 	VersionAlt     string      `json:"version_alt"`
 	Warnung        string      `json:"warnung"`
 	Modus          string      `json:"modus"`
-	Teil           string      `json:"teil"`    // Schritt des Setups
-	TeilID         string      `json:"teil_id"` // dessen Kennung
-	Text           string      `json:"text"`    // was gerade passiert
-	Prozent        int         `json:"prozent"` // -1 = unbekannt
+	Unfertig       bool        `json:"unfertig"` // die vorhandene Installation wurde nie fertig eingerichtet
+	Teil           string      `json:"teil"`     // Schritt des Setups
+	TeilID         string      `json:"teil_id"`  // dessen Kennung
+	Text           string      `json:"text"`     // was gerade passiert
+	Prozent        int         `json:"prozent"`  // -1 = unbekannt
 	Frage          *Frage      `json:"frage"`
 	Fehler         *Fehlschlag `json:"fehler"`
 	Ergebnis       []Meldung   `json:"ergebnis"` // KI-Stand für die Schlussseite
@@ -277,7 +279,7 @@ func (a *Ablauf) Warten() {
 	}
 }
 
-// Pruefen bestimmt Zielordner und neueste Version und landet in willkommen, aktualisieren, reparieren oder fehler.
+// Pruefen bestimmt Zielordner und neueste Version und landet in willkommen, aktualisieren, reparieren, fortsetzen oder fehler.
 func (a *Ablauf) Pruefen(ziel string) error {
 	return a.beginnen(func(ctx context.Context) {
 		a.aendern(func(z *Zustand) {
@@ -325,6 +327,9 @@ func (a *Ablauf) ermitteln(ctx context.Context) (installation.Stand, release.Rel
 		} else if ok && n > 0 {
 			return s, *bekannt, fehler.Neu("E_NEUER", fmt.Errorf("%s ist neuer als %s", s.Version, bekannt.Version))
 		}
+		if s.Unfertig {
+			phase = Fortsetzen
+		}
 		if laeuft(s) {
 			return s, *bekannt, fehler.Neu("E_LAEUFT", nil)
 		}
@@ -334,6 +339,7 @@ func (a *Ablauf) ermitteln(ctx context.Context) (installation.Stand, release.Rel
 	a.mu.Unlock()
 	a.aendern(func(z *Zustand) {
 		z.Phase, z.Ziel, z.Warnung, z.VersionNeu, z.VersionAlt = phase, installation.Anzeige(s.Ordner), s.Warnung, bekannt.Version, s.Version
+		z.Unfertig = s.Unfertig
 	})
 	return s, *bekannt, nil
 }
@@ -350,7 +356,7 @@ func (a *Ablauf) Starten(ziel, modus string) error {
 		return ErrPhase
 	}
 	switch phase := a.Zustand().Phase; phase {
-	case Willkommen, Aktualisieren, Reparieren, Fehler, Abgebrochen:
+	case Willkommen, Aktualisieren, Reparieren, Fortsetzen, Fehler, Abgebrochen:
 	default:
 		return ErrPhase
 	}
@@ -383,7 +389,7 @@ func (a *Ablauf) ausfuehren(ctx context.Context, modus string) error {
 		modus = Aktualisieren
 	} else if !s.Installation {
 		modus = "installieren"
-	} else if modus != Aktualisieren || a.Zustand().Phase == Reparieren {
+	} else if modus != Aktualisieren || a.Zustand().Phase == Reparieren || s.Unfertig {
 		modus = Reparieren
 	}
 	a.aendern(func(z *Zustand) { z.Modus = modus })
@@ -432,6 +438,13 @@ func (a *Ablauf) ausfuehren(ctx context.Context, modus string) error {
 	if err := v.DatenHolen(s); err != nil {
 		return zurueck(err)
 	}
+	if !s.Installation && !s.Zieht {
+		if err := v.Behalten(); err != nil {
+			a.Verlauf.Zeile("Vermerk zum Fortsetzen: " + err.Error())
+		}
+	} else if s.Unfertig { // was beim abgebrochenen Versuch geschah, bleibt lesbar
+		VorherSichern(installation.Innen(s.Ordner))
+	}
 	a.schritt(Einrichten)
 	if err := a.einrichten(ctx, s.Ordner, modus); err != nil {
 		if ctx.Err() == nil && !s.Installation && !s.Zieht {
@@ -443,6 +456,7 @@ func (a *Ablauf) ausfuehren(ctx context.Context, modus string) error {
 		}
 		return zurueck(err)
 	}
+	installation.Eingerichtet(s.Ordner)
 	if err := v.Abschliessen(); err != nil {
 		a.Verlauf.Zeile("Aufräumen (der nächste Start holt es nach): " + err.Error())
 	}
@@ -514,6 +528,7 @@ func (a *Ablauf) setupEreignis(e setup.Ereignis, selbst map[string]string) {
 		a.hinweise, a.links = nil, nil
 		a.z.Teil, a.z.TeilID, a.z.Text, a.z.Prozent = text, e.ID, "", -1
 		a.schluss = e.ID == "fertig"
+		a.zwischenstand()
 		a.senden("schritt", map[string]string{"id": Einrichten, "teil": e.ID, "titel": text})
 	case "INFO", "OK", "WARN", "LOG":
 		m := Meldung{strings.ToLower(e.Art), text}
@@ -554,12 +569,16 @@ func (a *Ablauf) setupEreignis(e setup.Ereignis, selbst map[string]string) {
 			return
 		}
 		a.z.Frage = &f
+		a.zwischenstand()
 		a.senden(f.Art, f)
 	case "WARTEN_ENDE":
 		a.z.Frage = nil
 		a.senden("warten_ende", map[string]string{"id": e.ID})
 	}
 }
+
+// zwischenstand schreibt den Verlauf schon während des Einrichtens: Wird der Installer abgeschossen, bliebe sonst nichts.
+func (a *Ablauf) zwischenstand() { a.Verlauf.Speichern(installation.Innen(a.z.Ziel)) }
 
 // antworten schreibt an das Setup; Geheimes und Codes kommen nie in den Verlauf (a.mu gehalten).
 func (a *Ablauf) antworten(f Frage, wert string) error {

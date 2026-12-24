@@ -281,6 +281,45 @@ func TestUnfertigeInstallationMitProjektenBleibt(t *testing.T) {
 	ohneReste(t, ziel)
 }
 
+// Ein Virenscanner beendet den Installer mitten im Einrichten (2026-12-24): Der nächste Start macht weiter.
+func TestUnterbrochenesEinrichtenBleibt(t *testing.T) {
+	ziel := filepath.Join(t.TempDir(), "genUt")
+	bisEinrichten := func() *Vorgang {
+		v := beginnen(t, ziel)
+		if err := errors.Join(v.Einsetzen(), v.Behalten()); err != nil {
+			t.Fatal(err)
+		}
+		schreiben(t, ziel, map[string]string{".venv/x": "1"})
+		return v
+	}
+	// bewusst abgebrochen: alles weg
+	if err := bisEinrichten().Zurueck(); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(ziel); !errors.Is(err, os.ErrNotExist) {
+		t.Error("Abbrechen lässt etwas liegen", err)
+	}
+	// abgeschossen
+	bisEinrichten()
+	if err := Aufraeumen(ziel); err != nil {
+		t.Fatal(err)
+	}
+	s, err := Pruefen(ziel)
+	if err != nil || !s.Installation || !s.Unfertig || !datei(ziel, ".venv", "x") || !datei(ziel, "setup.sh") {
+		t.Errorf("%+v %v", s, err)
+	}
+	ohneReste(t, ziel)
+	schreiben(t, ziel, map[string]string{"start.sh": "x"}) // selbst mit setup.sh fertig gemacht
+	if s, _ := Pruefen(ziel); s.Unfertig {
+		t.Error("fertig, aber als unfertig gemeldet")
+	}
+	_ = os.Remove(filepath.Join(ziel, "start.sh"))
+	Eingerichtet(ziel)
+	if s, _ := Pruefen(ziel); s.Unfertig || !s.Installation {
+		t.Errorf("%+v", s)
+	}
+}
+
 func TestReste(t *testing.T) {
 	// Vermerk unlesbar, aber alter Stand vorhanden: nichts anrühren
 	ziel := altbau(t)

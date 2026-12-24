@@ -79,13 +79,13 @@ Hast du ein **ChatGPT-, SuperGrok- oder Mistral-Abo** und dazu das passende Prog
 
 ## Installation
 
-**Am einfachsten geht es mit dem Installer:** Auf der [Download-Seite](https://rustamakhmedov.github.io/genut-test/download.html) die Datei für Windows, macOS oder Linux laden und öffnen. Er holt genUt, richtet Python und Node.js ein, falls sie fehlen, und führt durch das Einrichten der KI. Admin-Rechte braucht er nicht.
+**Am einfachsten geht es mit dem Installer:** Auf der [Download-Seite](https://rustamakhmedov.github.io/genut-test/download.html) die Datei für Windows, macOS oder Linux laden und öffnen. Er holt genUt, richtet Python und Node.js ein, falls sie fehlen, und will standardmäßig Claude einrichten (er fragt vorher). Gemini, Ollama und andere KIs richtest du danach in genUt ein. Admin-Rechte braucht er nicht.
 
 Windows und macOS warnen beim ersten Öffnen, weil der Installer noch nicht signiert ist. Was dann zu tun ist, wie du die Prüfsumme vergleichst und Anleitungen mit Bildern für jede KI stehen auf der [Website](https://rustamakhmedov.github.io/genut-test/).
 
 **Neue Version:** genUt fragt einmal am Tag bei GitHub nach und zeigt oben „Neue Version verfügbar“. Lade dann den neuen Installer und starte ihn: Projekte, Schlüssel und Einstellungen bleiben. Abschalten kannst du die Nachfrage unter **Einstellungen → Daten, Module und Info**.
 
-Ohne Installer geht es mit dem Zip und dem **Setup-Skript**. Es richtet dasselbe ein und fragt vor jeder Installation nach. Claude und Gemini brauchen keine Admin-Rechte. Nur Ollama (Lokal) fragt unter Linux nach dem Passwort.
+Ohne Installer geht es mit dem Zip und dem **Setup-Skript**. Es richtet dasselbe ein und fragt vor jeder Installation nach. Admin-Rechte braucht es nicht. Nur Ollama (`--nur lokal`) fragt unter Linux nach dem Passwort.
 
 ### 1. genUt herunterladen
 
@@ -114,16 +114,16 @@ git clone https://github.com/RustamAkhmedov/genut-test.git
 1. **Python 3.11+:** Ist es nicht vorhanden, lädt das Setup es nach Rückfrage über [uv](https://docs.astral.sh/uv/) in deinen Benutzerordner. Dann legt es eine eigene Python-Umgebung `.venv` an und installiert die Pakete.
 2. **Node.js 20+:** Fehlt es, lädt das Setup nach Rückfrage eine eigene Kopie in den Ordner `.werkzeuge/`. Dann installiert es MathJax, Mermaid, sql.js und die PDF-Bausteine (PDFKit).
 3. **`config.toml`** anlegen (aus `versionen/genut.toml`).
-4. **KI einrichten** (jede lässt sich überspringen und später über den Schalter nachholen):
+4. **KI einrichten:** Von selbst fragt das Setup nur nach Claude. Gemini und Lokal richtest du später in genUt über den Schalter ein oder mit `--nur`. Ollama wird ohne deinen Wunsch weder installiert noch gestartet.
    - **Claude:** Claude Code installieren (offizieller Installer), unter Windows bei Bedarf auch Git. Danach meldest du dich einmal mit deinem Claude-Konto an.
-   - **Gemini:** Das Setup öffnet https://aistudio.google.com/apikey. Dort holst du dir gratis einen Schlüssel und fügst ihn ein. Er landet in der Datei `.env` und bleibt auf deinem Computer.
-   - **Lokal:** Ollama installieren und ein Modell herunterladen. Das Setup schlägt dir drei Modelle vor und sagt dazu, wie gut sie auf deinem Rechner laufen.
+   - **Gemini** (`--nur gemini`)**:** Das Setup öffnet https://aistudio.google.com/apikey. Dort holst du dir gratis einen Schlüssel und fügst ihn ein. Er landet in der Datei `.env` und bleibt auf deinem Computer.
+   - **Lokal** (`--nur lokal`)**:** Ollama installieren und ein Modell herunterladen. Das Setup schlägt dir drei Modelle vor und sagt dazu, wie gut sie auf deinem Rechner laufen.
 5. **Startbefehl anlegen:** `start.bat` (Windows) bzw. `start.sh` (unter macOS zusätzlich `start.command` zum Doppelklicken). Er ist für die Fehlersuche gedacht.
 6. **genUt eintragen**, damit du es wie jedes andere Programm startest: im Startmenü und auf dem Desktop (Windows), in „Programme“ deines Benutzerordners (macOS) bzw. in der App-Suche (Linux). Gibt es dort schon einen fremden Eintrag mit diesem Namen, fragt das Setup vorher. Mit `--ohne-verknuepfung` (Windows: `-OhneVerknuepfung`) lässt es die Einträge weg, mit `--nur verknuepfung` (Windows: `-Nur verknuepfung`) holst du sie nach. In einem Ordner, den du mit `git clone` geholt hast, legt es keine Einträge an.
 
 Was das Setup angelegt oder selbst installiert hat, hält es in der Datei `.werkzeuge/installation.tsv` fest (eine schlichte Textdatei, nur Pfade). Daran erkennt das Entfernen später, was zu genUt gehört.
 
-Das Setup kannst du jederzeit nochmal starten. Es erkennt, was schon da ist. Mit `./setup.sh --nur claude` (Windows: `setup.bat -Nur claude`) holst du nur eine KI nach, `--nur gemini` und `--nur lokal` gehen genauso. Die Standard-KI legst du mit `--standard claude|gemini|lokal` fest (Windows: `-Standard`). Mit `--ja` (Windows: `-Ja`) beantwortet es die Rückfragen zu Python und Node.js mit „ja“. Claude und Ollama installiert es damit nur zusammen mit `--nur claude` bzw. `--nur lokal`. Alle Schalter zeigt `./setup.sh --hilfe`.
+Das Setup kannst du jederzeit nochmal starten. Es erkennt, was schon da ist. Mit `./setup.sh --nur claude` (Windows: `setup.bat -Nur claude`) richtest du nur diese KI ein, `--nur gemini` und `--nur lokal` gehen genauso. Die Standard-KI legst du mit `--standard claude|gemini|lokal` fest (Windows: `-Standard`). Mit `--ja` (Windows: `-Ja`) beantwortet es die Rückfragen zu Python und Node.js mit „ja“. Claude und Ollama installiert es damit nur zusammen mit `--nur claude` bzw. `--nur lokal`. Alle Schalter zeigt `./setup.sh --hilfe`.
 
 ### Umstieg von v0.2.0
 

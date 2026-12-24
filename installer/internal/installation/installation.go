@@ -39,6 +39,7 @@ type Stand struct {
 	Ordner       string
 	Installation bool   // hier liegt schon genUt
 	Version      string // dessen Version
+	Unfertig     bool   // sie wurde nie fertig eingerichtet
 	Projekte     bool   // hier liegen nur noch die beim Entfernen behaltenen Projekte
 	Warnung      string // erlaubt, aber heikel (OneDrive, Netzlaufwerk)
 	Umzug        string // macOS: genUt-Ordner von früher neben der App; seine Projekte ziehen nach dem Einrichten um
@@ -93,7 +94,7 @@ func Pruefen(ziel string) (Stand, error) {
 			if schulversion(ziel) {
 				return s, fehler.Neu("E_ZIEL", errors.New("Schul-Version"))
 			}
-			s.Installation, s.Version = true, version(ziel)
+			s.Installation, s.Version, s.Unfertig = true, version(ziel), istUnfertig(ziel)
 		} else if leer, err := istLeer(ziel); err != nil {
 			return s, fehler.Neu("E_SCHREIBEN", err)
 		} else if !leer {
@@ -114,6 +115,12 @@ func Pruefen(ziel string) (Stand, error) {
 		}
 	}
 	return s, nil
+}
+
+// istUnfertig: Der Vermerk des Installers liegt noch da und das Setup kam nie bis zum Startbefehl. Hat jemand das Setup danach
+// selbst zu Ende gebracht (setup.bat), ist die Installation trotz Vermerk fertig.
+func istUnfertig(ziel string) bool {
+	return datei(ziel, ".werkzeuge", "installer-unfertig") && !datei(ziel, "start.sh") && !datei(ziel, "start.bat")
 }
 
 // PlatzPruefen vor dem Herunterladen.

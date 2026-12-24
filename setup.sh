@@ -2,8 +2,9 @@
 # genUt – Einrichtung für macOS und Linux
 #
 # Installiert nichts systemweit ohne Rückfrage. Python und Node.js landen bei Bedarf im Projektordner
-# bzw. im Benutzerordner (keine Admin-Rechte nötig). Danach fragt das Setup der Reihe nach Claude, Gemini
-# und ein lokales Modell ab (jeweils überspringbar) und zum Schluss die Standard-KI für neue Projekte.
+# bzw. im Benutzerordner (keine Admin-Rechte nötig). Danach fragt das Setup, ob es Claude
+# einrichten soll. Gemini und ein lokales Modell richtet es nur mit --nur gemini bzw. --nur lokal ein (oder später in
+# genUt); Ollama installiert und startet es sonst nie. Zum Schluss setzt es die Standard-KI für neue Projekte.
 # Was sich in Python prüfen lässt (Zustand, Modellvorschläge, Schlüssel), fragt es über
 # `python -m genut ki …` ab (specs/005b-ein-genut/contracts/cli.md).
 set -euo pipefail
@@ -21,8 +22,9 @@ hilfe() {
   cat <<'EOF'
 genUt – Einrichtung für macOS und Linux
 
-  ./setup.sh                              alles einrichten, fragt nach Claude, Gemini und Lokal
-  ./setup.sh --nur claude|gemini|lokal    nur diesen Teil nachholen
+  ./setup.sh                              genUt einrichten, fragt von den KIs nur nach Claude
+  ./setup.sh --nur claude|gemini|lokal    nur diese KI einrichten (Gemini und Lokal kommen nur so dran,
+                                          oder später in genUt)
   ./setup.sh --nur verknuepfung           nur den Eintrag „genUt“ in der App-Suche bzw. in Programme anlegen
   ./setup.sh --ohne-verknuepfung          keinen Eintrag im System anlegen
   ./setup.sh --standard claude|gemini|lokal
@@ -209,7 +211,7 @@ if [ -n "$ALT_VERSION" ]; then
     warn "--version ist veraltet und wird neben --standard ignoriert."
   else
     ALT_VORSCHLAG="$(ki_name "$ALT_VERSION")"
-    warn "--version ist veraltet: „${ALT_VERSION}“ gilt nur noch als Vorschlag für die Standard-KI (alle KIs werden abgefragt)."
+    warn "--version ist veraltet: „${ALT_VERSION}“ gilt nur noch als Vorschlag für die Standard-KI."
   fi
 fi
 
@@ -811,7 +813,7 @@ schritt_claude() {
       fi ;;
     *)
       if [ "$INTERAKTIV" = 1 ]; then info "Claude (ab 18) braucht ein Claude-Abo (Pro oder höher) und liefert die beste Qualität."; fi
-      if installieren_erlaubt "Claude einrichten (offizieller Installer von claude.ai, ohne Admin-Rechte)?" claude "$(if explizit claude; then echo j; else echo n; fi)" claude_installieren; then
+      if installieren_erlaubt "Claude einrichten (offizieller Installer von claude.ai, ohne Admin-Rechte)?" claude j claude_installieren; then
         info "Installiere Claude Code …"
         fortschritt - "Claude wird installiert"
         if laden https://claude.ai/install.sh | bash 2>&1 | mitschreiben; then :; else warn "Die Installation meldet einen Fehler."; fi
@@ -986,26 +988,18 @@ EOF
   esac
 }
 
-schritt_lokal() {
+schritt_lokal() {  # nur auf Wunsch (--nur lokal, --lokal-modell): installiert und startet Ollama
   schritt lokal "Lokal (Ollama)"
   local jetzt=""
   ki_zustand ollama
   # installiert, aber nicht gestartet: erst starten, vielleicht ist dann alles da
-  if [ "$AK" = starten ] && { [ "$INTERAKTIV" = 1 ] || explizit lokal; } && ollama_finden && ollama_starten; then
+  if [ "$AK" = starten ] && ollama_finden && ollama_starten; then
     ki_zustand ollama
   fi
   jetzt="$("$PYBIN" -c 'from genut.config import laden; print((laden().get("ollama") or {}).get("modell") or "")' 2>/dev/null || true)"
   if [ "$ZU" = bereit ] && { [ -z "$LOKAL_MODELL" ] || [ "$LOKAL_MODELL" = "$jetzt" ]; }; then
     ok "Lokal ist bereit (Modell $jetzt)"
     return 0
-  fi
-  if ! explizit lokal; then
-    if [ "$INTERAKTIV" = 0 ]; then info "Lokal übersprungen (ohne Terminal nur mit --lokal-modell)."; return 0; fi
-    info "Ein lokales Modell läuft auf deinem Computer, ohne Internet – langsamer und einfacher als Claude oder Gemini."
-    if ! frage "Lokales Modell einrichten?" n lokal_einrichten; then
-      info "Lokal übersprungen. Später: ./setup.sh --nur lokal"
-      return 0
-    fi
   fi
   if ! ollama_finden; then ollama_installieren || return 0; fi
   if ! ollama_starten; then warn "Ollama startet nicht. Starte es selbst (ollama serve) und dann ./setup.sh --nur lokal"; return 0; fi
@@ -1132,17 +1126,11 @@ EOF
 # ---------------------------------------------------------------- KI-Schritte
 ZUSTAENDE=""; BEREIT=""
 if [ "$KI_DA" = 1 ]; then
-  if [ "$GUI" = 1 ] && [ -z "$NUR" ]; then   # Liste und Reihenfolge aus `ki zustand` ([modell] auswahl), wie in der App
-    alle_zustaende
-    KI_LISTE="$(printf '%s\n' "$ZUSTAENDE" | cut -d "$US" -f 1)"
-    for KI in ${KI_LISTE:-claude_code gemini ollama}; do
-      case "$KI" in claude_code) schritt_claude ;; gemini) schritt_gemini ;; ollama) schritt_lokal ;; esac
-    done
-  else
-    if [ -z "$NUR" ] || [ "$NUR" = claude ]; then schritt_claude; fi
-    if [ -z "$NUR" ] || [ "$NUR" = gemini ]; then schritt_gemini; fi
-    if [ -z "$NUR" ] || [ "$NUR" = lokal ]; then schritt_lokal; fi
-  fi
+  # Von selbst kommt nur Claude dran. Gemini braucht --nur gemini oder einen vorgegebenen GEMINI_API_KEY (nicht im
+  # Installer), Lokal --nur lokal oder --lokal-modell. Den Rest richtet man in genUt über den KI-Schalter ein.
+  if [ -z "$NUR" ] || [ "$NUR" = claude ]; then schritt_claude; fi
+  if [ "$NUR" = gemini ] || { [ -z "$NUR" ] && [ "$GUI" = 0 ] && [ -n "${GEMINI_API_KEY:-}" ]; }; then schritt_gemini; fi
+  if [ "$NUR" = lokal ] || { [ -z "$NUR" ] && [ -n "$LOKAL_MODELL" ]; }; then schritt_lokal; fi
   schritt_standard
 else
   schritt standard "KI"

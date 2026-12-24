@@ -535,6 +535,11 @@ function projektStand(p) {
 
 const datumKurz = (iso) => new Date(iso).toLocaleDateString('de-AT');
 
+/** Hinweis über der Liste: Projekte, deren Dateien sich nicht lesen lassen. genUt ändert daran nichts. */
+const beschaedigtHtml = (liste) => !liste.length ? '' : `<div class="hinweis-box block" data-beschaedigt style="overflow-wrap:anywhere">
+  <strong>${liste.length === 1 ? 'Ein Projekt lässt sich nicht öffnen.' : `${liste.length} Projekte lassen sich nicht öffnen.`}</strong> Eine Datei darin ist beschädigt, gelöscht wurde nichts.
+  <ul>${liste.map(b => `<li>${esc(b.slug)}: ${esc(b.datei)} in ${esc(b.ordner)}</li>`).join('')}</ul></div>`;
+
 async function seiteProjekte() {
   const ansicht = ansichtLesen();
   const abfrage = `?modus=${encodeURIComponent(ansicht.modus)}&sortierung=${encodeURIComponent(ansicht.sortierung)}`;
@@ -574,6 +579,7 @@ async function seiteProjekte() {
       <label class="feld">Gruppieren<select id="modusSel">${optionen(ANSICHT_MODI, ansicht.modus)}</select></label>
       <label class="feld">Sortieren<select id="sortSel">${optionen(ANSICHT_SORT, ansicht.sortierung)}</select></label>
       <button class="btn btn-gruppe-neu" id="gruppeNeuBtn" type="button">Neue Gruppe</button></div>
+    ${beschaedigtHtml(daten.beschaedigt || [])}
     ${keineProjekte ? '<div data-leer="projekte"></div>' : abschnitte.map(abschnitt).join('')}
     </div>`;
   if (keineProjekte) $('[data-leer="projekte"]', app).replaceWith(leereAnsicht('projekte', { text: 'Neues Projekt', klick: neuesProjekt }));
@@ -1240,7 +1246,7 @@ async function tabVorschau(p, ziel, extra) {
       <div id="jsonBox" hidden style="display:flex;flex-direction:column;gap:8px;flex:1;min-height:0">
         <textarea class="json-ed" id="json" spellcheck="false" aria-label="inhalt.json"></textarea>
         <ul class="fehlerliste" id="jsonFehler"></ul>
-        <div class="reihe"><button class="btn primary" id="jsonSpeichern">Speichern, prüfen &amp; bauen</button><span class="muted klein">Geänderte Elemente werden gesperrt.</span></div>
+        <div class="reihe"><button class="btn primary" id="jsonSpeichern">Speichern, prüfen &amp; bauen</button><span class="muted klein">Geänderte Elemente bekommen ein 🔒.</span></div>
       </div>
       <div id="vg" hidden></div>
     </div></div>`;
@@ -1273,7 +1279,7 @@ async function tabVorschau(p, ziel, extra) {
   const knoten = (el, typ) => `
     <div class="knoten" data-id="${esc(el.id)}">
       <div class="zeile"><span class="typ">${esc(typ)}</span><span class="txt">${esc(kurztext(el))}</span>
-        ${el.quelle === 'ki' ? '<span class="chip">KI</span>' : ''}${el.gesperrt ? '<span title="gesperrt">🔒</span>' : ''}<span class="st">${ST_ICON[el.pruefung && el.pruefung.status] || ''}</span></div>
+        ${el.quelle === 'ki' ? '<span class="chip">KI</span>' : ''}${el.gesperrt ? '<span title="Geprüft oder von dir geändert">🔒</span>' : ''}<span class="st">${ST_ICON[el.pruefung && el.pruefung.status] || ''}</span></div>
       <div class="aktionen">
         ${el.pruefung && el.pruefung.meldungen.length ? `<div class="meld">${el.pruefung.meldungen.map(esc).join('<br>')}</div>` : ''}
         <input type="text" placeholder="Hinweis, z. B. „einfacher erklären“" aria-label="Hinweis für die KI">
