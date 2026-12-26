@@ -17,7 +17,13 @@ from .raum_app import raum_app
 from .zustand import Raum
 
 _PRIVAT = [ipaddress.ip_network(n) for n in ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16")]
+FADEN = "lernraum"
 _log = logging.getLogger("genut.lernraum")
+
+
+def _nicht_vom_raum(eintrag: logging.LogRecord) -> bool:
+    """Zugriffe des Raums nie ins Protokoll: In den Adressen stehen Geheimnis und Abruf (FR-024)."""
+    return eintrag.threadName != FADEN
 
 
 class KeinWlan(Exception):
@@ -59,11 +65,13 @@ class RaumServer:
             self.sock.close()
             raise
         self.port: int = self.sock.getsockname()[1]
-        # Kein Zugriffsprotokoll: In den Adressen stehen Geheimnis und Abruf (FR-024)
+        # Beide Server teilen sich die Logger. `access_log=False` oder ein `log_level` hier schaltete das Zugriffslog von
+        # ganz genUt ab, deshalb filtert der Raum nur seine eigenen Zeilen. Derselbe Filter zählt nur einmal.
+        logging.getLogger("uvicorn.access").addFilter(_nicht_vom_raum)
         self.uvicorn = uvicorn.Server(uvicorn.Config(
-            raum_app(raum), log_config=None, log_level="warning", access_log=False, server_header=False, proxy_headers=False,
+            raum_app(raum), log_config=None, log_level=None, server_header=False, proxy_headers=False,
             lifespan="off", ws="none", timeout_graceful_shutdown=1))
-        self.faden = threading.Thread(target=self._lauf, name="lernraum", daemon=True)
+        self.faden = threading.Thread(target=self._lauf, name=FADEN, daemon=True)
 
     def _lauf(self) -> None:
         try:

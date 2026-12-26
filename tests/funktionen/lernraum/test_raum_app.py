@@ -234,3 +234,32 @@ def test_nichts_im_protokoll(k, raum, caplog, capfd):
         k.get("stand", headers=kopf(ich))
     text = "".join(r.getMessage() for r in caplog.records if r.name.startswith(("genut", "uvicorn"))) + "".join(capfd.readouterr())
     assert "Geheimer Name" not in text and ich["sitzung"] not in text
+
+
+@pytest.mark.parametrize("koerper, typ, grund", [
+    (b"", "application/json", "422 form"), (b'{"name":"Geheimer Name"}', "text/plain", "415 form"),
+    (b'{"name":"Geheimer Name","geraet":"kurz"}', "application/json", "422 geraet"),
+])
+def test_abgelehnter_beitritt_steht_mit_grund_im_protokoll(k, raum, caplog, koerper, typ, grund):
+    """Ohne Grund war am 2026-12-26 nicht zu klären, warum ein Handy nicht hereinkam. Name, Gerät und Link fehlen."""
+    with caplog.at_level("INFO", logger="genut"):
+        k.post("beitreten", content=koerper, headers={"Content-Type": typ})
+    assert f"Beitreten abgelehnt: {grund}" in caplog.text and f"{len(koerper)} Byte" in caplog.text
+    assert "Geheimer Name" not in caplog.text and raum.geheimnis not in caplog.text and "kurz" not in caplog.text
+
+
+def test_andrang_fuellt_das_protokoll_nicht(k, raum, caplog):
+    raum.uhr = lambda: 1.0
+    with caplog.at_level("INFO", logger="genut"):
+        for _ in range(130):
+            k.post("beitreten", json={})
+    assert caplog.text.count("abgelehnt") <= 21
+
+
+def test_fremder_host_steht_einmal_im_protokoll(raum, caplog):
+    fremd = TestClient(raum_app(raum), base_url="https://evil.example")
+    with caplog.at_level("INFO", logger="genut"):
+        for _ in range(3):
+            fremd.get(f"/r/{raum.geheimnis}/da")
+    assert caplog.text.count("unbekannten Adresse") == 1
+    assert "evil" not in caplog.text and raum.geheimnis not in caplog.text

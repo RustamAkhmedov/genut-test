@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import gzip
 import json
+import logging
 import secrets
 from pathlib import Path
 
@@ -20,6 +21,7 @@ from .zustand import Abgelehnt, Freigabe, Raum, Teilnehmer
 
 OBERFLAECHE = Path(__file__).resolve().parent / "oberflaeche"
 MAX_KOERPER = 4096
+MAX_ABLEHNUNGEN = 20    # so viele je Raum stehen im Protokoll, der Link ist öffentlich
 SITZUNG = "X-Raum-Sitzung"
 KOPFZEILEN = {"X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer", "Cache-Control": "no-store",
               "X-Robots-Tag": "noindex"}
@@ -33,6 +35,7 @@ STATUS = {"abgesperrt": 403, "entfernt": 403, "voll": 409, "name": 422, "geraet"
           "text": 422, "stumm": 403, "pausiert": 403, "sitzung": 403, "zu_schnell": 429, "zu_oft": 429, "kein_raum": 409}
 NEUTRAL = ('<!doctype html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width">'
            "<title>Nicht gefunden</title><p>Hier gibt es nichts. Der Link stimmt nicht oder der Unterricht ist vorbei.</p>")
+_log = logging.getLogger("genut.lernraum")
 
 
 class _Fehler(Exception):
@@ -59,11 +62,13 @@ def _json(request: Request, daten: dict) -> Response:
 async def _koerper(request: Request) -> dict:
     """JSON-Objekt mit höchstens 4 KB. Nur `application/json`: Das kann eine Seite mit fremdem Ursprung (auch eine
     freigegebene Lernseite) nicht ohne Vorabfrage schicken, und die beantwortet der Raum nicht."""
+    request.state.gelesen = int(laenge) if (laenge := request.headers.get("content-length", "")).isdecimal() else 0
     if request.headers.get("content-type", "").split(";")[0].strip().lower() != "application/json":
         raise _Fehler(415, "form")
     roh = bytearray()
     async for stueck in request.stream():
         roh += stueck
+        request.state.gelesen = len(roh)
         if len(roh) > MAX_KOERPER:
             raise _Fehler(413, "zu_gross")
     try:
@@ -108,6 +113,15 @@ def routen(raum: Raum) -> FastAPI:
     fest = {n: (OBERFLAECHE / n).read_bytes() for n in ("raum.html", "raum.css", "raum.js", "texte.js")}
     terrakotta = "\n".join(farbschemata.css().splitlines()[:3])
     fest["raum.css"] = terrakotta.encode("utf-8") + b"\n" + fest["raum.css"]
+
+    abgelehnt = 0
+
+    def ablehnung_melden(request: Request, e: _Fehler) -> None:
+        """Warum jemand nicht hereinkam. Ohne Name, Gerät und Adresse (FR-024)."""
+        nonlocal abgelehnt
+        abgelehnt += 1
+        if abgelehnt <= MAX_ABLEHNUNGEN:
+            _log.warning("Beitreten abgelehnt: %d %s (%d Byte)", e.status, e.grund, getattr(request.state, "gelesen", 0))
 
     def person(request: Request) -> Teilnehmer:
         t = raum.person(request.headers.get(SITZUNG))
@@ -190,7 +204,9 @@ def routen(raum: Raum) -> FastAPI:
         return _datei(request, f.laden, typ, f.dateiname, CSP_LERNSEITE)
 
     @app.exception_handler(_Fehler)
-    async def fehler(_request: Request, e: _Fehler):
+    async def fehler(request: Request, e: _Fehler):
+        if request.url.path == "/beitreten":
+            ablehnung_melden(request, e)
         if raum.zustand == "beendet":
             return _nicht_gefunden()
         return Response(json.dumps({"fehler": e.grund}), e.status, media_type="application/json")
@@ -205,8 +221,10 @@ def routen(raum: Raum) -> FastAPI:
 def raum_app(raum: Raum):
     """ASGI-App für den eigenen Port: prüft `Host` und Geheimnis, bevor eine Route die Anfrage sieht."""
     innen = routen(raum)
+    fremd_gemeldet = False
 
     async def app(scope, receive, send):
+        nonlocal fremd_gemeldet
         if scope["type"] != "http":
             if scope["type"] == "websocket":
                 await send({"type": "websocket.close", "code": 1000})
@@ -232,6 +250,9 @@ def raum_app(raum: Raum):
             else:
                 antwort = innen
                 scope = {**scope, "path": "/" + teile[3], "raw_path": ("/" + teile[3]).encode("utf-8", "replace"), "root_path": ""}
+        elif host not in raum.hosts() and raum.laeuft() and not fremd_gemeldet:
+            fremd_gemeldet = True
+            _log.warning("Anfrage unter einer unbekannten Adresse, der Raum antwortet dort nicht")
         await antwort(scope, receive, mit_kopfzeilen)
 
     return app

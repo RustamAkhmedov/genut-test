@@ -71,7 +71,7 @@ export const T = {
     zu_oft: 'Du hast deinen Namen gerade oft geändert. Warte eine Minute.',
     antwort: 'Deine Antwort ist nicht angekommen. Versuch es noch einmal.',
     netz: 'Keine Verbindung zum Raum. Versuch es noch einmal.',
-    sonst: 'Das hat nicht geklappt. Versuch es noch einmal.',
+    sonst: (code) => `Das hat nicht geklappt. Versuch es noch einmal oder nimm einen anderen Browser. (Fehler ${code})`,
   },
   groesse: (bytes) => (bytes < 1048576 ? `${Math.max(1, Math.round(bytes / 1024))} KB`
     : `${(bytes / 1048576).toLocaleString('de-AT', { maximumFractionDigits: 1 })} MB`),

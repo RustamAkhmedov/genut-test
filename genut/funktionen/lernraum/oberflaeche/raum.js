@@ -92,6 +92,11 @@ async function eingang() {
   setTimeout(eingang, 4000);
 }
 
+/** Unerwartetes mit Status und Kennung: Nur so lässt sich später sagen, ob Raum, Tunnel oder Browser schuld war. */
+function fehlertext(status, daten) {
+  const text = T.fehler[daten?.fehler];
+  return typeof text === 'string' ? text : T.fehler.sonst([status, daten?.fehler].filter(Boolean).join(' '));
+}
 function meldung(text) { $('meldung').textContent = text || ''; $('meldung').hidden = !text; }
 
 $('formular').addEventListener('submit', async (ev) => {
@@ -109,7 +114,7 @@ $('formular').addEventListener('submit', async (ev) => {
       await abfragen();
     } else if (daten?.fehler === 'entfernt') schluss('entfernt');
     else if (daten?.fehler === 'abgesperrt') { schluss('abgesperrt'); setTimeout(eingang, 4000); }
-    else meldung(T.fehler[daten?.fehler] || T.fehler.sonst);
+    else meldung(fehlertext(status, daten));
   } catch (e) { meldung(T.fehler.netz); }
   knopf.disabled = false; knopf.textContent = T.beitreten;
 });
@@ -139,7 +144,7 @@ $('nameForm').addEventListener('submit', async (ev) => {
       $('nameDialog').close();
       abfragen();
     } else if (daten?.fehler === 'entfernt') schluss('entfernt');
-    else nameMeldung(T.fehler[daten?.fehler] || T.fehler.sonst);
+    else nameMeldung(fehlertext(status, daten));
   } catch (e) { nameMeldung(T.fehler.netz); }
   knopf.disabled = false;
 });
@@ -416,7 +421,7 @@ $('chatForm').addEventListener('submit', async (ev) => {
   if (a?.status === 204) {
     if (feld.value === text) feld.value = '';
     chatHoehe();
-  } else if (a) fehler = T.fehler[a.daten?.fehler] || T.fehler.sonst;
+  } else if (a) fehler = fehlertext(a.status, a.daten);
   if (a?.status === 403) { stumm = a.daten?.fehler === 'stumm'; chatAn = a.daten?.fehler !== 'pausiert'; chatSperre(); } else if (fehler) {
     $('chatMeldung').className = 'meldung';
     $('chatMeldung').textContent = fehler;

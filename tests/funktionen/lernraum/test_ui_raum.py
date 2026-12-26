@@ -240,6 +240,23 @@ def test_verbindung_weg(server, leute):
     assert a.locator("#leiste").is_hidden() and a.locator("#raum").is_visible()
 
 
+def test_unerwarteter_fehler_beim_beitreten_nennt_den_status(server, leute):
+    """Am 2026-12-26 stand am Handy nur „Das hat nicht geklappt“, niemand konnte sagen, wer abgelehnt hat."""
+    _, link = _unterricht(leute, server)
+    a = leute.neu()
+    a.goto(link)
+    a.fill("#name", "Anna")
+    for antwort, soll in (({"status": 502, "body": "origin"}, "(Fehler 502)"),
+                          ({"status": 422, "content_type": "application/json", "body": '{"fehler":"form"}'}, "(Fehler 422 form)"),
+                          ({"status": 409, "content_type": "application/json", "body": '{"fehler":"voll"}'}, "Der Raum ist voll.")):
+        a.route("**/beitreten", lambda r, _anfrage, antwort=antwort: r.fulfill(**antwort))
+        a.click("#formular button")
+        a.wait_for_function("t => document.querySelector('#meldung').textContent.includes(t)", arg=soll, timeout=4000)
+        a.unroute("**/beitreten")
+    a.click("#formular button")
+    a.wait_for_selector("#raum:not([hidden])")
+
+
 def test_dunkel_und_handyformat_der_lehrerseite(server, leute):
     l_, link = _unterricht(leute, server, color_scheme="dark")
     _bild(l_, "lehrer-raum-dunkel")

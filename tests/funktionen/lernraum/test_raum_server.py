@@ -1,4 +1,5 @@
 """Eigener Port des Raums: nie auf allen Adressen, sauberes Ende (specs/016-lernraum/research.md R3, R8)."""
+import logging
 import socket
 import threading
 
@@ -26,6 +27,26 @@ def test_laeuft_nur_lokal_und_endet():
     with pytest.raises(httpx.ConnectError):
         httpx.get(f"http://127.0.0.1:{s.port}/")
     s.beenden()   # zweimal schadet nicht
+
+
+def test_protokoll_von_genut_laeuft_weiter_ohne_die_zugriffe_des_raums(caplog):
+    """Beide Server teilen sich die Logger von uvicorn. Der Raum schaltete früher das Zugriffslog von ganz genUt ab, seine
+    eigenen Zugriffe gehören aber nie hinein: In den Adressen stehen Geheimnis und Abruf (FR-024)."""
+    zugriffe = logging.getLogger("uvicorn.access")
+    raum = Raum("tunnel")
+    with caplog.at_level("INFO", logger="uvicorn"):
+        vorher = (zugriffe.level, zugriffe.propagate, list(zugriffe.handlers), logging.getLogger("uvicorn.error").level)
+        s = RaumServer(raum)
+        s.starten()
+        try:
+            raum.oeffnen(f"http://127.0.0.1:{s.port}")
+            assert httpx.get(f"{raum.link()}/da").status_code == 200
+            assert (zugriffe.level, zugriffe.propagate, list(zugriffe.handlers), logging.getLogger("uvicorn.error").level) == vorher
+            zugriffe.info('%s - "%s %s HTTP/%s" %d', "127.0.0.1:1", "GET", "/api/jobs", "1.1", 200)
+        finally:
+            s.beenden()
+    text = caplog.text
+    assert "/api/jobs" in text and raum.geheimnis not in text
 
 
 def test_ende_wartet_nicht_auf_offene_verbindungen():

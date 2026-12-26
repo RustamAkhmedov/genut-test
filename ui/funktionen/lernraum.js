@@ -252,7 +252,9 @@ function grossZeigen() {
   const bild = el('img'); bild.src = S.raum.qr; bild.alt = T.qrAlt;
   const zu = el('button', 'btn', T.schliessen);
   zu.type = 'button'; zu.addEventListener('click', () => d.close());
-  d.append(el('p', null, T.grossText), bild, el('p', 'lr-gross-link', S.raum.link), zu);
+  d.append(el('p', null, T.grossText), bild, el('p', 'lr-gross-link', S.raum.link));
+  if (S.raum.weg === 'wlan') d.append(el('p', null, T.grossWlan));
+  d.append(zu);
   d.addEventListener('close', () => d.remove());
   document.body.append(d);
   d.showModal();
