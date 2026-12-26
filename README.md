@@ -73,7 +73,7 @@ Hast du ein **ChatGPT-, SuperGrok- oder Mistral-Abo** und dazu das passende Prog
 - **Verbrauch:** Es zählen nur **Tokens aus deinem Abo-Kontingent**, nie Geld. Abo-Programme brauchen pro Anfrage viele Tokens für ihre eigenen Anweisungen und verbrauchen das Kontingent schneller als eine API. Ist das Limit erreicht, sagt genUt es mit dem Namen des Programms.
 - **Bedingungen und Alter:** Der Dialog zeigt je Programm die Einstufung der Nutzungsbedingungen, das Mindestalter und den Hinweis zum Training, jeweils mit Link zur Quelle. Das ist kein Rechtsrat: lies die Bedingungen deines Anbieters selbst, besonders bei Mistral Vibe (dort ist die Einstufung „unklar“).
 - Deine Fotos und Texte gehen dabei an den Anbieter des Abos. Fotografiere keine Namen oder Personendaten mit.
-- Das gibt es nur in der Version **privat** und **genut**, nicht in der Schul-Version.
+- Das gibt es nur in der Version **privat** und **genut**.
 
 ---
 
@@ -262,6 +262,18 @@ Im Schritt **Export** ist beim Herunterladen der Haken **„Zum Importieren für
 
 Die Datei funktioniert auch ohne genUt als normale Lernseite, du kannst sie also genauso verschicken wie jede andere Lernseite.
 
+### Unterricht mit der Klasse (Lernraum)
+
+Als Lehrperson machst du deinen Laptop für eine Stunde zum Lernraum. Stelle unter **Einstellungen → Daten, Module und Info** auf „Unterrichten“ (genUt fragt beim ersten Start danach) und klicke auf der Startseite auf **Unterricht starten**.
+
+- **Beitreten:** Die Klasse kommt mit Link oder QR-Code herein, nur mit Browser und einem Namen. Du kannst den Raum absperren und Personen entfernen.
+- **Freigeben:** Lernseiten und Dateien erscheinen live bei allen. Sichtbar ist nur, was du freigibst.
+- **Live-Fragen:** Du wählst Quizfragen aus, alle antworten im eigenen Tempo. **Wo hakt die Klasse?** zeigt die schwierigsten Fragen zuerst, nur als Summen ohne Namen. Auf Klick schreibt deine KI dazu eine neue Erklärung und Übungen.
+- **Chat:** für alle im Raum. Du kannst löschen, stummschalten und pausieren.
+- **Verbinden:** Wer selbst genUt hat, fügt den Link unter **Verbinden** ein und übernimmt Lernseiten in die eigenen Projekte.
+
+Die Verbindung läuft über einen kostenlosen Tunnel von Cloudflare, ohne Konto und ohne Garantie. Das Programm dafür (`cloudflared`, 20 bis 60 MB) lädt genUt beim ersten Unterricht. **Sperrt das Schulnetz den Tunnel** (er braucht Port 7844 nach außen), hilft der Hotspot deines Handys oder **Im selben WLAN starten**. Mit dem Beenden oder dem Schließen von genUt ist der Link tot.
+
 ### Formelsammlung als PDF
 
 Öffne das Projekt, wechsle zum Schritt **Formelsammlung**, wähle die gewünschten Formeln aus und klicke auf **PDF erstellen**. Das PDF ist A4, hat zwei Spalten und ist schwarz-weiß; bei jeder Formel kannst du optional die Variablen und eine Erklärung mit ausdrucken lassen. Die dafür nötigen Node-Pakete werden beim Setup mitinstalliert.
@@ -407,6 +419,7 @@ Du kannst genUt jederzeit wieder entfernen. Es wird nur entfernt, was zu genUt g
 - Bei **Weitere Anbieter mit Abo-Programm** (Codex, Grok, Vibe) gehen Fotos und Texte an den Anbieter des Abos. genUt speichert dafür nichts: die Anmeldung liegt beim Programm.
 - Bei **Lokal** (und bei LM Studio) verlässt nichts deinen Computer.
 - Einmal am Tag fragt genUt bei GitHub nach einer neuen Version (abschaltbar). Dabei wird nichts über dich mitgeschickt außer der Anfrage selbst.
+- Im **Lernraum** stehen Namen, Chat und einzelne Antworten nur im Arbeitsspeicher und sind nach dem Unterricht weg. Gespeichert wird allein die Auswertung ohne Namen. Die Verbindung läuft über Cloudflare, das technisch mitlesen kann. Im selben WLAN geht es ohne Cloudflare, aber unverschlüsselt.
 - Die fertige Lernseite enthält keine Tracker und lädt nichts nach.
 
 ---
@@ -424,6 +437,7 @@ Du kannst genUt jederzeit wieder entfernen. Es wird nur entfernt, was zu genUt g
 | Setup bricht ab | Die letzten Zeilen der Fehlermeldung lesen. Ausführliche Protokolle stehen in `.werkzeuge/pip.log` und `.werkzeuge/npm.log`. |
 | genUt startet nicht | Mit `start.bat` bzw. `./start.sh` starten, dann siehst du die Meldungen. Das Protokoll des Fensters steht in `.werkzeuge/fenster/server.log`. |
 | Port 8765 belegt | In `config.toml` unter `[server]` einen anderen `port` eintragen. |
+| „Dein Netz lässt den Tunnel vermutlich nicht durch“ | Das Netz sperrt den Weg für den Lernraum. Laptop mit dem Handy-Hotspot verbinden oder **Im selben WLAN starten**. |
 | Diagramm zeigt nur Text | Projekt einmal im Tool unter **Vorschau** öffnen, dann wird es gezeichnet und gespeichert. |
 | Transkript schlecht | Besseres Foto (Licht, gerade, scharf) oder Text im Editor korrigieren und **Neu transkribieren**. |
 

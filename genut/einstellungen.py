@@ -79,6 +79,7 @@ EINSTELLUNGEN: tuple[Einstellung, ...] = (
     _e("standards", "standards", "erklaerstil", "wahl", "Erklärstil", werte=("knapp", "ausfuehrlich")),
     _e("standards", "standards", "max_korrekturrunden", "int", "Korrekturrunden", min=0, max=5),
     _e("standards", "standards", "farbschema", "wahl", "Farbschema der Lernseite", werte=("standard", *_SCHEMEN)),
+    _e("daten", "app", "rolle", "wahl", "Ich benutze genUt zum", werte=("lernen", "unterrichten"), modul="lernraum"),
     _e("daten", "funktionen", "lernplan", "bool", "Lernplan", modul="lernplan"),
     _e("daten", "funktionen", "austausch", "bool", "Projekte teilen", modul="austausch"),
     _e("daten", "funktionen", "pruefung", "wahl", "Mündliche Prüfung", werte=_AN_AUS_AUTO, modul="pruefung"),

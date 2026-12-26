@@ -16,10 +16,17 @@
   /* ---------------- Speicher (pro Gerät, optional) ---------------- */
   const KEY = 'genut:' + DATEN.slug;
   let store = { gelesen: {}, geloest: {}, gewusst: {}, quiz: {}, theme: 'auto', letztesThema: null };
-  try { const raw = localStorage.getItem(KEY); if (raw) store = Object.assign(store, JSON.parse(raw)); } catch (e) { /* nicht verfügbar */ }
+  // Im Lernraum (016) hat die Seite keinen Speicher. Die Raumseite gibt den letzten Stand im Namen des Rahmens mit und
+  // merkt sich Änderungen im Browser des Schülers; ein Stand von woanders zählt nur ohne eigenen Speicher.
+  const RAUM = 'genut-stand:';
+  try { const raw = localStorage.getItem(KEY); if (raw) store = Object.assign(store, JSON.parse(raw)); } catch (e) {
+    try { if (window.name.startsWith(RAUM)) store = Object.assign(store, JSON.parse(window.name.slice(RAUM.length))); } catch (e2) { /* ohne Stand weiter */ }
+  }
   store.quiz = store.quiz || {};
   DATEN.quiz = DATEN.quiz || [];
-  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) { /* ignorieren */ } };
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) {
+    if (window.parent !== window) window.parent.postMessage({ art: 'genut-stand', stand: store }, '*');   // nur Häkchen, nichts Geheimes
+  } };
 
   /* ---------------- Farbschema ---------------- */
   const THEMES = ['auto', 'light', 'dark'];

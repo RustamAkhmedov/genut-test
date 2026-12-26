@@ -7,7 +7,7 @@ import time
 
 from fastapi import APIRouter, Depends, HTTPException
 
-from ... import hinweise, installation
+from ... import funktionen, hinweise, installation
 from ...schutz import schreibschutz
 from . import start
 
@@ -47,6 +47,7 @@ def _serve_beenden() -> None:
 
     time.sleep(0.3)   # die Antwort ist dann beim Aufrufer
     server.JOBS.alle_abbrechen(start.ABBRUCHFRIST_S)
+    funktionen.beenden_alle()   # `_exit` überspringt das Herunterfahren des Servers
     installation.pid_datei_loeschen()
     _exit(0)
 

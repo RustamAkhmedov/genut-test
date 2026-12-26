@@ -32,6 +32,7 @@ GUELTIG = {
     "standards.erklaerstil": "ausfuehrlich",
     "standards.max_korrekturrunden": 5,
     "standards.farbschema": "wald",
+    "app.rolle": "unterrichten",
     "funktionen.lernplan": False,
     "funktionen.austausch": False,
     "funktionen.pruefung": False,

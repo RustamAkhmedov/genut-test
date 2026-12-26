@@ -1,0 +1,237 @@
+"""Was von außen erreichbar ist (specs/016-lernraum/contracts/raum.md, research R3 bis R5).
+
+Eine eigene kleine App statt einer Freigabeliste im genUt-Server: Was hier nicht steht, gibt es am Raum nicht. Alles
+außer den Routen aus `routen()`, auch ein falsches Geheimnis oder eine falsche Methode, ergibt dieselbe 404-Seite.
+Wer eine Route ergänzt, trägt sie zuerst in `contracts/raum.md` ein, ein Test vergleicht die Liste.
+"""
+from __future__ import annotations
+
+import gzip
+import json
+import secrets
+from pathlib import Path
+
+from fastapi import FastAPI, Request
+from fastapi.responses import FileResponse, Response
+from starlette.exceptions import HTTPException
+
+from ... import farbschemata
+from .zustand import Abgelehnt, Freigabe, Raum, Teilnehmer
+
+OBERFLAECHE = Path(__file__).resolve().parent / "oberflaeche"
+MAX_KOERPER = 4096
+SITZUNG = "X-Raum-Sitzung"
+KOPFZEILEN = {"X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer", "Cache-Control": "no-store",
+              "X-Robots-Tag": "noindex"}
+CSP_RAUM = ("default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; "
+            "connect-src 'self'; frame-src 'self'; frame-ancestors http://127.0.0.1:* http://localhost:*; "
+            "base-uri 'none'; form-action 'none'")
+# Eigener, leerer Ursprung: Die Lernseite kommt weder an den Speicher des Raums noch an seine Schnittstelle (R5)
+CSP_LERNSEITE = "sandbox allow-scripts allow-downloads allow-modals allow-popups"
+STATUS = {"abgesperrt": 403, "entfernt": 403, "voll": 409, "name": 422, "geraet": 422, "zu_viele": 429,
+          "geschlossen": 409, "frage": 422,
+          "text": 422, "stumm": 403, "pausiert": 403, "sitzung": 403, "zu_schnell": 429, "kein_raum": 409}
+NEUTRAL = ('<!doctype html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width">'
+           "<title>Nicht gefunden</title><p>Hier gibt es nichts. Der Link stimmt nicht oder der Unterricht ist vorbei.</p>")
+
+
+class _Fehler(Exception):
+    def __init__(self, status: int, grund: str):
+        self.status, self.grund = status, grund
+
+
+def _nicht_gefunden() -> Response:
+    return Response(NEUTRAL, 404, media_type="text/html")
+
+
+def _packen(request: Request, inhalt: bytes, typ: str, **kopf: str) -> Response:
+    """Klein übertragen: Alles geht über den Upload der Lehrperson."""
+    if len(inhalt) > 600 and "gzip" in request.headers.get("accept-encoding", ""):
+        inhalt = gzip.compress(inhalt, 6, mtime=0)
+        kopf["Content-Encoding"] = "gzip"
+    return Response(inhalt, media_type=typ, headers={**kopf, "Vary": "Accept-Encoding"})
+
+
+def _json(request: Request, daten: dict) -> Response:
+    return _packen(request, json.dumps(daten, ensure_ascii=False, separators=(",", ":")).encode("utf-8"), "application/json")
+
+
+async def _koerper(request: Request) -> dict:
+    """JSON-Objekt mit höchstens 4 KB. Nur `application/json`: Das kann eine Seite mit fremdem Ursprung (auch eine
+    freigegebene Lernseite) nicht ohne Vorabfrage schicken, und die beantwortet der Raum nicht."""
+    if request.headers.get("content-type", "").split(";")[0].strip().lower() != "application/json":
+        raise _Fehler(415, "form")
+    roh = bytearray()
+    async for stueck in request.stream():
+        roh += stueck
+        if len(roh) > MAX_KOERPER:
+            raise _Fehler(413, "zu_gross")
+    try:
+        daten = json.loads(roh)
+    except (ValueError, RecursionError):
+        raise _Fehler(422, "form") from None
+    if not isinstance(daten, dict):
+        raise _Fehler(422, "form")
+    return daten
+
+
+def _seit(request: Request) -> int:
+    wert = request.query_params.get("seit", "")
+    return int(wert) if wert.isascii() and wert.isdigit() and len(wert) < 16 else 0
+
+
+def _datei(request: Request, pfad: Path, typ: str, name: str | None, csp: str | None = None) -> Response:
+    """Fertige Datei, gepackt, wenn daneben eine `.gz` liegt."""
+    kopf = {"Vary": "Accept-Encoding"}
+    if csp:
+        kopf["Content-Security-Policy"] = csp
+    gepackt = pfad.with_name(pfad.name + ".gz")
+    if "gzip" in request.headers.get("accept-encoding", "") and gepackt.is_file():
+        pfad, kopf["Content-Encoding"] = gepackt, "gzip"
+    if not pfad.is_file():
+        return _nicht_gefunden()   # eben zurückgenommen
+    return FileResponse(pfad, media_type=typ, filename=name, headers=kopf)
+
+
+TYPEN = {".pdf": "application/pdf", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp",
+         ".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+         ".pptx": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+         ".xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+         ".odt": "application/vnd.oasis.opendocument.text", ".txt": "text/plain; charset=utf-8"}
+HTML = "text/html; charset=utf-8"
+
+
+def routen(raum: Raum) -> FastAPI:
+    """Die vollständige Liste, Pfade ohne `/r/<geheimnis>`."""
+    app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None, redirect_slashes=False)
+    # Einmal je Raum lesen: feste Dateien, keine Pfade aus der Anfrage. Die Farben sind dieselben wie in App und Lernseite.
+    fest = {n: (OBERFLAECHE / n).read_bytes() for n in ("raum.html", "raum.css", "raum.js", "texte.js")}
+    terrakotta = "\n".join(farbschemata.css().splitlines()[:3])
+    fest["raum.css"] = terrakotta.encode("utf-8") + b"\n" + fest["raum.css"]
+
+    def person(request: Request) -> Teilnehmer:
+        t = raum.person(request.headers.get(SITZUNG))
+        if t is None:
+            raise _Fehler(403, "sitzung")
+        raum.gesehen(t)
+        return t
+
+    def freigabe(request: Request, fid: str) -> Freigabe | None:
+        """`None` auch bei falschem Abruf: Von außen sieht beides gleich aus wie etwas, das es nicht gibt."""
+        return raum.freigabe(fid) if raum.person_abruf(request.query_params.get("a")) else None
+
+    @app.get("/")
+    async def seite(request: Request):
+        return _packen(request, fest["raum.html"], HTML, **{"Content-Security-Policy": CSP_RAUM})
+
+    @app.get("/raum.css")
+    async def css(request: Request):
+        return _packen(request, fest["raum.css"], "text/css; charset=utf-8")
+
+    @app.get("/raum.js")
+    async def js(request: Request):
+        return _packen(request, fest["raum.js"], "text/javascript; charset=utf-8")
+
+    @app.get("/texte.js")
+    async def texte(request: Request):
+        return _packen(request, fest["texte.js"], "text/javascript; charset=utf-8")
+
+    @app.get("/da")
+    async def da(request: Request):
+        return _json(request, {"kennung": raum.kennung, "offen": raum.zustand == "offen"})
+
+    @app.post("/beitreten")
+    async def beitreten(request: Request):
+        try:
+            raum.versuch_zaehlen()
+            daten = await _koerper(request)
+            t = raum.beitreten(daten.get("name"), daten.get("geraet"))
+        except Abgelehnt as e:
+            raise _Fehler(STATUS[e.grund], e.grund) from None
+        return _json(request, {"id": t.id, "name": t.name, "sitzung": t.sitzung, "abruf": t.abruf})
+
+    @app.get("/stand")
+    async def stand(request: Request):
+        t = person(request)
+        return _json(request, {"beendet": True} if raum.zustand == "beendet" else raum.stand_aussen(t, _seit(request)))
+
+    @app.post("/antwort")
+    async def antwort(request: Request):
+        t = person(request)
+        daten = await _koerper(request)
+        try:
+            return _json(request, raum.antworten(t, daten.get("paket"), daten.get("frage"), daten.get("option")))
+        except Abgelehnt as e:
+            raise _Fehler(STATUS[e.grund], e.grund) from None
+
+    @app.post("/chat")
+    async def chat(request: Request):
+        t = person(request)
+        daten = await _koerper(request)
+        try:
+            raum.schreiben(t, daten.get("text"))
+        except Abgelehnt as e:
+            raise _Fehler(STATUS[e.grund], e.grund) from None
+        return Response(status_code=204)
+
+    @app.get("/lernseite/{id}")
+    async def lernseite(request: Request, id: str):  # noqa: A002
+        f = freigabe(request, id)
+        if f is None or f.ansicht is None:
+            return _nicht_gefunden()
+        return _datei(request, f.ansicht, HTML, None, CSP_LERNSEITE)
+
+    @app.get("/laden/{id}")
+    async def laden(request: Request, id: str):  # noqa: A002
+        f = freigabe(request, id)
+        if f is None:
+            return _nicht_gefunden()
+        typ = HTML if f.art == "lernseite" else TYPEN.get(Path(f.dateiname).suffix.lower(), "application/octet-stream")
+        return _datei(request, f.laden, typ, f.dateiname, CSP_LERNSEITE)
+
+    @app.exception_handler(_Fehler)
+    async def fehler(_request: Request, e: _Fehler):
+        if raum.zustand == "beendet":
+            return _nicht_gefunden()
+        return Response(json.dumps({"fehler": e.grund}), e.status, media_type="application/json")
+
+    @app.exception_handler(HTTPException)   # keine Route oder falsche Methode
+    async def keine_route(_request: Request, _e: HTTPException):
+        return _nicht_gefunden()
+
+    return app
+
+
+def raum_app(raum: Raum):
+    """ASGI-App für den eigenen Port: prüft `Host` und Geheimnis, bevor eine Route die Anfrage sieht."""
+    innen = routen(raum)
+
+    async def app(scope, receive, send):
+        if scope["type"] != "http":
+            if scope["type"] == "websocket":
+                await send({"type": "websocket.close", "code": 1000})
+            return
+
+        async def mit_kopfzeilen(nachricht):
+            if nachricht["type"] == "http.response.start":
+                eigene = {n.lower().encode(): w.encode() for n, w in KOPFZEILEN.items()}
+                nachricht = {**nachricht, "headers": [*((n, w) for n, w in nachricht.get("headers", []) if n.lower() not in eigene),
+                                                      *eigene.items()]}
+            await send(nachricht)
+
+        antwort = _nicht_gefunden()
+        host = next((w.decode("latin-1").lower() for n, w in scope["headers"] if n == b"host"), "")
+        teile = scope["path"].split("/", 3)   # "", "r", <geheimnis>, <rest>
+        if (host in raum.hosts() and len(teile) >= 3 and teile[1] == "r"
+                and secrets.compare_digest(teile[2].encode("utf-8", "replace"), raum.geheimnis.encode())):
+            if raum.zustand == "beendet" and teile[3:] != ["stand"]:
+                pass
+            elif len(teile) == 3:
+                if scope["method"] == "GET":   # ohne Schrägstrich gingen raum.js und raum.css ins Leere
+                    antwort = Response(status_code=307, headers={"Location": f"/r/{raum.geheimnis}/"})
+            else:
+                antwort = innen
+                scope = {**scope, "path": "/" + teile[3], "raw_path": ("/" + teile[3]).encode("utf-8", "replace"), "root_path": ""}
+        await antwort(scope, receive, mit_kopfzeilen)
+
+    return app

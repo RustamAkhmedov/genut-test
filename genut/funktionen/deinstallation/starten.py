@@ -20,7 +20,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Callable
 
-from ... import config, installation
+from ... import config, funktionen, installation
 from ...prozess import CREATE_NEW_PROCESS_GROUP, CREATE_NO_WINDOW, ohne_fenster
 from . import sicherung
 
@@ -153,6 +153,7 @@ def bericht_pfad(jetzt: datetime | None = None) -> Path:
 
 def _beenden() -> None:
     try:
+        funktionen.beenden_alle()   # ein laufender Lernraum hielte Dateien im genUt-Ordner offen
         _pid_loeschen()
     except BaseException:  # noqa: BLE001  nichts darf das Beenden verhindern
         pass

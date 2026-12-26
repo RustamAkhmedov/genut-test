@@ -1,0 +1,134 @@
+/* Modul „lernraum“ (Feature 016), Seite der Lehrperson. Nur Tokens aus ui/app.css, Präfix lr-. */
+.lr-seite .schritt-kopf h1{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
+.lr-seite .schritt-kopf .chip{letter-spacing:0;font-size:.8125rem;padding:5px 10px}
+.lr-seite .block h2{font-size:1.15rem;margin-bottom:12px}
+.lr-wege{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr))}
+.lr-wege .block{display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:20px}
+.lr-wege p{margin:0;max-width:44ch}
+.lr-wege .btn{margin-top:auto}
+.lr-warten{display:flex;flex-direction:column;gap:10px;max-width:44rem}
+.lr-warten p{margin:0}
+.lr-warten progress{width:100%;height:8px;accent-color:var(--accent)}
+.lr-fehler{margin:0 0 20px;max-width:60rem}
+.lr-fehler p{margin:0}.lr-fehler p+p{margin-top:4px}
+.lr-meldungen .hinweis-box{margin:0 0 16px}
+
+.lr-raster{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+@media (min-width:820px){.lr-raster{grid-template-columns:minmax(0,20rem) minmax(0,1fr);grid-template-rows:auto 1fr}.lr-rein{grid-row:1/3}}
+.lr-rein{display:flex;flex-direction:column;gap:12px;align-self:start}
+.lr-rein h2{margin:0}
+.lr-qr{display:block;width:100%;max-width:20rem;padding:0;border:0;border-radius:12px;background:#fff;cursor:zoom-in;overflow:hidden;line-height:0}
+.lr-qr img{width:100%;height:auto;aspect-ratio:1}
+.lr-seite input.lr-link{width:100%;font:.8125rem/1.4 var(--mono)}
+.lr-zahl{color:var(--leise);font:.9375rem/1 var(--mono)}
+
+.lr-klasse,.lr-freigaben{list-style:none;margin:0;padding:0}
+.lr-klasse{display:grid;gap:0 20px;grid-template-columns:repeat(auto-fill,minmax(min(100%,19rem),1fr));max-height:22rem;overflow-y:auto}
+.lr-klasse li,.lr-freigaben li{display:flex;align-items:center;gap:8px;min-height:44px;border-top:1px solid var(--border)}
+.lr-klasse li.muted,.lr-freigaben li.muted{border:0;min-height:0}
+.lr-klasse li.weg .lr-name{color:var(--leise)}
+.lr-name{flex:1;min-width:0;overflow-wrap:anywhere}
+.lr-freigaben li{flex-wrap:wrap;padding:8px 0}
+.lr-freigaben .lr-name{flex:1 1 12rem;display:flex;flex-direction:column}
+.lr-freigaben strong{font-weight:600;color:var(--ink)}
+.lr-freigeben{display:grid;gap:12px 24px;margin-bottom:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,17rem),1fr))}
+.lr-projekt{display:flex;gap:8px;align-items:flex-start}
+.lr-projekt select{flex:1;min-width:0;min-height:44px;text-overflow:ellipsis}
+.lr-datei p{margin:6px 0 0}
+
+/* Chat */
+.lr-stumm.btn{border-color:var(--warn);background:var(--warn-soft);color:var(--ink)}
+.lr-chat{grid-column:1/-1}
+.lr-chat-kopf{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;margin-bottom:12px}
+.lr-seite .lr-chat-kopf h2{margin:0}
+.lr-nachrichten{list-style:none;margin:0 0 12px;padding:0 16px;max-height:24rem;overflow-y:auto;background:var(--surface);border:1px solid var(--border);border-radius:var(--r)}
+.lr-nachrichten li{display:flex;align-items:flex-start;gap:8px;padding:8px 0;overflow:hidden}.lr-nachrichten li+li{border-top:1px solid var(--border)}
+.lr-nachrichten .von-lehrperson{margin:0 -16px;padding:8px 16px;background:var(--accent-soft)}
+.lr-nachricht-kopf{display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px;margin:0;font-size:.875rem}
+.lr-nachricht-kopf strong{color:var(--ink)}.lr-seite .lr-nachricht-kopf .chip{background:var(--accent);color:var(--on-accent);letter-spacing:0}
+.lr-nachricht-kopf time{font:.75rem/1.3 var(--mono);color:var(--leise)}
+.lr-nachricht{margin:0;white-space:pre-line}
+.lr-chat-form{display:flex;gap:8px}.lr-chat-form input{flex:1;min-width:0}
+.lr-chat.pausiert .lr-pause{border-color:var(--warn);background:var(--warn-soft)}
+
+/* Live-Fragen und „Wo hakt die Klasse?“ */
+.lr-fragen{grid-column:1/-1}
+.lr-seite>.lr-fragen,.lr-fruehere{margin-top:16px}
+.lr-text{margin:0 0 12px;max-width:60ch}
+.lr-fragen .lr-projekt{max-width:36rem}
+.lr-fragen-kopf{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin-bottom:12px}
+.lr-fragen-kopf .lr-name{flex:1 1 14rem}.lr-fragen-kopf strong{color:var(--ink)}
+.lr-fragen-kopf .lr-geantwortet{display:block}
+.lr-fragen-kopf .lr-projekt{flex:1 1 100%}
+.lr-hakt{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.lr-hakt>li{min-width:0;padding:14px 18px 16px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r)}
+.lr-hakt-kopf{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px}
+.lr-hakt-zahl{font:.8125rem/1.4 var(--mono);color:var(--leise)}
+.lr-hakt-zahl strong{font-size:1rem;color:var(--ink)}.lr-hakt .schwer .lr-hakt-zahl strong{color:var(--err)}
+.lr-hakt-frage{margin:6px 0 12px;font-size:1.0625rem;color:var(--ink)}
+.lr-verteilung{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.lr-verteilung>li{display:grid;grid-template-columns:1.75rem minmax(0,1fr) auto minmax(4rem,24%) 2.25rem;align-items:center;gap:4px 12px;min-height:36px;padding:4px 10px;border-radius:8px}
+.lr-verteilung>li.richtig{background:var(--ok-soft)}.lr-verteilung>li.haeufig{background:var(--err-soft)}
+.lr-buchstabe{font:600 .875rem/1 var(--mono);color:var(--leise)}
+.lr-merke{font:.75rem/1.3 var(--mono);color:var(--ink)}
+.lr-balken{height:10px;border-radius:99px;background:var(--surface-2);overflow:hidden}
+.lr-balken i{display:block;height:100%;background:var(--muted);transition:width 300ms}
+.richtig .lr-balken i{background:var(--ok)}.haeufig .lr-balken i{background:var(--err)}
+.lr-anzahl{font:.875rem/1 var(--mono);text-align:right;color:var(--ink)}
+@media (max-width:640px){.lr-verteilung>li{grid-template-columns:1.5rem minmax(0,1fr) 2.25rem;padding:6px 8px}.lr-merke{grid-column:2;grid-row:2}.lr-merke:empty{display:none}.lr-balken{grid-column:2;grid-row:3}.lr-anzahl{grid-column:3;grid-row:1}}
+.lr-hakt-fuss{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:8px 16px;margin-top:10px}
+.lr-hakt-fuss details{flex:1 1 16rem;min-width:0}.lr-hakt-fuss summary{min-height:36px;align-content:center;cursor:pointer;color:var(--leise)}
+.lr-auftrag:not(:empty){margin-top:16px}
+.lr-neu-fertig p{margin:0 0 8px}
+.lr-prosa{min-width:0;overflow-wrap:anywhere}
+.lr-prosa>:first-child{margin-top:0}.lr-prosa>:last-child{margin-bottom:0}.lr-prosa p{margin:.4em 0}
+.lr-prosa code{font-family:var(--mono);font-size:.88em}
+.lr-prosa pre{margin:.5em 0;padding:10px 14px;border-radius:10px;background:#2a231e;color:#f1e8dc;overflow-x:auto;font:.875rem/1.5 var(--mono)}
+.lr-prosa table{display:block;overflow-x:auto;border-collapse:collapse}.lr-prosa th,.lr-prosa td{padding:4px 10px;border:1px solid var(--border)}
+.lr-prosa mjx-container[display="true"],.lr-prosa mjx-container[breit]{max-width:100%;overflow-x:auto;overflow-y:hidden}
+.lr-prosa mjx-container[breit]{display:inline-block;vertical-align:middle}
+.lr-prosa .badge{font:.75rem/1.3 var(--mono);padding:2px 7px;border-radius:99px;background:var(--surface-2);color:var(--leise)}
+.lr-prosa .badge.ok{background:var(--ok-soft);color:var(--ok)}.lr-prosa .badge.warn{background:var(--warn-soft);color:var(--warn)}.lr-prosa .badge.err{background:var(--err-soft);color:var(--err)}
+
+.lr-wahl legend{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;width:100%}
+.lr-wahl .hinweis-box{margin:0}
+.lr-wahl-frage{display:flex;align-items:flex-start;gap:12px;padding:10px 0;border-top:1px solid var(--border);cursor:pointer}
+.lr-wahl-frage input{flex:none;width:20px;height:20px;margin:2px 0 0;accent-color:var(--accent)}
+.lr-wahl-frage .lr-prosa{flex:1}
+
+.lr-gross-fragen{max-width:none;max-height:none;width:100vw;height:100dvh;border:0;border-radius:0;padding:3vh 4vw;background:var(--bg);font-size:clamp(1.05rem,1.5vw,1.6rem);overflow-y:auto}
+.lr-gross-kopf{display:flex;flex-wrap:wrap;align-items:center;gap:8px 24px;margin-bottom:2vh}
+.lr-gross-kopf h2{font-size:1.7em}.lr-gross-kopf .btn{margin-left:auto}
+.lr-gross-hinweis{margin:0 0 2vh}
+.lr-gross-fragen .lr-hakt-frage{font-size:1.1em}
+.lr-gross-fragen .lr-hakt-zahl,.lr-gross-fragen .lr-anzahl,.lr-gross-fragen .lr-buchstabe{font-size:.9em}.lr-gross-fragen .lr-hakt-zahl strong{font-size:1.3em}
+.lr-gross-fragen .eyebrow,.lr-gross-fragen .lr-merke{font-size:.75em}
+.lr-gross-fragen .lr-balken{height:.8em}
+
+.lr-gross{max-width:none;max-height:none;width:100vw;height:100dvh;border:0;border-radius:0;background:#fff;color:#1b1714}
+.lr-gross[open]{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2vh;padding:2vh 4vw}
+.lr-gross p{margin:0;text-align:center}
+.lr-gross p:first-child{font:600 clamp(1.2rem,3vh,2rem)/1.2 var(--serif)}
+.lr-gross img{width:min(66vh,90vw);height:auto;aspect-ratio:1}
+.lr-gross .lr-gross-link{font:clamp(.9rem,1.7vw,1.6rem)/1.35 var(--mono);overflow-wrap:anywhere;max-width:100%}
+.lr-gross .btn{color:#1b1714;border-color:#8f8070}
+
+.lr-leiste{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:8px max(var(--rand),calc((100vw - var(--breite))/2 + var(--rand)));background:var(--ok-soft);border-bottom:1px solid var(--ok);color:var(--ink);font-size:.92rem}
+.lr-leiste p{margin:0}
+
+/* Frage beim ersten Start */
+.lr-rolle-wahl{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr))}
+.lr-rolle-wahl .btn{flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:6px;padding:16px 18px;border-radius:var(--r);font-family:inherit;white-space:normal;text-align:left}
+.lr-rolle-wahl strong{font-size:1.0625rem;color:var(--ink)}
+.lr-rolle-wahl span{font-size:.9375rem;line-height:1.45;color:var(--text)}
+
+/* Verbinden: der Raum einer anderen Person */
+.lr-verbinden form{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px;max-width:44rem;padding:20px}
+.lr-verbinden .feld{flex:1 1 18rem;margin:0}.lr-verbinden .feld input{width:100%}
+.lr-verbinden-fehler{flex:1 1 100%;margin:0;color:var(--err)}.lr-verbinden-fehler:empty{display:none}
+.lr-raum-kopf{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin-bottom:10px}
+.lr-raum-kopf h1{font-size:1.35rem}.lr-raum-kopf span{overflow-wrap:anywhere}.lr-raum-kopf .btn{margin-left:auto}
+.lr-raum-meldung:empty{display:none}
+.lr-raum-meldung{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin-bottom:10px}
+.lr-raum-meldung.fehler{color:var(--err)}.lr-raum-meldung p{margin:0;flex:1 1 100%}
+.lr-im-raum iframe{display:block;width:100%;height:max(26rem,calc(100dvh - 12rem));border:1px solid var(--border);border-radius:var(--r);background:var(--bg)}

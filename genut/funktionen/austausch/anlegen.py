@@ -5,11 +5,11 @@ import os
 import shutil
 import tempfile
 import threading
-import unicodedata
 from datetime import datetime
 from pathlib import Path
 
 from ...config import laden, projekte_ordner
+from ...hochladen import basisname
 from ...pipeline import Pipeline
 from ...projekt import Projekt, atomar_schreiben
 from .einlesen import Geprueft
@@ -25,9 +25,7 @@ _sperre = threading.Lock()  # sonst wählen zwei gleichzeitige Importe denselben
 
 def _dateiname(roh: str) -> str:
     """Basisname ohne Pfad und Steuerzeichen, höchstens 120 Zeichen."""
-    name = (roh or "").replace("\\", "/").rsplit("/", 1)[-1]
-    name = "".join(c for c in name if not unicodedata.category(c).startswith("C")).strip()
-    return name[:MAX_DATEINAME] or "unbekannt.html"
+    return basisname(roh)[:MAX_DATEINAME] or "unbekannt.html"
 
 
 def _ordner() -> set[Path]:

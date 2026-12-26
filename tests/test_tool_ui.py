@@ -2474,6 +2474,8 @@ def test_tour_nach_dem_ersten_verstanden_escape_meldet_gesehen(seite):
     pg.reload()
     pg.wait_for_selector("dialog#hinweis[open]")
     pg.click('dialog#hinweis [data-aktion="verstanden"]')
+    pg.wait_for_selector(".lr-rolle[open]")            # Feature 016: davor die Frage nach der Rolle
+    pg.keyboard.press("Escape")
     pg.wait_for_selector(".driver-popover.genut-tour")
     n = _schritte_erwartet(pg)
     assert f"1 von {n}" in pg.inner_text(".driver-popover")

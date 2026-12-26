@@ -1,0 +1,70 @@
+"""Attrappe von `cloudflared` für Tests ohne Netz: gleiche Aufrufzeile, gleiche Meldungen, eigener kleiner Port-Umleiter.
+
+Die „Adresse“ ist `http://127.0.0.1:<port>`; endet die Attrappe, ist sie tot wie beim echten Tunnel. Verhalten über
+`GENUT_ATTRAPPE`: `gut` (Standard), `nur_http2`, `nie`, `endet`, `faellt_um` (endet kurz nach dem Verbinden),
+`trennt` (verliert die Verbindung und kommt wieder).
+"""
+import os
+import socket
+import sys
+import threading
+import time
+
+
+def sag(text: str) -> None:
+    print(f"2026-12-25T10:00:00Z INF {text}", file=sys.stderr, flush=True)
+
+
+def pumpen(a: socket.socket, b: socket.socket) -> None:
+    try:
+        while daten := a.recv(65536):
+            b.sendall(daten)
+    except OSError:
+        pass
+    finally:
+        for s in (a, b):
+            try:
+                s.shutdown(socket.SHUT_RDWR)
+            except OSError:
+                pass
+
+
+def umleiten(lauscher: socket.socket, ziel: int) -> None:
+    while True:
+        c, _ = lauscher.accept()
+        try:
+            z = socket.create_connection(("127.0.0.1", ziel))
+        except OSError:
+            c.close()
+            continue
+        for paar in ((c, z), (z, c)):
+            threading.Thread(target=pumpen, args=paar, daemon=True).start()
+
+
+def main() -> None:
+    arg = sys.argv[1:]
+    assert arg[0] == "tunnel" and "--no-autoupdate" in arg and "--config" in arg
+    art, ziel = arg[arg.index("--protocol") + 1], int(arg[arg.index("--url") + 1].rsplit(":", 1)[1])
+    verhalten = os.environ.get("GENUT_ATTRAPPE", "gut")
+    if verhalten == "endet":
+        sag('failed to request quick Tunnel: Post "https://api.trycloudflare.com/tunnel"')
+        sys.exit(1)
+    lauscher = socket.create_server(("127.0.0.1", 0))
+    sag(f"|  http://127.0.0.1:{lauscher.getsockname()[1]}  |")
+    if verhalten == "nie" or (verhalten == "nur_http2" and art == "quic"):
+        time.sleep(60)
+    sag(f"Registered tunnel connection connIndex=0 protocol={art}")
+    threading.Thread(target=umleiten, args=(lauscher, ziel), daemon=True).start()
+    if verhalten == "faellt_um":
+        time.sleep(1)
+        sys.exit(1)
+    if verhalten == "trennt":
+        time.sleep(1)
+        sag("Lost connection with the edge")
+        time.sleep(1)
+        sag("Registered tunnel connection connIndex=0")
+    time.sleep(600)
+
+
+if __name__ == "__main__":
+    main()

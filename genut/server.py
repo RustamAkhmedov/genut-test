@@ -51,6 +51,7 @@ from .schema import Dokument, Einstellungen, ProjektMeta
 async def _lebenslauf(_app: FastAPI):
     protokolle.beim_start()   # Projekt-Protokolle älter als 30 Tage löschen, im Hintergrund (Feature 013)
     yield
+    await asyncio.to_thread(funktionen.beenden_alle)   # z. B. einen laufenden Lernraum schließen (Feature 016)
 
 
 app = FastAPI(title="genUt", docs_url="/api/docs", redoc_url=None, lifespan=_lebenslauf)

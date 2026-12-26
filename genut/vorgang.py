@@ -138,8 +138,6 @@ def genut_version() -> str:
 
 def ausgabe() -> str:
     v = WURZEL / "versionen"
-    if (v / "schule.toml").exists():
-        return "schule"
     if (v / "privat.toml").exists():
         return "privat"
     return "genut"

@@ -1,0 +1,115 @@
+/* Raumseite für Schüler. Farben kommen davor aus genut/farbschemata.py (Terrakotta), Gestaltung nach ui/DESIGN.md. */
+:root{
+  --serif:Georgia,"Times New Roman",serif;--sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  --leise:color-mix(in srgb,var(--muted) 72%,var(--ink));--feld:color-mix(in srgb,var(--rand-feld) 55%,var(--muted));
+  --rand:clamp(1rem,4vw,2.5rem);--klick:160ms;accent-color:var(--accent);
+}
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+html.blatt-offen{overflow:hidden}
+body{margin:0;min-height:100dvh;background:var(--bg);color:var(--text);font:1rem/1.55 var(--sans);-webkit-font-smoothing:antialiased;overflow-wrap:anywhere}
+[hidden]{display:none!important}
+h1,h2{font-family:var(--serif);font-weight:600;color:var(--ink);line-height:1.2;letter-spacing:-.012em;margin:0;text-wrap:balance}
+h1{font-size:clamp(1.75rem,1.4rem + 1.9vw,2.5rem);line-height:1.1}
+h2{font-size:1.2rem}
+p{margin:0}
+.leise{color:var(--leise)}
+.klein{font-size:.875rem}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:6px}
+.kopf{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:56px;padding:8px var(--rand);border-bottom:1px solid var(--border)}
+.marke{font:600 1.35rem/1 var(--serif);letter-spacing:-.02em;color:var(--ink)}
+.ich{font:.875rem/1.3 var(--mono);color:var(--leise);text-align:right;min-width:0}
+main{max-width:44rem;margin:0 auto;padding:clamp(28px,6vw,56px) var(--rand) 72px}
+section>h1+p{margin-top:10px}
+.leiste{padding:10px var(--rand);background:var(--warn-soft);border-bottom:1px solid var(--warn);color:var(--ink);font-size:.9375rem}
+.leiste.err{background:var(--err-soft);border-color:var(--err)}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 20px;border-radius:99px;border:1px solid var(--feld);background:transparent;color:var(--ink);font:.9375rem/1.25 var(--mono);text-decoration:none;cursor:pointer;transition:background-color var(--klick),border-color var(--klick)}
+.btn:hover{border-color:var(--ink)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.btn.primary:hover{background:color-mix(in srgb,var(--accent) 88%,var(--ink))}
+.btn.klein{min-height:40px;padding:0 14px;font-size:.8125rem;white-space:nowrap}
+.btn:disabled{opacity:.55;cursor:default}
+.reihe{display:flex;flex-wrap:wrap;gap:8px}
+
+form{display:flex;flex-direction:column;gap:10px;margin:28px 0 16px;max-width:26rem}
+label{font-weight:600}
+input[type=text]{font:inherit;font-size:1.125rem;min-height:50px;width:100%;padding:10px 14px;border:1px solid var(--feld);border-radius:8px;background:var(--surface);color:var(--text)}
+form .btn{margin-top:6px}
+.meldung{color:var(--err);font-size:.9375rem}
+
+.liste{list-style:none;margin:24px 0 0;padding:0;display:grid;gap:12px}
+.karte{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px 20px;padding:16px 20px;background:var(--surface);border:1px solid var(--border);border-radius:12px}
+.karte-text{flex:1 1 14rem;min-width:0}
+.chip{display:inline-block;vertical-align:.15em;font:.75rem/1.3 var(--mono);letter-spacing:0;padding:3px 8px;border-radius:99px;background:var(--accent-soft);color:var(--accent)}
+
+/* Live-Fragen: Maße der Antworten wie im Quiz der Lernseite */
+#fragen{margin-bottom:clamp(40px,8vw,64px);scroll-margin-top:16px}
+#fragenTitel:focus{outline:none}
+#fragenStand{margin:10px 0 14px}
+.frage{display:block}
+.frage-text{margin:6px 0 16px;font-size:1.125rem;color:var(--ink)}
+.optionen{display:grid;gap:8px}
+.optionen.wf{grid-template-columns:1fr 1fr}
+.option{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;min-height:52px;padding:10px 14px;border:1px solid var(--feld);border-radius:12px;background:var(--surface);color:var(--text);font:inherit;text-align:left;cursor:pointer;transition:border-color var(--klick)}
+.option:hover:not(:disabled),.option.gewaehlt{border-color:var(--accent)}
+.option:disabled{cursor:default}
+.option .prose{flex:1;min-width:0}
+.wf .option{justify-content:center;font-weight:600}
+.buchstabe{flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--surface-2);color:var(--ink);font:600 .875rem/1 var(--mono)}
+.option.richtig{border-color:var(--ok);background:var(--ok-soft)}.option.richtig .buchstabe{background:var(--ok);color:var(--surface)}
+.option.falsch{border-color:var(--err);background:var(--err-soft)}.option.falsch .buchstabe{background:var(--err);color:var(--surface)}
+.merke{font:.75rem/1.3 var(--mono);color:var(--ink)}
+.frage .meldung:not(:empty){margin-top:10px}
+.auskunft{margin-top:14px;padding:12px 16px;border-radius:12px;background:var(--ok-soft)}
+.auskunft.nok{background:var(--err-soft)}
+.auskunft strong{display:block;color:var(--ink)}
+.schritte{justify-content:flex-end;margin-top:16px}
+.frage h2+p{margin-top:8px}.frage p+p{margin-top:8px}
+
+/* Gerenderter Inhalt der Fragen (Formeln, Code, Tabellen) */
+.prose>:first-child{margin-top:0}.prose>:last-child{margin-bottom:0}
+.prose p{margin:.5em 0}.prose ul,.prose ol{margin:.5em 0;padding-left:1.3em}
+.prose code{font-family:var(--mono);font-size:.88em;background:var(--surface-2);padding:.1em .35em;border-radius:5px}
+.prose pre{margin:.6em 0;padding:10px 14px;border-radius:10px;background:#2a231e;color:#f1e8dc;overflow-x:auto;font:14px/1.5 var(--mono)}
+.prose pre code{background:none;padding:0;font-size:inherit;color:inherit}
+.prose table{display:block;overflow-x:auto;border-collapse:collapse;font-size:.9375rem}.prose th,.prose td{padding:6px 10px;border:1px solid var(--border);text-align:left}
+mjx-container{color:inherit}mjx-container svg{max-width:none}
+mjx-container[display="true"]{margin:.4em 0!important;max-width:100%;overflow-x:auto;overflow-y:hidden}
+mjx-container[breit]{display:inline-block;max-width:100%;overflow-x:auto;overflow-y:hidden;vertical-align:middle}
+.badges{display:inline-flex;flex-wrap:wrap;gap:4px}
+.badge{font:.75rem/1.3 var(--mono);padding:2px 7px;border-radius:99px;background:var(--surface-2);color:var(--leise)}
+.badge.ok{background:var(--ok-soft);color:var(--ok)}.badge.warn{background:var(--warn-soft);color:var(--warn)}.badge.err{background:var(--err-soft);color:var(--err)}
+.fehlerbox{margin-bottom:10px;padding:8px 12px;border:1px solid var(--err);border-radius:8px}.fehlerbox summary{cursor:pointer}.fehlerbox ul{margin:6px 0 0;padding-left:1.2em;font-size:.875rem}
+
+/* Chat */
+#chat{margin-top:clamp(40px,8vw,64px);scroll-margin-top:16px}
+#chatTitel:focus{outline:none}
+#chat .leise{margin-top:10px}
+.chat{list-style:none;margin:20px 0 0;padding:0 16px;max-height:min(28rem,60dvh);overflow-y:auto;overscroll-behavior:contain;background:var(--surface);border:1px solid var(--border);border-radius:12px}
+.chat li{padding:10px 0;overflow:hidden}.chat li+li{border-top:1px solid var(--border)}
+.chat-kopf{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;font-size:.875rem;color:var(--leise)}
+.chat-kopf strong{color:var(--ink)}.chat-kopf .chip{background:var(--accent);color:var(--on-accent)}
+.chat-kopf time{margin-left:auto;font:.75rem/1.3 var(--mono)}
+.chat-text{white-space:pre-line}
+.chat .von-lehrperson{margin:0 -16px;padding:10px 16px;background:var(--accent-soft)}
+.chat-form{display:grid;grid-template-columns:1fr auto;align-items:end;gap:8px;margin:12px 0 0;max-width:none}
+.chat-form .btn{margin:0;width:auto}
+.chat-form .meldung{grid-column:1/-1;min-height:1.4em}.chat-form .meldung.leise{margin:0;color:var(--leise)}
+textarea{font:inherit;min-height:46px;max-height:9rem;width:100%;padding:10px 14px;border:1px solid var(--feld);border-radius:8px;background:var(--surface);color:var(--text);resize:none}
+textarea:disabled{opacity:.6}
+.kopf .ich{margin-left:auto}
+.btn.neues{border-color:var(--accent);background:var(--accent-soft);color:var(--ink)}
+.nur-vorlesen{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+/* Lernseite im Rahmen über der ganzen Seite, die Leiste mit Meldungen bleibt darüber sichtbar */
+.blatt{position:fixed;inset:0;z-index:2;display:flex;flex-direction:column;background:var(--bg)}
+.blatt-kopf{flex:none;display:flex;align-items:center;gap:12px;padding:8px max(12px,env(safe-area-inset-left));border-bottom:1px solid var(--border)}
+.blatt-titel{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:600 1rem/1.3 var(--serif);color:var(--ink)}
+.blatt-rahmen{flex:1;min-height:0;position:relative}
+.blatt-rahmen iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:var(--bg)}
+.blatt-laedt{position:absolute;inset:40% 0 auto;text-align:center}
+.blatt-offen .leiste{position:fixed;inset:auto 0 0;z-index:3;border-top:1px solid var(--warn);border-bottom:0;padding-bottom:max(10px,env(safe-area-inset-bottom))}
+@media (max-width:520px){.karte .reihe{width:100%}.karte .btn{flex:1 1 auto}form .btn{width:100%}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}

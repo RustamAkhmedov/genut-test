@@ -257,6 +257,10 @@ const HOOKS = {
   diagrammeZeichnen,
   // Fortschrittsanzeige eines Vorgangs (008) für Module: vorgang(ziel, jobId, {rueckfrage, zusammenfassung}) -> Promise.
   vorgang: vorgangZeigen,
+  // Auftrag an die KI (Feature 016): Hinweise, Prüfungen der Module, Fortschritt und Abbrechen wie überall. Liefert das
+  // Ende des Vorgangs, oder `null`, wenn er gar nicht gestartet ist (das ist dann schon gemeldet).
+  auftrag: async (...a) => { try { return await jobStarten(...a); } catch (e) { if (e instanceof StillerAbbruch) return null; throw e; } },
+  endeText,
   // Feature 011: Nach dem Start der Deinstallation beendet sich der Server. Beendet alle EventSources und Abfragen,
   // zeichnet nichts mehr neu und sperrt die Kopfzeile (kein Klick löst noch eine Anfrage aus).
   alleStoppen: () => { SERVER_WEG = true; alleStoppen(); document.querySelector('header.kopf').inert = true; },
@@ -1459,7 +1463,8 @@ async function tabExport(p, ziel) {
 einstellungenStart({ api, esc, toast, frage, bereichFuellen, kiSchalterZeigen });
 faecherStart({ api, esc, toast, frage });
 // Erster Start (sobald die Module geladen sind): Starthinweis → „Deine Schule“ (014) → Tour
-hinweiseStart({ api, toast, nachStart: schuleBeimStart });
+// Fragen der Module nur beim allerersten Start (Feature 016: „Lernst oder unterrichtest du?“), dann „Deine Schule“
+hinweiseStart({ api, toast, nachStart: async (erstes) => { if (erstes) await bereichFuellen('erster-start', document.body); await schuleBeimStart(); } });
 MODULE_BEREIT.then(popupPruefen);
 
 fortschrittStart({ api });

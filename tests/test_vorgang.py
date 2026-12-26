@@ -60,8 +60,6 @@ def test_version_und_ausgabe(monkeypatch, tmp_path):
     assert vorgang.ausgabe() == "genut"
     (tmp_path / "versionen" / "privat.toml").write_text("")
     assert vorgang.ausgabe() == "privat"
-    (tmp_path / "versionen" / "schule.toml").write_text("")
-    assert vorgang.ausgabe() == "schule"
 
 
 def test_protokollformat(tmp_path):

@@ -23,7 +23,7 @@ if not (DOCS / "index.html").is_file():
     pytest.skip("docs/ fehlt", allow_module_level=True)
 
 SEITEN = sorted(f.relative_to(DOCS).as_posix() for f in DOCS.rglob("*.html")
-                if not f.relative_to(DOCS).as_posix().startswith("schule/") and (f.parent.name != "beispiele" or f.name == "index.html"))
+                if f.parent.name != "beispiele" or f.name == "index.html")
 
 
 class _Seite(HTMLParser):
@@ -75,7 +75,7 @@ ERLAUBT = {  # Links nach außen: nur diese Seiten (Quellen der Tutorials, GitHu
     "chatgpt.com", "learn.chatgpt.com", "openrouter.ai", "console.groq.com", "groq.com", "x.ai", "console.x.ai", "docs.x.ai", "docs.grok.com",
     "platform.deepseek.com", "api-docs.deepseek.com", "cdn.deepseek.com", "mistral.ai", "legal.mistral.ai", "help.mistral.ai",
     "docs.mistral.ai", "console.mistral.ai", "admin.mistral.ai", "nodejs.org", "docs.astral.sh", "www.dsb.gv.at", "dsb.gv.at", "openfontlicense.org",
-    "go.dev", "signpath.org", "signpath.io", "about.signpath.io", "www.ris.bka.gv.at"}
+    "go.dev", "signpath.org", "signpath.io", "about.signpath.io", "www.ris.bka.gv.at", "developers.cloudflare.com", "www.cloudflare.com"}
 
 
 # ---------------------------------------------------------------- 1. Links, Bilder, Erreichbarkeit

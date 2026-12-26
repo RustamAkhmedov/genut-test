@@ -1,13 +1,14 @@
 """Entfernbare Funktionsmodule (Constitution 3.0.0, FR-018a).
 
 Jedes Modul ist ein Unterpaket `genut/funktionen/<name>/` mit `NAME`, `aktiv(cfg)` und `einhaengen(app)`,
-optional mit `befehle(subparsers)` für Unterbefehle von `python -m genut`.
+optional mit `befehle(subparsers)` für Unterbefehle von `python -m genut` und `beenden()` zum Aufräumen beim Herunterfahren.
 Ein gelöschtes Modul hat keine Routen und taucht nirgends auf; ein ausgeschaltetes antwortet mit 404.
 Dieses Paket gehört zum gemeinsamen Code und wird nie gelöscht.
 """
 from __future__ import annotations
 
 import importlib
+import logging
 import pkgutil
 
 from fastapi import Depends, HTTPException
@@ -50,6 +51,22 @@ def ki_in_benutzung(ki: str) -> bool:
         return bool(_benutzung_quelle(ki))
     except Exception:
         return False
+
+
+_dienste: dict[str, object] = {}  # Name -> Funktion, angemeldet von einem Modul (Feature 016)
+
+
+def dienst_anbieten(name: str, fn) -> None:
+    """Ein Modul stellt anderen eine Funktion bereit, z. B. `austausch.export`. So importiert kein Modul ein anderes."""
+    _dienste[name] = fn
+
+
+def dienst(name: str):
+    """Die angemeldete Funktion oder `None`, wenn das Modul fehlt oder ausgeschaltet ist."""
+    fn, modul = _dienste.get(name), name.split(".")[0]
+    if fn is None or modul not in aktive(laden()):
+        return None
+    return fn
 
 
 def vorhanden() -> list[str]:
@@ -106,3 +123,13 @@ def einhaengen_alle(app) -> list[str]:
     for n, m in module:
         m.einhaengen(_ModulApp(app, n))
     return namen
+
+
+def beenden_alle() -> None:
+    """Ruft beim Herunterfahren `beenden()` jedes Moduls, das eines hat. Ein Fehler in einem hält die anderen nicht auf."""
+    for n in vorhanden():
+        try:
+            if fn := getattr(_modul(n), "beenden", None):
+                fn()
+        except Exception:
+            logging.getLogger("genut").exception("Modul %s ließ sich nicht sauber beenden", n)

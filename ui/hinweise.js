@@ -2,7 +2,7 @@
 // Alle Texte kommen vom Server (`GET /api/hinweise`) und gehen nur über `textContent` in die Seite (Constitution VI).
 // Den Zwang setzt der Server (409 mit `hinweis`); diese Datei sorgt dafür, dass die Person den Hinweis vorher sieht.
 
-let H = { api: null, toast: null, nachStart: async () => {} };   // nachStart: Dialog „Deine Schule“ (014)
+let H = { api: null, toast: null, nachStart: async () => {} };   // nachStart(ersterStart): Rolle (016), Dialog „Deine Schule“ (014)
 
 export function hinweiseStart(helfer) { H = helfer; }
 
@@ -113,8 +113,9 @@ export async function popupPruefen() {
   try {
     const d = await holen();
     if (!d.start.bestaetigt) await startPopup(d);
-    await H.nachStart();
-    if (!d.start.bestaetigt && !d.tour) await (await import('./tour.js?v=17')).tourStarten();
+    const erstes = !d.start.bestaetigt && !d.tour;
+    await H.nachStart(erstes);
+    if (erstes) await (await import('./tour.js?v=17')).tourStarten();
   } catch (e) { /* ohne Antwort des Servers kein Popup: der Server sperrt Aufträge ohnehin */ }
 }
 

@@ -16,6 +16,7 @@ export const HILFE = {
   'einst.standards.erklaerstil': 'Knapp hält die Erklärungen kurz, ausführlich erklärt Schritt für Schritt. Gilt nur für neue Projekte.',
   'einst.standards.max_korrekturrunden': 'Findet genUt einen Fehler, darf die KI ihn so oft verbessern. Mehr Runden dauern länger. Gilt nur für neue Projekte.',
   'einst.standards.farbschema': 'Mit diesen Farben startet die Lernseite neuer Projekte. „Wie Standard“ folgt der Einstellung unter Aussehen.',
+  'einst.app.rolle': 'Beim Unterrichten steht auf der Startseite „Unterricht starten“, beim Lernen „Verbinden“ für den Unterricht deiner Lehrperson. Sonst ändert sich nichts.',
   'einst.funktionen.lernplan': 'Der Lernplan hilft dir, vor einer Schularbeit Tage und Themen einzuteilen. Ausgeschaltet verschwindet er aus dem Menü.',
   'einst.funktionen.austausch': 'Damit teilst du Projekte mit anderen und holst ihre Projekte zu dir. Ausgeschaltet verschwindet der Menüpunkt.',
   'einst.funktionen.pruefung': 'Bei der mündlichen Prüfung stellt dir die KI Fragen zu deinem Thema. „Automatisch“ schaltet sie ein, sobald eine KI bereit ist.',

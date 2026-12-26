@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>genUt Lernraum</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="raum.css">
+<script type="module" src="raum.js"></script>
+</head>
+<body>
+<header class="kopf"><span class="marke">genUt</span><span class="ich" id="ich"></span><button class="btn klein" id="zuChat" type="button" hidden></button></header>
+<p class="leiste" id="leiste" role="status" hidden></p>
+<main id="inhalt">
+  <section id="laden"><p class="leise" data-t="laden"></p><noscript>Der Lernraum braucht JavaScript.</noscript></section>
+
+  <section id="beitritt" hidden>
+    <h1 data-t="beitrittTitel"></h1>
+    <p class="leise" data-t="beitrittText"></p>
+    <form id="formular" novalidate>
+      <label for="name" data-t="name"></label>
+      <input id="name" type="text" maxlength="30" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="go" aria-describedby="meldung">
+      <p class="meldung" id="meldung" role="alert" hidden></p>
+      <button class="btn primary" type="submit" data-t="beitreten"></button>
+    </form>
+    <p class="klein leise" data-t="beitrittHinweis"></p>
+  </section>
+
+  <section id="raum" hidden>
+    <div id="fragen" hidden>
+      <h1 data-t="fragenTitel" tabindex="-1" id="fragenTitel"></h1>
+      <p class="leise" id="fragenStand" role="status"></p>
+      <div id="frage"></div>
+    </div>
+    <h1 data-t="materialTitel"></h1>
+    <p class="leise" id="materialLeer" data-t="materialLeer"></p>
+    <ul class="liste" id="freigaben" aria-live="polite"></ul>
+    <div id="chat">
+      <h1 data-t="chatTitel" id="chatTitel" tabindex="-1"></h1>
+      <p class="leise" id="chatLeer" data-t="chatLeer"></p>
+      <ol class="chat" id="nachrichten" role="log" aria-labelledby="chatTitel" tabindex="0" hidden></ol>
+      <form class="chat-form" id="chatForm" novalidate>
+        <label class="nur-vorlesen" for="chatText" data-t="chatFeld"></label>
+        <textarea id="chatText" rows="1" maxlength="500" enterkeyhint="send" aria-describedby="chatMeldung"></textarea>
+        <button class="btn primary" type="submit" data-t="senden"></button>
+        <p class="meldung" id="chatMeldung" role="status"></p>
+      </form>
+    </div>
+  </section>
+
+  <section id="schluss" hidden>
+    <h1 id="schlussTitel"></h1>
+    <p class="leise" id="schlussText"></p>
+  </section>
+</main>
+<section class="blatt" id="blatt" hidden>
+  <div class="blatt-kopf"><button class="btn klein" id="zurueck" type="button" data-t="zurueck"></button><span class="blatt-titel" id="blattTitel"></span><button class="btn klein" id="zuChatBlatt" type="button" hidden></button><button class="btn klein primary" id="zuFragen" type="button" data-t="zuFragen" hidden></button><button class="btn klein primary" id="neuerStand" type="button" data-t="neuerStand" hidden></button></div>
+  <div class="blatt-rahmen" id="rahmen"></div>
+</section>
+<div id="zeichen" hidden></div>
+</body>
+</html>

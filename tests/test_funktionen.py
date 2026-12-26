@@ -280,3 +280,44 @@ def test_niemand_importiert_anbieter():
     treffer = [f"{d.relative_to(WURZEL)}: {n}" for d in dateien for n in _importe(d)
                if f"{n}.".startswith("genut.funktionen.anbieter.")]
     assert treffer == []
+
+
+# ---------------------------------------------------------------- Dienste und Herunterfahren (Feature 016)
+
+def test_dienst_nur_mit_vorhandenem_eingeschaltetem_modul(suchpfad, monkeypatch, tmp_path):
+    monkeypatch.setattr(funktionen, "_dienste", {})
+    assert funktionen.dienst("testmodul.export") is None
+    funktionen.dienst_anbieten("testmodul.export", len)
+    funktionen.dienst_anbieten("weg.export", len)
+    _config(monkeypatch, tmp_path, "[funktionen]\ntestmodul = true\n")
+    assert funktionen.dienst("testmodul.export") is len
+    assert funktionen.dienst("weg.export") is None
+    _config(monkeypatch, tmp_path, "[funktionen]\ntestmodul = false\n")
+    assert funktionen.dienst("testmodul.export") is None
+
+
+def test_beenden_alle_trotz_fehler(monkeypatch):
+    from types import SimpleNamespace
+
+    gerufen = []
+
+    def kaputt():
+        gerufen.append("a")
+        raise RuntimeError("kaputt")
+
+    module = {"a": SimpleNamespace(beenden=kaputt), "b": SimpleNamespace(),
+              "c": SimpleNamespace(beenden=lambda: gerufen.append("c"))}
+    monkeypatch.setattr(funktionen, "vorhanden", lambda: list(module))
+    monkeypatch.setattr(funktionen, "_modul", module.__getitem__)
+    funktionen.beenden_alle()
+    assert gerufen == ["a", "c"]
+
+
+def test_server_ruft_beenden_alle_beim_herunterfahren(monkeypatch):
+    from genut.server import app as echte_app
+
+    gerufen = []
+    monkeypatch.setattr(funktionen, "beenden_alle", lambda: gerufen.append(1))
+    with TestClient(echte_app):
+        assert gerufen == []
+    assert gerufen == [1]

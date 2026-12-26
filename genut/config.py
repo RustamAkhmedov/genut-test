@@ -22,12 +22,13 @@ STANDARD = {
     "openai": {"base_url": "", "modell": "", "schluessel_datei": ""},   # Schul-KI (006), siehe waehlen()
     "pages": {"aktiv": False, "repo_pfad": "", "basis_url": ""},
     "funktionen": {"lernplan": True, "pruefung": "auto", "ki_einrichtung": True, "austausch": True,
-                    "anbieter": True},
+                    "anbieter": True, "lernraum": True},
     # Feature 010: Aussehen der App, Standards für neue Projekte, Geduld bei langen Vorgängen
     "aussehen": {"schema": "terrakotta", "modus": "auto", "schrift": "normal", "lernseiten": "fach"},
     "standards": {"quiz_pro_thema": 5, "karten": "auto", "probeaufgaben_pro_thema": 2, "erklaerstil": "knapp",
                   "max_korrekturrunden": 3, "farbschema": "standard"},
     "vorgaenge": {"geduld": "normal"},
+    "app": {"rolle": "lernen"},   # Feature 016: „unterrichten“ zeigt auf der Startseite „Unterricht starten“
     # Feature 015: Hinweis auf neue Versionen. Die Adressen stehen nur hier, damit alte config.toml sie nicht festhalten.
     "aktualisierung": {"pruefen": True, "seite": "https://rustamakhmedov.github.io/genut-test/download.html",
                        "quelle": "https://api.github.com/repos/RustamAkhmedov/genut-test/releases/latest"},

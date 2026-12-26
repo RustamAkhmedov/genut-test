@@ -228,6 +228,7 @@ def test_reihenfolge_hinweis_dialog_tour(leer):
     pg.wait_for_timeout(300)
     assert pg.locator(DLG).count() == 0
     pg.click('dialog#hinweis [data-aktion="verstanden"]')
+    pg.click(".lr-rolle [data-rolle=lernen]")                    # Feature 016: zuerst die Rolle
     pg.wait_for_selector(f"{DLG}[open]")
     assert pg.locator(".driver-popover").count() == 0
     pg.click(f"{DLG} [data-aktion=spaeter]")

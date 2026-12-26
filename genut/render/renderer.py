@@ -7,6 +7,7 @@ import hashlib
 import html
 import json
 import re
+import secrets
 import subprocess
 import tempfile
 from pathlib import Path
@@ -19,7 +20,7 @@ from .. import faecher, farbschemata
 from ..bilder import ausschnitt_base64
 from ..config import PAKET, WURZEL, laden, node_befehl
 from ..prozess import ohne_fenster
-from ..schema import Dokument, FormelBlock, GraphBlock, SqlErgebnis
+from ..schema import Dokument, FormelBlock, Frage, GraphBlock, SqlErgebnis
 
 HIER = Path(__file__).resolve().parent
 ASSETS = HIER / "assets"
@@ -227,6 +228,13 @@ def startschema(wahl: str | None = "standard") -> str:
     return farbschemata.aufloesen(wahl, standard if isinstance(standard, str) else None)
 
 
+def quiz_brauchbar(q: Frage) -> bool:
+    """Strukturell kaputte Quizfragen (nicht beantwortbar) erscheinen nicht, wie kaputte Graphen."""
+    if q.art == "mc":
+        return len(q.optionen) >= 2 and q.richtig is not None and 0 <= q.richtig < len(q.optionen)
+    return q.wahr is not None
+
+
 def html_bauen(doc: Dokument, fotos: Path | None, slug: str, diagramme: Path | None = None,
                schema: str | None = "standard") -> str:
     """Rendert das HTML mit TeX-Quelltext (noch ohne MathJax)."""
@@ -268,9 +276,7 @@ def html_bauen(doc: Dokument, fotos: Path | None, slug: str, diagramme: Path | N
         "quiz": [q.id for q in doc.quiz],
     }
     fach = faecher.fach(doc.projekt.fach)
-    # Strukturell kaputte Quizfragen (nicht beantwortbar) erscheinen nicht – wie kaputte Graphen
-    quiz = [q for q in doc.quiz if (q.art == "mc" and len(q.optionen) >= 2 and q.richtig is not None
-                                    and 0 <= q.richtig < len(q.optionen)) or (q.art == "wahrfalsch" and q.wahr is not None)]
+    quiz = [q for q in doc.quiz if quiz_brauchbar(q)]
     daten["quiz"] = [q.id for q in quiz]
     # Ohne jedes "<": Sonst könnte Text wie "<!--<script>" den Rest der Seite verschlucken
     daten_json = json.dumps(daten, ensure_ascii=False).replace("<", "\\u003c")
@@ -296,6 +302,31 @@ def vorlagen_stand() -> str:
     return h.hexdigest()[:16]
 
 
+def _formeln_setzen(ein: Path, aus: Path) -> str:
+    """TeX zwischen den Markierungen `MATH-START` und `MATH-END` in SVG umwandeln; liefert die Ausgabe von prerender.js."""
+    r = subprocess.run([node_befehl(), str(WURZEL / "node" / "prerender.js"), str(ein), str(aus)],
+                       capture_output=True, text=True, encoding="utf-8", errors="replace", cwd=WURZEL, timeout=300,
+                       **ohne_fenster())
+    if r.returncode != 0:
+        raise RuntimeError(f"prerender.js fehlgeschlagen: {r.stderr[-1500:]}")
+    return r.stdout.strip()
+
+
+def stuecke_rendern(stuecke: list[str]) -> tuple[list[str], str]:
+    """Einzelne HTML-Stücke (aus `md`) mit TeX in **einem** Lauf umwandeln: (fertige Stücke, gemeinsamer Zeichenvorrat).
+    Die Formeln verweisen nur auf den Vorrat, er muss auf derselben Seite stehen (Feature 016, research R9)."""
+    marke = f"<!--{secrets.token_hex(12)}-->"   # zufällig: Kein Inhalt kann sie nachahmen
+    with tempfile.TemporaryDirectory() as tmp:
+        ein, aus = Path(tmp) / "ein.html", Path(tmp) / "aus.html"
+        ein.write_text("<!--MATH-STYLE--><!--MATH-START-->" + marke + marke.join(stuecke) + marke + "<!--MATH-END-->",
+                       encoding="utf-8", newline="")
+        _formeln_setzen(ein, aus)
+        zeichen, *fertig, _ = aus.read_text(encoding="utf-8").split(marke)
+    if len(fertig) != len(stuecke):
+        raise RuntimeError("prerender.js hat die Stücke vermischt")
+    return fertig, zeichen.strip()
+
+
 def rendern(doc: Dokument, fotos: Path | None, slug: str, ziel: Path, diagramme: Path | None = None,
             schema: str | None = "standard") -> dict:
     roh = html_bauen(doc, fotos, slug, diagramme, schema)
@@ -304,12 +335,8 @@ def rendern(doc: Dokument, fotos: Path | None, slug: str, ziel: Path, diagramme:
         f.write(roh)
         tmp = Path(f.name)
     try:
-        r = subprocess.run([node_befehl(), str(WURZEL / "node" / "prerender.js"), str(tmp), str(ziel)],
-                           capture_output=True, text=True, encoding="utf-8", errors="replace", cwd=WURZEL, timeout=300,
-                           **ohne_fenster())
+        log = _formeln_setzen(tmp, ziel)
     finally:
         tmp.unlink(missing_ok=True)
-    if r.returncode != 0:
-        raise RuntimeError(f"prerender.js fehlgeschlagen: {r.stderr[-1500:]}")
     groesse = ziel.stat().st_size
-    return {"datei": str(ziel), "bytes": groesse, "warnung": groesse > GROESSE_WARNUNG, "log": r.stdout.strip()}
+    return {"datei": str(ziel), "bytes": groesse, "warnung": groesse > GROESSE_WARNUNG, "log": log}

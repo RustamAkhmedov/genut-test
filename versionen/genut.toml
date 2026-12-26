@@ -23,6 +23,7 @@ modell = "gemma3:4b"   # setzt das Setup oder der Dialog „Lokal einrichten“
 lernplan = true
 pruefung = "auto"      # an, sobald die Claude-CLI bereit ist; true/false erzwingen
 austausch = true       # Projekte als HTML teilen und importieren
+lernraum = true        # Unterricht: Lernseiten und Dateien live für eine Klasse freigeben
 
 [pages]
 aktiv = false

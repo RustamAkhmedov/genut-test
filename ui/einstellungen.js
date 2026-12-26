@@ -25,6 +25,7 @@ const WERT_TEXT = {
   'aussehen.modus': { auto: 'Automatisch', hell: 'Hell', dunkel: 'Dunkel' },
   'aussehen.schrift': { normal: 'Normal', gross: 'Groß', sehr_gross: 'Sehr groß' },
   'standards.erklaerstil': { knapp: 'Knapp', ausfuehrlich: 'Ausführlich' },
+  'app.rolle': { lernen: 'Lernen', unterrichten: 'Unterrichten' },
   'vorgaenge.geduld': { normal: 'Normal', doppelt: 'Doppelt so lang', nie: 'Nie fragen' },
   'funktionen.pruefung': { true: 'An', false: 'Aus', auto: 'Automatisch' },
 };
@@ -468,7 +469,7 @@ const GRUPPEN = {
     ['Aussehen', id => id === 'standards.farbschema'],
   ],
   daten: [
-    ['Funktionen', id => id.startsWith('funktionen.')],
+    ['Funktionen', id => id.startsWith('app.') || id.startsWith('funktionen.')],
     ['Verhalten', id => id.startsWith('vorgaenge.') || id.startsWith('aktualisierung.') || id.startsWith('server.')],
     ['GitHub Pages', id => id.startsWith('pages.')],
   ],
