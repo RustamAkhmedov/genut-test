@@ -17,6 +17,7 @@ export function chatAnwenden(c, offen) {
   const da = new Set(nachrichten.map((n) => n.id)), weg = new Set(c.weg);
   const neu = c.neu.filter((n) => !da.has(n.id));
   nachrichten = [...nachrichten.filter((n) => !weg.has(n.id)), ...neu].slice(-NACHRICHTEN);
+  for (const n of nachrichten) if (Object.hasOwn(c.namen, n.von)) n.name = c.namen[n.von];
   if (!c.voll) ungelesen += neu.filter((n) => n.von !== 'lehrperson').length;
   if (offen) ungelesen = 0;
 }
@@ -50,17 +51,25 @@ export function chatBlock() {
   return b;
 }
 
+/** Absender eintragen, auch nachträglich: Er kann seinen Namen ändern. */
+function benennen(li, n) {
+  const wer = n.von === 'lehrperson' ? T.du : n.name, stark = li.querySelector('strong');
+  if (stark.textContent === wer) return;
+  stark.textContent = wer;
+  li.querySelector('button').setAttribute('aria-label', T.nachrichtLoeschenVon(wer));
+}
+
 function zeile(n) {
   const li = el('li'), kopf = el('p', 'lr-nachricht-kopf'), lehrperson = n.von === 'lehrperson';
   li.dataset.id = n.id;
   if (lehrperson) li.className = 'von-lehrperson';
-  kopf.append(el('strong', lehrperson ? 'chip' : null, lehrperson ? T.du : n.name),
+  kopf.append(el('strong', lehrperson ? 'chip' : null, ''),
     el('time', null, new Date(n.zeit * 1000).toLocaleTimeString('de-AT', { hour: '2-digit', minute: '2-digit' })));
   const weg = knopf(T.nachrichtLoeschen, async () => { await H.api('DELETE', `/lernraum/chat/${n.id}`); await raum.auffrischen(); }, 'klein leise gefahr');
-  weg.setAttribute('aria-label', T.nachrichtLoeschenVon(lehrperson ? T.du : n.name));
   const text = el('div', 'lr-name');
   text.append(kopf, el('p', 'lr-nachricht', n.text));
   li.append(text, weg);
+  benennen(li, n);
   return li;
 }
 
@@ -73,6 +82,8 @@ export function chatFuellen(ziel, chatAn) {
   const unten = liste.scrollHeight - liste.scrollTop - liste.clientHeight < 60;
   const soll = new Set(nachrichten.map((n) => n.id));
   [...liste.children].forEach((li) => { if (!soll.has(li.dataset.id)) li.remove(); });
+  const nach = new Map(nachrichten.map((n) => [n.id, n]));
+  for (const li of liste.children) benennen(li, nach.get(li.dataset.id));
   const da = new Set([...liste.children].map((li) => li.dataset.id)), neu = nachrichten.filter((n) => !da.has(n.id));
   liste.append(...neu.map(zeile));
   liste.hidden = !nachrichten.length;

@@ -168,7 +168,7 @@ def test_uebernehmen(c, raum, gebaut):  # noqa: F811
     link, fid, abruf = raum
     assert c.post(API + "/pruefen", json={"link": link}).json() == {"adresse": link + "/"}
     r = c.post(API + "/uebernehmen", json={"link": link, "id": fid, "abruf": abruf})
-    assert r.status_code == 200 and r.json()["name"] == "Test Integral"
+    assert r.status_code == 200 and r.json()["name"] == "Test Integral (2)"  # dasselbe genUt hat das Original
     neu = Projekt.laden(r.json()["slug"])
     assert neu.slug != gebaut.slug and neu.inhalt().themen[0].titel == gebaut.inhalt().themen[0].titel
     r = c.post(API + "/uebernehmen", json={"link": link, "id": FID, "abruf": abruf})

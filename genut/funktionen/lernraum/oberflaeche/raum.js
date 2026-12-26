@@ -84,7 +84,7 @@ async function eingang() {
     leiste('');
     if (a.daten.offen) {
       ende = null;
-      if ($('beitritt').hidden) { zeigen('beitritt'); $('name').focus(); }
+      if ($('beitritt').hidden) { zeigen('beitritt'); if (parent === window) $('name').focus(); }
       return;
     }
     schluss('abgesperrt');
@@ -112,6 +112,36 @@ $('formular').addEventListener('submit', async (ev) => {
     else meldung(T.fehler[daten?.fehler] || T.fehler.sonst);
   } catch (e) { meldung(T.fehler.netz); }
   knopf.disabled = false; knopf.textContent = T.beitreten;
+});
+
+/* ---------------- Name ändern: noch einmal „beitreten“ mit demselben Gerät, der Server erkennt die Person ---------------- */
+function nameMeldung(text) { $('nameMeldung').textContent = text || ''; $('nameMeldung').hidden = !text; }
+$('nameKnopf').addEventListener('click', () => {
+  nameMeldung('');
+  $('nameNeu').value = ich.name;
+  $('nameDialog').showModal();
+  $('nameNeu').select();
+});
+$('nameAbbrechen').addEventListener('click', () => $('nameDialog').close());
+$('nameForm').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  const knopf = ev.target.querySelector('[type=submit]'), name = $('nameNeu').value;
+  if (knopf.disabled || !ich) return;
+  nameMeldung('');
+  if (!name.trim()) { nameMeldung(T.fehler.name); $('nameNeu').focus(); return; }
+  knopf.disabled = true;
+  try {
+    const { status, daten } = await anfrage('beitreten', { name, geraet: GERAET });
+    if (status === 200 && daten?.sitzung && ich) {
+      ich = daten;
+      schreib(RAUM, JSON.stringify(ich));
+      $('ich').textContent = ich.name;
+      $('nameDialog').close();
+      abfragen();
+    } else if (daten?.fehler === 'entfernt') schluss('entfernt');
+    else nameMeldung(T.fehler[daten?.fehler] || T.fehler.sonst);
+  } catch (e) { nameMeldung(T.fehler.netz); }
+  knopf.disabled = false;
 });
 
 /* ---------------- Abfragen ---------------- */
@@ -146,7 +176,7 @@ window.addEventListener('online', () => abfragen());
 
 function anwenden(d) {
   nr = d.nr;
-  if (d.ich) { ich.name = d.ich.name; stumm = d.ich.stumm; $('ich').textContent = d.ich.name; }
+  if (d.ich) { ich.name = d.ich.name; stumm = d.ich.stumm; $('ich').textContent = d.ich.name; $('nameKnopf').hidden = false; }
   if (d.raum) chatAn = d.raum.chat_an;
   if (d.raum || d.ich) chatSperre();
   if (d.freigaben) { freigaben = d.freigaben; listeZeichnen(); blattPruefen(); }
@@ -163,6 +193,8 @@ function schluss(art) {
   if (art !== 'beendet') blattZu();
   else if (offen) leiste(T.beendetLeiste, 'warn');   // die offene Lernseite darf fertig gelesen werden
   $('ich').textContent = '';
+  $('nameKnopf').hidden = true;
+  $('nameDialog').close();
   $('zuChat').hidden = true;
   zeigen('schluss');
 }
@@ -307,7 +339,7 @@ function nachricht(n) {
   if (n.von === 'lehrperson') kopf.append(el('strong', 'chip', T.lehrperson));
   else kopf.append(el('strong', null, n.name), ...(n.von === ich.id ? [el('span', 'klein', T.du)] : []));
   kopf.append(el('time', null, uhrzeit(n.zeit)));
-  li.dataset.id = n.id;
+  li.dataset.id = n.id; li.dataset.von = n.von;
   li.append(kopf, el('p', 'chat-text', n.text));
   return li;
 }
@@ -317,6 +349,7 @@ function chatAnwenden(c) {
   if (c.voll) liste.replaceChildren();
   const weg = new Set(c.weg), da = new Set();
   for (const li of [...liste.children]) { if (weg.has(li.dataset.id)) li.remove(); else da.add(li.dataset.id); }
+  for (const li of liste.children) if (Object.hasOwn(c.namen, li.dataset.von)) li.querySelector('strong').textContent = c.namen[li.dataset.von];
   const neu = c.neu.filter((n) => !da.has(n.id));
   liste.append(...neu.map(nachricht));
   while (liste.children.length > NACHRICHTEN) liste.firstChild.remove();
@@ -468,7 +501,7 @@ function blattZu() {
 function blattPruefen() {
   if (!offen) { ort(); return; }
   const f = freigaben.find((x) => x.id === offen.id);
-  if (!f) { blattZu(); leiste(T.zurueckgenommen, 'warn'); setTimeout(() => { if (!fehlschlaege && !ende) leiste(''); }, 6000); return; }
+  if (!f) { blattZu(); leiste(T.zurueckgenommen, 'warn'); setTimeout(() => { if (!fehlschlaege && !ende) leiste(''); }, 15000); return; }
   $('neuerStand').hidden = f.nr === offen.nr;
 }
 

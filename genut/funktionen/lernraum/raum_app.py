@@ -30,7 +30,7 @@ CSP_RAUM = ("default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inl
 CSP_LERNSEITE = "sandbox allow-scripts allow-downloads allow-modals allow-popups"
 STATUS = {"abgesperrt": 403, "entfernt": 403, "voll": 409, "name": 422, "geraet": 422, "zu_viele": 429,
           "geschlossen": 409, "frage": 422,
-          "text": 422, "stumm": 403, "pausiert": 403, "sitzung": 403, "zu_schnell": 429, "kein_raum": 409}
+          "text": 422, "stumm": 403, "pausiert": 403, "sitzung": 403, "zu_schnell": 429, "zu_oft": 429, "kein_raum": 409}
 NEUTRAL = ('<!doctype html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width">'
            "<title>Nicht gefunden</title><p>Hier gibt es nichts. Der Link stimmt nicht oder der Unterricht ist vorbei.</p>")
 

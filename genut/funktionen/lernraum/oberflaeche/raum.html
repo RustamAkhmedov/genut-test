@@ -10,7 +10,7 @@
 <script type="module" src="raum.js"></script>
 </head>
 <body>
-<header class="kopf"><span class="marke">genUt</span><span class="ich" id="ich"></span><button class="btn klein" id="zuChat" type="button" hidden></button></header>
+<header class="kopf"><span class="marke">genUt</span><button class="ich" id="nameKnopf" type="button" hidden><span id="ich"></span><span class="ich-aendern" data-t="aendern"></span></button><button class="btn klein" id="zuChat" type="button" hidden></button></header>
 <p class="leiste" id="leiste" role="status" hidden></p>
 <main id="inhalt">
   <section id="laden"><p class="leise" data-t="laden"></p><noscript>Der Lernraum braucht JavaScript.</noscript></section>
@@ -58,6 +58,16 @@
   <div class="blatt-kopf"><button class="btn klein" id="zurueck" type="button" data-t="zurueck"></button><span class="blatt-titel" id="blattTitel"></span><button class="btn klein" id="zuChatBlatt" type="button" hidden></button><button class="btn klein primary" id="zuFragen" type="button" data-t="zuFragen" hidden></button><button class="btn klein primary" id="neuerStand" type="button" data-t="neuerStand" hidden></button></div>
   <div class="blatt-rahmen" id="rahmen"></div>
 </section>
+<dialog id="nameDialog" aria-labelledby="nameTitel">
+  <form id="nameForm" novalidate>
+    <h2 id="nameTitel" data-t="nameAendern"></h2>
+    <label for="nameNeu" data-t="nameNeu"></label>
+    <input id="nameNeu" type="text" maxlength="30" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done" aria-describedby="nameHinweis nameMeldung">
+    <p class="klein leise" id="nameHinweis" data-t="nameHinweis"></p>
+    <p class="meldung" id="nameMeldung" role="alert" hidden></p>
+    <div class="reihe"><button class="btn" id="nameAbbrechen" type="button" data-t="abbrechen"></button><button class="btn primary" type="submit" data-t="speichern"></button></div>
+  </form>
+</dialog>
 <div id="zeichen" hidden></div>
 </body>
 </html>

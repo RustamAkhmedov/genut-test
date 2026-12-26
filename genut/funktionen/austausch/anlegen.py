@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import os
+import re
 import shutil
 import tempfile
 import threading
@@ -11,7 +12,7 @@ from pathlib import Path
 from ...config import laden, projekte_ordner
 from ...hochladen import basisname
 from ...pipeline import Pipeline
-from ...projekt import Projekt, atomar_schreiben
+from ...projekt import NAME_MAX, Projekt, atomar_schreiben
 from .einlesen import Geprueft
 from .schema import Herkunft
 
@@ -33,10 +34,29 @@ def _ordner() -> set[Path]:
     return set(basis.iterdir()) if basis.exists() else set()
 
 
+def _freier_name(name: str) -> str:
+    """„Name (2)“, wenn schon ein Projekt so heißt: gleichnamige Karten verwechselt man beim Freigeben."""
+    da = set()
+    for p in Projekt.alle():
+        try:
+            da.add(p.meta().name.strip().casefold())
+        except (OSError, ValueError):  # kaputtes Projekt hält den Import nicht auf
+            continue
+    if name.casefold() not in da:
+        return name
+    stamm, n = re.sub(r" \(\d{1,3}\)$", "", name), 2
+    while True:
+        zusatz = f" ({n})"
+        neu = stamm[:NAME_MAX - len(zusatz)].rstrip() + zusatz
+        if neu.casefold() not in da:
+            return neu
+        n += 1
+
+
 def _anlegen(g: Geprueft) -> Projekt:
     pp = g.paket.projekt
-    name = pp.name.strip() or OHNE_NAMEN
     with _sperre:
+        name = _freier_name(pp.name.strip() or OHNE_NAMEN)
         vorher = _ordner()
         try:
             p = Projekt.anlegen(name[:MAX_ORDNERNAME], fach=pp.fach, modell=laden()["modell"]["standard"],

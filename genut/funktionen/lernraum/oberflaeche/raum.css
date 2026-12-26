@@ -99,7 +99,13 @@ mjx-container[breit]{display:inline-block;max-width:100%;overflow-x:auto;overflo
 .chat-form .meldung{grid-column:1/-1;min-height:1.4em}.chat-form .meldung.leise{margin:0;color:var(--leise)}
 textarea{font:inherit;min-height:46px;max-height:9rem;width:100%;padding:10px 14px;border:1px solid var(--feld);border-radius:8px;background:var(--surface);color:var(--text);resize:none}
 textarea:disabled{opacity:.6}
-.kopf .ich{margin-left:auto}
+.kopf .ich{margin-left:auto;display:flex;justify-content:flex-end;gap:8px;min-height:40px;padding:0 4px;border:0;background:none;cursor:pointer;align-items:center}
+#ich{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.marke,.ich-aendern{flex:none;white-space:nowrap}
+.ich-aendern{font-size:.8125rem;text-decoration:underline;text-underline-offset:3px}.ich:hover{color:var(--ink)}
+dialog{width:min(26rem,calc(100vw - 2rem));padding:20px;border:1px solid var(--border);border-radius:12px;background:var(--surface);color:var(--text)}
+dialog::backdrop{background:color-mix(in srgb,var(--ink) 40%,transparent)}
+dialog form{margin:0;max-width:none}dialog .reihe{justify-content:flex-end}
 .btn.neues{border-color:var(--accent);background:var(--accent-soft);color:var(--ink)}
 .nur-vorlesen{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 

@@ -1,5 +1,5 @@
 {
- "version": "0.4.9",
+ "version": "0.4.10",
  "datum": "2026-12-26",
  "pfad": "https://github.com/RustamAkhmedov/genut-test/releases/latest/download/",
  "dateien": {
@@ -20,8 +20,8 @@
   }
  },
  "zip": {
-  "name": "genut-v0.4.9.zip",
-  "bytes": 5558760,
-  "sha256": "d6e7dc914eaa51cff0326949cae7dff37acd09ba38228057ef144084db6eeeef"
+  "name": "genut-v0.4.10.zip",
+  "bytes": 5562811,
+  "sha256": "915fda715281ff21fc7d4ff9937bec826be46311be8ae7d8bb5825b88923557f"
  }
 }

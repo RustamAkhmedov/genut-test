@@ -119,7 +119,7 @@ def test_nur_neues_und_geloeschtes(raum):
     eins = erst["chat"]["neu"][0]["id"]
     assert raum.nachricht_loeschen(eins) is True and raum.nachricht_loeschen(eins) is False
     dritt = raum.stand_aussen(a, zweit["nr"])
-    assert dritt["chat"] == {"voll": False, "neu": [], "weg": [eins]}
+    assert dritt["chat"] == {"voll": False, "neu": [], "weg": [eins], "namen": {}}
     assert "eins" not in str(raum.stand_aussen(a, 0)) and "eins" not in str(raum.stand_lokal(0))
     # Wer beides verpasst hat, bekommt die gelöschte Nachricht nie zu sehen
     assert _texte(raum.stand_aussen(a, erst["nr"])["chat"]) == ["zwei"]
@@ -130,7 +130,7 @@ def test_neuer_raum_ersetzt_den_alten_chat(raum):
     nr = raum.stand_lokal(0)["nr"]
     neu = Raum("tunnel")
     neu.oeffnen(ADRESSE)
-    assert neu.stand_lokal(nr)["chat"] == {"voll": True, "neu": [], "weg": []}
+    assert neu.stand_lokal(nr)["chat"] == {"voll": True, "neu": [], "weg": [], "namen": {}}
 
 
 # ---------------------------------------------------------------- Von außen
@@ -193,3 +193,41 @@ def test_lokale_routen(c, tunnel_attrappe):  # noqa: F811
     assert k.post("/chat", json={"text": "x"}).json() == {"fehler": "pausiert"}
     c.post("/api/lernraum/beenden")
     assert _stand(c)["chat"] is None
+
+
+# ---------------------------------------------------------------- Name ändern
+
+def test_name_aendern_gilt_auch_fuer_alte_nachrichten(uhr):
+    """Sonst könnte jemand etwas schreiben, sich umbenennen, und die Lehrperson wüsste nicht, wen sie stummschalten soll."""
+    raum = offener_raum(uhr=uhr)
+    a, b = raum.beitreten("Ana", geraet(1)), raum.beitreten("Ben", geraet(2))
+    raum.schreiben(a, "Hallo")
+    raum.schreiben(b, "Hi")
+    raum.stumm_schalten(a.id, True)
+    nr = raum.stand_aussen(b, 0)["nr"]
+    assert raum.beitreten("Anna", geraet(1)) is a and a.stumm
+    for stand in (raum.stand_aussen(b, nr), raum.stand_lokal(nr)):
+        assert stand["chat"] == {"voll": False, "weg": [], "neu": [], "namen": {a.id: "Anna"}}
+    assert raum.stand_aussen(a, nr)["ich"]["name"] == "Anna"
+    frisch = raum.stand_aussen(b, 0)["chat"]
+    assert [n["name"] for n in frisch["neu"]] == ["Anna", "Ben"] and frisch["namen"] == {}
+    # nichts Neues mehr, und nach dem Entfernen bleibt der letzte Name stehen
+    assert "chat" not in raum.stand_aussen(b, raum.stand_aussen(b, 0)["nr"])
+    raum.entfernen(a.id)
+    assert raum.stand_aussen(b, nr)["chat"]["namen"] == {a.id: "Anna"}
+
+
+def test_name_aendern_begrenzt_und_ohne_doppelte(uhr):
+    raum = offener_raum(uhr=uhr)
+    a, _ = raum.beitreten("Ana", geraet(1)), raum.beitreten("Ben", geraet(2))
+    assert raum.beitreten("ben", geraet(1)).name == "ben 2"
+    raum.beitreten("Anna", geraet(1))
+    raum.beitreten("Anne", geraet(1))
+    with pytest.raises(Abgelehnt) as e:
+        raum.beitreten("Anni", geraet(1))
+    assert e.value.grund == "zu_oft" and a.name == "Anne"
+    assert raum.beitreten("Anne", geraet(1)) is a          # derselbe Name ist keine Änderung
+    uhr.t += 61
+    assert raum.beitreten("Anni", geraet(1)).name == "Anni"
+    raum.absperren(True)
+    assert raum.beitreten("Anja", geraet(1)).name == "Anja"   # wer drin ist, darf auch im abgesperrten Raum

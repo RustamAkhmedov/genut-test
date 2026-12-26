@@ -28,6 +28,7 @@ MAX_DATEIEN = 20
 MAX_FRAGEN = 30
 MAX_TEXT = 500
 MAX_NACHRICHTEN = 300
+NAME_ANZAHL, NAME_S = 3, 60   # höchstens so viele Namenswechsel je Person in so vielen Sekunden
 CHAT_ANZAHL, CHAT_S = 5, 10   # höchstens so viele Nachrichten je Person in so vielen Sekunden
 LEHRPERSON = "lehrperson"     # Absender der Lehrperson; IDs von Teilnehmern sind Hex, können also nie so lauten
 WENIGE = 5            # darunter lässt sich aus den Summen auf Einzelne schließen (FR-020)
@@ -95,12 +96,13 @@ class Teilnehmer:
     nr: int = 0             # letzte Änderung des Abschnitts „ich“
     nr_antworten: int = 0   # … und des Abschnitts „antworten“
     chat_zeiten: deque[float] = field(default_factory=lambda: deque(maxlen=CHAT_ANZAHL))
+    name_zeiten: deque[float] = field(default_factory=lambda: deque(maxlen=NAME_ANZAHL))
 
 
 @dataclass(eq=False)
 class Nachricht:
     von: str                # Teilnehmer-ID oder `LEHRPERSON`, nie aus der Anfrage (FR-023)
-    name: str               # wie beim Schreiben, bei der Lehrperson leer
+    name: str               # folgt einer Namensänderung, bei der Lehrperson leer
     text: str
     zeit: int               # Sekunden seit 1970, die Seite zeigt die Uhrzeit
     nr: int
@@ -200,6 +202,7 @@ class Raum:
         self._da_zuletzt: frozenset[str] = frozenset()
         self._chat: deque[Nachricht] = deque(maxlen=MAX_NACHRICHTEN)
         self._geloescht: list[tuple[int, str]] = []   # (Nummer, Nachricht), damit sie auch auf offenen Seiten verschwindet
+        self._umbenannt: dict[str, tuple[int, str]] = {}   # Person → (Nummer, neuer Name) für offene Seiten
         with SPERRE:
             self._anfang = naechste_nr()
             self._nr = dict.fromkeys(("raum", "lokal", "teilnehmer", "freigaben", "paket", "summen", "chat"), self._anfang)
@@ -293,7 +296,8 @@ class Raum:
         return kandidat
 
     def beitreten(self, name, geraet) -> Teilnehmer:
-        """Neue Person, oder dieselbe noch einmal, wenn das Gerät schon drin ist (die erste Antwort ging verloren)."""
+        """Neue Person, oder dieselbe noch einmal, wenn das Gerät schon drin ist: Dann ging die erste Antwort verloren,
+        oder sie ändert ihren Namen."""
         if not isinstance(geraet, str) or not _GERAET.fullmatch(geraet):
             raise Abgelehnt("geraet")
         with SPERRE:
@@ -307,8 +311,7 @@ class Raum:
             name = self._freier_name(name_bereinigen(name), da)
             if da is not None:
                 if da.name != name:
-                    da.name = name
-                    da.nr = self._geaendert("teilnehmer")
+                    self._umbenennen(da, name)
                 return da
             if len(self.teilnehmer) >= MAX_TEILNEHMER:
                 raise Abgelehnt("voll")
@@ -317,6 +320,19 @@ class Raum:
             t.nr = self._geaendert("teilnehmer")
             self.teilnehmer[t.id] = t
             return t
+
+    def _umbenennen(self, t: Teilnehmer, name: str) -> None:
+        """Der neue Name gilt auch für alte Nachrichten: Die Lehrperson muss sehen, von wem sie sind (stummschalten)."""
+        jetzt = self.uhr()
+        if len(t.name_zeiten) == NAME_ANZAHL and jetzt - t.name_zeiten[0] <= NAME_S:
+            raise Abgelehnt("zu_oft")
+        t.name_zeiten.append(jetzt)
+        t.name = name
+        t.nr = self._geaendert("teilnehmer")
+        if eigene := [n for n in self._chat if n.von == t.id]:
+            for n in eigene:
+                n.name = name
+            self._umbenannt[t.id] = (self._geaendert("chat"), name)
 
     # Nachschlagen über ein dict-Attribut wäre schneller, bei 60 Personen ist der Vergleich in fester Zeit wichtiger
     def _finden(self, feld: str, wert) -> Teilnehmer | None:
@@ -507,11 +523,12 @@ class Raum:
                 self._geaendert("raum", "lokal")
 
     def _chat_dict(self, seit: int) -> dict:
-        """Nur Neues und die IDs gelöschter Nachrichten; `voll` heißt: ersetzt alles, was die Seite schon hat."""
+        """Nur Neues, die IDs gelöschter Nachrichten und geänderte Namen; `voll` heißt: ersetzt alles, was die Seite schon hat."""
         voll = seit < self._anfang
         return {"voll": voll, "weg": [] if voll else [nid for nr, nid in self._geloescht if nr > seit],
                 "neu": [{"id": n.id, "von": n.von, "name": n.name, "text": n.text, "zeit": n.zeit}
-                        for n in self._chat if n.nr > seit]}
+                        for n in self._chat if n.nr > seit],
+                "namen": {} if voll else {tid: name for tid, (nr, name) in self._umbenannt.items() if nr > seit}}
 
     # ---------------------------------------------------------------- Abfragen
 

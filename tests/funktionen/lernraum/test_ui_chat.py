@@ -114,3 +114,51 @@ def test_neuladen_zu_schnell_und_ungelesen(gebaut, server, leute):  # noqa: F811
     l_.wait_for_selector("text=1 neue Nachricht im Chat.")
     for pg in (l_, a, b):
         assert pg.evaluate("window.boese") is None
+
+
+def test_name_aendern(server, leute):  # noqa: F811
+    l_, link = _unterricht(leute, server)
+    a, b = leute.schueler(link, "Ana"), leute.schueler(link, "Ben", groesse=HANDY)
+    _senden(a, "Hallo")
+    b.wait_for_selector("#nachrichten >> text=Hallo")
+    l_.wait_for_selector(".lr-nachrichten >> text=Hallo")
+
+    a.click("#nameKnopf")
+    assert a.input_value("#nameNeu") == "Ana"
+    a.fill("#nameNeu", "  ")
+    a.press("#nameNeu", "Enter")
+    a.wait_for_selector("#nameMeldung >> text=1 bis 30 Zeichen")
+    a.press("#nameNeu", "Escape")
+    assert a.text_content("#ich") == "Ana" and not a.is_visible("#nameDialog")
+    a.click("#nameKnopf")
+    a.fill("#nameNeu", FREMD)
+    _bild(a, "name-aendern")
+    a.click("text=Speichern")
+    _expect()(a.locator("#ich")).to_have_text(FREMD)
+    assert not a.is_visible("#nameDialog")
+    # überall, auch an der alten Nachricht, und als reiner Text
+    for pg, ort in ((a, "#nachrichten"), (b, "#nachrichten"), (l_, ".lr-nachrichten")):
+        _expect()(pg.locator(f"{ort} strong")).to_have_text(FREMD, timeout=4000)
+        assert pg.locator(f"{ort} b").count() == 0
+    l_.wait_for_selector(f".lr-klasse >> text={FREMD}")
+    l_.get_by_role("button", name=f"Nachricht von {FREMD} löschen").wait_for()
+    a.reload()
+    _expect()(a.locator("#ich")).to_have_text(FREMD)
+
+    # Mit dem längsten Namen passt die Kopfzeile am Handy, vergebene Namen bekommen eine Zahl
+    b.click("#nameKnopf")
+    b.fill("#nameNeu", "W" * 30)
+    b.click("text=Speichern")
+    _expect()(b.locator("#ich")).to_have_text("W" * 30)
+    _kein_querscroll(b)
+    _bild(b, "name-lang")
+    b.click("#nameKnopf")
+    b.fill("#nameNeu", FREMD)
+    b.click("text=Speichern")
+    _expect()(b.locator("#ich")).to_have_text(f"{FREMD} 2")
+    # entfernt, während der Dialog offen ist: Er geht zu
+    b.click("#nameKnopf")
+    l_.get_by_role("button", name=f"{FREMD} 2 entfernen").click()
+    l_.click("#dlg >> button[value=ja]")
+    b.wait_for_selector("text=Du bist nicht mehr im Raum")
+    assert not b.is_visible("#nameDialog") and not b.is_visible("#nameKnopf")

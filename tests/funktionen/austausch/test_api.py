@@ -100,7 +100,7 @@ def test_import_200_und_herkunft(c, p, projekte, attrappe):
     r = _senden(c, c.get(_url(p.slug)).content)
     assert r.status_code == 200, r.text
     slug = f"{p.slug}-2"
-    assert r.json() == {"slug": slug, "name": "Test Integral", "status": {"ok": 2, "fehler": 1}, "warnung": None}
+    assert r.json() == {"slug": slug, "name": "Test Integral (2)", "status": {"ok": 2, "fehler": 1}, "warnung": None}
     herkunft = c.get("/api/austausch/herkunft").json()["projekte"]
     assert list(herkunft) == [slug]
     assert set(herkunft[slug]) == {"importiert_am", "dateiname", "format"}

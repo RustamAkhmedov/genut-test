@@ -82,11 +82,11 @@ def test_hin_und_zurueck(projekt_mit_inhalt):
 
     r = importieren(pruefen(importierbar(p).encode()), "test-integral.html")
 
-    assert r["slug"] == f"{p.slug}-2" and r["name"] == "Test Integral" and r["warnung"] is None
+    assert r["slug"] == f"{p.slug}-2" and r["name"] == "Test Integral (2)" and r["warnung"] is None
     assert r["status"] and sum(r["status"].values()) > 0
     neu = Projekt.laden(r["slug"])
     m, alt = neu.meta(), p.meta()
-    assert (m.name, m.fach, m.einstellungen) == (alt.name, alt.fach, alt.einstellungen)
+    assert (m.name, m.fach, m.einstellungen) == (f"{alt.name} (2)", alt.fach, alt.einstellungen)
     assert m.fotos == [] and m.gruppe is None and m.modell == laden()["modell"]["standard"]
     importiert = neu.inhalt()
     assert vergleichbar(importiert) == vergleichbar(original)
@@ -107,6 +107,25 @@ def test_gefaelschtes_ok_wird_fehler(paket):
     neu = {a.id: a for a in Projekt.laden(r["slug"]).inhalt().aufgaben}
     assert neu[aufgabe["id"]].pruefung.status == "fehler"
     assert r["status"]["fehler"] >= 1
+
+
+@pytest.mark.parametrize("da, name, neu", [
+    ([], "Vektoren", "Vektoren"),
+    (["Vektoren"], "Vektoren", "Vektoren (2)"),
+    (["Vektoren", "vektoren (2)"], "VEKTOREN", "VEKTOREN (3)"),
+    (["Kapitel (2)"], "Kapitel (2)", "Kapitel (3)"),
+    (["Kapitel", "Kapitel (2)"], "Kapitel (2)", "Kapitel (3)"),
+    (["x" * 120], "x" * 120, "x" * 116 + " (2)"),
+])
+def test_freier_name(projekte, da, name, neu):
+    """Zwei gleichnamige Karten verwechselt man beim Freigeben im Unterricht (Bot-Test 2026-12-26)."""
+    from genut.funktionen.austausch.anlegen import _freier_name
+
+    for n in da:
+        Projekt.anlegen(n)
+    kaputt = Projekt.anlegen("kaputt")
+    (kaputt.ordner / "projekt.json").write_text("{", encoding="utf-8")
+    assert _freier_name(name) == neu
 
 
 def test_zweimal_ergibt_neue_ordner(paket, projekte, attrappe):
