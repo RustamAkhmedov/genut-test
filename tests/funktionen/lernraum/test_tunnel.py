@@ -83,8 +83,37 @@ def test_adresse_erst_wenn_erreichbar(aufbau, monkeypatch, tmp_path):
         httpx.get(raum.link() + "/da")
 
 
+def test_spaete_adresse(aufbau, monkeypatch):
+    """Cloudflare trägt neue Adressen oft erst nach Minuten ein: weiter warten, die Frist fürs Verbinden zählt da nicht."""
+    monkeypatch.setattr(tunnel, "FRIST_S", 0.8)
+    monkeypatch.setattr(tunnel, "LANGE_S", 0.5)
+    monkeypatch.setattr(tunnel, "DNS_PAUSE_S", 0.1)
+    monkeypatch.setattr(tunnel, "im_dns", lambda host: [])
+    raum, _ = aufbau()
+    _warten(lambda: raum.schritt == "dns_lange")
+    time.sleep(1)
+    assert raum.zustand == "startet" and raum.link() is None
+    monkeypatch.setattr(tunnel, "im_dns", lambda host: ["127.0.0.1"])
+    _warten(raum.laeuft)
+
+
+def test_adresse_kommt_nie(aufbau, monkeypatch):
+    monkeypatch.setattr(tunnel, "ADRESSE_S", 1)
+    monkeypatch.setattr(tunnel, "im_dns", lambda host: [])
+    raum, _ = aufbau()
+    _warten(lambda: raum.zustand == "fehler")
+    assert raum.fehler["art"] == "adresse" and raum.link() is None
+
+
+def test_tunnel_stirbt_beim_warten(aufbau, monkeypatch):
+    monkeypatch.setattr(tunnel, "im_dns", lambda host: [])
+    raum, _ = aufbau("faellt_um")
+    _warten(lambda: raum.zustand == "fehler", 6)
+    assert raum.fehler["art"] == "netz"
+
+
 def test_falsche_kennung_zaehlt_nicht(aufbau, monkeypatch):
-    monkeypatch.setattr(tunnel, "FRIST_S", 1.5)
+    monkeypatch.setattr(tunnel, "PRUEFEN_S", 1.5)
     monkeypatch.setattr(tunnel, "_da", lambda *a: "falsch")
     raum, _ = aufbau()
     _warten(lambda: raum.zustand == "fehler")

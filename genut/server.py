@@ -34,7 +34,7 @@ from . import protokolle
 from . import themen as themen_umfang
 from . import vorgang
 from .config import WURZEL, config_pfad, laden, projekte_ordner, wert_setzen
-from .schutz import schreibschutz
+from .schutz import NurEigeneOberflaeche, schreibschutz
 from .modelle import api_profile, cli_profile
 from .modelle.base import ModellFehler, waehlen
 from .modelle.lauf import Abgebrochen, Lauf, mit_lauf
@@ -55,6 +55,7 @@ async def _lebenslauf(_app: FastAPI):
 
 
 app = FastAPI(title="genUt", docs_url="/api/docs", redoc_url=None, lifespan=_lebenslauf)
+app.add_middleware(NurEigeneOberflaeche)   # vor allen Routen, auch denen der Module
 UI = WURZEL / "ui"
 VERSION_AKTIV = WURZEL / "versionen" / "AKTIV"  # Name der Version, fehlt auf master
 UI_STAND = 17  # steht auch in ui/index.html; nur nötig, um einmal alte Einträge im Browser-Cache zu umgehen

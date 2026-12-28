@@ -201,7 +201,7 @@ from fastapi.testclient import TestClient
 from genut.__main__ import main
 from genut.server import app
 
-c = TestClient(app)
+c = TestClient(app, base_url="http://127.0.0.1:8765", headers={"X-Genut": "1"})
 assert c.get("/").status_code == 200
 assert c.get("/api/ki/zustaende").status_code == 404
 module = c.get("/api/ki").json()["module"]

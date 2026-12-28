@@ -25,7 +25,7 @@ def _frei() -> int:
 def _api(basis: str, methode: str, pfad: str, daten: dict | None = None):
     req = urllib.request.Request(basis + "/api" + pfad, method=methode,
                                  data=json.dumps(daten).encode() if daten is not None else None,
-                                 headers={"Content-Type": "application/json"})
+                                 headers={"Content-Type": "application/json", "X-Genut": "1"})
     with urllib.request.urlopen(req, timeout=10) as r:
         return json.loads(r.read() or "null")
 

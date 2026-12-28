@@ -8,7 +8,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from genut import funktionen, hinweise
-from genut.funktionen.lernraum import betrieb, freigaben, programm, raum_server, routen
+from genut.funktionen.lernraum import betrieb, freigaben, programm, raum_server, routen, tunnel
 from genut.projekt import Projekt
 
 from .hilfen import geraet
@@ -151,6 +151,24 @@ def test_tunnel_klappt_nicht_dann_wlan(c, tunnel_attrappe, monkeypatch):
     monkeypatch.setattr(raum_server, "wlan_adresse", lambda: "127.0.0.1")
     s = _starten(c, "wlan")
     assert s["raum"]["weg"] == "wlan" and httpx.get(s["raum"]["link"] + "/da").status_code == 200
+
+
+def test_beim_warten_auf_die_adresse_ins_wlan_wechseln(c, tunnel_attrappe, monkeypatch, lernraum_ordner):
+    monkeypatch.setattr(tunnel, "im_dns", lambda host: [])
+    c.post("/api/lernraum/starten", json={"weg": "tunnel"})
+    _warten(c, lambda s: s["raum"]["schritt"] == "dns")
+    r = c.post("/api/lernraum/starten", json={"weg": "tunnel"})
+    assert r.status_code == 409 and r.json()["detail"] == "laeuft"
+    monkeypatch.setattr(raum_server, "_eigene_adressen", lambda: ["127.0.0.1"])
+    r = c.post("/api/lernraum/starten", json={"weg": "wlan"})
+    assert r.status_code == 409 and r.json()["detail"] == "kein_wlan"
+    assert _stand(c)["raum"]["zustand"] == "startet" and (lernraum_ordner / "tunnel.pid").exists()   # wartet weiter
+    monkeypatch.setattr(raum_server, "wlan_adresse", lambda: "127.0.0.1")
+    s = _starten(c, "wlan")
+    assert s["raum"]["weg"] == "wlan" and httpx.get(s["raum"]["link"] + "/da").status_code == 200
+    assert not (lernraum_ordner / "tunnel.pid").exists()
+    r = c.post("/api/lernraum/starten", json={"weg": "wlan"})
+    assert r.status_code == 409 and r.json()["detail"] == "laeuft"   # ein offener Raum bleibt
 
 
 def test_kein_wlan(c, monkeypatch):

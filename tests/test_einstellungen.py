@@ -268,7 +268,7 @@ KOPF = {"X-Genut": "1"}
 def client(cfg, projekte):
     from fastapi.testclient import TestClient
     from genut.server import app
-    return TestClient(app, base_url="http://127.0.0.1:80", headers={"Host": "127.0.0.1:80"})
+    return TestClient(app, base_url="http://127.0.0.1:80", headers={"Host": "127.0.0.1:80", "X-Genut": "1"})
 
 
 def test_get_enthaelt_nichts_geheimes(client, cfg):
@@ -285,7 +285,7 @@ def test_get_enthaelt_nichts_geheimes(client, cfg):
 
 def test_patch_braucht_schutz(client, cfg):
     vorher = cfg.read_bytes()
-    assert client.patch("/api/einstellungen", json={"server.port": 9000}).status_code == 403
+    assert client.patch("/api/einstellungen", json={"server.port": 9000}, headers={"X-Genut": "0"}).status_code == 403
     assert client.patch("/api/einstellungen", json={"server.port": 9000}, headers={"Host": "evil.example"}).status_code == 403
     assert cfg.read_bytes() == vorher
 
@@ -362,7 +362,7 @@ def test_ordner_oeffnen_route(client, monkeypatch, projekte):
     monkeypatch.setattr(einstellungen, "_starte", aufrufe.append)
     monkeypatch.setattr(einstellungen, "ordner_oeffnen_moeglich", lambda: True)
     monkeypatch.setattr("sys.platform", "linux")
-    assert client.post("/api/einstellungen/ordner_oeffnen").status_code == 403
+    assert client.post("/api/einstellungen/ordner_oeffnen", headers={"X-Genut": "0"}).status_code == 403
     r = client.post("/api/einstellungen/ordner_oeffnen", headers=KOPF)
     assert r.status_code == 200 and aufrufe == [["xdg-open", str(projekte)]]
     monkeypatch.setattr(einstellungen, "ordner_oeffnen_moeglich", lambda: False)
@@ -373,13 +373,13 @@ def test_ordner_oeffnen_route(client, monkeypatch, projekte):
 def test_hinweis_routen(client, projekte):
     d = client.get("/api/hinweise").json()
     assert d["start"]["bestaetigt"] is False and d["tour"] is False and "ki:gemini" in d["ki"]
-    assert client.post("/api/hinweise/bestaetigen", json={"kennung": "start", "version": 1}).status_code == 403
+    assert client.post("/api/hinweise/bestaetigen", json={"kennung": "start", "version": 1}, headers={"X-Genut": "0"}).status_code == 403
     assert client.post("/api/hinweise/bestaetigen", json={"kennung": "start", "version": 1}, headers=KOPF).status_code == 200
     assert client.post("/api/hinweise/bestaetigen", json={"kennung": "nix", "version": 1}, headers=KOPF).status_code == 404
     r = client.post("/api/hinweise/bestaetigen", json={"kennung": "ki:gemini", "version": 99}, headers=KOPF)
     assert r.status_code == 409 and "geändert" in r.json()["detail"]
     assert client.get("/api/hinweise").json()["start"]["bestaetigt"] is True
-    assert client.post("/api/hinweise/tour").status_code == 403
+    assert client.post("/api/hinweise/tour", headers={"X-Genut": "0"}).status_code == 403
     assert client.post("/api/hinweise/tour", headers=KOPF).status_code == 200
     assert client.get("/api/hinweise").json()["tour"] is True
 

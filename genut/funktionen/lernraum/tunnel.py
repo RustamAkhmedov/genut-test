@@ -28,7 +28,11 @@ ADRESSE = re.compile(r"https://[a-z0-9-]+\.trycloudflare\.com")
 VERBUNDEN = "Registered tunnel connection"
 GETRENNT = re.compile(r"Lost connection with the edge|Unregistered tunnel connection|Connection terminated|Retrying connection in")
 VERLOREN = re.compile(r"Tunnel not found")   # Cloudflare hat den Tunnel vergessen, Warten hilft nicht mehr
-FRIST_S = 45
+FRIST_S = 45           # bis der Tunnel verbunden ist
+ADRESSE_S = 15 * 60    # bis die neue Adresse im DNS steht: bei Cloudflare zeitweise Minuten (cloudflared-Issue 1835)
+LANGE_S = 60           # danach bietet die Oberfläche das WLAN an
+PRUEFEN_S = 120        # steht sie im DNS, muss der Raum so bald antworten; sonst sperrt das Netz den Weg
+DNS_PAUSE_S = 5        # Abstand der Fragen, sobald es länger dauert
 QUIC_S = 10
 OHNE_DNS_S = 12        # kein DNS-Dienst erreichbar: so lange warten, dann direkt versuchen
 PAUSEN_S = (1, 5, 15, 30, 60)   # vor jedem neuen Versuch in der laufenden Stunde
@@ -38,7 +42,8 @@ _log = logging.getLogger("genut.lernraum")
 
 
 class TunnelFehler(Exception):
-    """`art`: netz (keine Verbindung), unerreichbar (Tunnel steht, Adresse antwortet nicht), gesperrt (startet nicht)."""
+    """`art`: netz (keine Verbindung), adresse (Cloudflare trägt sie nicht ein), unerreichbar (Adresse bekannt, antwortet
+    aber nicht), gesperrt (startet nicht)."""
 
     def __init__(self, art: str):
         super().__init__(art)
@@ -236,24 +241,34 @@ class Tunnel:
                     break
                 self._warten(0.1)
             else:
-                return self._erreichbar(lauf, frist)
+                return self._erreichbar(lauf)
             self._stoppen()
         raise TunnelFehler("netz")
 
-    def _erreichbar(self, lauf: _Lauf, frist: float) -> str:
+    def _erreichbar(self, lauf: _Lauf) -> str:
         self.raum.melden("dns")
         self.raum.probe_adresse(lauf.adresse)
-        host, ips, beginn = httpx.URL(lauf.adresse).host, [], time.monotonic()
-        while time.monotonic() < frist and lauf.lebt():
+        host, ips, gefunden, beginn = httpx.URL(lauf.adresse).host, [], [], time.monotonic()
+        frist = beginn + ADRESSE_S
+        while time.monotonic() < frist and lauf.lebt() and not lauf.verloren:
             self._pruefen()
-            gefunden = im_dns(host) if not ips else ips
-            ips = gefunden or []
-            if ips or (gefunden is None and time.monotonic() - beginn > OHNE_DNS_S):
-                self.raum.melden("pruefen")
+            if not ips:
+                gefunden = im_dns(host)
+                if ips := gefunden or []:
+                    frist = time.monotonic() + PRUEFEN_S
+            dauer = time.monotonic() - beginn
+            if ips or (gefunden is None and dauer > OHNE_DNS_S):
+                self.raum.melden("pruefen" if dauer < LANGE_S else "dns_lange")
                 if _da(lauf.adresse, self.raum.geheimnis, ips) == self.raum.kennung:
+                    if dauer > LANGE_S:
+                        _log.warning("Tunnel: Die Adresse kam erst nach %d s", dauer)
                     return lauf.adresse
-            self._warten(1)
-        raise TunnelFehler("unerreichbar" if lauf.lebt() else "netz")
+            elif dauer > LANGE_S:
+                self.raum.melden("dns_lange")
+            self._warten(1 if ips or dauer < LANGE_S else DNS_PAUSE_S)
+        if not lauf.lebt() or lauf.verloren:
+            raise TunnelFehler("netz")
+        raise TunnelFehler("adresse" if gefunden == [] else "unerreichbar")
 
 
 # ---------------------------------------------------------------- Rest eines früheren Laufs

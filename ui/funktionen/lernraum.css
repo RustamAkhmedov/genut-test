@@ -8,6 +8,7 @@
 .lr-wege .btn{margin-top:auto}
 .lr-warten{display:flex;flex-direction:column;gap:10px;max-width:44rem}
 .lr-warten p{margin:0}
+.lr-ausweg{max-width:44rem;margin-top:16px}.lr-ausweg p{margin:0 0 10px}
 .lr-warten progress{width:100%;height:8px;accent-color:var(--accent)}
 .lr-fehler{margin:0 0 20px;max-width:60rem}
 .lr-fehler p{margin:0}.lr-fehler p+p{margin-top:4px}

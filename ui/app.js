@@ -1391,7 +1391,7 @@ async function tabFormelsammlung(p, ziel) {
     return kette;
   };
   const geaendert = () => { schmutzig = true; clearTimeout(timer); timer = setTimeout(speichern, 600); zeige(); };
-  const verlassen = () => { if (schmutzig) fetch(`/api/projekte/${p.slug}/formelauswahl`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ eintraege: eintraegeJetzt() }), keepalive: true }).catch(() => {}); };
+  const verlassen = () => { if (schmutzig) fetch(`/api/projekte/${p.slug}/formelauswahl`, { method: 'PUT', headers: { 'X-Genut': '1', 'Content-Type': 'application/json' }, body: JSON.stringify({ eintraege: eintraegeJetzt() }), keepalive: true }).catch(() => {}); };
   const wechsel = () => {
     window.removeEventListener('hashchange', wechsel); window.removeEventListener('pagehide', verlassen);
     speichern();

@@ -8,7 +8,7 @@ import logging
 import threading
 import time
 
-from . import auswertungen, freigaben, programm, tunnel
+from . import auswertungen, freigaben, programm, raum_server, tunnel
 from .raum_server import KeinWlan, RaumServer
 from .zustand import SPERRE, Raum, letzte_nr, naechste_nr
 
@@ -84,11 +84,18 @@ class Betrieb:
         return raum
 
     def starten(self, weg: str) -> None:
+        """Solange der Tunnel noch auf seine Adresse wartet, darf die Lehrperson ins WLAN wechseln."""
         if not self._ablauf.acquire(blocking=False):
             raise NichtMoeglich("laeuft")
         try:
-            if self.raum is not None and self.raum.zustand != "fehler":
+            wechsel = self.raum is not None and self.raum.zustand == "startet" and weg == "wlan"
+            if self.raum is not None and self.raum.zustand != "fehler" and not wechsel:
                 raise NichtMoeglich("laeuft")
+            if wechsel:   # ohne WLAN soll der Tunnel weiter warten
+                try:
+                    raum_server.wlan_adresse()
+                except KeinWlan:
+                    raise NichtMoeglich("kein_wlan") from None
             pfad = None
             if weg == "tunnel":
                 try:

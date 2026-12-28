@@ -110,7 +110,10 @@ function zeichnen(d) {
     d = S;   // alle Teile füllen
   }
   if (neu === 'raum') raumFuellen(d);
-  if (neu === 'startet' && d.raum) ziel.querySelector('.lr-schritt').textContent = T.schritt[S.raum.schritt] || '';
+  if (neu === 'startet' && d.raum) {
+    ziel.querySelector('.lr-schritt').textContent = T.schritt[S.raum.schritt] || '';
+    ziel.querySelector('.lr-ausweg').hidden = S.raum.schritt !== 'dns_lange';
+  }
   if (neu === 'laedt' && d.programm) {
     ziel.querySelector('progress').value = S.programm.prozent;
     ziel.querySelector('.lr-schritt').textContent = `${S.programm.prozent} %`;
@@ -129,7 +132,7 @@ function kopf(titel, text, ...knoepfe) {
 function wege(tunnelText) {
   const w = el('div', 'lr-wege');
   const a = el('section', 'block'), b = el('section', 'block');
-  a.append(el('p', null, T.startenText), ...(S.programm?.zustand === 'bereit' ? [] : [el('p', 'klein muted', T.startenErstesMal)]),
+  a.append(el('p', null, T.startenText), el('p', 'klein muted', T.startenFrueh), ...(S.programm?.zustand === 'bereit' ? [] : [el('p', 'klein muted', T.startenErstesMal)]),
     knopf(tunnelText, () => starten('tunnel'), 'primary'));
   b.append(el('p', null, T.wlanText), knopf(T.wlan, () => starten('wlan')));
   w.append(a, b);
@@ -156,7 +159,15 @@ const ANSICHTEN = {
     return f;
   },
   laedt: () => warten(T.programmLaedt, null, true),
-  startet: () => warten(T.startet, S.raum.weg === 'tunnel' ? T.geduld : null, false),
+  startet: () => {
+    const f = warten(T.startet, S.raum.weg === 'tunnel' ? T.geduld : null, false);
+    // Fehlt das WLAN, lehnt der Server ab und der Tunnel wartet weiter
+    const b = el('section', 'block lr-ausweg');
+    b.hidden = true;
+    b.append(el('p', null, T.ausweg), knopf(T.wlan, async () => { await H.api('POST', '/lernraum/starten', { weg: 'wlan' }); await auffrischen(); }));
+    f.append(b);
+    return f;
+  },
   ende: () => warten(T.wirdBeendet, null, false),
   fehler: () => {
     const f = document.createDocumentFragment();

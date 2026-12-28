@@ -3,6 +3,7 @@
     python -m tests.funktionen.lernraum.server_mit_attrappe <port>
 """
 import ipaddress
+import os
 import re
 import sys
 from pathlib import Path
@@ -10,13 +11,17 @@ from pathlib import Path
 import uvicorn
 
 from genut import pipeline
-from genut.funktionen.lernraum import programm, tunnel, verbinden
+from genut.funktionen.lernraum import programm, raum_server, tunnel, verbinden
 
 programm.vorhanden = lambda: Path("cloudflared")
 tunnel._befehl = lambda _: [sys.executable, str(Path(__file__).with_name("tunnel_attrappe.py"))]
 tunnel.ADRESSE = re.compile(r"http://127\.0\.0\.1:\d+")
 verbinden.PRIVAT = (ipaddress.ip_network("127.0.0.0/8"),)
 tunnel.im_dns = lambda host: ["127.0.0.1"]
+if os.environ.get("GENUT_ADRESSE_SPAET"):   # der Eintrag im DNS kommt nicht, das WLAN geht
+    tunnel.im_dns = lambda host: []
+    tunnel.LANGE_S = 1
+    raum_server.wlan_adresse = lambda: "127.0.0.1"
 
 
 class FakeKI:

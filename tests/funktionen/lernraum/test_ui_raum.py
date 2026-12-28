@@ -209,6 +209,24 @@ def test_starten_beitreten_absperren_entfernen_beenden(server, leute, projekte):
         urllib.request.urlopen(link + "/da", timeout=2)
 
 
+def test_adresse_kommt_spaet_dann_wlan(tmp_path, projekte, leute, monkeypatch):
+    monkeypatch.setenv("GENUT_ADRESSE_SPAET", "1")
+    with genut_server(tmp_path, projekte) as basis:
+        l_ = leute.neu(LAPTOP)
+        l_.goto(basis + "/#/unterricht")
+        assert "15 Minuten" in l_.text_content(".lr-wege")        # rechtzeitig starten
+        l_.click(".lr-wege .btn.primary")
+        l_.wait_for_selector(".lr-warten")
+        assert l_.locator(".lr-ausweg").is_hidden()
+        l_.wait_for_selector(".lr-ausweg:not([hidden])")
+        assert "Cloudflare" in l_.text_content(".lr-schritt")
+        _kein_querscroll(l_)
+        _bild(l_, "lehrer-adresse-spaet")
+        l_.click(".lr-ausweg >> text=Im selben WLAN starten")
+        l_.wait_for_selector(".lr-link")
+        leute.schueler(l_.input_value(".lr-link"), "Anna")
+
+
 def test_verbindung_weg(server, leute):
     """Kurz weg: unterbrochen. Über 60 s: vermutlich beendet. Kommt der Laptop zurück, geht es ohne Anmeldung weiter."""
     l_, link = _unterricht(leute, server)

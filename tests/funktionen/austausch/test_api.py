@@ -17,7 +17,7 @@ BLOCK = '<script type="application/json" id="genutQuelle">'
 
 @pytest.fixture
 def c():
-    return TestClient(app)
+    return TestClient(app, base_url="http://127.0.0.1:80", headers={"X-Genut": "1"})
 
 
 @pytest.fixture
@@ -203,7 +203,7 @@ def test_abgewiesen_ohne_den_koerper_zu_lesen(kopf, erwartet):
 
 
 @pytest.mark.parametrize("kopf", [
-    {"Host": "127.0.0.1:80"},
+    {"Host": "127.0.0.1:80", "X-Genut": "0"},
     KOPF | {"Host": "evil.example:80"},
     KOPF | {"Origin": "http://evil.example"},
 ])

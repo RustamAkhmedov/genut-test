@@ -115,7 +115,7 @@ from fastapi.testclient import TestClient
 from genut.__main__ import main
 from genut.server import app
 
-c = TestClient(app)
+c = TestClient(app, base_url="http://127.0.0.1:8765", headers={"X-Genut": "1"})
 assert c.get("/ui/").status_code == 200 and c.get("/symbol.svg").status_code == 200
 for pfad in ("instanz", "zustand"):
     assert c.get(f"/api/fenster/{pfad}").status_code == 404

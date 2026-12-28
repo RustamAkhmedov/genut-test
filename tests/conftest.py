@@ -12,6 +12,20 @@ os.environ["GENUT_OHNE_AUFRAEUMEN"] = "1"
 os.environ["GENUT_RELEASE_QUELLE"] = ""
 
 from genut.schema import Dokument
+from starlette.testclient import TestClient
+
+_client_init = TestClient.__init__
+
+
+def _client_wie_die_oberflaeche(self, app, base_url=None, *args, headers=None, **kw):
+    """`TestClient(app)` spricht genUt an wie die eigene Oberfläche, sonst lehnt der Türsteher alles ab
+    (genut/schutz.py). Wer `base_url` oder `headers` selbst setzt, bekommt genau das."""
+    if base_url is None and headers is None:
+        headers = {"X-Genut": "1"}
+    _client_init(self, app, base_url or "http://127.0.0.1:8765", *args, headers=headers, **kw)
+
+
+TestClient.__init__ = _client_wie_die_oberflaeche
 
 
 @pytest.hookimpl(optionalhook=True)

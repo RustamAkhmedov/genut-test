@@ -45,7 +45,7 @@ def cfg(tmp_path, monkeypatch, projekte):
 
 @pytest.fixture
 def client(cfg):
-    return TestClient(app, base_url="http://127.0.0.1:80")
+    return TestClient(app, base_url="http://127.0.0.1:80", headers={"X-Genut": "1"})
 
 
 def test_ki_liefert_api_profile_ohne_adresse_und_schluessel(client):
