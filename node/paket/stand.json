@@ -1,0 +1,11 @@
+{
+ "package_lock": "fbd38c29aead4c55ae2abd3bea4678dc65650372666ce82f267b3dd18b8939a1",
+ "dateien": {
+  "LIZENZEN.txt": "69da897fd07954417e44133046ac6c43c4128c1efd401c0b242b2dea195efc0e",
+  "bibliothek.js": "5d1d5d92cad50774bcb202f6f125a1d49c7a164d13c6a09d3918358e82234cd8",
+  "mermaid.min.js": "581ed7d74bd9048d0e3a91363927d72ef22942d7722546b27f7cc29e35390eb8",
+  "sql-wasm.js": "694ca5b36aa3e6e71f417819d7df390b65343665fcfa5c69015ca33d93d291b3",
+  "sql-wasm.wasm": "0734155c83e493983d1f2ff5b09a4fab6e35a32e9449c7e4e545756439f62d73",
+  "tex-svg-full.js": "a4354ff94fd868aea0cc6eaaa79a57fda0588646fc46ee3700a349ee0a11cbe6"
+ }
+}

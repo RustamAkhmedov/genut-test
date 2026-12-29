@@ -8,6 +8,7 @@ from pathlib import Path
 from ... import env_datei
 from ...config import daten_ordner
 from ...modelle import gemini as _gemini
+from ...sprache import tx
 
 MAX_LAENGE = 200
 
@@ -26,5 +27,5 @@ def schluessel_speichern(schluessel: str) -> None:
     alle anderen bleiben bytegleich. ValueError bei unbrauchbarer Form (die Meldung nennt den Schlüssel nie).
     An die erste Schlüsselzeile: `gemini.schluessel()` nimmt die erste, auch `GOOGLE_API_KEY`."""
     if not schluessel_gueltig(schluessel):
-        raise ValueError("Schlüssel hat eine unzulässige Form")
+        raise ValueError(tx("Schlüssel hat eine unzulässige Form"))
     env_datei.setzen("GEMINI_API_KEY", schluessel, env_pfad(), maximum=MAX_LAENGE, gleichrangig=("GOOGLE_API_KEY",))

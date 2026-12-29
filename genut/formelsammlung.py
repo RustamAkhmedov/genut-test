@@ -18,6 +18,8 @@ from .faecher import fach as fach_von
 from .projekt import Projekt, atomar_schreiben
 from .prozess import ohne_fenster
 from .schema import Dokument, _M
+from . import sprache
+from .sprache import tx
 
 
 class AuswahlEintrag(_M):
@@ -134,7 +136,7 @@ def pdf_info(projekt: Projekt) -> dict | None:
     if le is None or not pdf_pfad(projekt).exists():
         return None
     return {"vorhanden": True, "zeit": le.zeit, "formeln": le.formeln, "seiten": le.seiten,
-            "warnungen": list(le.warnungen)}
+            "warnungen": [sprache.gespeichert(w) for w in le.warnungen]}
 
 
 _md = MarkdownIt("commonmark", {"html": False, "linkify": False, "typographer": False}).enable("table")
@@ -251,13 +253,30 @@ def _warnung(x) -> str:
     if not isinstance(x, dict):
         return str(x)
     meldung, titel = str(x.get("meldung", "")), str(x.get("titel", "")).strip()
-    return meldung if not titel or titel in meldung else f"„{titel}“: {meldung}"
+    return meldung if not titel or titel in meldung else str(tx("„{titel}“: {meldung}", titel=titel, meldung=meldung))
 
 
-_KENNZEICHEN = {"fehler": "nicht bestätigt", "nicht_pruefbar": "ungeprüft"}
+_KENNZEICHEN = {"fehler": tx("nicht bestätigt"), "nicht_pruefbar": tx("ungeprüft")}
+
+#: Meldungen aus node/formelsammlung.js. Sie kommen und bleiben deutsch in der Datei; hier stehen ihre Vorlagen, damit
+#: `gespeichert` sie beim Anzeigen übersetzen kann (Test: test_meldungen_des_pdf_baus_haben_eine_vorlage).
+PDF_MELDUNGEN = (
+    tx("„{name}“, {ort}: „{quelle}“ ließ sich nicht setzen und steht als TeX-Quelltext im PDF ({grund})"),
+    tx("Titel"), tx("Variablenliste"), tx("Erklärtext"), tx("Formel"),
+    tx("Die Formel ist leer."), tx("TeX-Fehler: {grund}"), tx("MathJax hat kein SVG geliefert."),
+    tx("Die Formel lässt sich nicht als Vektor setzen (Gleichungsnummer oder Breite unbekannt)."),
+    tx("Die Formel konnte nicht gezeichnet werden: {grund}"),
+    tx("Die Formel konnte nicht gezeichnet werden (leere Zeichnung)."),
+)
 
 
 def _eingabe(projekt: Projekt, gewaehlt: list[tuple[dict, AuswahlEintrag]]) -> dict:
+    """Eingabe für node/formelsammlung.js in der Sprache des Projekts, nicht der App (017)."""
+    with sprache.mit_sprache(sprache.von_projekt(projekt.inhalt().projekt.sprache)):
+        return sprache.uebersetzt(_eingabe_bauen(projekt, gewaehlt))
+
+
+def _eingabe_bauen(projekt: Projekt, gewaehlt: list[tuple[dict, AuswahlEintrag]]) -> dict:
     themen: dict[str, dict] = {}
     for f, e in gewaehlt:  # Reihenfolge der Projekt-Themen bleibt erhalten
         t = themen.setdefault(f["thema_id"], {"titel": f["thema"], "formeln": []})
@@ -269,7 +288,9 @@ def _eingabe(projekt: Projekt, gewaehlt: list[tuple[dict, AuswahlEintrag]]) -> d
         })
     meta = projekt.meta()
     return {"projekt": meta.name, "fach": fach_von(meta.fach).name,
-            "datum": datetime.now().strftime("%d.%m.%Y"), "themen": list(themen.values())}
+            "datum": sprache.datum(datetime.now()),
+            "texte": {"titel": tx("Formelsammlung {projekt}", projekt=meta.name),
+                      "seite": sprache.t("Seite {nr} von {anzahl}", nr="{nr}", anzahl="{anzahl}")}, "themen": list(themen.values())}
 
 
 def erzeugen(projekt: Projekt, eintraege: list[AuswahlEintrag] | None = None) -> dict:
@@ -294,23 +315,23 @@ def erzeugen(projekt: Projekt, eintraege: list[AuswahlEintrag] | None = None) ->
                                    capture_output=True, text=True, encoding="utf-8", errors="replace",
                                    cwd=WURZEL, timeout=ZEITLIMIT, **ohne_fenster())
             except subprocess.TimeoutExpired:
-                raise PdfFehler(f"Zeitüberschreitung nach {ZEITLIMIT} s") from None
+                raise PdfFehler(tx("Zeitüberschreitung nach {zeitlimit} s", zeitlimit=ZEITLIMIT)) from None
             except OSError as e:
-                raise PdfFehler(f"Node nicht startbar: {e}") from e
+                raise PdfFehler(tx("Node nicht startbar: {grund}", grund=sprache.roh(e))) from e
             if r.returncode != 0:
-                raise PdfFehler((r.stderr or r.stdout or "unbekannter Fehler").strip()[-1500:])
+                raise PdfFehler((r.stderr or r.stdout).strip()[-1500:] or tx("unbekannter Fehler"))
             try:
                 erg = json.loads(r.stdout)
             except ValueError:
-                raise PdfFehler("Ungültige Antwort von node/formelsammlung.js") from None
+                raise PdfFehler(tx("Ungültige Antwort von node/formelsammlung.js")) from None
             if not isinstance(erg, dict) or not erg.get("ok"):
-                raise PdfFehler(str((erg or {}).get("meldung") or "PDF-Bau fehlgeschlagen") if isinstance(erg, dict)
-                                else "PDF-Bau fehlgeschlagen")
+                raise PdfFehler(isinstance(erg, dict) and erg.get("meldung") and str(erg["meldung"]) or tx("PDF-Bau fehlgeschlagen"))
             if not aus.exists():
-                raise PdfFehler("Node hat keine PDF-Datei geschrieben")
+                raise PdfFehler(tx("Node hat keine PDF-Datei geschrieben"))
             if not erg.get("formeln"):
                 gruende = "; ".join(str(f.get("meldung", "")) for f in erg.get("fehler") or [] if isinstance(f, dict))
-                raise PdfFehler("Keine der gewählten Formeln ließ sich setzen" + (f": {gruende}" if gruende else "."))
+                raise PdfFehler(tx("Keine der gewählten Formeln ließ sich setzen: {gruende}", gruende=gruende) if gruende
+                                else tx("Keine der gewählten Formeln ließ sich setzen."))
             # gleiches Dateisystem wie das Ziel, damit os.replace atomar ist
             zwischen = ziel.with_name(ziel.name + ".tmp")
             try:
@@ -326,6 +347,7 @@ def erzeugen(projekt: Projekt, eintraege: list[AuswahlEintrag] | None = None) ->
         a = auswahl_laden(projekt)
         a.letzte_erzeugung = le
         atomar_schreiben(_pfad(projekt), a.model_dump_json(indent=2))
-        return {"ok": True, "formeln": le.formeln, "seiten": le.seiten, "warnungen": warnungen, "zeit": zeit}
+        return {"ok": True, "formeln": le.formeln, "seiten": le.seiten,
+                "warnungen": [sprache.gespeichert(w) for w in warnungen], "zeit": zeit}
     finally:
         sperre.release()

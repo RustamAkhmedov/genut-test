@@ -15,6 +15,7 @@ from ...modelle import anbieter_vorlagen, api_profile, cli_profile, cli_vorlagen
 from ...schutz import schreibschutz
 from . import cli_erkennung, modellliste, speichern, verbindungstest
 from .fehler import Fehler
+from ...sprache import tx, uebersetzt
 
 router = APIRouter(prefix="/api/anbieter")
 _SCHUTZ = [Depends(schreibschutz)]
@@ -31,7 +32,8 @@ async def _body(request: Request) -> dict:
 def _nicht_benutzt(ki: str, was: str) -> None:
     """409, solange ein Vorgang mit dieser KI läuft (Feature 010, research R11)."""
     if funktionen.ki_in_benutzung(ki):
-        raise HTTPException(409, f"{was} wird gerade benutzt. Warte, bis der Vorgang fertig ist, oder brich ihn ab.")
+        raise HTTPException(409, tx("{was} wird gerade benutzt. Warte, bis der Vorgang fertig ist, oder brich ihn ab.",
+                                    was=was))
 
 
 def _http(e: Fehler) -> HTTPException:
@@ -43,21 +45,21 @@ def _angaben(body: dict) -> tuple[anbieter_vorlagen.Vorlage, str, str | None]:
     `ziel` (Modell wechseln ohne Neueingabe)."""
     kennung = body.get("vorlage")
     if not isinstance(kennung, str) or kennung not in anbieter_vorlagen.VORLAGEN:
-        raise Fehler(400, "Bitte wähle einen Anbieter")
+        raise Fehler(400, tx("Bitte wähle einen Anbieter"))
     vorlage = anbieter_vorlagen.VORLAGEN[kennung]
     url = speichern.url_pruefen(body.get("url")) if vorlage.url is None else vorlage.url
     schluessel = body.get("schluessel")
     if schluessel is not None and not isinstance(schluessel, str):
-        raise Fehler(400, "Schlüssel hat eine unzulässige Form")
+        raise Fehler(400, tx("Schlüssel hat eine unzulässige Form"))
     schluessel = (schluessel or "").strip() or None
     if schluessel is None:
         ziel = body.get("ziel")
         if isinstance(ziel, str) and ziel:
             schluessel = api_profile.schluessel(ziel)
         if schluessel is None and vorlage.schluessel == "pflicht":
-            raise Fehler(400, "Bitte gib einen Schlüssel ein")
+            raise Fehler(400, tx("Bitte gib einen Schlüssel ein"))
     elif not env_datei.gueltig(schluessel):
-        raise Fehler(400, "Schlüssel hat eine unzulässige Form")
+        raise Fehler(400, tx("Schlüssel hat eine unzulässige Form"))
     return vorlage, url, schluessel
 
 
@@ -89,15 +91,15 @@ async def test_starten(request: Request):
     modell = body.get("modell")
     art = body.get("art", "api")
     if art not in ("api", "cli"):
-        raise HTTPException(400, "Ungültige Angabe für „art“")
+        raise HTTPException(400, tx("Ungültige Angabe für „art“"))
     if art == "cli":
         return await _cli_test_starten(body)
     try:
         vorlage, url, schluessel = _angaben(body)
         if not isinstance(modell, str) or not modell.strip():
-            raise Fehler(400, "Bitte wähle ein Modell")
+            raise Fehler(400, tx("Bitte wähle ein Modell"))
         if len(modell.strip()) > 200:
-            raise Fehler(400, "Der Modellname ist zu lang")
+            raise Fehler(400, tx("Der Modellname ist zu lang"))
         ziel = body.get("ziel") if isinstance(body.get("ziel"), str) else None
         kennung = await run_in_threadpool(verbindungstest.starten, vorlage.kennung, url, modell.strip(), schluessel, ziel)
     except Fehler as e:
@@ -110,10 +112,10 @@ async def _cli_test_starten(body: dict) -> JSONResponse:
     vorlage, modell, ziel = body.get("vorlage"), body.get("modell", ""), body.get("ziel")
     try:
         if not isinstance(vorlage, str) or vorlage not in cli_vorlagen.VORLAGEN:
-            raise Fehler(400, "Bitte wähle ein Programm")
+            raise Fehler(400, tx("Bitte wähle ein Programm"))
         modell = modell.strip() if isinstance(modell, str) else modell
         if not isinstance(modell, str) or not cli_profile.modell_gueltig(modell):
-            raise Fehler(400, "Der Modellname ist ungültig (höchstens 200 Zeichen, ohne Leerzeichen)")
+            raise Fehler(400, tx("Der Modellname ist ungültig (höchstens 200 Zeichen, ohne Leerzeichen)"))
         kennung = await run_in_threadpool(verbindungstest.starten_cli, vorlage, modell,
                                           ziel if isinstance(ziel, str) else None)
     except Fehler as e:
@@ -125,7 +127,7 @@ async def _cli_test_starten(body: dict) -> JSONResponse:
 def test_zustand(kennung: str):
     z = verbindungstest.zustand(kennung)
     if z is None:
-        raise HTTPException(404, "Test nicht gefunden")
+        raise HTTPException(404, tx("Test nicht gefunden"))
     return z
 
 
@@ -133,7 +135,7 @@ def test_zustand(kennung: str):
 def test_abbrechen(kennung: str):
     z = verbindungstest.abbrechen(kennung)
     if z is None:
-        raise HTTPException(404, "Test nicht gefunden")
+        raise HTTPException(404, tx("Test nicht gefunden"))
     return z
 
 
@@ -145,7 +147,7 @@ async def profil_anlegen(request: Request):
                                            body.get("slug"))
     except Fehler as e:
         raise _http(e) from None
-    return JSONResponse(ergebnis, status_code=201)
+    return JSONResponse(uebersetzt(ergebnis), status_code=201)
 
 
 # ---------------------------------------------------------------- Verwalten (Grundlage für 010)
@@ -161,12 +163,12 @@ async def profil_aendern(kennung: str, request: Request):
     _nicht_benutzt(f"api:{kennung}", "Dieses API-Profil")
     try:
         if "name" in body and "test" in body:
-            raise Fehler(400, "Bitte nur eine Änderung auf einmal")
+            raise Fehler(400, tx("Bitte nur eine Änderung auf einmal"))
         if "name" in body:
             return await run_in_threadpool(speichern.umbenennen, kennung, body["name"])
         if "test" in body:
             return await run_in_threadpool(speichern.uebernehmen, kennung, body["test"])
-        raise Fehler(400, "Es gibt nichts zu ändern")
+        raise Fehler(400, tx("Es gibt nichts zu ändern"))
     except Fehler as e:
         raise _http(e) from None
 
@@ -188,12 +190,12 @@ async def cli_profil_aendern(kennung: str, request: Request):
     _nicht_benutzt(f"cli:{kennung}", "Dieses Profil")
     try:
         if "name" in body and "test" in body:
-            raise Fehler(400, "Bitte nur eine Änderung auf einmal")
+            raise Fehler(400, tx("Bitte nur eine Änderung auf einmal"))
         if "name" in body:
             return await run_in_threadpool(speichern.cli_umbenennen, kennung, body["name"])
         if "test" in body:
             return await run_in_threadpool(speichern.cli_uebernehmen, kennung, body["test"])
-        raise Fehler(400, "Es gibt nichts zu ändern")
+        raise Fehler(400, tx("Es gibt nichts zu ändern"))
     except Fehler as e:
         raise _http(e) from None
 

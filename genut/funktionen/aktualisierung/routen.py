@@ -5,6 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 
 from ...schutz import schreibschutz
+from ...sprache import roh
 from . import pruefen
 
 router = APIRouter(prefix="/api/aktualisierung")
@@ -24,5 +25,5 @@ def spaeter(daten: Spaeter):
     try:
         pruefen.spaeter(daten.version)
     except ValueError as e:
-        raise HTTPException(422, str(e)) from e
+        raise HTTPException(422, roh(e)) from e
     return {"ok": True}

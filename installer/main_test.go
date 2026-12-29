@@ -4,6 +4,7 @@ import (
 	"archive/zip"
 	"bytes"
 	"crypto/sha256"
+	"errors"
 	"fmt"
 	"io/fs"
 	"net/http"
@@ -13,15 +14,24 @@ import (
 	"runtime"
 	"strings"
 	"testing"
+
+	"genut/installer/internal/ablauf"
+	"genut/installer/internal/mitgebracht"
+	"genut/installer/internal/release"
 )
 
-const marker = "mini-schluessel-0815"
-
-// miniRelease antwortet wie GitHub (dasselbe Mini-Release wie testdaten/server.py).
-func miniRelease(t *testing.T, version string, anhang string) string {
+// miniZip packt testdaten/mini, optional mit weiteren Dateien.
+func miniZip(t *testing.T, version string, dazu map[string]string) []byte {
 	t.Helper()
 	var puffer bytes.Buffer
 	z := zip.NewWriter(&puffer)
+	legen := func(name string, b []byte) error {
+		w, err := z.Create("genut-v" + version + "/" + name)
+		if err == nil {
+			_, err = w.Write(b)
+		}
+		return err
+	}
 	wurzel := filepath.Join("testdaten", "mini")
 	err := filepath.WalkDir(wurzel, func(p string, e fs.DirEntry, err error) error {
 		if err != nil || e.IsDir() {
@@ -35,15 +45,21 @@ func miniRelease(t *testing.T, version string, anhang string) string {
 		if rel == "pyproject.toml" {
 			b = bytes.Replace(b, []byte("0.0.0"), []byte(version), 1)
 		}
-		w, err := z.Create("genut-v" + version + "/" + filepath.ToSlash(rel))
-		if err == nil {
-			_, err = w.Write(b)
-		}
-		return err
+		return legen(filepath.ToSlash(rel), b)
 	})
-	if err != nil || z.Close() != nil {
+	for name, text := range dazu {
+		err = errors.Join(err, legen(name, []byte(text)))
+	}
+	if err = errors.Join(err, z.Close()); err != nil {
 		t.Fatal(err)
 	}
+	return puffer.Bytes()
+}
+
+// miniRelease antwortet wie GitHub (dasselbe Mini-Release wie testdaten/server.py).
+func miniRelease(t *testing.T, version string, anhang string) string {
+	t.Helper()
+	inhalt := miniZip(t, version, nil)
 	name := "genut-v" + version + ".zip"
 	s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		basis := "http://" + r.Host + "/d/"
@@ -52,9 +68,9 @@ func miniRelease(t *testing.T, version string, anhang string) string {
 			fmt.Fprintf(w, `{"tag_name":"genut-v%s","assets":[{"name":"%s","browser_download_url":"%s"},{"name":"SHA256SUMS","browser_download_url":"%s"}]}`,
 				version, name, basis+name, basis+"SHA256SUMS")
 		case strings.HasSuffix(r.URL.Path, "/SHA256SUMS"):
-			fmt.Fprintf(w, "%x  %s\n", sha256.Sum256(puffer.Bytes()), name)
+			fmt.Fprintf(w, "%x  %s\n", sha256.Sum256(inhalt), name)
 		case strings.HasSuffix(r.URL.Path, "/"+name):
-			w.Write(append(append([]byte{}, puffer.Bytes()...), anhang...))
+			w.Write(append(append([]byte{}, inhalt...), anhang...))
 		default:
 			w.WriteHeader(404)
 		}
@@ -82,38 +98,28 @@ func lesen(t *testing.T, teile ...string) string {
 
 func TestVonAnfangBisEnde(t *testing.T) {
 	ziel := filepath.Join(t.TempDir(), "Lea Müller", "genUt")
-	antw := filepath.Join("testdaten", "antworten-ja.txt")
 
-	// Neuinstallation. Die erste Antwort (Claude: j) bräuchte ein Fenster zum Anmelden, daher hier eine eigene Datei
-	eigene := filepath.Join(t.TempDir(), "a.txt")
-	_ = os.WriteFile(eigene, []byte(strings.Replace(lesen(t, antw), "j\n", "n\n", 1)), 0o600)
-	code, aus := start(t, "--ziel", ziel, "--quelle", miniRelease(t, "0.5.0", ""), "--antworten", eigene)
+	// Neuinstallation: Fragen beantwortet ohne Fenster der Standard
+	code, aus := start(t, "--ziel", ziel, "--quelle", miniRelease(t, "0.5.0", ""))
 	if code != 0 || !strings.Contains(aus, "FERTIG "+ziel) {
 		t.Fatal(code, aus)
 	}
-	if a := lesen(t, ziel, "antworten.txt"); a != "py_holen=j\nclaude=n\nstandard=2\nstarten=n\n" {
+	if a := lesen(t, ziel, "antworten.txt"); a != "py_holen=j\nbrowser=\nstarten=n\n" {
 		t.Errorf("Antworten: %q", a)
 	}
-	log := lesen(t, ziel, ".werkzeuge", "installer.log")
-	if strings.Contains(aus+log, marker) || !strings.Contains(log, "verplappert sich: •••") || !strings.Contains(lesen(t, ziel, ".env"), marker) {
-		t.Error("Schlüssel nicht nur in .env:", log)
-	}
 
-	// Update: KI-Fragen beantwortet der Installer selbst, Persönliches bleibt
-	for name, text := range map[string]string{"projekte/mathe/dokument.json": "{}", "config.toml": "meins", "versionen/AKTIV": "genut", "ui/alt.js": "weg damit"} {
+	// Update: Persönliches bleibt
+	for name, text := range map[string]string{"projekte/mathe/dokument.json": "{}", "config.toml": "meins", ".env": "KEY=1", "versionen/AKTIV": "genut", "ui/alt.js": "weg damit"} {
 		p := filepath.Join(ziel, filepath.FromSlash(name))
 		_ = os.MkdirAll(filepath.Dir(p), 0o755)
 		_ = os.WriteFile(p, []byte(text), 0o644)
 	}
-	code, aus = start(t, "--ziel", ziel, "--quelle", miniRelease(t, "0.6.0", ""), "--antworten", antw)
+	code, aus = start(t, "--ziel", ziel, "--quelle", miniRelease(t, "0.6.0", ""))
 	if code != 0 || !strings.Contains(aus, `aktualisieren: `+ziel+` (alt "0.5.0", neu "0.6.0")`) {
 		t.Fatal(code, aus)
 	}
-	if a := lesen(t, ziel, "antworten.txt"); a != "py_holen=j\nclaude=n\nstandard=\nstarten=n\n" {
-		t.Errorf("Antworten beim Update: %q", a)
-	}
 	if lesen(t, ziel, "projekte", "mathe", "dokument.json") != "{}" || lesen(t, ziel, "config.toml") != "meins" ||
-		lesen(t, ziel, "versionen", "AKTIV") != "genut" || !strings.Contains(lesen(t, ziel, ".env"), marker) {
+		lesen(t, ziel, "versionen", "AKTIV") != "genut" || lesen(t, ziel, ".env") != "KEY=1" {
 		t.Error("Persönliches verändert")
 	}
 	if _, err := os.Stat(filepath.Join(ziel, "ui", "alt.js")); err == nil {
@@ -138,7 +144,7 @@ func TestVonAnfangBisEnde(t *testing.T) {
 		t.Error("Fehler erwartet:", code)
 	}
 	_ = os.Remove(fehler)
-	if code, aus := start(t, "--ziel", neu, "--quelle", miniRelease(t, "0.7.0", ""), "--ki-aus"); code != 0 || !strings.Contains(aus, "fortsetzen: ") {
+	if code, aus := start(t, "--ziel", neu, "--quelle", miniRelease(t, "0.7.0", "")); code != 0 || !strings.Contains(aus, "fortsetzen: ") {
 		t.Error(code, aus)
 	}
 	for _, z := range []string{ziel, neu} {
@@ -192,5 +198,55 @@ func TestAltesSetupOhneProtokoll(t *testing.T) {
 	_ = os.WriteFile(skript, []byte("echo 'Unbekannte Option: --gui' >&2; exit 1\n"), 0o755)
 	if code, aus := start(t, "--ziel", filepath.Join(t.TempDir(), "genUt"), "--quelle", miniRelease(t, "0.3.0", "")); code != 1 || !strings.Contains(aus, "E_ALT") {
 		t.Error(code, aus)
+	}
+}
+
+// Der Komplett-Installer setzt sein eigenes genUt ein, ohne Netz, und bringt die Umgebung am geschützten Ordner vorbei.
+func TestKomplett(t *testing.T) {
+	ziel := filepath.Join(t.TempDir(), "Lea Müller", "genUt")
+	komplett := func(version string) (ablauf.Zustand, string) {
+		t.Helper()
+		b := miniZip(t, version, map[string]string{".werkzeuge/mitgebracht/umgebung/marke.txt": version})
+		p, err := mitgebracht.Oeffnen(bytes.NewReader(b), int64(len(b)))
+		if err != nil || p.Version != version {
+			t.Fatal(p, err)
+		}
+		nirgends, _ := release.Test("http://127.0.0.1:1")
+		a, err := ablauf.Neu(ablauf.Einstellungen{Ziel: ziel, Quelle: nirgends, Paket: p, Automatik: true})
+		if err != nil {
+			t.Fatal(err)
+		}
+		_ = a.Pruefen("")
+		a.Warten()
+		_ = a.Starten("", "")
+		a.Warten()
+		return a.Zustand(), a.Verlauf.Text()
+	}
+	if z, log := komplett("0.5.0"); z.Phase != ablauf.Fertig || !z.Komplett || strings.Contains(log, "Herunterladen") || lesen(t, ziel, ".venv", "marke.txt") != "0.5.0" {
+		t.Fatalf("%+v %s", z, log)
+	} else if n := len(z.Ergebnis); n == 0 || !strings.HasPrefix(z.Ergebnis[n-1].Text, "Welche KI") {
+		t.Errorf("nach der ersten Installation fehlt der Hinweis auf die KI: %+v", z.Ergebnis)
+	}
+	legen(t, ziel, map[string]string{"projekte/mathe/dokument.json": "{}", ".env": "KEY=1", ".werkzeuge/node/bin/node": "node"})
+
+	// Fehler beim Update, nachdem die neue Umgebung schon steht: die alte kommt zurück
+	fehler := filepath.Join(t.TempDir(), "fehler")
+	_ = os.WriteFile(fehler, nil, 0o600)
+	t.Setenv("GENUT_MINI_FEHLER", fehler)
+	if z, log := komplett("0.6.0"); z.Phase != ablauf.Fehler || lesen(t, ziel, ".venv", "marke.txt") != "0.5.0" || !strings.Contains(lesen(t, ziel, "pyproject.toml"), "0.5.0") {
+		t.Fatalf("%+v %s", z, log)
+	}
+	if gibt(ziel, ".werkzeuge", "mitgebracht") || gibt(ziel, ".werkzeuge", "venv-vorher") {
+		t.Error("Reste der neuen Umgebung")
+	}
+	_ = os.Remove(fehler)
+	if z, log := komplett("0.6.0"); z.Phase != ablauf.Fertig || lesen(t, ziel, ".venv", "marke.txt") != "0.6.0" {
+		t.Fatalf("%+v %s", z, log)
+	}
+	if lesen(t, ziel, "projekte", "mathe", "dokument.json") != "{}" || lesen(t, ziel, ".env") != "KEY=1" || !gibt(ziel, ".werkzeuge", "node", "bin", "node") {
+		t.Error("Persönliches verändert")
+	}
+	if z, _ := komplett("0.5.0"); z.Fehler == nil || z.Fehler.Code != "E_NEUER" {
+		t.Errorf("älteres Paket: %+v", z)
 	}
 }

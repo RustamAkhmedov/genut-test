@@ -15,6 +15,7 @@ from dataclasses import dataclass
 from . import config, funktionen
 from .modelle import api_profile, cli_profile, cli_vorlagen
 from .projekt import atomar_schreiben
+from .sprache import tx
 
 
 @dataclass(frozen=True)
@@ -41,30 +42,30 @@ class HinweisFehlt(Exception):
 _STAND = "2026-12"
 
 START = Hinweis(
-    "start", 1, _STAND, "Bevor du loslegst",
+    "start", 1, _STAND, tx("Bevor du loslegst"),
     (
-        ("Deine Daten",
-         "genUt läuft auf deinem Rechner. Deine Projekte, Fotos und Lernseiten bleiben in deinem Projektordner. Nur wenn "
-         "du die KI etwas lesen oder schreiben lässt, gehen die dafür nötigen Fotos und Texte an den Anbieter der KI, "
-         "die du gewählt hast. Manche KI-Anbieter verlangen ein Mindestalter. Prüfe ihre Bedingungen. "
-         "Protokolle der KI-Aufrufe (für die Fehlersuche) bleiben 30 Tage im Projektordner und werden dann "
-         "automatisch gelöscht. "
-         "Entfernen: Einstellungen → Daten, Module und Info → genUt deinstallieren."),
-        ("Die KI kann Fehler machen",
-         "Die KI liest Handschrift manchmal falsch und kann sich Dinge ausdenken. Kontrolliere jedes Transkript, bevor "
-         "du eine Lernseite bauen lässt, und rechne Wichtiges selbst nach. Das Zeichen „✓ geprüft“ gilt nur für "
-         "Dinge, die genUt selbst nachrechnen kann."),
-        ("Fotos von Unterlagen und Teilen",
-         "Fotografiere nur deine eigenen Mitschriften. Lass Namen, Gesichter und private Daten weg. Skripten und "
-         "Bücher sind oft urheberrechtlich geschützt: Gib fertige Lernseiten nur weiter, wenn du das darfst."),
-        ("Hobbyprojekt ohne Haftung",
-         "genUt ist ein kostenloses Hobbyprojekt ohne Gewähr. Es gibt keine Haftung für Fehler in Lernseiten oder für "
-         "Kosten bei deinem KI-Anbieter. Du bist selbst dafür verantwortlich, was du hochlädst und was du lernst. "
-         "Stand Dezember 2026, kein Rechtsrat."),
+        (tx("Deine Daten"),
+         tx("genUt läuft auf deinem Rechner. Deine Projekte, Fotos und Lernseiten bleiben in deinem Projektordner. Nur wenn "
+            "du die KI etwas lesen oder schreiben lässt, gehen die dafür nötigen Fotos und Texte an den Anbieter der KI, "
+            "die du gewählt hast. Manche KI-Anbieter verlangen ein Mindestalter. Prüfe ihre Bedingungen. "
+            "Protokolle der KI-Aufrufe (für die Fehlersuche) bleiben 30 Tage im Projektordner und werden dann "
+            "automatisch gelöscht. "
+            "Entfernen: Einstellungen → Daten, Module und Info → genUt deinstallieren.")),
+        (tx("Die KI kann Fehler machen"),
+         tx("Die KI liest Handschrift manchmal falsch und kann sich Dinge ausdenken. Kontrolliere jedes Transkript, bevor "
+            "du eine Lernseite bauen lässt, und rechne Wichtiges selbst nach. Das Zeichen „✓ geprüft“ gilt nur für "
+            "Dinge, die genUt selbst nachrechnen kann.")),
+        (tx("Fotos von Unterlagen und Teilen"),
+         tx("Fotografiere nur deine eigenen Mitschriften. Lass Namen, Gesichter und private Daten weg. Skripten und "
+            "Bücher sind oft urheberrechtlich geschützt: Gib fertige Lernseiten nur weiter, wenn du das darfst.")),
+        (tx("Hobbyprojekt ohne Haftung"),
+         tx("genUt ist ein kostenloses Hobbyprojekt ohne Gewähr. Es gibt keine Haftung für Fehler in Lernseiten oder für "
+            "Kosten bei deinem KI-Anbieter. Du bist selbst dafür verantwortlich, was du hochlädst und was du lernst. "
+            "Stand Dezember 2026, kein Rechtsrat.")),
     ),
 )
 
-_EINGABE_VORSICHT = "Schick keine Fotos mit Namen oder privaten Daten."
+_EINGABE_VORSICHT = tx("Schick keine Fotos mit Namen oder privaten Daten.")
 
 
 def _ki(schluessel: str, titel: str, absaetze: tuple[str, ...], link: tuple[str, str] | None, kurz: str,
@@ -73,107 +74,107 @@ def _ki(schluessel: str, titel: str, absaetze: tuple[str, ...], link: tuple[str,
 
 
 KI: dict[str, Hinweis] = {h.kennung: h for h in (
-    _ki("claude_code", "Claude: was mit deinen Daten passiert",
-        ("Deine Fotos und Texte gehen für jeden Vorgang an Anthropic, die Firma hinter Claude.",
-         "Laut Anthropic entscheidest du bei Free, Pro und Max in den Claude-Einstellungen, ob Anthropic deine Chats und "
-         "Coding-Sitzungen zum Training verwenden darf. Erlaubst du es, werden sie bis zu 5 Jahre gespeichert, sonst "
-         "30 Tage. Laut Anthropic musst du mindestens 18 sein.",
+    _ki("claude_code", tx("Claude: was mit deinen Daten passiert"),
+        (tx("Deine Fotos und Texte gehen für jeden Vorgang an Anthropic, die Firma hinter Claude."),
+         tx("Laut Anthropic entscheidest du bei Free, Pro und Max in den Claude-Einstellungen, ob Anthropic deine Chats und "
+            "Coding-Sitzungen zum Training verwenden darf. Erlaubst du es, werden sie bis zu 5 Jahre gespeichert, sonst "
+            "30 Tage. Laut Anthropic musst du mindestens 18 sein."),
          _EINGABE_VORSICHT),
-        ("Bedingungen von Anthropic", "https://www.anthropic.com/legal/consumer-terms"),
-        "Claude (Abo): Fotos und Texte gehen an Anthropic, Training lässt sich in den Claude-Einstellungen abschalten, "
-        "Mindestalter laut Anthropic 18.",
-        alter=("Ab 18 Jahren.", "https://www.anthropic.com/legal/consumer-terms"),
-        kosten="Du brauchst ein Claude-Abo, Pro oder höher. Pro kostet laut Anthropic 20 Dollar im Monat plus Steuer."),
-    _ki("gemini", "Gemini: was mit deinen Daten passiert",
-        ("Deine Fotos und Texte gehen für jeden Vorgang an Google.",
-         "Für Nutzer in der EU, der Schweiz und Großbritannien gelten laut Google auch im Gratis-Kontingent die "
-         "Datenregeln des bezahlten Zugangs: keine Nutzung zur Produktverbesserung, kurze Speicherung zur "
-         "Missbrauchserkennung. Außerhalb davon darf Google Eingaben im Gratis-Kontingent zur Verbesserung nutzen, und "
-         "Menschen können sie lesen.",
-         "Laut Google musst du für die Gemini-API mindestens 18 sein; sie ist für berufliche Nutzung gedacht. "
-         "Schick keine sensiblen oder persönlichen Daten."),
-        ("Bedingungen von Google", "https://aistudio.google.com/docs/terms"),
-        "Gemini: Fotos und Texte gehen an Google; in der EU gelten auch im Gratis-Kontingent die Datenregeln des "
-        "bezahlten Zugangs; Mindestalter laut Google 18.",
-        alter=("Ab 18 Jahren.", "https://aistudio.google.com/docs/terms"),
-        kosten="Gratis mit einem Tageslimit. Du brauchst nur ein Google-Konto."),
-    _ki("ollama", "Lokal (Ollama): was mit deinen Daten passiert",
-        ("Alles bleibt auf deinem Rechner. Nichts geht ins Internet, außer wenn du ein Modell herunterlädst.",
-         "Kleine lokale Modelle machen mehr Fehler als die großen Dienste. Kontrolliere ihre Ergebnisse besonders genau."),
+        (tx("Bedingungen von Anthropic"), "https://www.anthropic.com/legal/consumer-terms"),
+        tx("Claude (Abo): Fotos und Texte gehen an Anthropic, Training lässt sich in den Claude-Einstellungen abschalten, "
+           "Mindestalter laut Anthropic 18."),
+        alter=(tx("Ab 18 Jahren."), "https://www.anthropic.com/legal/consumer-terms"),
+        kosten=tx("Du brauchst ein Claude-Abo, Pro oder höher. Pro kostet laut Anthropic 20 Dollar im Monat plus Steuer.")),
+    _ki("gemini", tx("Gemini: was mit deinen Daten passiert"),
+        (tx("Deine Fotos und Texte gehen für jeden Vorgang an Google."),
+         tx("Für Nutzer in der EU, der Schweiz und Großbritannien gelten laut Google auch im Gratis-Kontingent die "
+            "Datenregeln des bezahlten Zugangs: keine Nutzung zur Produktverbesserung, kurze Speicherung zur "
+            "Missbrauchserkennung. Außerhalb davon darf Google Eingaben im Gratis-Kontingent zur Verbesserung nutzen, und "
+            "Menschen können sie lesen."),
+         tx("Laut Google musst du für die Gemini-API mindestens 18 sein; sie ist für berufliche Nutzung gedacht. "
+            "Schick keine sensiblen oder persönlichen Daten.")),
+        (tx("Bedingungen von Google"), "https://aistudio.google.com/docs/terms"),
+        tx("Gemini: Fotos und Texte gehen an Google; in der EU gelten auch im Gratis-Kontingent die Datenregeln des "
+           "bezahlten Zugangs; Mindestalter laut Google 18."),
+        alter=(tx("Ab 18 Jahren."), "https://aistudio.google.com/docs/terms"),
+        kosten=tx("Gratis mit einem Tageslimit. Du brauchst nur ein Google-Konto.")),
+    _ki("ollama", tx("Lokal (Ollama): was mit deinen Daten passiert"),
+        (tx("Alles bleibt auf deinem Rechner. Nichts geht ins Internet, außer wenn du ein Modell herunterlädst."),
+         tx("Kleine lokale Modelle machen mehr Fehler als die großen Dienste. Kontrolliere ihre Ergebnisse besonders genau.")),
         None,
-        "Lokal: Alles bleibt auf deinem Rechner, es entstehen keine Kosten.",
-        alter=("Ab 18 Jahren, laut den Nutzungsbedingungen von Ollama.", "https://ollama.com/terms"),
-        kosten="Gratis. Du brauchst nur genug Speicher."),
-    _ki("api:openai", "OpenAI: was mit deinen Daten passiert",
-        ("Deine Fotos und Texte gehen an OpenAI.",
-         "Laut OpenAI werden Daten, die über die API kommen, nicht zum Training genutzt (außer du stimmst zu) und bis zu "
-         "30 Tage zur Missbrauchserkennung gespeichert.",
+        tx("Lokal: Alles bleibt auf deinem Rechner, es entstehen keine Kosten."),
+        alter=(tx("Ab 18 Jahren, laut den Nutzungsbedingungen von Ollama."), "https://ollama.com/terms"),
+        kosten=tx("Gratis. Du brauchst nur genug Speicher.")),
+    _ki("api:openai", tx("OpenAI: was mit deinen Daten passiert"),
+        (tx("Deine Fotos und Texte gehen an OpenAI."),
+         tx("Laut OpenAI werden Daten, die über die API kommen, nicht zum Training genutzt (außer du stimmst zu) und bis zu "
+            "30 Tage zur Missbrauchserkennung gespeichert."),
          _EINGABE_VORSICHT),
-        ("Datenschutz bei OpenAI", "https://developers.openai.com/api/docs/guides/your-data"),
-        "OpenAI (API): kostet Guthaben, Daten werden laut OpenAI nicht zum Training genutzt.",
-        alter=("Kein festes Mindestalter genannt, Minderjährige brauchen die Zustimmung der Eltern.", "https://openai.com/policies/services-agreement/"),
-        kosten="Guthaben ab 5 Dollar. Ein ChatGPT-Abo zählt dafür nicht."),
-    _ki("api:xai", "xAI (Grok): was mit deinen Daten passiert",
-        ("Deine Fotos und Texte gehen an xAI.",
-         "Laut xAI werden Anfragen 30 Tage zur Missbrauchserkennung gespeichert. Training findet laut xAI nicht ohne "
-         "Hinweis oder Zustimmung statt.",
+        (tx("Datenschutz bei OpenAI"), "https://developers.openai.com/api/docs/guides/your-data"),
+        tx("OpenAI (API): kostet Guthaben, Daten werden laut OpenAI nicht zum Training genutzt."),
+        alter=(tx("Kein festes Mindestalter genannt, Minderjährige brauchen die Zustimmung der Eltern."), "https://openai.com/policies/services-agreement/"),
+        kosten=tx("Guthaben ab 5 Dollar. Ein ChatGPT-Abo zählt dafür nicht.")),
+    _ki("api:xai", tx("xAI (Grok): was mit deinen Daten passiert"),
+        (tx("Deine Fotos und Texte gehen an xAI."),
+         tx("Laut xAI werden Anfragen 30 Tage zur Missbrauchserkennung gespeichert. Training findet laut xAI nicht ohne "
+            "Hinweis oder Zustimmung statt."),
          _EINGABE_VORSICHT),
-        ("Sicherheit bei xAI", "https://docs.x.ai/docs/faq/security"),
-        "xAI (API): kostet Guthaben, Anfragen werden laut xAI 30 Tage gespeichert.",
-        alter=("Ab 18 Jahren.", "https://x.ai/legal/terms-of-service-enterprise"),
-        kosten="Du zahlst Guthaben direkt bei xAI."),
-    _ki("api:openrouter", "OpenRouter: was mit deinen Daten passiert",
-        ("OpenRouter leitet deine Fotos und Texte an den eigentlichen Anbieter des Modells weiter. Dessen Regeln gelten, "
-         "und manche Anbieter trainieren mit Eingaben.",
-         "In den Datenschutzeinstellungen von OpenRouter lässt sich das einschränken.",
+        (tx("Sicherheit bei xAI"), "https://docs.x.ai/docs/faq/security"),
+        tx("xAI (API): kostet Guthaben, Anfragen werden laut xAI 30 Tage gespeichert."),
+        alter=(tx("Ab 18 Jahren."), "https://x.ai/legal/terms-of-service-enterprise"),
+        kosten=tx("Du zahlst Guthaben direkt bei xAI.")),
+    _ki("api:openrouter", tx("OpenRouter: was mit deinen Daten passiert"),
+        (tx("OpenRouter leitet deine Fotos und Texte an den eigentlichen Anbieter des Modells weiter. Dessen Regeln gelten, "
+            "und manche Anbieter trainieren mit Eingaben."),
+         tx("In den Datenschutzeinstellungen von OpenRouter lässt sich das einschränken."),
          _EINGABE_VORSICHT),
-        ("Datenschutz bei OpenRouter", "https://openrouter.ai/docs/guides/privacy/logging"),
-        "OpenRouter: leitet an den Modell-Anbieter weiter, dessen Regeln gelten; kostet Guthaben.",
-        alter=("Ab 18 Jahren.", "https://openrouter.ai/terms"),
-        kosten="Guthaben ab 5 Dollar plus Gebühr. Modelle mit „:free“ sind gratis, mit wenigen Anfragen pro Tag."),
-    _ki("api:mistral", "Mistral: was du wissen solltest",
-        ("Laut den Bedingungen von Mistral sind die Mistral-API und Mistral Studio nur für Geschäftskunden gedacht. "
-         "Privatpersonen nutzen Mistral Vibe (als Abo-Programm). Laut Mistral gilt dafür ein Mindestalter von 13, "
-         "mit Erlaubnis der Eltern.",
-         "Mistral darf Eingaben zum Training verwenden, bei Vibe standardmäßig. Du kannst "
-         "in deinem Konto widersprechen.",
-         "Schick keine Namen oder Personendaten auf Fotos. Lies vorher die Bedingungen von Mistral."),
-        ("Bedingungen von Mistral", "https://legal.mistral.ai"),
-        "Mistral: API nur für Geschäftskunden, Privatpersonen nutzen Vibe (ab 13, mit Erlaubnis der Eltern); Eingaben "
-        "können zum Training verwendet werden.",
-        alter=("Die API ist nur für Geschäftskunden gedacht.", "https://legal.mistral.ai"),
-        kosten="Die API kostet Geld. Eine kostenlose gibt es nicht mehr."),
-    _ki("api:groq", "Groq: was mit deinen Daten passiert",
-        ("Deine Fotos und Texte gehen an Groq.",
-         "Laut Groq werden Anfragen standardmäßig nicht gespeichert und nicht zum Training genutzt.",
+        (tx("Datenschutz bei OpenRouter"), "https://openrouter.ai/docs/guides/privacy/logging"),
+        tx("OpenRouter: leitet an den Modell-Anbieter weiter, dessen Regeln gelten; kostet Guthaben."),
+        alter=(tx("Ab 18 Jahren."), "https://openrouter.ai/terms"),
+        kosten=tx("Guthaben ab 5 Dollar plus Gebühr. Modelle mit „:free“ sind gratis, mit wenigen Anfragen pro Tag.")),
+    _ki("api:mistral", tx("Mistral: was du wissen solltest"),
+        (tx("Laut den Bedingungen von Mistral sind die Mistral-API und Mistral Studio nur für Geschäftskunden gedacht. "
+            "Privatpersonen nutzen Mistral Vibe (als Abo-Programm). Laut Mistral gilt dafür ein Mindestalter von 13, "
+            "mit Erlaubnis der Eltern."),
+         tx("Mistral darf Eingaben zum Training verwenden, bei Vibe standardmäßig. Du kannst "
+            "in deinem Konto widersprechen."),
+         tx("Schick keine Namen oder Personendaten auf Fotos. Lies vorher die Bedingungen von Mistral.")),
+        (tx("Bedingungen von Mistral"), "https://legal.mistral.ai"),
+        tx("Mistral: API nur für Geschäftskunden, Privatpersonen nutzen Vibe (ab 13, mit Erlaubnis der Eltern); Eingaben "
+           "können zum Training verwendet werden."),
+        alter=(tx("Die API ist nur für Geschäftskunden gedacht."), "https://legal.mistral.ai"),
+        kosten=tx("Die API kostet Geld. Eine kostenlose gibt es nicht mehr.")),
+    _ki("api:groq", tx("Groq: was mit deinen Daten passiert"),
+        (tx("Deine Fotos und Texte gehen an Groq."),
+         tx("Laut Groq werden Anfragen standardmäßig nicht gespeichert und nicht zum Training genutzt."),
          _EINGABE_VORSICHT),
-        ("Daten bei Groq", "https://console.groq.com/docs/your-data"),
-        "Groq (API): Anfragen werden laut Groq standardmäßig nicht gespeichert und nicht zum Training genutzt.",
-        alter=("Ab 18 Jahren.", "https://console.groq.com/docs/legal/services-agreement"),
-        kosten="Es gibt einen kostenlosen Zugang mit Limits und einen bezahlten."),
-    _ki("api:deepseek", "DeepSeek: was mit deinen Daten passiert",
-        ("DeepSeek ist eine Firma mit Sitz in China. Laut ihrer Datenschutzerklärung werden Daten auf Servern in China "
-         "gespeichert, so lange wie nötig.",
-         "Sei besonders vorsichtig mit persönlichen Daten.",
+        (tx("Daten bei Groq"), "https://console.groq.com/docs/your-data"),
+        tx("Groq (API): Anfragen werden laut Groq standardmäßig nicht gespeichert und nicht zum Training genutzt."),
+        alter=(tx("Ab 18 Jahren."), "https://console.groq.com/docs/legal/services-agreement"),
+        kosten=tx("Es gibt einen kostenlosen Zugang mit Limits und einen bezahlten.")),
+    _ki("api:deepseek", tx("DeepSeek: was mit deinen Daten passiert"),
+        (tx("DeepSeek ist eine Firma mit Sitz in China. Laut ihrer Datenschutzerklärung werden Daten auf Servern in China "
+            "gespeichert, so lange wie nötig."),
+         tx("Sei besonders vorsichtig mit persönlichen Daten."),
          _EINGABE_VORSICHT),
-        ("Datenschutzerklärung von DeepSeek", "https://cdn.deepseek.com/policies/en-US/deepseek-privacy-policy.html"),
-        "DeepSeek (API): Firma mit Sitz in China, Daten werden laut Datenschutzerklärung dort gespeichert.",
-        alter=("Keine feste Altersgrenze, Minderjährige sollen die Bedingungen mit den Eltern lesen.", "https://cdn.deepseek.com/policies/en-US/deepseek-open-platform-terms-of-service.html"),
-        kosten="Du lädst Guthaben auf und zahlst davon."),
-    _ki("api:lmstudio", "LM Studio: was mit deinen Daten passiert",
-        ("Alles bleibt auf deinem Rechner. Nichts geht ins Internet, außer wenn du ein Modell herunterlädst.",
-         "Kleine lokale Modelle machen mehr Fehler als die großen Dienste. Kontrolliere ihre Ergebnisse besonders genau."),
+        (tx("Datenschutzerklärung von DeepSeek"), "https://cdn.deepseek.com/policies/en-US/deepseek-privacy-policy.html"),
+        tx("DeepSeek (API): Firma mit Sitz in China, Daten werden laut Datenschutzerklärung dort gespeichert."),
+        alter=(tx("Keine feste Altersgrenze, Minderjährige sollen die Bedingungen mit den Eltern lesen."), "https://cdn.deepseek.com/policies/en-US/deepseek-open-platform-terms-of-service.html"),
+        kosten=tx("Du lädst Guthaben auf und zahlst davon.")),
+    _ki("api:lmstudio", tx("LM Studio: was mit deinen Daten passiert"),
+        (tx("Alles bleibt auf deinem Rechner. Nichts geht ins Internet, außer wenn du ein Modell herunterlädst."),
+         tx("Kleine lokale Modelle machen mehr Fehler als die großen Dienste. Kontrolliere ihre Ergebnisse besonders genau.")),
         None,
-        "LM Studio: Alles bleibt auf deinem Rechner, es entstehen keine Kosten.",
-        alter=("In den Bedingungen von LM Studio haben wir kein Mindestalter gefunden.", "https://lmstudio.ai/app-terms"),
-        kosten="Gratis. Du brauchst nur genug Speicher."),
-    _ki("api:eigen", "Eigener Anbieter: was mit deinen Daten passiert",
-        ("genUt kennt die Regeln dieses Anbieters nicht. Deine Fotos und Texte gehen an ihn.",
-         "Lies seine Datenschutzerklärung, bevor du Fotos schickst."),
+        tx("LM Studio: Alles bleibt auf deinem Rechner, es entstehen keine Kosten."),
+        alter=(tx("In den Bedingungen von LM Studio haben wir kein Mindestalter gefunden."), "https://lmstudio.ai/app-terms"),
+        kosten=tx("Gratis. Du brauchst nur genug Speicher.")),
+    _ki("api:eigen", tx("Eigener Anbieter: was mit deinen Daten passiert"),
+        (tx("genUt kennt die Regeln dieses Anbieters nicht. Deine Fotos und Texte gehen an ihn."),
+         tx("Lies seine Datenschutzerklärung, bevor du Fotos schickst.")),
         None,
-        "Eigener Anbieter: genUt kennt seine Regeln nicht, lies seine Datenschutzerklärung.",
-        alter=("Steht in den Bedingungen deines Anbieters.", None),
-        kosten="Hängt von deinem Anbieter ab."),
+        tx("Eigener Anbieter: genUt kennt seine Regeln nicht, lies seine Datenschutzerklärung."),
+        alter=(tx("Steht in den Bedingungen deines Anbieters."), None),
+        kosten=tx("Hängt von deinem Anbieter ab.")),
 )}
 
 
@@ -184,18 +185,18 @@ def _cli_hinweis(v: cli_vorlagen.CliVorlage) -> Hinweis:
     (`genut/modelle/cli_vorlagen.py`): dort stehen sie an einer Stelle und werden nicht abgeschrieben."""
     einstufung, agb_link, agb_text = v.agb
     absaetze = (
-        f"genUt ruft das Programm {v.name} mit deinem eigenen Abo-Konto auf. Deine Fotos und Texte gehen dabei an den "
-        "Anbieter des Abos.",
+        tx("genUt ruft das Programm {name} mit deinem eigenen Abo-Konto auf. Deine Fotos und Texte gehen dabei an "
+           "den Anbieter des Abos.", name=v.name),
         v.alter[0], v.training[0],
-        ("Bedingungen unklar: " if einstufung == "unklar" else "Bedingungen: ") + agb_text,
+        tx("Bedingungen unklar: {text}", text=agb_text) if einstufung == "unklar" else tx("Bedingungen: {text}", text=agb_text),
         v.hinweise.get("sicherheit", ""),
         v.hinweise.get("personen", _EINGABE_VORSICHT),
     )
-    training = v.training[0].split(".")[0] + "."
-    kurz = f"{v.name} (Abo-Programm, kein API-Schlüssel): {v.alter[0]} {training}"
-    return _ki(f"cli:{v.kennung}", f"{v.name}: was mit deinen Daten passiert",
-               tuple(a for a in absaetze if a), (f"Bedingungen: {v.name}", agb_link), kurz,
-               alter=v.alter, kosten="Läuft über dein Abo und verbraucht dessen Kontingent, kein API-Guthaben.")
+    kurz = tx("{name} (Abo-Programm, kein API-Schlüssel): {alter} {training}",
+              name=v.name, alter=v.alter[0], training=tx("Deine Eingaben können zum Training verwendet werden."))
+    return _ki(f"cli:{v.kennung}", tx("{name}: was mit deinen Daten passiert", name=v.name),
+               tuple(a for a in absaetze if a), (tx("Bedingungen: {text}", text=v.name), agb_link), kurz,
+               alter=v.alter, kosten=tx("Läuft über dein Abo und verbraucht dessen Kontingent, kein API-Guthaben."))
 
 
 KI.update({h.kennung: h for h in (_cli_hinweis(v) for v in cli_vorlagen.VORLAGEN.values())})
@@ -309,13 +310,19 @@ def bestaetigt(kennung: str) -> bool:
         return _lesen()["hinweise"].get(kennung) == h.version
 
 
+def start_bekannt() -> bool:
+    """Wurde der Starthinweis je bestätigt, auch in einer älteren Version? Dann ist es keine frische Installation (017)."""
+    with _sperre:
+        return START.kennung in _lesen()["hinweise"]
+
+
 def bestaetigen(kennung: str, version: int) -> None:
     """Hinweis bestätigen. `KeyError`: unbekannte Kennung; `ValueError`: der Text hat sich geändert (Version veraltet)."""
     h = alle().get(kennung)
     if h is None:
         raise KeyError(kennung)
     if version != h.version or isinstance(version, bool):
-        raise ValueError("Der Hinweis hat sich geändert. Lies ihn bitte noch einmal.")
+        raise ValueError(tx("Der Hinweis hat sich geändert. Lies ihn bitte noch einmal."))
     with _sperre:
         daten = _lesen()
         daten["hinweise"][kennung] = h.version
@@ -369,7 +376,7 @@ def stand() -> dict:
     vorhanden = funktionen.vorhanden()
     for modul, text in _DATENSCHUTZ.items():
         if modul in vorhanden:
-            start["absaetze"][0]["text"] += " " + text
+            start["absaetze"][0]["text"] = tx("{erster} {zweiter}", erster=start["absaetze"][0]["text"], zweiter=text)
 
     zuordnung = {n: k for n in ("claude_code", "gemini", "ollama") if (k := ki_schluessel(n))}
     for p in api_profile.alle():

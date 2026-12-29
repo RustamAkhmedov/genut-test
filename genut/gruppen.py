@@ -8,6 +8,7 @@ import threading
 
 from .config import projekte_ordner
 from .projekt import Projekt, atomar_schreiben
+from .sprache import tx
 
 NAME_MAX = 60
 _ID_MUSTER = re.compile(r"^g-[0-9a-f]{8}$")
@@ -45,7 +46,7 @@ def _speichern(gruppen: list[dict]) -> None:
 def _name_pruefen(name: str, gruppen: list[dict], eigene_id: str | None = None) -> str:
     name = (name or "").strip()
     if not name or len(name) > NAME_MAX:
-        raise NameFehler(f"Der Name muss 1 bis {NAME_MAX} Zeichen lang sein.")
+        raise NameFehler(tx("Der Name muss 1 bis {max} Zeichen lang sein.", max=NAME_MAX))
     if any(g["id"] != eigene_id and g["name"].casefold() == name.casefold() for g in gruppen):
         raise NameVergeben(name)
     return name

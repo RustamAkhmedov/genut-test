@@ -13,6 +13,7 @@ from .. import config, env_datei
 from .anbieter_vorlagen import vorlage as _vorlage
 from .base import ModellFehler
 from .openai_kompatibel import OpenAIKompatibel
+from ..sprache import tx
 
 MUSTER = re.compile(r"api:([a-z0-9-]{1,32})")
 KENNUNG = re.compile(r"[a-z0-9-]{1,32}")
@@ -109,7 +110,7 @@ def adapter(ki: str) -> OpenAIKompatibel:
     """Adapter zu `api:<kennung>`; `ModellFehler(art="profil_fehlt")`, wenn es das API-Profil nicht gibt."""
     profil = holen(ki)
     if profil is None:
-        raise ModellFehler("Das API-Profil dieses Projekts gibt es nicht mehr.", art="profil_fehlt")
+        raise ModellFehler(tx("Das API-Profil dieses Projekts gibt es nicht mehr."), art="profil_fehlt")
     vorlage = _vorlage(profil.vorlage)
     kennung = profil.kennung
     return OpenAIKompatibel(

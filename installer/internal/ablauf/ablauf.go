@@ -16,9 +16,11 @@ import (
 	"genut/installer/internal/fehler"
 	"genut/installer/internal/herunterladen"
 	"genut/installer/internal/installation"
+	"genut/installer/internal/mitgebracht"
 	"genut/installer/internal/release"
 	"genut/installer/internal/setup"
 	"genut/installer/internal/system"
+	"genut/installer/internal/texte"
 )
 
 // Phasen des Installers.
@@ -40,14 +42,8 @@ const (
 // Schritte der Liste im Fenster.
 var schritte = map[string]string{Laden: "Herunterladen", PruefenPhase: "Prüfen", Entpacken: "Entpacken", Einrichten: "Einrichten", Fertig: "Fertig"}
 
-// kiFragen beantwortet der Installer beim Aktualisieren und mit --ki-aus selbst: Es bleibt alles, wie es ist.
-var kiFragen = map[string]string{
-	"claude_installieren": "n", "claude_anmelden": "n", "git_installieren": "n", "gemini_schluessel": "", "gemini_ungeprueft": "n",
-	"ollama_installieren": "n", "lokal_einrichten": "n", "lokal_modell": "0", "lokal_platz": "n", "standard_ki": "", "standard_umstellen": "n",
-}
-
-// immer: Python und Node.js kündigt die erste Seite an; genUt öffnet der Installer am Ende selbst (FR-006).
-var immer = map[string]string{"py_holen": "j", "node_holen": "j", "jetzt_starten": "n"}
+// selbst beantwortet der Installer: Python und Node.js kündigt die erste Seite an; genUt öffnet der Installer am Ende selbst (FR-006).
+var selbst = map[string]string{"py_holen": "j", "node_holen": "j", "jetzt_starten": "n"}
 
 // Ereignis geht als Server-Sent Event ans Fenster bzw. als Zeile an den Prüfmodus.
 type Ereignis struct {
@@ -61,25 +57,14 @@ type Meldung struct {
 	Text string `json:"text"`
 }
 
-// Link ist ein Knopf, der eine Seite im normalen Browser öffnet.
-type Link struct {
-	Adresse string `json:"adresse"`
-	Text    string `json:"text"`
-}
-
-// Frage ist, was gerade auf eine Antwort wartet.
+// Frage ist, was gerade auf eine Antwort wartet: ja oder nein.
 type Frage struct {
-	Art      string         `json:"art"` // frage, eingabe, wahl, warten
-	ID       string         `json:"id"`
-	Nr       int            `json:"nr"`
-	Text     string         `json:"text"`
-	Standard string         `json:"standard"`
-	Geheim   bool           `json:"geheim"`
-	Sekunden int            `json:"sekunden"`
-	Optionen []setup.Option `json:"optionen,omitempty"`
-	Titel    string         `json:"titel"`
-	Hinweise []Meldung      `json:"hinweise"`
-	Links    []Link         `json:"links"`
+	ID       string    `json:"id"`
+	Nr       int       `json:"nr"`
+	Text     string    `json:"text"`
+	Standard string    `json:"standard"`
+	Titel    string    `json:"titel"`
+	Hinweise []Meldung `json:"hinweise"`
 }
 
 // Fehlschlag ist der Fehler fürs Fenster.
@@ -108,8 +93,8 @@ type Zustand struct {
 	Prozent        int         `json:"prozent"`  // -1 = unbekannt
 	Frage          *Frage      `json:"frage"`
 	Fehler         *Fehlschlag `json:"fehler"`
-	Ergebnis       []Meldung   `json:"ergebnis"` // KI-Stand für die Schlussseite
-	ZipSeite       string      `json:"zip_seite"`
+	Ergebnis       []Meldung   `json:"ergebnis"` // Meldungen für die Schlussseite
+	Komplett       bool        `json:"komplett"` // alles ist dabei, nichts wird geladen
 }
 
 // Einstellungen des Aufrufs.
@@ -117,8 +102,8 @@ type Einstellungen struct {
 	Version   string // des Installers
 	Ziel      string
 	Quelle    release.Quelle
-	KIAus     bool
-	Automatik func(Frage) (string, bool) // Prüfmodus: Antwort ohne Fenster
+	Paket     *mitgebracht.Paket // Komplett-Installer: dieses genUt statt des neuesten von GitHub
+	Automatik bool               // Prüfmodus ohne Fenster: Fragen mit dem Standard beantworten
 	Befehl    func(ordner string) []string
 }
 
@@ -135,8 +120,6 @@ type Ablauf struct {
 	abbrechen context.CancelFunc
 	laeuft    chan struct{} // offen, solange gearbeitet wird
 	hinweise  []Meldung
-	links     []Link
-	erlaubt   map[string]bool
 	nr        int
 	schluss   bool // das Setup ist beim letzten Schritt, Abbrechen gilt nicht mehr
 }
@@ -153,8 +136,8 @@ func Neu(e Einstellungen) (*Ablauf, error) {
 	if e.Befehl == nil {
 		e.Befehl = setup.Befehl
 	}
-	a := &Ablauf{e: e, Verlauf: &Verlauf{}, hoerer: map[chan Ereignis]bool{}, erlaubt: map[string]bool{release.ZipSeite: true}}
-	a.z = Zustand{Phase: Start, Ziel: e.Ziel, Standardordner: standard, Plattform: runtime.GOOS, Installer: e.Version, Prozent: -1, ZipSeite: release.ZipSeite}
+	a := &Ablauf{e: e, Verlauf: &Verlauf{}, hoerer: map[chan Ereignis]bool{}}
+	a.z = Zustand{Phase: Start, Ziel: e.Ziel, Standardordner: standard, Plattform: runtime.GOOS, Installer: e.Version, Prozent: -1, Komplett: e.Paket != nil}
 	a.Verlauf.Zeile(fmt.Sprintf("genUt-Installer %s, %s/%s, Ziel %s", e.Version, runtime.GOOS, runtime.GOARCH, e.Ziel))
 	return a, nil
 }
@@ -170,7 +153,7 @@ func (a *Ablauf) kopie() Zustand {
 	z := a.z
 	if z.Frage != nil {
 		f := *z.Frage
-		f.Hinweise, f.Links = append([]Meldung{}, f.Hinweise...), append([]Link{}, f.Links...)
+		f.Hinweise = append([]Meldung{}, f.Hinweise...)
 		z.Frage = &f
 	}
 	z.Ergebnis = append([]Meldung{}, z.Ergebnis...)
@@ -217,7 +200,7 @@ func (a *Ablauf) schritt(phase string) {
 	defer a.mu.Unlock()
 	a.z.Phase, a.z.Prozent, a.z.Text, a.z.Teil, a.z.TeilID, a.z.Frage, a.z.Fehler = phase, -1, "", "", "", nil, nil
 	a.Verlauf.Zeile("== " + schritte[phase])
-	a.senden("schritt", map[string]string{"id": phase, "titel": schritte[phase]})
+	a.senden("schritt", map[string]string{"id": phase, "titel": texte.T(schritte[phase])})
 }
 
 func (a *Ablauf) fortschritt(prozent int, text string) {
@@ -236,16 +219,16 @@ func (a *Ablauf) scheitern(err error, terminal bool) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	a.z.Phase, a.z.Frage = Fehler, nil
-	a.z.Fehler = &Fehlschlag{f.Code, a.Verlauf.Sauber(f.Text), f.Wiederholbar, terminal}
+	a.z.Fehler = &Fehlschlag{f.Code, f.Text, f.Wiederholbar, terminal}
 	a.senden("fehler", a.z.Fehler)
 	a.senden("zustand", a.kopie())
 }
 
 var (
 	// ErrBeschaeftigt: Es läuft schon etwas.
-	ErrBeschaeftigt = errors.New("Der Installer arbeitet gerade.")
+	ErrBeschaeftigt = errors.New(texte.T("Der Installer arbeitet gerade."))
 	// ErrPhase passt nicht zum aktuellen Zustand.
-	ErrPhase = errors.New("Das geht in diesem Schritt nicht.")
+	ErrPhase = errors.New(texte.T("Das geht in diesem Schritt nicht."))
 )
 
 func (a *Ablauf) beginnen(tun func(context.Context)) error {
@@ -311,7 +294,9 @@ func (a *Ablauf) ermitteln(ctx context.Context) (installation.Stand, release.Rel
 	if err != nil {
 		return s, release.Release{}, err
 	}
-	if bekannt == nil {
+	if a.e.Paket != nil {
+		bekannt = &release.Release{Version: a.e.Paket.Version}
+	} else if bekannt == nil {
 		r, err := release.Neueste(ctx, a.e.Quelle)
 		if err != nil {
 			return s, r, err
@@ -393,7 +378,7 @@ func (a *Ablauf) ausfuehren(ctx context.Context, modus string) error {
 		modus = Reparieren
 	}
 	a.aendern(func(z *Zustand) { z.Modus = modus })
-	a.schritt(Laden)
+	a.schritt(map[bool]string{false: Laden, true: Entpacken}[a.e.Paket != nil])
 	if err := installation.PlatzPruefen(s.Ordner); err != nil {
 		return err
 	}
@@ -407,20 +392,12 @@ func (a *Ablauf) ausfuehren(ctx context.Context, modus string) error {
 		}
 		return err
 	}
-	err = herunterladen.Laden(ctx, a.e.Quelle, r, v.Zip(), func(b, gesamt int64) {
-		if gesamt > 0 {
-			a.fortschritt(int(b*100/gesamt), fmt.Sprintf("%.1f von %.1f MB", float64(b)/1e6, float64(gesamt)/1e6))
-		} else {
-			a.fortschritt(-1, fmt.Sprintf("%.0f MB", float64(b)/1e6))
-		}
-	})
-	if err != nil {
-		return zurueck(err)
+	if a.e.Paket != nil {
+		err = entpacken.Auspacken(ctx, a.e.Paket.Zip, v.Neu(), func(p int) { a.fortschritt(p, "") })
+	} else {
+		err = a.laden(ctx, r, v)
 	}
-	a.schritt(PruefenPhase)
-	a.Verlauf.Zeile("SHA-256 stimmt: " + r.SHA256)
-	a.schritt(Entpacken)
-	if err := entpacken.Entpacken(ctx, v.Zip(), v.Neu(), func(p int) { a.fortschritt(p, "") }); err != nil {
+	if err != nil {
 		return zurueck(err)
 	}
 	if (s.Installation || s.Umzug != "") && laeuft(s) { // inzwischen gestartet?
@@ -446,7 +423,7 @@ func (a *Ablauf) ausfuehren(ctx context.Context, modus string) error {
 		VorherSichern(installation.Innen(s.Ordner))
 	}
 	a.schritt(Einrichten)
-	if err := a.einrichten(ctx, s.Ordner, modus); err != nil {
+	if err := a.einrichten(ctx, s.Ordner); err != nil {
 		if ctx.Err() == nil && !s.Installation && !s.Zieht {
 			// Die Programmdateien sind vollständig: behalten, „Nochmal versuchen“ macht beim Einrichten weiter.
 			if e := v.Abschliessen(); e != nil {
@@ -467,6 +444,11 @@ func (a *Ablauf) ausfuehren(ctx context.Context, modus string) error {
 		a.z.Ergebnis = append(a.z.Ergebnis, Meldung{art, meldung})
 		a.mu.Unlock()
 	}
+	a.aendern(func(z *Zustand) {
+		if z.VersionAlt == "" {
+			z.Ergebnis = append(z.Ergebnis, Meldung{"info", texte.T("Welche KI genUt benutzt, wählst du beim ersten Öffnen.")})
+		}
+	})
 	a.schritt(Fertig)
 	a.aendern(func(z *Zustand) { z.Prozent = 100 })
 	a.mu.Lock()
@@ -475,24 +457,33 @@ func (a *Ablauf) ausfuehren(ctx context.Context, modus string) error {
 	return nil
 }
 
-func (a *Ablauf) einrichten(ctx context.Context, ordner, modus string) error {
-	selbst := map[string]string{}
-	for id, wert := range immer {
-		selbst[id] = wert
-	}
-	if modus == Aktualisieren || a.e.KIAus {
-		for id, wert := range kiFragen {
-			selbst[id] = wert
+// laden holt das Release von GitHub, prüft und entpackt es.
+func (a *Ablauf) laden(ctx context.Context, r release.Release, v *installation.Vorgang) error {
+	err := herunterladen.Laden(ctx, a.e.Quelle, r, v.Zip(), func(b, gesamt int64) {
+		if gesamt > 0 {
+			a.fortschritt(int(b*100/gesamt), texte.T("%.1f von %.1f MB", float64(b)/1e6, float64(gesamt)/1e6))
+		} else {
+			a.fortschritt(-1, fmt.Sprintf("%.0f MB", float64(b)/1e6))
 		}
+	})
+	if err != nil {
+		return err
 	}
+	a.schritt(PruefenPhase)
+	a.Verlauf.Zeile("SHA-256 stimmt: " + r.SHA256)
+	a.schritt(Entpacken)
+	return entpacken.Entpacken(ctx, v.Zip(), v.Neu(), func(p int) { a.fortschritt(p, "") })
+}
+
+func (a *Ablauf) einrichten(ctx context.Context, ordner string) error {
 	a.mu.Lock()
-	a.z.Ergebnis, a.hinweise, a.links = nil, nil, nil
+	a.z.Ergebnis, a.hinweise = nil, nil
 	a.mu.Unlock()
 	erg, err := setup.Ausfuehren(ctx, ordner, a.e.Befehl(ordner), func(l *setup.Lauf) {
 		a.mu.Lock()
 		a.lauf = l
 		a.mu.Unlock()
-	}, func(e setup.Ereignis) { a.setupEreignis(e, selbst) })
+	}, a.setupEreignis)
 	a.mu.Lock()
 	a.lauf, a.z.Frage = nil, nil
 	a.mu.Unlock()
@@ -512,20 +503,20 @@ func (a *Ablauf) einrichten(ctx context.Context, ordner, modus string) error {
 	return nil
 }
 
-func (a *Ablauf) setupEreignis(e setup.Ereignis, selbst map[string]string) {
+func (a *Ablauf) setupEreignis(e setup.Ereignis) {
 	if e.Art == "FORTSCHRITT" {
-		a.fortschritt(e.Prozent, a.Verlauf.Sauber(e.Text))
+		a.fortschritt(e.Prozent, e.Text)
 		return
 	}
-	text := a.Verlauf.Sauber(e.Text)
-	if e.Art != "BROWSER" && e.Art != "LINK" && e.Art != "WARTEN_ENDE" {
+	text := e.Text
+	if e.Art != "BROWSER" {
 		a.Verlauf.Zeile(e.Art + " " + strings.TrimSpace(e.ID+" "+text))
 	}
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	switch e.Art {
 	case "SCHRITT":
-		a.hinweise, a.links = nil, nil
+		a.hinweise = nil
 		a.z.Teil, a.z.TeilID, a.z.Text, a.z.Prozent = text, e.ID, "", -1
 		a.schluss = e.ID == "fertig"
 		a.zwischenstand()
@@ -543,65 +534,34 @@ func (a *Ablauf) setupEreignis(e setup.Ereignis, selbst map[string]string) {
 		if err := system.AdresseOeffnen(e.Adresse); err != nil {
 			a.Verlauf.Zeile("Browser: " + err.Error())
 		}
-	case "LINK":
-		l := Link{e.Adresse, text}
-		a.erlaubt[e.Adresse] = true
-		if a.z.Frage != nil { // beim Warten nachgereicht
-			a.z.Frage.Links = append(a.z.Frage.Links, l)
-		} else {
-			a.links = append(a.links, l)
-		}
-		a.senden("link", l)
-	case "FRAGE", "EINGABE", "WAHL", "WARTEN":
+	case "FRAGE":
 		a.nr++
-		f := Frage{Art: strings.ToLower(e.Art), ID: e.ID, Nr: a.nr, Text: text, Standard: e.Standard, Geheim: e.Geheim, Sekunden: e.Sekunden,
-			Optionen: e.Optionen, Titel: a.z.Teil, Hinweise: append([]Meldung{}, a.hinweise...), Links: append([]Link{}, a.links...)}
-		a.hinweise, a.links = nil, nil
-		wert, da := selbst[e.ID]
-		if !da && a.e.Automatik != nil {
-			wert, da = a.e.Automatik(f)
-		}
-		if da {
-			a.antworten(f, wert)
-			return
-		}
-		if e.Art == "WARTEN" && a.e.Automatik != nil {
+		f := Frage{ID: e.ID, Nr: a.nr, Text: text, Standard: e.Standard, Titel: a.z.Teil, Hinweise: append([]Meldung{}, a.hinweise...)}
+		a.hinweise = nil
+		if wert, da := selbst[e.ID]; da || a.e.Automatik {
+			if err := a.antworten(f, wert); err != nil {
+				a.Verlauf.Zeile("Antwort " + f.ID + ": " + err.Error())
+			}
 			return
 		}
 		a.z.Frage = &f
 		a.zwischenstand()
-		a.senden(f.Art, f)
-	case "WARTEN_ENDE":
-		a.z.Frage = nil
-		a.senden("warten_ende", map[string]string{"id": e.ID})
+		a.senden("frage", f)
 	}
 }
 
 // zwischenstand schreibt den Verlauf schon während des Einrichtens: Wird der Installer abgeschossen, bliebe sonst nichts.
 func (a *Ablauf) zwischenstand() { a.Verlauf.Speichern(installation.Innen(a.z.Ziel)) }
 
-// antworten schreibt an das Setup; Geheimes und Codes kommen nie in den Verlauf (a.mu gehalten).
+// antworten schreibt an das Setup (a.mu gehalten).
 func (a *Ablauf) antworten(f Frage, wert string) error {
 	if a.lauf == nil {
 		return ErrPhase
 	}
-	if f.Art == "eingabe" && f.Geheim {
-		a.Verlauf.Geheim(wert)
-	}
-	if code, ok := strings.CutPrefix(wert, "code "); ok {
-		a.Verlauf.Geheim(code)
-	}
 	if err := a.lauf.Antworten(f.ID, wert); err != nil {
 		return err
 	}
-	switch {
-	case f.Art == "eingabe" && wert == "":
-		a.Verlauf.Zeile("Antwort " + f.ID + ": übersprungen")
-	case f.Art == "eingabe" || strings.HasPrefix(wert, "code "):
-		a.Verlauf.Zeile("Antwort " + f.ID + ": (nicht gezeigt)")
-	default:
-		a.Verlauf.Zeile("Antwort " + f.ID + ": " + wert)
-	}
+	a.Verlauf.Zeile("Antwort " + f.ID + ": " + wert)
 	return nil
 }
 
@@ -613,14 +573,11 @@ func (a *Ablauf) Antworten(id, wert string) error {
 	if f == nil || f.ID != id {
 		return setup.ErrPasstNicht
 	}
-	wert = strings.TrimSpace(wert)
 	if err := a.antworten(*f, wert); err != nil {
 		return err
 	}
-	if f.Art != "warten" {
-		a.z.Frage = nil
-		a.senden("zustand", a.kopie())
-	}
+	a.z.Frage = nil
+	a.senden("zustand", a.kopie())
 	return nil
 }
 
@@ -633,16 +590,8 @@ func (a *Ablauf) Abbrechen() {
 	}
 }
 
-// LinkOeffnen öffnet nur Adressen, die das Setup genannt hat, und die Zip-Seite.
-func (a *Ablauf) LinkOeffnen(adresse string) error {
-	a.mu.Lock()
-	ok := a.erlaubt[adresse]
-	a.mu.Unlock()
-	if !ok {
-		return ErrPhase
-	}
-	return system.AdresseOeffnen(adresse)
-}
+// ZipOeffnen zeigt die Seite mit dem Zip bei GitHub.
+func (a *Ablauf) ZipOeffnen() error { return system.AdresseOeffnen(release.ZipSeite) }
 
 // GenutOeffnen startet das App-Fenster losgelöst (FR-006).
 func (a *Ablauf) GenutOeffnen() error {

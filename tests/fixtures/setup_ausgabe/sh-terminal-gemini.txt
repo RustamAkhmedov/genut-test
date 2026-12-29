@@ -6,8 +6,6 @@
 
 [1m== Node.js ==[0m
 [32m✓[0m Node.js v22.0.0
-[36m▸[0m Installiere die Node-Pakete (MathJax, Mermaid, sql.js, PDFKit) …
-[32m✓[0m Node-Pakete installiert
 
 [1m== Konfiguration ==[0m
 [32m✓[0m config.toml angelegt (Vorlage: versionen/genut.toml)
@@ -31,7 +29,7 @@ Schlüssel einfügen (wird nicht angezeigt, Enter = überspringen):
 
 [32m✓[0m bereit: Gemini
 [36m▸[0m nicht eingerichtet: Claude, Lokal
-[36m▸[0m Fehlende KIs kannst du später im Tool einrichten: oben im KI-Schalter auf die KI klicken.
+[36m▸[0m Fehlende KIs kannst du später im Tool einrichten: oben in der KI-Auswahl auf die KI klicken.
 
 [32m[1mFertig![0m genUt ist eingerichtet.
 Starten:  ./start.sh   – dann öffnet sich genUt im Browser.

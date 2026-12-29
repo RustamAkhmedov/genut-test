@@ -1,5 +1,6 @@
 // Modul „aktualisierung“ (Feature 015): Leiste über der Kopfzeile, wenn es eine neuere Version gibt. Der Server fragt
 // höchstens einmal am Tag nach; „Später“ blendet genau diese Version aus.
+import { t } from '../sprache.js?v=18';
 const el = (tag, klasse, text) => {
   const e = document.createElement(tag);
   if (klasse) e.className = klasse;
@@ -10,14 +11,14 @@ const el = (tag, klasse, text) => {
 function leisteZeigen(H, { version, url }) {
   const leiste = el('div', 'akt-leiste');
   leiste.setAttribute('role', 'region');
-  leiste.setAttribute('aria-label', 'Neue Version');
-  leiste.append(el('p', null, `Neue Version verfügbar (${version}). Deine Projekte bleiben beim Aktualisieren erhalten.`));
+  leiste.setAttribute('aria-label', t('Neue Version'));
+  leiste.append(el('p', null, t('Neue Version verfügbar ({version}). Deine Projekte bleiben beim Aktualisieren erhalten.', { version })));
   if (/^https:\/\//.test(url || '')) {
-    const link = el('a', 'btn klein', 'Zur Download-Seite');
+    const link = el('a', 'btn klein', t('Zur Download-Seite'));
     link.href = url; link.target = '_blank'; link.rel = 'noopener';
     leiste.append(link);
   }
-  const spaeter = el('button', 'btn klein', 'Später');
+  const spaeter = el('button', 'btn klein', t('Später'));
   spaeter.type = 'button';
   spaeter.addEventListener('click', async () => {
     try {

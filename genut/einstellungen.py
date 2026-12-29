@@ -11,12 +11,13 @@ import subprocess
 import sys
 from dataclasses import dataclass
 
-from . import config, farbschemata, funktionen, vorgang
+from . import config, farbschemata, funktionen, sprache, vorgang
 from .modelle import api_profile, cli_profile
 from .prozess import ohne_fenster
 from .schema import Einstellungen
+from .sprache import t, tx
 
-KI_NAMEN = {"claude_code": "Claude", "gemini": "Gemini", "ollama": "Lokal"}
+KI_NAMEN = {"claude_code": "Claude", "gemini": "Gemini", "ollama": tx("Lokal")}
 MAX_EINTRAEGE = 20
 
 _AN_AUS_AUTO = (True, False, "auto")
@@ -67,28 +68,31 @@ def _e(bereich, abschnitt, schluessel, typ, name, **kw) -> Einstellung:
 _SCHEMEN = tuple(farbschemata.KENNUNGEN)
 
 EINSTELLUNGEN: tuple[Einstellung, ...] = (
-    _e("ki", "modell", "standard", "wahl", "Standard-KI"),
-    _e("ki", "modell", "auswahl", "liste", "KIs im Schalter", werte=tuple(KI_NAMEN)),
-    _e("aussehen", "aussehen", "schema", "wahl", "Farbschema der App", werte=_SCHEMEN),
-    _e("aussehen", "aussehen", "modus", "wahl", "Modus", werte=("auto", "hell", "dunkel")),
-    _e("aussehen", "aussehen", "schrift", "wahl", "Schriftgröße", werte=("normal", "gross", "sehr_gross")),
-    _e("aussehen", "aussehen", "lernseiten", "wahl", "Standard-Farbschema der Lernseiten", werte=_SCHEMEN),
-    _e("standards", "standards", "quiz_pro_thema", "int", "Quizfragen je Thema", min=0, max=10),
-    _e("standards", "standards", "karten", "wahl_oder_int", "Karteikarten", min=1, max=10),
-    _e("standards", "standards", "probeaufgaben_pro_thema", "int", "Probeaufgaben je Thema", min=0, max=5),
-    _e("standards", "standards", "erklaerstil", "wahl", "Erklärstil", werte=("knapp", "ausfuehrlich")),
-    _e("standards", "standards", "max_korrekturrunden", "int", "Korrekturrunden", min=0, max=5),
-    _e("standards", "standards", "farbschema", "wahl", "Farbschema der Lernseite", werte=("standard", *_SCHEMEN)),
-    _e("daten", "app", "rolle", "wahl", "Ich benutze genUt zum", werte=("lernen", "unterrichten"), modul="lernraum"),
-    _e("daten", "funktionen", "lernplan", "bool", "Lernplan", modul="lernplan"),
-    _e("daten", "funktionen", "austausch", "bool", "Projekte teilen", modul="austausch"),
-    _e("daten", "funktionen", "pruefung", "wahl", "Mündliche Prüfung", werte=_AN_AUS_AUTO, modul="pruefung"),
-    _e("daten", "vorgaenge", "geduld", "wahl", "Nachfrage bei langer Dauer", werte=("normal", "doppelt", "nie")),
-    _e("daten", "aktualisierung", "pruefen", "bool", "Nach neuen Versionen suchen", modul="aktualisierung"),
-    _e("daten", "server", "port", "int", "Port", min=1024, max=65535, neustart=True),
-    _e("daten", "pages", "aktiv", "bool", "GitHub Pages", nur_ausgabe="privat"),
-    _e("daten", "pages", "repo_pfad", "text", "Pages-Ordner", nur_ausgabe="privat"),
-    _e("daten", "pages", "basis_url", "text", "Pages-Adresse", nur_ausgabe="privat"),
+    _e("ki", "modell", "standard", "wahl", tx("Standard-KI")),
+    _e("ki", "modell", "auswahl", "liste", tx("KIs in der KI-Auswahl"), werte=tuple(KI_NAMEN)),
+    _e("aussehen", "app", "sprache", "wahl", tx("Sprache"), werte=sprache.SPRACHEN),   # erst mit ENGLISCH_FERTIG sichtbar
+    _e("aussehen", "aussehen", "schema", "wahl", tx("Farbschema der App"), werte=_SCHEMEN),
+    _e("aussehen", "aussehen", "modus", "wahl", tx("Modus"), werte=("auto", "hell", "dunkel")),
+    _e("aussehen", "aussehen", "schrift", "wahl", tx("Schriftgröße"), werte=("normal", "gross", "sehr_gross")),
+    _e("aussehen", "aussehen", "lernseiten", "wahl", tx("Standard-Farbschema der Lernseiten"), werte=_SCHEMEN),
+    _e("standards", "standards", "quiz_pro_thema", "int", tx("Quizfragen je Thema"), min=0, max=10),
+    _e("standards", "standards", "karten", "wahl_oder_int", tx("Karteikarten"), min=1, max=10),
+    _e("standards", "standards", "probeaufgaben_pro_thema", "int", tx("Probeaufgaben je Thema"), min=0, max=5),
+    _e("standards", "standards", "erklaerstil", "wahl", tx("Erklärstil"), werte=("knapp", "ausfuehrlich")),
+    _e("standards", "standards", "max_korrekturrunden", "int", tx("Korrekturrunden"), min=0, max=5),
+    _e("standards", "standards", "farbschema", "wahl", tx("Farbschema der Lernseite"), werte=("standard", *_SCHEMEN)),
+    _e("daten", "app", "rolle", "wahl", tx("Ich benutze genUt zum"), werte=("lernen", "unterrichten"), modul="lernraum"),
+    _e("daten", "funktionen", "lernplan", "bool", tx("Lernplan"), modul="lernplan"),
+    _e("daten", "funktionen", "wiederholung", "bool", tx("Heute fällig"), modul="wiederholung"),
+    _e("daten", "funktionen", "arbeitsblatt", "bool", tx("Arbeitsblatt"), modul="arbeitsblatt"),
+    _e("daten", "funktionen", "austausch", "bool", tx("Projekte teilen"), modul="austausch"),
+    _e("daten", "funktionen", "pruefung", "wahl", tx("Mündliche Prüfung"), werte=_AN_AUS_AUTO, modul="pruefung"),
+    _e("daten", "vorgaenge", "geduld", "wahl", tx("Nachfrage bei langer Dauer"), werte=("normal", "doppelt", "nie")),
+    _e("daten", "aktualisierung", "pruefen", "bool", tx("Nach neuen Versionen suchen"), modul="aktualisierung"),
+    _e("daten", "server", "port", "int", tx("Port"), min=1024, max=65535, neustart=True),
+    _e("daten", "pages", "aktiv", "bool", tx("GitHub Pages"), nur_ausgabe="privat"),
+    _e("daten", "pages", "repo_pfad", "text", tx("Pages-Ordner"), nur_ausgabe="privat"),
+    _e("daten", "pages", "basis_url", "text", tx("Pages-Adresse"), nur_ausgabe="privat"),
 )
 NACH_ID = {e.id: e for e in EINSTELLUNGEN}
 
@@ -100,33 +104,35 @@ def sichtbar() -> list[Einstellung]:
     module = set(funktionen.vorhanden())
     ausgabe = vorgang.ausgabe()
     return [e for e in EINSTELLUNGEN
-            if (e.modul is None or e.modul in module) and (e.nur_ausgabe is None or e.nur_ausgabe == ausgabe)]
+            if (e.modul is None or e.modul in module) and (e.nur_ausgabe is None or e.nur_ausgabe == ausgabe)
+            and (e.id != "app.sprache" or sprache.ENGLISCH_FERTIG)]
 
 
 def _wert_in_datei(cfg: dict, e: Einstellung):
-    return cfg.get(e.abschnitt, {}).get(e.schluessel, e.standard)
+    wert = cfg.get(e.abschnitt, {}).get(e.schluessel, e.standard)
+    return wert or "de" if e.id == "app.sprache" else wert   # leer = noch nicht festgelegt, gilt als Deutsch
 
 
 def _erlaubt_text(e: Einstellung) -> str:
     if e.typ == "int":
-        return f"erlaubt sind {e.min} bis {e.max}"
+        return tx("erlaubt sind {min} bis {max}", min=e.min, max=e.max)
     if e.typ == "wahl_oder_int":
-        return f"erlaubt sind „auto“ oder {e.min} bis {e.max}"
+        return tx("erlaubt sind „auto“ oder {min} bis {max}", min=e.min, max=e.max)
     if e.typ == "bool":
-        return "erlaubt sind An und Aus"
+        return tx("erlaubt sind An und Aus")
     if e.typ == "liste":
-        return "erlaubt sind " + ", ".join(e.werte or ())
+        return tx("erlaubt sind {werte}", werte=", ".join(e.werte or ()))
     if e.typ == "text":
-        return f"erlaubt ist Text bis {e.max_laenge} Zeichen"
+        return tx("erlaubt ist Text bis {max} Zeichen", max=e.max_laenge)
     if e.werte:
-        return "erlaubt sind " + ", ".join(
-            "An" if w is True else "Aus" if w is False else str(w) for w in e.werte)
-    return "ungültiger Wert"
+        return tx("erlaubt sind {werte}", werte=", ".join(
+            t("An") if w is True else t("Aus") if w is False else str(w) for w in e.werte))
+    return tx("ungültiger Wert")
 
 
 def _form(e: Einstellung, wert):
     """Wert in Form und Bereich prüfen (ohne den Zustand der KIs). Liefert den normalisierten Wert oder wirft."""
-    fehler = EinstellungFehler(f"{e.name}: {_erlaubt_text(e)}.")
+    fehler = EinstellungFehler(tx("{name}: {erlaubt}.", name=e.name, erlaubt=_erlaubt_text(e)))
     if e.typ == "int":
         if isinstance(wert, bool) or not isinstance(wert, int) or not e.min <= wert <= e.max:
             raise fehler
@@ -146,13 +152,13 @@ def _form(e: Einstellung, wert):
             raise fehler
         wert = wert.strip()
         if e.id == "pages.basis_url" and wert and not wert.startswith("https://"):
-            raise EinstellungFehler(f"{e.name}: erlaubt ist eine Adresse mit https:// oder leer.")
+            raise EinstellungFehler(tx("{name}: erlaubt ist eine Adresse mit https:// oder leer.", name=e.name))
         return wert
     if e.typ == "liste":
         if not isinstance(wert, list) or not all(isinstance(w, str) for w in wert):
             raise fehler
         if not wert:
-            raise EinstellungFehler("Mindestens eine KI muss im Schalter bleiben.")
+            raise EinstellungFehler(tx("Mindestens eine KI muss in der KI-Auswahl bleiben."))
         erlaubt = auswahl_moeglich() if e.id == "modell.auswahl" else (e.werte or ())
         if any(w not in erlaubt for w in wert):
             raise fehler
@@ -203,20 +209,20 @@ def ki_pruefen(ki: str, eingerichtet: bool = True) -> None:
     `eingerichtet` zusätzlich: eine eingebaute KI darf nicht als „nicht eingerichtet“ erkannt sein."""
     if api_profile.kennung_von(ki):
         if api_profile.holen(ki) is None:
-            raise EinstellungFehler("Dieses API-Profil gibt es nicht (mehr)")
+            raise EinstellungFehler(tx("Dieses API-Profil gibt es nicht (mehr)"))
         if not api_profile.bereit(ki):
-            raise EinstellungFehler("Dieses API-Profil hat keinen Schlüssel")
+            raise EinstellungFehler(tx("Dieses API-Profil hat keinen Schlüssel"))
         return
     if cli_profile.kennung_von(ki):
         if cli_profile.holen(ki) is None:
-            raise EinstellungFehler("Dieses Profil gibt es nicht (mehr)")
+            raise EinstellungFehler(tx("Dieses Profil gibt es nicht (mehr)"))
         if not cli_profile.bereit(ki):
-            raise EinstellungFehler("Das Programm dieses Profils wurde nicht gefunden")
+            raise EinstellungFehler(tx("Das Programm dieses Profils wurde nicht gefunden"))
         return
     if ki not in KI_NAMEN:
-        raise EinstellungFehler(f"unbekanntes Modell {ki!r}")
+        raise EinstellungFehler(tx("unbekanntes Modell {ki}", ki=repr(ki)))
     if eingerichtet and funktionen.ki_bereit(ki) is False:  # None = unbekannt (ohne Modul ki_einrichtung)
-        raise EinstellungFehler(f"{KI_NAMEN[ki]} ist nicht eingerichtet")
+        raise EinstellungFehler(tx("{ki} ist nicht eingerichtet", ki=KI_NAMEN[ki]))
 
 
 def ki_wahl(cfg: dict | None = None) -> list[str]:
@@ -243,7 +249,7 @@ def pruefen(id: str, wert):
     """Normalisierter Wert, oder `EinstellungFehler` mit einem Text für Menschen."""
     e = NACH_ID.get(id)
     if e is None or e not in sichtbar():
-        raise EinstellungFehler(f"Diese Einstellung gibt es nicht: {id}")
+        raise EinstellungFehler(tx("Diese Einstellung gibt es nicht: {id}", id=id))
     wert = _form(e, wert)
     if e.id == "modell.standard":
         ki_pruefen(wert)
@@ -256,7 +262,7 @@ def aendern(patch: dict) -> None:
     """Mehrere Werte in config.toml ändern: erst alles prüfen, dann nacheinander schreiben. Scheitert ein Wert beim
     Schreiben, ist die Datei danach bytegleich wie vorher."""
     if not isinstance(patch, dict) or not 1 <= len(patch) <= MAX_EINTRAEGE:
-        raise EinstellungFehler(f"Es sind 1 bis {MAX_EINTRAEGE} Einstellungen auf einmal erlaubt.")
+        raise EinstellungFehler(tx("Es sind 1 bis {max} Einstellungen auf einmal erlaubt.", max=MAX_EINTRAEGE))
     geprueft = {id: pruefen(id, wert) for id, wert in patch.items()}
     if "modell.auswahl" in geprueft and "modell.standard" not in geprueft:
         # Die Standard-KI darf abgeheftet werden: dann wird die erste bereite KI aus der Auswahl der neue Standard.
@@ -265,7 +271,8 @@ def aendern(patch: dict) -> None:
             geprueft["modell.standard"] = next((k for k in neu_auswahl if _wahlbar(k)), neu_auswahl[0])
     fehler = config.lesefehler()
     if fehler:
-        raise Konflikt(f"{config.config_pfad().name} ist fehlerhaft ({fehler}). Behebe den Fehler in der Datei.")
+        raise Konflikt(tx("{name} ist fehlerhaft ({fehler}). Behebe den Fehler in der Datei.",
+                          name=config.config_pfad().name, fehler=fehler))
     with config._schreibsperre:
         vorher = config.rohbytes()
         try:
@@ -277,7 +284,7 @@ def aendern(patch: dict) -> None:
         except Exception as fehler_beim_schreiben:
             config._zuruecksetzen(vorher)
             if isinstance(fehler_beim_schreiben, ValueError):
-                raise Konflikt(str(fehler_beim_schreiben)) from fehler_beim_schreiben
+                raise Konflikt(sprache.roh(fehler_beim_schreiben)) from fehler_beim_schreiben
             raise
 
 
@@ -316,7 +323,7 @@ def _starte(befehl: list[str]) -> None:
 
 def ordner_oeffnen() -> None:
     if not ordner_oeffnen_moeglich():
-        raise EinstellungFehler("Ordner öffnen geht hier nicht")
+        raise EinstellungFehler(tx("Ordner öffnen geht hier nicht"))
     ordner = config.projekte_ordner()
     ordner.mkdir(parents=True, exist_ok=True)
     if sys.platform == "win32":

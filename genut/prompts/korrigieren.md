@@ -17,4 +17,4 @@ Ein automatischer Prüfer (SymPy, TeX-Prüfung, Graph-Auswertung) hat in einer L
 
 ## Fach-Regeln (Auszug)
 
-{{profil_regeln}}
+{{profil_regeln}}{{sprache_regel}}

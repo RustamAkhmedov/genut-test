@@ -14,19 +14,22 @@ P "SCHRITT" "umgebung" "Umgebung prüfen"
 P "SCHRITT" "python" "Python"
 P "FRAGE" "py_holen" "j" "Python holen?"; Merken "py_holen=$(Lies)"
 P "FORTSCHRITT" "-" "Python-Pakete werden installiert"
-New-Item -ItemType Directory -Force .venv, .werkzeuge | Out-Null
+New-Item -ItemType Directory -Force .werkzeuge | Out-Null
+if (Test-Path -LiteralPath .werkzeuge\mitgebracht\umgebung) {   # Komplett-Installer
+    if (Test-Path -LiteralPath .venv) { Move-Item -LiteralPath .venv -Destination .werkzeuge\venv-vorher }
+    Move-Item -LiteralPath .werkzeuge\mitgebracht\umgebung -Destination .venv
+}
+New-Item -ItemType Directory -Force .venv | Out-Null
 $v = [regex]::Match([IO.File]::ReadAllText((Join-Path $PSScriptRoot "pyproject.toml")), 'version = "(.*)"').Groups[1].Value
 [IO.File]::WriteAllText((Join-Path $PSScriptRoot ".werkzeuge\installation.tsv"), "format`t1`nversion`t$v`n")
 if ($env:GENUT_MINI_FEHLER -and (Test-Path -LiteralPath $env:GENUT_MINI_FEHLER)) { P "LOG" "ERROR: kein Netz"; Ende 1 "pip install ist fehlgeschlagen." }
 P "OK" "Pakete installiert"
-P "SCHRITT" "claude" "Claude"
-P "FRAGE" "claude_installieren" "j" "Claude einrichten?"; Merken "claude=$(Lies)"
-P "SCHRITT" "gemini" "Gemini"
-P "EINGABE" "gemini_schluessel" "geheim" "Gemini-Schlüssel einfügen (leer = überspringen)"; $k = Lies
-if ($k) { [IO.File]::WriteAllText((Join-Path $PSScriptRoot ".env"), "GEMINI_API_KEY=$k`n"); P "LOG" "ein Programm verplappert sich: $k"; P "OK" "Schlüssel gespeichert" }
-P "SCHRITT" "standard" "Standard-KI"
-P "WAHL" "standard_ki" "1" "Welche KI?" ("1=Claude" + [char]31 + "2=Gemini"); Merken "standard=$(Lies)"
+P "SCHRITT" "verknuepfungen" "Verknüpfungen"
+if (-not $env:GENUT_MINI_OHNE_FRAGE) {
+    P "WARN" "genUt braucht Chrome oder Edge."
+    P "FRAGE" "browser_laden" "n" "Download-Seite jetzt öffnen?"; Merken "browser=$(Lies)"
+}
+Remove-Item -LiteralPath .werkzeuge\mitgebracht, .werkzeuge\venv-vorher -Recurse -Force -ErrorAction SilentlyContinue
 P "SCHRITT" "fertig" "Fertig"
-P "OK" "bereit: Gemini"
 P "FRAGE" "jetzt_starten" "j" "genUt jetzt starten?"; Merken "starten=$(Lies)"
 Ende 0 "genUt ist eingerichtet"

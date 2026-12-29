@@ -13,6 +13,8 @@ import sympy
 from sympy.printing.jscode import jscode
 
 from .sandbox import CHECK_EXTRA, FUNKTIONEN, parsen
+from .. import sprache
+from ..sprache import roh, tx
 
 CHECK_NAMEN = FUNKTIONEN | CHECK_EXTRA
 
@@ -67,7 +69,8 @@ def check_gleich(ausdruck: str, erwartet: str):
     a, b = _wert(ausdruck), _wert(erwartet)
     if _gleich(a, b):
         return True, ""
-    return False, f"angegeben {erwartet}, SymPy berechnet {_kurz(sympy.simplify(a))} für {ausdruck}"
+    return False, tx("angegeben {erwartet}, SymPy berechnet {wert} für {ausdruck}",
+                     erwartet=erwartet, wert=_kurz(sympy.simplify(a)), ausdruck=ausdruck)
 
 
 def check_numerisch(ausdruck: str, erwartet: float, toleranz: float):
@@ -75,16 +78,17 @@ def check_numerisch(ausdruck: str, erwartet: float, toleranz: float):
     try:
         wert = float(sympy.N(a))
     except TypeError:
-        return False, f"{ausdruck} ergibt keine reelle Zahl ({_kurz(a)})"
+        return False, tx("{ausdruck} ergibt keine reelle Zahl ({wert})", ausdruck=ausdruck, wert=_kurz(a))
     if abs(wert - erwartet) <= toleranz:
         return True, ""
-    return False, f"angegeben {erwartet}, SymPy berechnet {wert:.6g} für {ausdruck} (Toleranz {toleranz})"
+    return False, tx("angegeben {erwartet}, SymPy berechnet {wert} für {ausdruck} (Toleranz {toleranz})",
+                     erwartet=erwartet, wert=f"{wert:.6g}", ausdruck=ausdruck, toleranz=toleranz)
 
 
 def check_loesungen(gleichungen: list[str], variablen: list[str], erwartet: list[dict]):
     for v in variablen:
         if not re.fullmatch(r"[A-Za-z](_?\d+)?", v):
-            return False, f"ungültiger Variablenname {v!r}"
+            return False, tx("ungültiger Variablenname {name}", name=repr(v))
     syms = [sympy.Symbol(v, real=True) for v in variablen]
     namen = {str(s): s for s in syms}
     gl = []
@@ -100,10 +104,11 @@ def check_loesungen(gleichungen: list[str], variablen: list[str], erwartet: list
     for s in soll:
         treffer = next((l for l in offen if set(l) >= set(s) and all(_gleich(l[k], s[k]) for k in s)), None)
         if treffer is None:
-            return False, f"erwartete Lösung {_fmt(s)} ist keine Lösung; SymPy findet {_fmt_liste(loes)}"
+            return False, tx("erwartete Lösung {erwartet} ist keine Lösung; SymPy findet {loesungen}",
+                             erwartet=_fmt(s), loesungen=_fmt_liste(loes))
         offen.remove(treffer)
     if offen:
-        return False, f"Lösungen fehlen: SymPy findet zusätzlich {_fmt_liste(offen)}"
+        return False, tx("Lösungen fehlen: SymPy findet zusätzlich {loesungen}", loesungen=_fmt_liste(offen))
     return True, ""
 
 
@@ -112,7 +117,7 @@ def _fmt(d) -> str:
 
 
 def _fmt_liste(l) -> str:
-    return "[" + "; ".join(_fmt(d) for d in l) + "]" if l else "keine Lösung"
+    return "[" + "; ".join(_fmt(d) for d in l) + "]" if l else tx("keine Lösung")
 
 
 # ---------------------------------------------------------------- Graphen
@@ -128,21 +133,21 @@ def graph_pruefen(graph: dict):
     for p in params:
         n = p["name"]
         if not PARAM_NAME.match(n) or n == "e":
-            fehler.append(f"Parametername {n!r} unzulässig (ein Buchstabe außer x/e oder Buchstabe_Ziffer)")
+            fehler.append(tx("Parametername {name} unzulässig (ein Buchstabe außer x/e oder Buchstabe_Ziffer)", name=repr(n)))
             continue
         if not p["min"] < p["max"]:
-            fehler.append(f"Parameter {n}: min muss kleiner als max sein")
+            fehler.append(tx("Parameter {name}: min muss kleiner als max sein", name=n))
         if not p["min"] <= p["start"] <= p["max"]:
-            fehler.append(f"Parameter {n}: start liegt nicht zwischen min und max")
+            fehler.append(tx("Parameter {name}: start liegt nicht zwischen min und max", name=n))
         if p["schritt"] <= 0 or (p["max"] - p["min"]) / p["schritt"] > 1000:
-            fehler.append(f"Parameter {n}: schritt muss > 0 sein und höchstens 1000 Stufen ergeben")
+            fehler.append(tx("Parameter {name}: schritt muss > 0 sein und höchstens 1000 Stufen ergeben", name=n))
         pnamen.append(n)
     x0, x1 = graph["x_min"], graph["x_max"]
     if not x0 < x1:
-        fehler.append("x_min muss kleiner als x_max sein")
+        fehler.append(tx("x_min muss kleiner als x_max sein"))
         return fehler, [None] * len(graph["funktionen"])
     if not graph["funktionen"]:
-        fehler.append("Graph ohne Funktion")
+        fehler.append(tx("Graph ohne Funktion"))
     x = sympy.Symbol("x", real=True)
     psym = [sympy.Symbol(n, real=True) for n in pnamen]
     js: list[str | None] = []
@@ -153,7 +158,7 @@ def graph_pruefen(graph: dict):
         try:
             expr = parsen(f["ausdruck"], FUNKTIONEN, {"x", *pnamen})
         except Exception as e:  # noqa: BLE001
-            fehler.append(f"Funktion {i + 1} ({f['ausdruck']}): {e}")
+            fehler.append(tx("Funktion {nr} ({ausdruck}): {fehler}", nr=i + 1, ausdruck=f["ausdruck"], fehler=roh(e)))
             js.append(None)
             alle_geparst = False
             continue
@@ -169,28 +174,31 @@ def graph_pruefen(graph: dict):
                 try:
                     ys = np.asarray(fn(xs, *werte), dtype=complex) * np.ones_like(xs)
                 except Exception as e:  # noqa: BLE001
-                    schlecht = f"lässt sich nicht auswerten ({e})"
+                    schlecht = tx("lässt sich nicht auswerten ({grund})", grund=sprache.roh(e))
                     break
             gut = np.isfinite(ys) & (np.abs(ys.imag) < 1e-9)
             anteil = gut.mean()
             if anteil < 0.8:
                 bel = ", ".join(f"{n}={w}" for n, w in zip(pnamen, werte))
-                schlecht = (f"im Bereich [{x0}, {x1}]{' bei ' + bel if bel else ''} zu "
-                            f"{round((1 - anteil) * 100)} % undefiniert – x_min/x_max oder Parameterbereich anpassen")
+                werte_text = {"x0": x0, "x1": x1, "prozent": round((1 - anteil) * 100)}
+                schlecht = (tx("im Bereich [{x0}, {x1}] bei {belegung} zu {prozent} % undefiniert – x_min/x_max oder "
+                               "Parameterbereich anpassen", belegung=bel, **werte_text) if bel else
+                            tx("im Bereich [{x0}, {x1}] zu {prozent} % undefiniert – x_min/x_max oder "
+                               "Parameterbereich anpassen", **werte_text))
                 break
         if schlecht:
-            fehler.append(f"Funktion {i + 1} ({f['ausdruck']}) {schlecht}")
+            fehler.append(tx("Funktion {nr} ({ausdruck}) {fehler}", nr=i + 1, ausdruck=f["ausdruck"], fehler=schlecht))
             js.append(None)
         else:
             js.append(jscode(expr))
     if alle_geparst:
         for n in pnamen:
             if n not in benutzt:
-                fehler.append(f"Parameter {n} kommt in keiner Funktion vor – der Schieberegler hätte keine Wirkung. "
-                              f"Parameter in einen Ausdruck einbauen oder entfernen.")
+                fehler.append(tx("Parameter {name} kommt in keiner Funktion vor – der Schieberegler hätte keine "
+                                 "Wirkung. Parameter in einen Ausdruck einbauen oder entfernen.", name=n))
     fl = graph.get("flaeche")
     if fl and not (0 <= fl["funktion"] < len(graph["funktionen"]) and fl["von"] < fl["bis"]):
-        fehler.append("flaeche: ungültiger Funktionsindex oder von >= bis")
+        fehler.append(tx("flaeche: ungültiger Funktionsindex oder von >= bis"))
     return fehler, js
 
 

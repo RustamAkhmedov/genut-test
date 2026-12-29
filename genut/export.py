@@ -12,6 +12,7 @@ from .pipeline import seite_auffrischen
 from .projekt import Projekt, atomar_schreiben
 from .prozess import ohne_fenster
 from .render.pages_index import index_html
+from .sprache import tx
 
 
 class ExportFehler(Exception):
@@ -29,7 +30,7 @@ def _git(repo: Path, *args: str) -> str:
 def pages_ziel() -> tuple[Path, str]:
     cfg = laden()["pages"]
     if not cfg.get("repo_pfad"):
-        raise ExportFehler("In config.toml ist [pages] repo_pfad nicht gesetzt (siehe README)")
+        raise ExportFehler(tx("In config.toml ist [pages] repo_pfad nicht gesetzt (siehe README)"))
     repo = Path(cfg["repo_pfad"]).expanduser()
     basis = cfg.get("basis_url") or ""
     if basis and not basis.endswith("/"):
@@ -48,11 +49,11 @@ def veroeffentlichen(p: Projekt, repo: Path | None = None, basis: str | None = N
         repo, basis = pages_ziel()
     basis = basis or ""
     if not p.ausgabe.exists():
-        raise ExportFehler("Die Seite wurde noch nicht gebaut")
+        raise ExportFehler(tx("Die Seite wurde noch nicht gebaut"))
     if not (repo / ".git").exists():
-        raise ExportFehler(f"{repo} ist kein git-Repository")
+        raise ExportFehler(tx("{repo} ist kein git-Repository", repo=repo))
     if _git(repo, "status", "--porcelain").strip():
-        raise ExportFehler(f"Arbeitsbaum in {repo} ist nicht sauber – bitte erst committen oder aufräumen")
+        raise ExportFehler(tx("Arbeitsbaum in {repo} ist nicht sauber – bitte erst committen oder aufräumen", repo=repo))
     hat_remote = bool(_git(repo, "remote").strip())
     hat_commit = subprocess.run(["git", "rev-parse", "--verify", "HEAD"], cwd=repo, capture_output=True,
                                 **ohne_fenster()).returncode == 0

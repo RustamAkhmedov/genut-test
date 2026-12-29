@@ -100,7 +100,7 @@ def test_linux_mit_zip(linux, wurzel, projekte):
     assert kw["start_new_session"] is True
     assert kw["stdin"] == subprocess.DEVNULL and kw["stderr"] == subprocess.STDOUT
     assert Path(kw["stdout"].name).suffix == ".log"
-    assert kw["env"] is os.environ
+    assert kw["env"] == {**os.environ, "GENUT_SPRACHE": "de"}
 
 
 @pytest.mark.parametrize("system", ["linux", "windows"])

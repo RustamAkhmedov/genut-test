@@ -15,9 +15,9 @@
 <meta property="og:locale" content="de_AT">
 <script>(function(d){d.className='js';try{var m=localStorage.getItem('genut-modus');if(m==='hell'||m==='dunkel')d.dataset.modus=m}catch(e){}})(document.documentElement)</script>
 <link rel="preload" href="../assets/schriften/newsreader.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../assets/site.css?v=a7c52ff7">
+<link rel="stylesheet" href="../assets/site.css?v=94e136ab">
 <link rel="icon" href="../assets/symbol.svg" type="image/svg+xml">
-<script src="../assets/site.js?v=3a97c634" defer></script>
+<script src="../assets/site.js?v=f6f2e615" defer></script>
 </head>
 <body class="seite-tutorials">
 <a class="sprung" href="#inhalt">Zum Inhalt</a>
@@ -44,7 +44,7 @@
   <header class="artikel-kopf">
 <p class="pfad"><a href="../tutorials/index.html">Tutorials</a></p>    <h1>Claude einrichten. <span>Mit deinem Claude-Abo.</span></h1>
   </header>
-  <nav class="verzeichnis" aria-label="Auf dieser Seite"><p>Auf dieser Seite</p><ol><li><a href="#kurz">Kurz gesagt</a></li><li><a href="#brauchst">Was du brauchst</a></li><li><a href="#schritte">Einrichten</a></li><li><a href="#eintragen">In genUt nachholen</a></li><li><a href="#pruefen">Prüfen, ob es klappt</a></li><li><a href="#training">Darf Anthropic mit meinen Fotos trainieren?</a></li><li><a href="#hakt">Wenn es hakt</a></li><li><a href="#quellen">Quellen</a></li></ol></nav>
+  <nav class="verzeichnis" aria-label="Auf dieser Seite"><p>Auf dieser Seite</p><ol><li><a href="#kurz">Kurz gesagt</a></li><li><a href="#brauchst">Was du brauchst</a></li><li><a href="#schritte">Einrichten</a></li><li><a href="#pruefen">Prüfen, ob es klappt</a></li><li><a href="#training">Darf Anthropic mit meinen Fotos trainieren?</a></li><li><a href="#hakt">Wenn es hakt</a></li><li><a href="#quellen">Quellen</a></li></ol></nav>
   <div class="text">
 <h2 id="kurz">Kurz gesagt</h2>
 <dl class="kurz">
@@ -68,16 +68,13 @@
   <li>eine Handynummer für die Anmeldung bei Claude</li>
 </ul>
 <h2 id="schritte">Einrichten</h2>
-<p>genUt spricht über das Programm <strong>Claude Code</strong> mit Claude. Installer und App holen es vom offiziellen Server.</p>
+<p>genUt spricht über das Programm <strong>Claude Code</strong> mit Claude. genUt holt es für dich vom offiziellen Server.</p>
 <ol class="schritte">
-  <li><p>Claude ist die einzige KI, die der Installer von sich aus einrichten will. Er fragt vorher. Klicke auf <strong>Ja</strong>.</p>
-  <figure class="bild " style="--b:760px"><img src="../bilder/installer/frage-claude.webp" alt="Frage im Installer: Claude einrichten? mit den Knöpfen Ja und Nein" width="760" height="549" loading="lazy" decoding="async"></figure></li>
-  <li><p>Dein Browser öffnet die Anmeldeseite. Melde dich mit dem Konto an, zu dem dein Abo gehört, und erlaube den Zugriff.</p>
-  <figure class="bild " style="--b:760px"><img src="../bilder/installer/anmeldung.webp" alt="Fenster Claude im Installer: Melde dich im Browser bei Claude an" width="760" height="583" loading="lazy" decoding="async"></figure></li>
-  <li><p>Der Installer merkt von selbst, dass du fertig bist. Zeigt die Seite einen Code, klappe <strong>Die Seite zeigt einen Code?</strong> auf und füge ihn vollständig ein.</p></li>
+  <li><p>Klicke in genUt oben auf <strong>Claude</strong> und dann auf <strong>Claude installieren</strong>. Beim ersten Öffnen fragt genUt von selbst nach der KI.</p></li>
+  <li><p>Klicke auf <strong>Anmelden</strong>. Dein Browser öffnet die Anmeldeseite. Melde dich mit dem Konto an, zu dem dein Abo gehört, und erlaube den Zugriff.</p>
+  <figure class="bild " style="--b:560px"><img src="../bilder/app/claude-anmelden.webp" alt="Fenster Claude einrichten in genUt: Melde dich im Browser bei Claude an" width="560" height="320" loading="lazy" decoding="async"></figure></li>
+  <li><p>genUt merkt von selbst, dass du fertig bist. Zeigt die Seite einen Code, klappe <strong>Die Seite zeigt einen Code?</strong> auf und füge ihn vollständig ein.</p></li>
 </ol>
-<h2 id="eintragen">In genUt nachholen</h2>
-<p>Hast du Claude beim Installieren übersprungen, klicke in genUt oben auf <strong>Claude</strong> und dann auf <strong>Claude installieren</strong>. Danach meldest du dich genauso im Browser an.</p>
 <h2 id="pruefen">Prüfen, ob es klappt</h2>
 <p>Unter <strong>Einstellungen → KI</strong> steht bei Claude „bereit“. Mit <strong>Testen</strong> schickst du eine kleine Anfrage.</p>
 <figure class="bild " style="--b:1240px"><img src="../bilder/app/einstellungen-ki.webp" alt="Einstellungen, Bereich KI: Claude und Gemini sind bereit, Lokal ist nicht eingerichtet" width="1240" height="800" loading="lazy" decoding="async"></figure>
@@ -139,28 +136,28 @@
   <summary>„Das Programm für Claude wurde nicht gefunden“ oder „command not found“</summary>
   <div>
     <p>Claude Code ist nicht installiert, oder dein System findet es noch nicht.</p>
-<ol><li>Klicke in genUt oben im KI-Schalter auf Claude und dann auf <strong>Claude installieren</strong>.</li><li>Beende genUt danach und öffne es neu.</li><li>Im Terminal: Schließe das Fenster und öffne ein neues, damit es den Ordner <code>~/.local/bin</code> kennt.</li></ol><p class="quelle">Quelle: <a href="https://code.claude.com/docs/en/troubleshoot-install" rel="noopener">code.claude.com</a></p>
+<ol><li>Klicke in genUt oben in der KI-Auswahl auf Claude und dann auf <strong>Claude installieren</strong>.</li><li>Beende genUt danach und öffne es neu.</li><li>Im Terminal: Schließe das Fenster und öffne ein neues, damit es den Ordner <code>~/.local/bin</code> kennt.</li></ol><p class="quelle">Quelle: <a href="https://code.claude.com/docs/en/troubleshoot-install" rel="noopener">code.claude.com</a></p>
   </div>
 </details>
 <details class="frage" id="p-claude-anmelden" data-suche>
   <summary>„Claude ist nicht angemeldet“</summary>
   <div>
     <p>Die Anmeldung wurde übersprungen oder ist abgelaufen.</p>
-<ol><li>Klicke in genUt oben im KI-Schalter auf Claude und folge der Anmeldung.</li><li>Oder öffne ein Terminal, gib <code>claude</code> ein und melde dich im Browser an.</li><li>Steht dort ein Fehler 403, prüfe, ob dein Abo noch läuft.</li></ol><p class="quelle">Quelle: <a href="https://code.claude.com/docs/en/authentication" rel="noopener">code.claude.com</a></p>
+<ol><li>Klicke in genUt oben in der KI-Auswahl auf Claude und folge der Anmeldung.</li><li>Oder öffne ein Terminal, gib <code>claude</code> ein und melde dich im Browser an.</li><li>Steht dort ein Fehler 403, prüfe, ob dein Abo noch läuft.</li></ol><p class="quelle">Quelle: <a href="https://code.claude.com/docs/en/authentication" rel="noopener">code.claude.com</a></p>
   </div>
 </details>
 <details class="frage" id="p-claude-browser" data-suche>
   <summary>Bei der Anmeldung geht kein Browser auf</summary>
   <div>
     <p>Das Programm konnte deinen Standardbrowser nicht starten.</p>
-<ol><li>Klicke im Installer auf <strong>Kein Browser aufgegangen? Anmeldeseite öffnen</strong>.</li><li>Im Terminal drückst du <code>c</code>. Dann ist die Adresse kopiert, und du fügst sie selbst im Browser ein.</li></ol><p class="quelle">Quelle: <a href="https://code.claude.com/docs/en/authentication" rel="noopener">code.claude.com</a></p>
+<ol><li>Klicke in genUt auf <strong>Kein Browser aufgegangen? Anmeldeseite öffnen</strong>.</li><li>Im Terminal drückst du <code>c</code>. Dann ist die Adresse kopiert, und du fügst sie selbst im Browser ein.</li></ol><p class="quelle">Quelle: <a href="https://code.claude.com/docs/en/authentication" rel="noopener">code.claude.com</a></p>
   </div>
 </details>
 <details class="frage" id="p-claude-code" data-suche>
   <summary>Die Seite zeigt mir einen Code, oder es kommt „Invalid code“</summary>
   <div>
     <p>Manchmal kann der Browser das Ergebnis nicht selbst an das Programm schicken. Dann musst du den Code von Hand übertragen.</p>
-<ol><li>Klicke auf der Seite auf Kopieren. Der Code ist lang und enthält ein <code>#</code>, er muss ganz dabei sein.</li><li>Klappe im Installer <strong>Die Seite zeigt einen Code?</strong> auf und füge ihn ein.</li><li>Bei „Invalid code“ starte die Anmeldung neu. Codes gelten nur kurz.</li></ol><p class="quelle">Quelle: <a href="https://code.claude.com/docs/en/troubleshoot-install" rel="noopener">code.claude.com</a></p>
+<ol><li>Klicke auf der Seite auf Kopieren. Der Code ist lang und enthält ein <code>#</code>, er muss ganz dabei sein.</li><li>Klappe in genUt <strong>Die Seite zeigt einen Code?</strong> auf und füge ihn ein.</li><li>Bei „Invalid code“ starte die Anmeldung neu. Codes gelten nur kurz.</li></ol><p class="quelle">Quelle: <a href="https://code.claude.com/docs/en/troubleshoot-install" rel="noopener">code.claude.com</a></p>
   </div>
 </details>
 <details class="frage" id="p-download-programm" data-suche>
@@ -229,7 +226,7 @@
 </main>
 <footer class="fuss">
 <div class="breite">
-  <p><span class="marke">genUt</span> Version 0.4.12. Kostenlos, quelloffen, MIT-Lizenz.</p>
+  <p><span class="marke">genUt</span> Version 0.4.13. Kostenlos, quelloffen, MIT-Lizenz.</p>
   <ul>
     <li><a href="../datenschutz.html">Datenschutz</a></li>
     <li><a href="../offenlegung.html">Offenlegung</a></li>

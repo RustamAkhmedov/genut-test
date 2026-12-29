@@ -200,7 +200,39 @@ func (v *Vorgang) tauschen(schutz []string) error {
 			}
 		}
 	}
-	return nil
+	return v.mitgebrachtesHolen()
+}
+
+// Was der Komplett-Installer mitbringt, holt sich das Setup aus diesem Ordner. Bis es fertig ist, wartet die alte
+// Python-Umgebung daneben (setup.sh und setup.ps1, umgebung_einsetzen).
+const (
+	mitgebracht = ".werkzeuge/mitgebracht"
+	venvVorher  = ".werkzeuge/venv-vorher"
+)
+
+// mitgebrachtesHolen: `.werkzeuge` ist geschützt und wird beim Aktualisieren nicht ersetzt, dieser Unterordner schon.
+func (v *Vorgang) mitgebrachtesHolen() error {
+	quelle := filepath.Join(v.Neu(), filepath.FromSlash(mitgebracht))
+	if _, err := os.Lstat(quelle); err != nil {
+		return nil // kleiner Installer, oder `.werkzeuge` war neu und ist schon als Ganzes da
+	}
+	if err := loeschen(v.ziel(mitgebracht)); err != nil {
+		return err
+	}
+	return umbenennen(quelle, v.ziel(mitgebracht))
+}
+
+func (v *Vorgang) umgebungZurueck() error {
+	if err := loeschen(v.ziel(mitgebracht)); err != nil {
+		return err
+	}
+	if _, err := os.Lstat(v.ziel(venvVorher)); err != nil {
+		return nil
+	}
+	if err := loeschen(v.ziel(".venv")); err != nil {
+		return err
+	}
+	return umbenennen(v.ziel(venvVorher), v.ziel(".venv"))
 }
 
 func oben(schutz []string, name string) bool {
@@ -288,6 +320,9 @@ func (v *Vorgang) Zurueck() error {
 }
 
 func (v *Vorgang) altesZurueck() error {
+	if err := v.umgebungZurueck(); err != nil {
+		return err
+	}
 	weg := filepath.Join(v.ordner, "weg")
 	for i := len(v.j.Eintraege) - 1; i >= 0; i-- {
 		e := v.j.Eintraege[i]

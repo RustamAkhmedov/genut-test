@@ -23,24 +23,38 @@ import zipfile
 from datetime import datetime
 from pathlib import Path
 
+
+class Satz(str):
+    """Deutscher Satz mit Vorlage und Werten; `routen.py` macht daraus einen `genut.sprache.Text` (Übersetzung)."""
+
+
+def tx(text, **werte):
+    """Wie `genut.sprache.tx`, aber ohne genut (s. o.)."""
+    fertig = text
+    for name, wert in werte.items():
+        fertig = fertig.replace("{" + name + "}", str(wert))
+    satz = Satz(fertig)
+    satz.vorlage, satz.werte = text, werte
+    return satz
+
 PRAEFIX = "genut-Projekte"
 PAPIERKORB = ".geloescht"
 RESERVE = 50 * 1024 * 1024  # frei > Summe der Größen + 50 MB
 
 # Art -> (Titel, Tipp), Muster wie genut/fehlertexte.py (008)
 FEHLER = {
-    "ziel_fehlt": ("Der Ordner für das Zip fehlt.",
-                   "Wähle einen Ordner, den es gibt, zum Beispiel deinen Schreibtisch."),
-    "kein_platz": ("Für das Zip ist nicht genug Platz.",
-                   "Mach Platz frei oder wähle ein anderes Ziel, zum Beispiel einen USB-Stick."),
-    "keine_rechte": ("genUt darf in diesem Ordner nichts anlegen.",
-                     "Wähle einen anderen Ordner, zum Beispiel deinen Schreibtisch."),
-    "pruefung": ("Das Zip ist nicht vollständig.",
-                 "Es wurde gelöscht. Versuch es nochmal, am besten mit einem anderen Ziel."),
-    "abgebrochen": ("Die Sicherung wurde abgebrochen.",
-                    "Es wurde nichts gelöscht. Du kannst sie jederzeit neu starten."),
-    "unbekannt": ("Die Sicherung ist fehlgeschlagen.",
-                  "Es wurde nichts gelöscht. Die technischen Details sagen, woran es lag."),
+    "ziel_fehlt": (tx("Der Ordner für das Zip fehlt."),
+                   tx("Wähle einen Ordner, den es gibt, zum Beispiel deinen Schreibtisch.")),
+    "kein_platz": (tx("Für das Zip ist nicht genug Platz."),
+                   tx("Mach Platz frei oder wähle ein anderes Ziel, zum Beispiel einen USB-Stick.")),
+    "keine_rechte": (tx("genUt darf in diesem Ordner nichts anlegen."),
+                     tx("Wähle einen anderen Ordner, zum Beispiel deinen Schreibtisch.")),
+    "pruefung": (tx("Das Zip ist nicht vollständig."),
+                 tx("Es wurde gelöscht. Versuch es nochmal, am besten mit einem anderen Ziel.")),
+    "abgebrochen": (tx("Die Sicherung wurde abgebrochen."),
+                    tx("Es wurde nichts gelöscht. Du kannst sie jederzeit neu starten.")),
+    "unbekannt": (tx("Die Sicherung ist fehlgeschlagen."),
+                  tx("Es wurde nichts gelöscht. Die technischen Details sagen, woran es lag.")),
 }
 EXIT = {"ziel_fehlt": 3, "kein_platz": 4, "keine_rechte": 5, "pruefung": 6, "abgebrochen": 7, "unbekannt": 1}
 
@@ -161,7 +175,7 @@ def _sammeln(quelle: Path, hinweis):
             voll = os.path.join(wurzel, name)
             if os.path.islink(voll):
                 ordner.remove(name)
-                hinweis("Verknüpfung übersprungen: " + os.path.relpath(voll, str(quelle)))
+                hinweis(tx("Verknüpfung übersprungen: {pfad}", pfad=os.path.relpath(voll, str(quelle))))
         ordner.sort()
         if rel_wurzel != "." and not ordner and not dateien:
             eintraege.append((Path(wurzel), PRAEFIX + "/" + Path(rel_wurzel).as_posix() + "/", None))
@@ -169,7 +183,7 @@ def _sammeln(quelle: Path, hinweis):
             voll = os.path.join(wurzel, name)
             rel = os.path.relpath(voll, str(quelle))
             if os.path.islink(voll):
-                hinweis("Verknüpfung übersprungen: " + rel)
+                hinweis(tx("Verknüpfung übersprungen: {pfad}", pfad=rel))
                 continue
             if rel_wurzel == "." and name == PAPIERKORB:
                 continue
@@ -185,14 +199,15 @@ def _pruefen(teil: Path, erwartet: dict) -> None:
             kaputt = z.testzip()
             ist = {i.filename: i.file_size for i in z.infolist() if not i.is_dir()}
     except (zipfile.BadZipFile, OSError) as e:
-        raise SicherungsFehler("pruefung", f"Zip lässt sich nicht lesen: {e}")
+        raise SicherungsFehler("pruefung", tx("Zip lässt sich nicht lesen: {grund}", grund=str(e)))
     if kaputt is not None:
-        raise SicherungsFehler("pruefung", f"Eintrag beschädigt: {kaputt}")
+        raise SicherungsFehler("pruefung", tx("Eintrag beschädigt: {kaputt}", kaputt=kaputt))
     if len(ist) != len(erwartet):
-        raise SicherungsFehler("pruefung", f"{len(ist)} statt {len(erwartet)} Dateien im Zip")
+        raise SicherungsFehler("pruefung", tx("{ist} statt {soll} Dateien im Zip",
+                                              ist=len(ist), soll=len(erwartet)))
     abweichend = [n for n, g in erwartet.items() if ist.get(n) != g]
     if abweichend:
-        raise SicherungsFehler("pruefung", f"Größe weicht ab: {abweichend[0]}")
+        raise SicherungsFehler("pruefung", tx("Größe weicht ab: {abweichend}", abweichend=abweichend[0]))
 
 
 def sichern(quelle, ziel, melden=None, abbruch=None, hinweis=None, schritt=None, jetzt=None) -> Path:
@@ -209,22 +224,23 @@ def sichern(quelle, ziel, melden=None, abbruch=None, hinweis=None, schritt=None,
 
     schritt("zaehlen")
     if not ziel.is_dir():
-        raise SicherungsFehler("ziel_fehlt", f"Ordner {ziel} gibt es nicht.")
+        raise SicherungsFehler("ziel_fehlt", tx("Ordner {ziel} gibt es nicht.", ziel=ziel))
     if not quelle.is_dir():
-        raise SicherungsFehler("unbekannt", f"Projektordner {quelle} gibt es nicht.")
+        raise SicherungsFehler("unbekannt", tx("Projektordner {quelle} gibt es nicht.", quelle=quelle))
     if not os.access(str(ziel), os.W_OK):
-        raise SicherungsFehler("keine_rechte", f"Keine Schreibrechte in {ziel}.")
+        raise SicherungsFehler("keine_rechte", tx("Keine Schreibrechte in {ziel}.", ziel=ziel))
     try:
         eintraege, oben = _sammeln(quelle, hinweis)
     except OSError as e:
-        raise SicherungsFehler("unbekannt", f"Projektordner nicht lesbar: {e}")
+        raise SicherungsFehler("unbekannt", tx("Projektordner nicht lesbar: {grund}", grund=str(e)))
     summe = sum(g or 0 for _, _, g in eintraege)
     try:
         frei = shutil.disk_usage(str(ziel)).free
     except OSError as e:
-        raise SicherungsFehler("ziel_fehlt", f"Ziel nicht erreichbar: {e}")
+        raise SicherungsFehler("ziel_fehlt", tx("Ziel nicht erreichbar: {grund}", grund=str(e)))
     if frei <= summe + RESERVE:
-        raise SicherungsFehler("kein_platz", f"Frei: {frei // 2**20} MB, nötig: {(summe + RESERVE) // 2**20} MB.")
+        raise SicherungsFehler("kein_platz", tx("Frei: {frei} MB, nötig: {noetig} MB.",
+                                                frei=frei // 2**20, noetig=(summe + RESERVE) // 2**20))
     projekte = sorted(n for n in oben if (quelle / n / "projekt.json").is_file())
     erwartet = {name: g for _, name, g in eintraege if g is not None}
 
@@ -251,12 +267,12 @@ def sichern(quelle, ziel, melden=None, abbruch=None, hinweis=None, schritt=None,
         raise
     except PermissionError as e:
         _weg(teil)
-        raise SicherungsFehler("keine_rechte", f"Keine Schreibrechte: {e}")
+        raise SicherungsFehler("keine_rechte", tx("Keine Schreibrechte: {grund}", grund=str(e)))
     except OSError as e:
         _weg(teil)
         import errno
         if e.errno == errno.ENOSPC:
-            raise SicherungsFehler("kein_platz", f"Kein Platz mehr: {e}")
+            raise SicherungsFehler("kein_platz", tx("Kein Platz mehr: {grund}", grund=str(e)))
         raise SicherungsFehler("unbekannt", str(e))
     except BaseException:
         _weg(teil)

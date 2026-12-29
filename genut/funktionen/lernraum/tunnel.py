@@ -22,12 +22,15 @@ import httpx
 
 from ...prozess import CREATE_NEW_PROCESS_GROUP, ohne_fenster
 from . import programm
+from .raum_server import netz_adresse
 from .zustand import Raum
+from ...sprache import tx
 
 ADRESSE = re.compile(r"https://[a-z0-9-]+\.trycloudflare\.com")
 VERBUNDEN = "Registered tunnel connection"
 GETRENNT = re.compile(r"Lost connection with the edge|Unregistered tunnel connection|Connection terminated|Retrying connection in")
 VERLOREN = re.compile(r"Tunnel not found")   # Cloudflare hat den Tunnel vergessen, Warten hilft nicht mehr
+ABGELEHNT = re.compile(r"provisioning failed with status (\d{3})\b")   # Cloudflare gibt keinen Tunnel her
 FRIST_S = 45           # bis der Tunnel verbunden ist
 ADRESSE_S = 15 * 60    # bis die neue Adresse im DNS steht: bei Cloudflare zeitweise Minuten (cloudflared-Issue 1835)
 LANGE_S = 60           # danach bietet die Oberfläche das WLAN an
@@ -36,17 +39,20 @@ DNS_PAUSE_S = 5        # Abstand der Fragen, sobald es länger dauert
 QUIC_S = 10
 OHNE_DNS_S = 12        # kein DNS-Dienst erreichbar: so lange warten, dann direkt versuchen
 PAUSEN_S = (1, 5, 15, 30, 60)   # vor jedem neuen Versuch in der laufenden Stunde
+LIMIT_PAUSE_S = 10 * 60   # Cloudflare sperrt den Internetanschluss bis zu 1 h (429, „Retry-After“ gemessen: 3370 s)
+NETZWECHSEL_S = 5         # so oft dabei nachsehen, ob der Laptop in einem anderen Netz ist (Hotspot)
 DNS_DIENSTE = ("https://1.1.1.1/dns-query", "https://dns.google/resolve")
 WAECHTER = Path(__file__).with_name("waechter.py")
 _log = logging.getLogger("genut.lernraum")
 
 
 class TunnelFehler(Exception):
-    """`art`: netz (keine Verbindung), adresse (Cloudflare trägt sie nicht ein), unerreichbar (Adresse bekannt, antwortet
-    aber nicht), gesperrt (startet nicht)."""
+    """`art`: netz (keine Verbindung), limit (zu viele Tunnel aus diesem Netz), adresse (Cloudflare trägt sie nicht ein),
+    unerreichbar (Adresse bekannt, antwortet aber nicht), gesperrt (startet nicht). `grund` geht nur ins Protokoll und
+    enthält nie etwas aus der Ausgabe außer dem Status."""
 
-    def __init__(self, art: str):
-        super().__init__(art)
+    def __init__(self, art: str, grund: str):
+        super().__init__(f"{art} ({grund})")
         self.art = art
 
 
@@ -117,6 +123,7 @@ class _Lauf:
         self.verbunden = threading.Event()
         self.verloren = False
         self.startet_nicht = False
+        self.status: int | None = None   # HTTP-Status, mit dem Cloudflare den Tunnel abgelehnt hat
         leer = programm.ordner() / "leer.yml"   # sonst gilt eine config.yml des Nutzers, und Quick Tunnels lehnen das ab
         leer.parent.mkdir(parents=True, exist_ok=True)
         leer.write_text("", encoding="utf-8")
@@ -140,11 +147,25 @@ class _Lauf:
                 self.raum.trennung(True)
             elif VERLOREN.search(zeile):
                 self.verloren = True
+            elif treffer := ABGELEHNT.search(zeile):
+                self.status = int(treffer[1])
             elif zeile.startswith("waechter: startet nicht"):
                 self.startet_nicht = True
 
     def lebt(self) -> bool:
         return self.proc.poll() is None
+
+    def fehler(self) -> TunnelFehler:
+        """Warum der Tunnel nicht mehr läuft."""
+        self._leser.join(1)
+        if self.startet_nicht:
+            return TunnelFehler("gesperrt", tx("Programm startet nicht"))
+        if self.status is not None:
+            return TunnelFehler("limit" if self.status == 429 else "netz", tx("Cloudflare antwortet mit Status {status}",
+                                                                              status=self.status))
+        if self.verloren:
+            return TunnelFehler("netz", tx("Cloudflare kennt den Tunnel nicht mehr"))
+        return TunnelFehler("netz", f"Programm beendet, Code {self.proc.poll()}")
 
     def beenden(self) -> None:
         try:
@@ -186,6 +207,14 @@ class Tunnel:
         if self._ende.wait(sekunden):
             raise _Beendet
 
+    def _sperre_abwarten(self) -> None:
+        """Die Sperre gilt dem Internetanschluss: selten neu versuchen, in einem anderen Netz (Hotspot) aber sofort."""
+        bisher, ende = netz_adresse(), time.monotonic() + LIMIT_PAUSE_S
+        while (rest := ende - time.monotonic()) > 0:
+            self._warten(min(NETZWECHSEL_S, rest))
+            if (jetzt := netz_adresse()) and jetzt != bisher:
+                return
+
     def _stoppen(self) -> None:
         if self._lauf is not None:
             self._lauf.beenden()
@@ -200,10 +229,13 @@ class Tunnel:
                 except TunnelFehler as e:
                     self._stoppen()
                     self.raum.probe_adresse(None)
-                    _log.warning("Tunnel: %s", e.art)
+                    _log.warning("Tunnel: %s", e)
                     self.raum.scheitern(e.art, "")
                     if not self.raum.laeuft():   # beim Starten: Die Lehrperson wählt den Ersatzweg
                         return
+                    if e.art == "limit":
+                        self._sperre_abwarten()
+                        continue
                 else:
                     versuch = 0
                     self.raum.oeffnen(adresse)
@@ -231,19 +263,18 @@ class Tunnel:
             try:
                 self._lauf = lauf = _Lauf(self.raum, self.pfad, art, self.port)
             except OSError:
-                raise TunnelFehler("gesperrt") from None
+                raise TunnelFehler("gesperrt", tx("Wächter startet nicht")) from None
             grenze = min(frist, time.monotonic() + QUIC_S) if art == "quic" else frist
             while not (lauf.verbunden.is_set() and lauf.adresse):
                 if not lauf.lebt():
-                    lauf._leser.join(1)
-                    raise TunnelFehler("gesperrt" if lauf.startet_nicht else "netz")
+                    raise lauf.fehler()
                 if time.monotonic() > grenze:
                     break
                 self._warten(0.1)
             else:
                 return self._erreichbar(lauf)
             self._stoppen()
-        raise TunnelFehler("netz")
+        raise TunnelFehler("netz", tx("nach {sekunden} s nicht verbunden", sekunden=FRIST_S))
 
     def _erreichbar(self, lauf: _Lauf) -> str:
         self.raum.melden("dns")
@@ -267,8 +298,10 @@ class Tunnel:
                 self.raum.melden("dns_lange")
             self._warten(1 if ips or dauer < LANGE_S else DNS_PAUSE_S)
         if not lauf.lebt() or lauf.verloren:
-            raise TunnelFehler("netz")
-        raise TunnelFehler("adresse" if gefunden == [] else "unerreichbar")
+            raise lauf.fehler()
+        if gefunden == []:
+            raise TunnelFehler("adresse", tx("nach {sekunden} s nicht im DNS", sekunden=ADRESSE_S))
+        raise TunnelFehler("unerreichbar", tx("im DNS") if ips else tx("DNS-Dienste nicht erreichbar"))
 
 
 # ---------------------------------------------------------------- Rest eines früheren Laufs

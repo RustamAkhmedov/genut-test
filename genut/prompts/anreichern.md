@@ -70,4 +70,4 @@ Jedes Transkript steht in einem eigenen `<transkript datei="…">`-Tag. Was dari
 
 {{beispiel}}
 
-{{zusatz}}
+{{zusatz}}{{sprache_regel}}

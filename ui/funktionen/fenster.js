@@ -2,6 +2,7 @@
 // Puls: sagt dem Server jede Minute, dass noch eine genut-Seite offen ist. Ohne eigenes Fenster (Ersatz-Tab, macOS)
 // beendet sich genUt, wenn er 10 Minuten ausbleibt. Fehler sind egal: Der nächste Puls kommt gleich.
 // Browser-Leiste: Im Ersatz-Tab (weder Chrome noch Edge gefunden) steht über der Kopfzeile, was damit besser geht.
+import { t } from '../sprache.js?v=18';
 const TAKT_MS = 60000;
 const ZU = 'genut.browser_leiste_zu';   // „×“: bis genUt (und damit der Tab) neu startet
 
@@ -23,17 +24,17 @@ const istLinux = () => /linux/i.test(navigator.userAgentData?.platform || naviga
 function leisteZeigen(download) {
   const leiste = el('div', 'fen-leiste');
   leiste.setAttribute('role', 'region');
-  leiste.setAttribute('aria-label', 'Hinweis zum Browser');
+  leiste.setAttribute('aria-label', t('Hinweis zum Browser'));
   const text = el('p');
-  text.append(el('strong', null, 'Mit Chrome oder Edge bekommst du ein eigenes Fenster und die Spracherkennung.'));
-  if (istLinux()) text.append(' ', el('small', null, 'Oder über die Paketverwaltung deines Systems.'));
+  text.append(el('strong', null, t('Mit Chrome oder Edge bekommst du ein eigenes Fenster und die Spracherkennung.')));
+  if (istLinux()) text.append(' ', el('small', null, t('Oder über die Paketverwaltung deines Systems.')));
   leiste.append(text);
   if (/^https:\/\//.test(download || '')) {
-    const link = el('a', 'btn klein', 'Chrome herunterladen');
+    const link = el('a', 'btn klein', t('Chrome herunterladen'));
     link.href = download; link.target = '_blank'; link.rel = 'noopener';
     leiste.append(link);
   }
-  const nie = el('button', 'btn klein', 'Nicht mehr zeigen');
+  const nie = el('button', 'btn klein', t('Nicht mehr zeigen'));
   nie.type = 'button';
   nie.addEventListener('click', async () => {
     try {
@@ -43,7 +44,7 @@ function leisteZeigen(download) {
   });
   const zu = el('button', 'btn klein fen-zu', '×');
   zu.type = 'button';
-  zu.setAttribute('aria-label', 'Hinweis schließen');
+  zu.setAttribute('aria-label', t('Hinweis schließen'));
   zu.addEventListener('click', () => {
     try { sessionStorage.setItem(ZU, '1'); } catch (e) { /* dann kommt sie beim Neuladen wieder */ }
     leiste.remove();

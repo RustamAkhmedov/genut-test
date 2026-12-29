@@ -18,6 +18,7 @@ import (
 
 	"genut/installer/internal/ablauf"
 	"genut/installer/internal/setup"
+	"genut/installer/internal/texte"
 )
 
 // Server hält die Verbindung zwischen Fenster und Ablauf.
@@ -117,6 +118,10 @@ func (s *Server) schutz(weiter http.Handler) http.Handler {
 func (s *Server) routen(ui fs.FS) http.Handler {
 	m := http.NewServeMux()
 	m.Handle("GET /", http.FileServerFS(ui))
+	m.HandleFunc("GET /texte.js", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/javascript; charset=utf-8")
+		_, _ = w.Write(texte.Modul())
+	})
 	m.HandleFunc("GET /api/zustand", func(w http.ResponseWriter, r *http.Request) { antwort(w, s.a.Zustand()) })
 	m.HandleFunc("GET /api/ereignisse", s.ereignisse)
 	m.HandleFunc("GET /api/protokoll", func(w http.ResponseWriter, r *http.Request) {
@@ -137,7 +142,7 @@ func (s *Server) routen(ui fs.FS) http.Handler {
 				if errors.Is(err, setup.ErrWert) {
 					code = http.StatusUnprocessableEntity
 				}
-				http.Error(w, s.a.Verlauf.Sauber(err.Error()), code)
+				http.Error(w, err.Error(), code)
 				return
 			}
 			antwort(w, map[string]bool{"ok": true})
@@ -147,7 +152,7 @@ func (s *Server) routen(ui fs.FS) http.Handler {
 	post("/api/start", func(d daten) error { return s.a.Starten(d.Ziel, d.Modus) })
 	post("/api/antwort", func(d daten) error { return s.a.Antworten(d.ID, d.Wert) })
 	post("/api/abbrechen", func(daten) error { s.a.Abbrechen(); return nil })
-	post("/api/link", func(d daten) error { return s.a.LinkOeffnen(d.Adresse) })
+	post("/api/zip", func(daten) error { return s.a.ZipOeffnen() })
 	post("/api/ordner", func(daten) error { return s.a.OrdnerOeffnen() })
 	post("/api/terminal", func(daten) error { return s.a.TerminalOeffnen() })
 	post("/api/puls", func(daten) error { return nil })
@@ -170,11 +175,10 @@ func (s *Server) routen(ui fs.FS) http.Handler {
 }
 
 type daten struct {
-	Ziel    string `json:"ziel"`
-	Modus   string `json:"modus"`
-	ID      string `json:"id"`
-	Wert    string `json:"wert"`
-	Adresse string `json:"adresse"`
+	Ziel  string `json:"ziel"`
+	Modus string `json:"modus"`
+	ID    string `json:"id"`
+	Wert  string `json:"wert"`
 }
 
 func antwort(w http.ResponseWriter, d any) {

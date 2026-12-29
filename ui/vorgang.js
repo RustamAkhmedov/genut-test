@@ -1,6 +1,7 @@
 // Fortschrittsanzeige für laufende Vorgänge (Feature 008). ES-Modul, kein Build.
 // Alle Texte aus Ereignissen laufen über textContent (Constitution VI); nur `optionen.zusammenfassung`
 // liefert fertiges HTML der aufrufenden Stelle (dort ist alles bereits mit esc() gebaut).
+import { t, zahl } from './sprache.js?v=18';
 
 const LEBEN_STILL_S = 15;
 let helfer = { frage: null, toast: null };
@@ -23,13 +24,15 @@ export const uhr = (s) => {
 /** „Verbrauch: 20.000 Eingabe-Token, 9.800 Ausgabe-Token (2 Anfragen)“; fehlende Zahlen entfallen, ohne Verbrauch keine Zeile. */
 export function verbrauchText(v) {
   if (!v) return '';
-  const zahl = (n) => (typeof n === 'number' && Number.isFinite(n) ? n : null);
-  const ein = zahl(v.eingabe), aus = zahl(v.ausgabe), n = zahl(v.aufrufe);
+  const gueltig = (n) => (typeof n === 'number' && Number.isFinite(n) ? n : null);
+  const ein = gueltig(v.eingabe), aus = gueltig(v.ausgabe), n = gueltig(v.aufrufe);
   if (!ein && !aus) return '';   // auch 0 und 0: der Vorgang brauchte keine KI
   const teile = [];
-  if (ein !== null) teile.push(`${ein.toLocaleString('de-DE')} Eingabe-Token`);
-  if (aus !== null) teile.push(`${aus.toLocaleString('de-DE')} Ausgabe-Token`);
-  return `Verbrauch: ${teile.join(', ')}` + (n ? ` (${n} ${n === 1 ? 'Anfrage' : 'Anfragen'})` : '');
+  if (ein !== null) teile.push(t('{anzahl} Eingabe-Token', { anzahl: zahl(ein) }));
+  if (aus !== null) teile.push(t('{anzahl} Ausgabe-Token', { anzahl: zahl(aus) }));
+  const token = teile.join(', ');
+  if (!n) return t('Verbrauch: {token}', { token });
+  return n === 1 ? t('Verbrauch: {token} (1 Anfrage)', { token }) : t('Verbrauch: {token} ({anzahl} Anfragen)', { token, anzahl: n });
 }
 
 const MARKE = { fertig: '✓ ', fehler: '✗ ', abgebrochen: '– ', uebersprungen: '↷ ' };
@@ -80,16 +83,16 @@ export function vorgangZeigen(ziel, jobId, optionen = {}) {
     const wurzel = el('section', { class: 'vorgang', 'data-zustand': 'laeuft', 'aria-live': 'polite' });
     const balken = el('div', { class: 'vg-balken', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': '0' });
     const fuell = el('span'); fuell.style.width = '0%'; balken.append(fuell);
-    const verbindung = el('div', { class: 'vg-verbindung', hidden: '' }, 'Verbindung zu genUt unterbrochen …');
+    const verbindung = el('div', { class: 'vg-verbindung', hidden: '' }, t('Verbindung zu genUt unterbrochen …'));
     const liste = el('ol', { class: 'vg-schritte' });
-    const lang = el('div', { class: 'vg-lang', hidden: '' }, 'Das dauert länger als üblich. Weiter warten oder abbrechen? ');
-    const weiter = el('button', { class: 'btn klein vg-weiter', type: 'button' }, 'Weiter warten');
-    const abbrLang = el('button', { class: 'btn klein vg-abbrechen-lang', type: 'button' }, 'Abbrechen');
+    const lang = el('div', { class: 'vg-lang', hidden: '' }, t('Das dauert länger als üblich. Weiter warten oder abbrechen?') + ' ');
+    const weiter = el('button', { class: 'btn klein vg-weiter', type: 'button' }, t('Weiter warten'));
+    const abbrLang = el('button', { class: 'btn klein vg-abbrechen-lang', type: 'button' }, t('Abbrechen'));
     lang.append(weiter, abbrLang);
     const endeBox = el('div', { class: 'vg-ende', hidden: '' });
     const knoepfe = el('div', { class: 'vg-knoepfe' });
-    const abbrechen = el('button', { class: 'btn vg-abbrechen', type: 'button' }, 'Abbrechen');
-    const kopieren = el('a', { href: '#', class: 'vg-details-kopieren', hidden: '' }, 'Technische Details kopieren');
+    const abbrechen = el('button', { class: 'btn vg-abbrechen', type: 'button' }, t('Abbrechen'));
+    const kopieren = el('a', { href: '#', class: 'vg-details-kopieren', hidden: '' }, t('Technische Details kopieren'));
     knoepfe.append(abbrechen, kopieren);
     wurzel.append(balken, verbindung, liste, lang, endeBox, knoepfe);
     ziel.replaceChildren(wurzel);
@@ -105,7 +108,7 @@ export function vorgangZeigen(ziel, jobId, optionen = {}) {
       balken.classList.toggle('unbestimmt', p === 0 && !s.ende);   // ein einziger langer Schritt: Bewegung statt leerem Balken
       balken.setAttribute('aria-valuenow', String(p));
       if (!s.schritte.length) {
-        liste.replaceChildren(el('li', { 'data-zustand': 'laeuft' }, 'Wird gestartet …'));
+        liste.replaceChildren(el('li', { 'data-zustand': 'laeuft' }, t('Wird gestartet …')));
       } else {
         liste.replaceChildren(...s.schritte.map(schrittZeile));
       }
@@ -144,8 +147,8 @@ export function vorgangZeigen(ziel, jobId, optionen = {}) {
             const still = alt > LEBEN_STILL_S;
             lb.hidden = false;
             lb.classList.toggle('vg-still', still);
-            lb.textContent = still ? `Keine Rückmeldung seit ${Math.floor(alt)} s`
-              : `${s.leben.text || 'KI arbeitet'} (vor ${Math.floor(alt)} s geprüft)`;
+            lb.textContent = still ? t('Keine Rückmeldung seit {sekunden} s', { sekunden: Math.floor(alt) })
+              : t('{text} (vor {sekunden} s geprüft)', { text: s.leben.text || t('KI arbeitet'), sekunden: Math.floor(alt) });
           } else lb.hidden = true;
         }
       }
@@ -194,20 +197,20 @@ export function vorgangZeigen(ziel, jobId, optionen = {}) {
         let html = null;
         try { html = optionen.zusammenfassung ? optionen.zusammenfassung(e.ergebnis, e) : null; } catch (err) { html = null; }
         if (html) { const d = el('div', { class: 'vg-zusammenfassung' }); d.innerHTML = html; endeBox.append(d); }
-        else endeBox.append(el('div', { class: 'vg-zusammenfassung' }, e.text || 'Fertig'));
+        else endeBox.append(el('div', { class: 'vg-zusammenfassung' }, e.text || t('Fertig')));
         const v = verbrauchText(e.verbrauch);
         if (v) endeBox.append(el('p', { class: 'vg-verbrauch' }, v));
       } else if (e.typ === 'abgebrochen') {
-        endeBox.append(el('strong', {}, 'Abgebrochen'));
+        endeBox.append(el('strong', {}, t('Abgebrochen')));
         if (e.erhalten) endeBox.append(el('div', { class: 'vg-erhalten' }, e.erhalten));
       } else {
-        endeBox.append(el('strong', { class: 'vg-titel' }, e.titel || e.text || 'Der Vorgang ist fehlgeschlagen.'));
+        endeBox.append(el('strong', { class: 'vg-titel' }, e.titel || e.text || t('Der Vorgang ist fehlgeschlagen.')));
         if (e.tipp) endeBox.append(el('div', { class: 'vg-tipp' }, e.tipp));
       }
       // Protokoll vorladen, damit das Kopieren synchron im Klick geschehen kann
-      fetch(`/api/jobs/${jobId}/protokoll`).then((r) => (r.ok ? r.text() : '')).then((t) => { s.protokoll = t; }).catch(() => {});
+      fetch(`/api/jobs/${jobId}/protokoll`).then((r) => (r.ok ? r.text() : '')).then((text) => { s.protokoll = text; }).catch(() => {});
       kopieren.hidden = false;
-      kopieren.textContent = e.typ === 'fehler' ? 'Technische Details kopieren' : 'Technische Details';
+      kopieren.textContent = e.typ === 'fehler' ? t('Technische Details kopieren') : t('Technische Details');
       kopieren.classList.toggle('klein', e.typ !== 'fehler');
       resolve(e);
     }
@@ -231,8 +234,8 @@ export function vorgangZeigen(ziel, jobId, optionen = {}) {
         if (weg) {
           const k = s.schritte.findIndex((x) => x.zustand === 'laeuft');
           if (k >= 0) s.schritte[k].zustand = 'fehler';
-          ende({ typ: 'fehler', fehler_art: 'neustart', titel: 'Der Vorgang wurde durch einen Neustart von genUt unterbrochen.',
-            tipp: 'Starte ihn bitte noch einmal.', text: 'Der Vorgang wurde durch einen Neustart von genUt unterbrochen.' });
+          ende({ typ: 'fehler', fehler_art: 'neustart', titel: t('Der Vorgang wurde durch einen Neustart von genUt unterbrochen.'),
+            tipp: t('Starte ihn bitte noch einmal.'), text: t('Der Vorgang wurde durch einen Neustart von genUt unterbrochen.') });
           return;
         }
         verbindung.hidden = false;
@@ -242,14 +245,14 @@ export function vorgangZeigen(ziel, jobId, optionen = {}) {
 
     // ---- Bedienung ----
     async function abbruchSenden() {
-      abbrechen.disabled = true; abbrechen.textContent = 'Wird abgebrochen …'; abbrLang.disabled = true;
+      abbrechen.disabled = true; abbrechen.textContent = t('Wird abgebrochen …'); abbrLang.disabled = true;
       abbruchGewuenscht = true;
       try { await fetch(`/api/jobs/${jobId}/abbrechen`, { method: 'POST', headers: { 'X-Genut': '1' } }); } catch (err) { /* Strom meldet das Ende */ }
     }
     async function abbruchFragen() {
       if (abbruchGewuenscht || beendet) return;
       if (optionen.rueckfrage && hilfFrage) {
-        const ja = await hilfFrage('Wirklich abbrechen?', 'Das bisher Erzeugte wird verworfen.', 'Ja, abbrechen', true, 'Weiterlaufen lassen');
+        const ja = await hilfFrage(t('Wirklich abbrechen?'), t('Das bisher Erzeugte wird verworfen.'), t('Ja, abbrechen'), true, t('Weiterlaufen lassen'));
         if (!ja) return;
       }
       abbruchSenden();
@@ -275,7 +278,7 @@ export function vorgangZeigen(ziel, jobId, optionen = {}) {
         try { document.execCommand('copy'); } catch (err) { /* nichts */ }
         ta.remove();
       }
-      hilfToast('Technische Details kopiert');
+      hilfToast(t('Technische Details kopiert'));
     };
 
     zeichnen();
@@ -286,12 +289,12 @@ export function vorgangZeigen(ziel, jobId, optionen = {}) {
 
 // ---- Kopfzeile: laufende Vorgänge anderer Projekte, Ende-Meldung (contracts/ui.md „Kopfzeile“) ----
 const MELDUNG = {
-  transkribieren: ['Fotos gelesen', 'Fehler beim Lesen der Fotos'],
-  generieren: ['Lernseite fertig', 'Fehler beim Generieren'],
-  ergaenzen: ['Ergänzungen fertig', 'Fehler beim Ergänzen'],
-  block_neu: ['Element neu erzeugt', 'Fehler beim Neu-Erzeugen'],
-  pruefen_bauen: ['Geprüft und gebaut', 'Fehler beim Prüfen'],
-  sicherung: ['Sicherung fertig', 'Fehler bei der Sicherung'],
+  transkribieren: [t('Fotos gelesen'), t('Fehler beim Lesen der Fotos')],
+  generieren: [t('Lernseite fertig'), t('Fehler beim Generieren')],
+  ergaenzen: [t('Ergänzungen fertig'), t('Fehler beim Ergänzen')],
+  block_neu: [t('Element neu erzeugt'), t('Fehler beim Neu-Erzeugen')],
+  pruefen_bauen: [t('Geprüft und gebaut'), t('Fehler beim Prüfen')],
+  sicherung: [t('Sicherung fertig'), t('Fehler bei der Sicherung')],
 };
 const GEMELDET = 'vg-gemeldet';
 
@@ -303,8 +306,8 @@ function gemeldetMerken(id) {
   if (!l.includes(id)) { l.push(id); sessionStorage.setItem(GEMELDET, JSON.stringify(l.slice(-100))); }
 }
 const aktuellerSlug = () => {
-  const t = location.hash.replace(/^#\/?/, '').split('/');
-  return t[0] === 'p' && t[1] ? decodeURIComponent(t[1]) : null;
+  const teile = location.hash.replace(/^#\/?/, '').split('/');
+  return teile[0] === 'p' && teile[1] ? decodeURIComponent(teile[1]) : null;
 };
 
 let letzteListe = [];
@@ -316,7 +319,7 @@ function kopfZeichnen() {
   laufende.forEach((j, i) => {
     if (i) k.append(document.createTextNode(' · '));
     const ziel = j.slug ? `#/p/${encodeURIComponent(j.slug)}` : '#/einstellungen/daten';   // ohne Projekt: Sicherung (011)
-    k.append(el('a', { href: ziel }, `⏳ ${j.name || j.slug || 'Vorgang'} ${j.prozent || 0} %`));
+    k.append(el('a', { href: ziel }, `⏳ ${j.name || j.slug || t('Vorgang')} ${j.prozent || 0} %`));
   });
   k.hidden = !laufende.length;
 }
@@ -330,10 +333,10 @@ function endeMelden(liste) {
     if (offene.has(j.id)) continue;   // die offene Fortschrittsanzeige zeigt das Ende selbst
     gemeldetMerken(j.id);
     if (erstes) continue;
-    const [ok, fehler] = MELDUNG[j.art] || ['Vorgang fertig', 'Fehler beim Vorgang'];
-    const name = j.name || j.slug || 'Vorgang';
+    const [ok, fehler] = MELDUNG[j.art] || [t('Vorgang fertig'), t('Fehler beim Vorgang')];
+    const name = j.name || j.slug || t('Vorgang');
     if (j.zustand === 'fertig') (helfer.toast || (() => {}))(`${name}: ${ok}`);
-    else if (j.zustand === 'abgebrochen') (helfer.toast || (() => {}))(`${name}: abgebrochen`);
+    else if (j.zustand === 'abgebrochen') (helfer.toast || (() => {}))(t('{name}: abgebrochen', { name }));
     else (helfer.toast || (() => {}))(`${name}: ${fehler}`, true);
   }
   if (erstes && gemeldetLesen() === null) sessionStorage.setItem(GEMELDET, '[]');

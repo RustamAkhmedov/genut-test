@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
+import html
 import json
 import re
 import threading
@@ -12,12 +13,14 @@ import uuid
 from contextlib import asynccontextmanager
 from datetime import datetime
 from pathlib import Path
+from typing import Literal
 
 from fastapi import Depends, FastAPI, File, HTTPException, Request, UploadFile
-from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, Response, StreamingResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ValidationError
 
+from . import beispiel
 from . import faecher
 from . import faecherwahl
 from . import farbschemata
@@ -31,6 +34,7 @@ from . import hinweise
 from . import markierung
 from . import projektliste
 from . import protokolle
+from . import sprache
 from . import themen as themen_umfang
 from . import vorgang
 from .config import WURZEL, config_pfad, laden, projekte_ordner, wert_setzen
@@ -45,6 +49,7 @@ from .pruefer import elemente
 from .render import renderer
 from .render.renderer import diagramm_hash
 from .schema import Dokument, Einstellungen, ProjektMeta
+from .sprache import tx
 
 
 @asynccontextmanager
@@ -54,12 +59,19 @@ async def _lebenslauf(_app: FastAPI):
     await asyncio.to_thread(funktionen.beenden_alle)   # z. B. einen laufenden Lernraum schließen (Feature 016)
 
 
-app = FastAPI(title="genUt", docs_url="/api/docs", redoc_url=None, lifespan=_lebenslauf)
+class SprachJSON(JSONResponse):
+    """Antwort aller Routen: Jeder `Text` darin (`tx(…)`) geht in der Sprache der App hinaus (Feature 017)."""
+
+    def render(self, content) -> bytes:
+        return super().render(sprache.uebersetzt(content))
+
+
+app = FastAPI(title="genUt", docs_url="/api/docs", redoc_url=None, lifespan=_lebenslauf, default_response_class=SprachJSON)
 app.add_middleware(NurEigeneOberflaeche)   # vor allen Routen, auch denen der Module
 UI = WURZEL / "ui"
 VERSION_AKTIV = WURZEL / "versionen" / "AKTIV"  # Name der Version, fehlt auf master
-UI_STAND = 17  # steht auch in ui/index.html; nur nötig, um einmal alte Einträge im Browser-Cache zu umgehen
-MATHJAX = WURZEL / "node_modules" / "mathjax-full" / "es5" / "tex-svg-full.js"
+UI_STAND = 18  # steht auch in ui/index.html; nur nötig, um einmal alte Einträge im Browser-Cache zu umgehen
+MATHJAX = WURZEL / "node" / "paket" / "tex-svg-full.js"
 
 
 # ---------------------------------------------------------------- Hilfen
@@ -68,7 +80,7 @@ def projekt(slug: str) -> Projekt:
     try:
         return Projekt.laden(slug)
     except FileNotFoundError:
-        raise HTTPException(404, f"Projekt {slug} nicht gefunden")
+        raise HTTPException(404, tx("Projekt {slug} nicht gefunden", slug=slug))
 
 
 def uebersicht(p: Projekt, markierungen: bool = True) -> dict:
@@ -81,6 +93,8 @@ def uebersicht(p: Projekt, markierungen: bool = True) -> dict:
             md = p.transkript(f.datei) if f.art == "foto" and f.status != "hochgeladen" else ""
             eintrag["markiert"] = markierung.anzahl(md) > 0
             eintrag["markiert_wirksam"] = markierung.zustand(f.art, f.nur_markiert, md, f.ausgeschlossen)
+    for eintrag in d["fotos"]:
+        eintrag["hinweise"] = [sprache.gespeichert(h) for h in eintrag["hinweise"]]
     d["hat_seite"] = p.ausgabe.exists()
     d["laeuft"] = JOBS.laufend(p.slug)
     d["dateiname"] = p.dateiname
@@ -88,6 +102,7 @@ def uebersicht(p: Projekt, markierungen: bool = True) -> dict:
         doc = p.inhalt()
         d["zahlen"] = {"themen": len(doc.themen), "aufgaben": len(doc.aufgaben), "karten": len(doc.karten),
                        "quiz": len(doc.quiz)}
+    d["sprache"] = sprache.von_projekt(doc.projekt.sprache if p.hat_inhalt() else m.einstellungen.sprache)
     return d
 
 
@@ -114,14 +129,16 @@ def uebersichten() -> tuple[list[dict], list[dict]]:
 
 # ---------------------------------------------------------------- Jobs
 
-ART_NAMEN = {"transkribieren": "Transkribieren", "generieren": "Generieren", "ergaenzen": "Ergänzen",
-             "block_neu": "Element neu", "pruefen_bauen": "Prüfen & bauen", "sicherung": "Sicherung"}
+ART_NAMEN = {"transkribieren": tx("Transkribieren"), "generieren": tx("Generieren"), "ergaenzen": tx("Ergänzen"),
+             "block_neu": tx("Element neu"), "pruefen_bauen": tx("Prüfen & bauen"), "sicherung": tx("Sicherung")}
 ENDE_TYPEN = {"fertig": "fertig", "fehler": "fehler", "abgebrochen": "abgebrochen"}  # Ereignis -> Zustand
 _ERWARTETE_FEHLER = (ModellFehler, ValueError, export.ExportFehler, fehlertexte.VorgangFehler)  # ohne Programmstelle (trace)
 
 
 def _geschwaerzt(wert):
-    """Alle Texte in einem Ereignis schwärzen (auch verschachtelt)."""
+    """Alle Texte in einem Ereignis schwärzen (auch verschachtelt). Übersetzbares bleibt übersetzbar."""
+    if isinstance(wert, sprache.Text):
+        return wert.mit(vorgang.schwaerzen)
     if isinstance(wert, str):
         return vorgang.schwaerzen(wert)
     if isinstance(wert, dict):
@@ -186,8 +203,8 @@ class Job:
         with self.bedingung:
             if self.art == "transkribieren" and self.schritte:
                 k = sum(1 for s in self.schritte if s["zustand"] == "fertig")
-                return f"{k} von {len(self.schritte)} Fotos gelesen"
-            return "Es wurde nichts verändert."
+                return tx("{nr} von {gesamt} Fotos gelesen", nr=k, gesamt=len(self.schritte))
+            return tx("Es wurde nichts verändert.")
 
     def abbrechen(self) -> str:
         """Abbruchwunsch setzen (nur solange der Vorgang läuft); liefert den Zustand danach."""
@@ -273,7 +290,7 @@ class Job:
             self.bedingung.notify_all()
 
     def ende_fertig(self, ergebnis) -> None:
-        self._beenden("fertig", "fertig", ergebnis=ergebnis, verbrauch=dict(self.verbrauch), text="Fertig")
+        self._beenden("fertig", "fertig", ergebnis=ergebnis, verbrauch=dict(self.verbrauch), text=tx("Fertig"))
 
     def ende_abgebrochen(self) -> None:
         self._beenden("abgebrochen", "abgebrochen", "abgebrochen", erhalten=self.erhalten())
@@ -386,12 +403,12 @@ class Jobs:
         with self.sperre:
             self._aufraeumen()
             if self.laufend(slug):
-                raise HTTPException(409, "Für dieses Projekt läuft bereits ein Auftrag" if slug is not None else
-                                    "Es läuft gerade ein Vorgang. Warte, bis er fertig ist.")
+                raise HTTPException(409, tx("Für dieses Projekt läuft bereits ein Auftrag") if slug is not None else
+                                    tx("Es läuft gerade ein Vorgang. Warte, bis er fertig ist."))
             try:
                 p = None if art == "transkribieren" or slug is None else Projekt.laden(slug)
             except FileNotFoundError:
-                raise HTTPException(404, f"Projekt {slug} nicht gefunden")
+                raise HTTPException(404, tx("Projekt {slug} nicht gefunden", slug=slug))
             job = Job(slug, art)
             job.ki()   # die KI des Projekts beim Start merken (Sperre benutzter Profile, Feature 010)
             self.jobs[job.id] = job
@@ -467,6 +484,7 @@ class _Oberflaeche(StaticFiles):
 
 
 _SCHRIFTEN = ("normal", "gross", "sehr_gross")
+_INDEX_TEXT = re.compile(r'\{\{ t\("([^"]*)"\) \}\}')   # {{ t("…") }} in ui/index.html, wie in den Vorlagen
 
 
 def _index_mit_aussehen() -> str:
@@ -478,19 +496,34 @@ def _index_mit_aussehen() -> str:
     schrift = cfg.get("schrift") if cfg.get("schrift") in _SCHRIFTEN else "normal"
     attribute = f' data-schema="{schema}"' + (f' data-theme="{theme}"' if theme else "") + f' data-schrift="{schrift}"'
     text = (UI / "index.html").read_text(encoding="utf-8")
-    return text.replace('<html lang="de">', f'<html lang="de"{attribute}>', 1)
+    text = _INDEX_TEXT.sub(lambda m: html.escape(sprache.t(m[1])), text)
+    code = "en" if sprache.aktuell() == "en" else "de"
+    return text.replace('<html lang="de">', f'<html lang="{code}"{attribute}>', 1)
+
+
+def _mit_etag(request: Request, text: str, art: str) -> Response:
+    """`no-cache` mit ETag wie bei den statischen Dateien: ohne Änderung antwortet der Server kurz mit 304."""
+    etag = '"' + hashlib.md5(text.encode("utf-8")).hexdigest() + '"'  # noqa: S324  (nur Cache-Kennung)
+    kopf = {"Cache-Control": "no-cache", "ETag": etag}
+    if request.headers.get("if-none-match") == etag:
+        return Response(status_code=304, headers=kopf)
+    return Response(text, media_type=art, headers=kopf)
 
 
 @app.get("/ui/", include_in_schema=False)
 @app.get("/ui/index.html", include_in_schema=False)
 def oberflaeche_index(request: Request):
-    """Wie die statischen Dateien: `no-cache` mit ETag, ohne Änderung antwortet der Server kurz mit 304."""
-    text = _index_mit_aussehen()
-    etag = '"' + hashlib.md5(text.encode("utf-8")).hexdigest() + '"'  # noqa: S324  (nur Cache-Kennung)
-    kopf = {"Cache-Control": "no-cache", "ETag": etag}
-    if request.headers.get("if-none-match") == etag:
-        return Response(status_code=304, headers=kopf)
-    return HTMLResponse(text, headers=kopf)
+    """Die Oberfläche; beim ersten Mal legt die Sprache des Browsers die Sprache der App fest (Feature 017)."""
+    sprache.festlegen(request.headers.get("accept-language"))
+    return _mit_etag(request, _index_mit_aussehen(), "text/html")
+
+
+@app.get("/texte.js", include_in_schema=False)
+def texte_js(request: Request):
+    """Sprache und Texte der Oberfläche als ES-Modul (ui/sprache.js)."""
+    code, texte = sprache.texte_fuer_browser()
+    return _mit_etag(request, f"export const SPRACHE = {json.dumps(code)};\n"
+                              f"export const TEXTE = {json.dumps(texte, ensure_ascii=False)};\n", "text/javascript")
 
 
 @app.get("/schemata.css", include_in_schema=False)
@@ -518,13 +551,13 @@ def symbol():
 app.mount("/ui", _Oberflaeche(directory=UI, html=True), name="ui")
 
 
-MERMAID = WURZEL / "node_modules" / "mermaid" / "dist" / "mermaid.min.js"
+MERMAID = WURZEL / "node" / "paket" / "mermaid.min.js"
 
 
 @app.get("/mermaid.js")
 def mermaid_js():
     if not MERMAID.exists():
-        raise HTTPException(404, "npm install fehlt (mermaid)")
+        raise HTTPException(404, tx("{datei} fehlt", datei="node/paket/mermaid.min.js"))
     return FileResponse(MERMAID, media_type="text/javascript")
 
 
@@ -542,7 +575,7 @@ _SVG_BOESE = re.compile(r"<script\b.*?</script\s*>|\son\w+\s*=\s*(\"[^\"]*\"|'[^
 def svg_bereinigen(svg: str) -> str:
     svg = svg.strip()
     if not svg.startswith("<svg") or not svg.endswith("</svg>") or len(svg) > 2_000_000:
-        raise HTTPException(400, "kein gültiges SVG")
+        raise HTTPException(400, tx("kein gültiges SVG"))
     return _SVG_BOESE.sub("", svg)
 
 
@@ -564,14 +597,14 @@ class DiagrammSvg(BaseModel):
 def diagramm_speichern(slug: str, h: str, daten: DiagrammSvg):
     p = projekt(slug)
     if h not in _diagramme(p.inhalt()):
-        raise HTTPException(404, "Diagramm gibt es in diesem Projekt nicht")
+        raise HTTPException(404, tx("Diagramm gibt es in diesem Projekt nicht"))
     ordner = p.ordner / "diagramme"
     ordner.mkdir(exist_ok=True)
     if daten.fehler:
         (ordner / f"{h}.fehler").write_text(daten.fehler[:2000], encoding="utf-8")
         return {"ok": True}
     if not daten.hell:
-        raise HTTPException(400, "hell fehlt")
+        raise HTTPException(400, tx("{datei} fehlt", datei="hell"))
     (ordner / f"{h}-hell.svg").write_text(svg_bereinigen(daten.hell), encoding="utf-8")
     if daten.dunkel:
         (ordner / f"{h}-dunkel.svg").write_text(svg_bereinigen(daten.dunkel), encoding="utf-8")
@@ -583,9 +616,9 @@ def neu_bauen(slug: str):
     """Nur rendern (ohne KI, ohne Prüfung), z. B. nachdem Diagramme gezeichnet wurden."""
     p = projekt(slug)
     if not p.inhalt_pfad.exists():
-        raise HTTPException(400, "Noch kein Inhalt")
+        raise HTTPException(400, tx("Noch kein Inhalt"))
     if JOBS.laufend(slug):
-        raise HTTPException(409, "Für dieses Projekt läuft gerade ein Vorgang.")
+        raise HTTPException(409, tx("Für dieses Projekt läuft gerade ein Vorgang."))
     return Pipeline(p).bauen()
 
 
@@ -597,12 +630,13 @@ class FormelEintraege(BaseModel):
 
 def _formel_fehler(e: Exception) -> HTTPException:
     if isinstance(e, formelsammlung.UnbekannteFormel):
-        return HTTPException(400, f"Unbekannte Formel: {e}. Es gibt keinen Formel-Block mit dieser Kennung.")
+        return HTTPException(400, tx("Unbekannte Formel: {grund}. Es gibt keinen Formel-Block mit dieser Kennung.",
+                                     grund=sprache.roh(e)))
     if isinstance(e, formelsammlung.KeineFormelGewaehlt):
-        return HTTPException(400, "Keine Formel gewählt. Wähle mindestens eine Formel aus.")
+        return HTTPException(400, tx("Keine Formel gewählt. Wähle mindestens eine Formel aus."))
     if isinstance(e, formelsammlung.ErstellungLaeuft):
-        return HTTPException(409, "Die Formelsammlung wird für dieses Projekt gerade erstellt.")
-    return HTTPException(500, f"PDF konnte nicht erstellt werden: {e}")
+        return HTTPException(409, tx("Die Formelsammlung wird für dieses Projekt gerade erstellt."))
+    return HTTPException(500, tx("PDF konnte nicht erstellt werden: {grund}", grund=sprache.roh(e)))
 
 
 @app.get("/api/projekte/{slug}/formeln")
@@ -630,7 +664,7 @@ def formeln_liste(slug: str):
 def formelauswahl_speichern(slug: str, daten: FormelEintraege):
     p = projekt(slug)
     if not p.hat_inhalt():
-        raise HTTPException(400, "Noch kein Inhalt")
+        raise HTTPException(400, tx("Noch kein Inhalt"))
     try:
         a = formelsammlung.auswahl_speichern(p, daten.eintraege)
     except formelsammlung.UnbekannteFormel as e:
@@ -642,7 +676,7 @@ def formelauswahl_speichern(slug: str, daten: FormelEintraege):
 async def formelsammlung_erstellen(slug: str, daten: FormelEintraege | None = None):
     p = projekt(slug)
     if not p.hat_inhalt():
-        raise HTTPException(400, "Noch kein Inhalt")
+        raise HTTPException(400, tx("Noch kein Inhalt"))
     eintraege = daten.eintraege if daten is not None else None
     try:
         return await asyncio.to_thread(formelsammlung.erzeugen, p, eintraege)
@@ -656,7 +690,7 @@ def formelsammlung_pdf(slug: str):
     p = projekt(slug)
     pfad = formelsammlung.pdf_pfad(p)
     if not pfad.exists():
-        raise HTTPException(404, "Die Formelsammlung wurde noch nicht erstellt")
+        raise HTTPException(404, tx("Die Formelsammlung wurde noch nicht erstellt"))
     return FileResponse(pfad, media_type="application/pdf", filename=f"formelsammlung-{slug}.pdf",
                         content_disposition_type="attachment")
 
@@ -664,7 +698,7 @@ def formelsammlung_pdf(slug: str):
 @app.get("/mathjax.js")
 def mathjax():
     if not MATHJAX.exists():
-        raise HTTPException(404, "npm install fehlt")
+        raise HTTPException(404, tx("{datei} fehlt", datei="node/paket/tex-svg-full.js"))
     return FileResponse(MATHJAX, media_type="text/javascript")
 
 
@@ -675,6 +709,7 @@ class NeuesProjekt(BaseModel):
     fach: str = "mathe"
     modell: str | None = None
     einstellungen: Einstellungen | None = None   # fehlt es, gelten die Standards aus config.toml (010 R15)
+    sprache: Literal["de", "en"] | None = None   # der Lernseite; fehlt sie, die der App (017)
 
 
 class GruppeDaten(BaseModel):
@@ -694,10 +729,10 @@ def _gruppe_antwort(g: dict) -> dict:
 
 def _gruppe_fehler(e: Exception) -> HTTPException:
     if isinstance(e, gruppen.NameFehler):
-        return HTTPException(400, str(e))
+        return HTTPException(400, sprache.roh(e))
     if isinstance(e, gruppen.NameVergeben):
-        return HTTPException(409, "Eine Gruppe mit diesem Namen gibt es schon.")
-    return HTTPException(404, "Gruppe nicht gefunden")
+        return HTTPException(409, tx("Eine Gruppe mit diesem Namen gibt es schon."))
+    return HTTPException(404, tx("Gruppe nicht gefunden"))
 
 
 @app.get("/api/gruppen")
@@ -740,27 +775,39 @@ def projektliste_abfrage(modus: str = "gruppen", sortierung: str = "gebaut"):
     try:
         return {"abschnitte": projektliste.abschnitte(heil, modus, sortierung), "beschaedigt": beschaedigt}
     except ValueError:
-        raise HTTPException(400, "Ungültiger Modus oder ungültige Sortierung")
+        raise HTTPException(400, tx("Ungültiger Modus oder ungültige Sortierung"))
 
 
 def _name_pruefen(name: str, bisher: str | None = None) -> None:
     if not name.strip():
-        raise HTTPException(400, "Name fehlt")
+        raise HTTPException(400, tx("Name fehlt"))
     if len(name.strip()) > NAME_MAX and name.strip() != bisher:   # ein alter, längerer Name darf bleiben
-        raise HTTPException(400, f"Der Name ist zu lang (höchstens {NAME_MAX} Zeichen)")
+        raise HTTPException(400, tx("Der Name ist zu lang (höchstens {max} Zeichen)", max=NAME_MAX))
 
 
 @app.post("/api/projekte")
 def projekt_neu(daten: NeuesProjekt):
     _name_pruefen(daten.name)
     if not faecher.gibt_es(daten.fach):   # ob es in „Meine Fächer“ aktiv ist, spielt keine Rolle (014, FR-007)
-        raise HTTPException(400, f"Unbekanntes Fach {daten.fach!r}")
+        raise HTTPException(400, tx("Unbekanntes Fach {fach}", fach=repr(daten.fach)))
     modell = daten.modell or laden()["modell"]["standard"]
     if daten.modell:
         _ki_pruefen(daten.modell)
-    p = Projekt.anlegen(daten.name.strip(), fach=daten.fach, modell=modell,
-                        einstellungen=daten.einstellungen if daten.einstellungen is not None else einstellungen.standards())
+    ein = daten.einstellungen if daten.einstellungen is not None else einstellungen.standards()
+    p = Projekt.anlegen(daten.name.strip(), fach=daten.fach, modell=modell, einstellungen=ein.model_copy(
+        update={"sprache": daten.sprache or sprache.von_projekt(sprache.aktuell())}))
     return uebersicht(p)
+
+
+@app.post("/api/beispiel", status_code=201)
+def beispiel_anlegen():
+    """„Beispiel ansehen“ auf der leeren Startseite (017, US4)."""
+    try:
+        return uebersicht(beispiel.anlegen())
+    except beispiel.GibtSchonProjekte:
+        raise HTTPException(409, tx("Das Beispiel gibt es nur, solange du noch kein Projekt hast."))
+    except RuntimeError as e:
+        raise HTTPException(500, sprache.roh(e))
 
 
 @app.get("/api/projekte/{slug}")
@@ -769,8 +816,14 @@ def projekt_lesen(slug: str):
     try:
         return uebersicht(p)
     except (OSError, ValueError):
-        raise HTTPException(422, f"Dieses Projekt lässt sich nicht öffnen: {_beschaedigte_datei(p)} ist beschädigt. "
-                                 f"Seine Dateien sind noch da: {p.ordner}")
+        raise HTTPException(422, tx("Dieses Projekt lässt sich nicht öffnen: {datei} ist beschädigt. "
+                                    "Seine Dateien sind noch da: {ordner}",
+                                    datei=_beschaedigte_datei(p), ordner=p.ordner))
+
+
+def _projekt_sprache(p: Projekt) -> str:
+    """Sprache der Lernseite: aus dem Inhalt, vor dem ersten Erzeugen aus der Wahl beim Anlegen."""
+    return sprache.von_projekt(p.inhalt().projekt.sprache)
 
 
 class ProjektAenderung(BaseModel):
@@ -778,6 +831,7 @@ class ProjektAenderung(BaseModel):
     modell: str | None = None
     einstellungen: Einstellungen | None = None
     gruppe: str | None = None  # "" = lösen, None = nicht ändern
+    sprache: Literal["de", "en"] | None = None   # der Lernseite; steht nur hier, nicht in `einstellungen` (017)
 
 
 async def _roh_json(request: Request) -> dict:
@@ -796,7 +850,7 @@ def projekt_aendern(slug: str, daten: ProjektAenderung, roh_body: dict = Depends
     # Farbschema: hier streng (beim Import eines Pakets tolerant, `Einstellungen` macht dort „standard“ daraus)
     gewollt = (roh_body.get("einstellungen") or {}).get("farbschema") if isinstance(roh_body.get("einstellungen"), dict) else None
     if gewollt is not None and gewollt not in (*farbschemata.KENNUNGEN, "standard"):
-        raise HTTPException(400, "Unbekanntes Farbschema")
+        raise HTTPException(400, tx("Unbekanntes Farbschema"))
     if daten.modell is not None and daten.modell != m.modell and (
             api_profile.kennung_von(daten.modell) or cli_profile.kennung_von(daten.modell)):
         _ki_pruefen(daten.modell)   # ein Projekt darf auf ein fehlendes Profil zeigen, aber keines neu wählen
@@ -805,22 +859,29 @@ def projekt_aendern(slug: str, daten: ProjektAenderung, roh_body: dict = Depends
         daten.name = daten.name.strip()
     umbenannt = daten.name is not None and daten.name != m.name and p.hat_inhalt()
     if umbenannt and JOBS.laufend(slug):
-        raise HTTPException(409, "Für dieses Projekt läuft gerade ein Vorgang. Benenne es danach um.")
+        raise HTTPException(409, tx("Für dieses Projekt läuft gerade ein Vorgang. Benenne es danach um."))
+    neue_sprache = daten.sprache if daten.sprache and daten.sprache != _projekt_sprache(p) else None
+    if neue_sprache and JOBS.laufend(slug):
+        raise HTTPException(409, tx("Für dieses Projekt läuft gerade ein Vorgang. Ändere die Sprache danach."))
     roh = m.model_dump()
     for k, v in daten.model_dump(exclude_none=True).items():
         if k == "gruppe":
             if v == "":
                 v = None
             elif not gruppen.existiert(v):
-                raise HTTPException(400, "Unbekannte Gruppe")
-        roh[k] = v
+                raise HTTPException(400, tx("Unbekannte Gruppe"))
+        if k != "sprache":
+            roh[k] = v
+    roh["einstellungen"]["sprache"] = daten.sprache or m.einstellungen.sprache
     try:
         p.meta_speichern(ProjektMeta.model_validate(roh))
     except ValidationError as e:
-        raise HTTPException(400, str(e))
-    if umbenannt:   # auch die Lernseite heißt dann so; gebaut wird sie beim nächsten Öffnen
+        raise HTTPException(400, sprache.roh(e))
+    if umbenannt or neue_sprache and p.hat_inhalt():   # auch die Lernseite; gebaut wird sie beim nächsten Öffnen
         doc = p.inhalt()
-        doc.projekt.titel = daten.name
+        if umbenannt:
+            doc.projekt.titel = daten.name
+        doc.projekt.sprache = neue_sprache or doc.projekt.sprache
         p.inhalt_speichern(doc)
         p.vorlagen_stand_pfad.unlink(missing_ok=True)
     return uebersicht(p)
@@ -830,7 +891,7 @@ def projekt_aendern(slug: str, daten: ProjektAenderung, roh_body: dict = Depends
 def projekt_loeschen(slug: str):
     p = projekt(slug)
     if JOBS.laufend(slug):
-        raise HTTPException(409, "Auftrag läuft noch")
+        raise HTTPException(409, tx("Auftrag läuft noch"))
     p.loeschen()
     return {"ok": True}
 
@@ -844,7 +905,7 @@ async def fotos_hoch(slug: str, dateien: list[UploadFile] = File(...)):
     try:
         neu = await asyncio.to_thread(fotos_hinzufuegen, p, daten)
     except ValueError as e:
-        raise HTTPException(400, str(e))
+        raise HTTPException(400, sprache.roh(e))
     return {"neu": [f.model_dump() for f in neu], "projekt": uebersicht(p)}
 
 
@@ -858,7 +919,7 @@ def fotos_sortieren(slug: str, daten: Reihenfolge):
     m = p.meta()
     nach_name = {f.datei: f for f in m.fotos}
     if sorted(daten.reihenfolge) != sorted(nach_name):
-        raise HTTPException(400, "Reihenfolge muss alle Fotos genau einmal enthalten")
+        raise HTTPException(400, tx("Reihenfolge muss alle Fotos genau einmal enthalten"))
     m.fotos = [nach_name[d] for d in daten.reihenfolge]
     p.meta_speichern(m)
     return uebersicht(p)
@@ -870,9 +931,9 @@ def foto_loeschen(slug: str, datei: str):
     m = p.meta()
     f = next((f for f in m.fotos if f.datei == datei), None)
     if f is None:
-        raise HTTPException(404, "Foto nicht gefunden")
+        raise HTTPException(404, tx("Foto nicht gefunden"))
     if f.status == "verarbeitet":
-        raise HTTPException(400, "Verarbeitete Fotos können nicht mehr gelöscht werden")
+        raise HTTPException(400, tx("Verarbeitete Fotos können nicht mehr gelöscht werden"))
     m.fotos.remove(f)
     p.meta_speichern(m)
     (p.fotos / datei).unlink(missing_ok=True)
@@ -912,7 +973,7 @@ def transkript(slug: str, datei: str):
     md = p.transkript(datei)
     bilder = sorted(b.name for b in p.fotos.glob(f"{Path(datei).stem}-b*.jpg")) if f.art == "dokument" else []
     return {"md": md, "status": f.status, "art": f.art, "original": f.original, "ausgeschlossen": f.ausgeschlossen,
-            "hinweise": f.hinweise, "ueberschriften": ueberschriften(md), "bilder": bilder,
+            "hinweise": [sprache.gespeichert(h) for h in f.hinweise], "ueberschriften": ueberschriften(md), "bilder": bilder,
             "nur_markiert": f.nur_markiert}
 
 
@@ -924,14 +985,14 @@ def dokument_neu_einlesen(slug: str, datei: str):
     m = p.meta()
     f = next((f for f in m.fotos if f.datei == datei and f.art == "dokument"), None)
     if f is None:
-        raise HTTPException(404, "Dokument nicht gefunden")
+        raise HTTPException(404, tx("Dokument nicht gefunden"))
     if f.status == "verarbeitet":
-        raise HTTPException(400, "Schon verarbeitet")
+        raise HTTPException(400, tx("Schon verarbeitet"))
     orig = p.fotos / "original" / datei
     try:
         e = einlesen(f.original, orig.read_bytes())
     except (EinleseFehler, OSError) as ex:
-        raise HTTPException(400, str(ex))
+        raise HTTPException(400, sprache.roh(ex))
     for b in p.fotos.glob(f"{Path(datei).stem}-b*.jpg"):
         b.unlink()
     p.transkript_speichern(datei, dokument_transkript(int(Path(datei).stem), e, p.fotos))
@@ -967,22 +1028,22 @@ def nur_markiert_setzen(slug: str, daten: NurMarkiertDaten):
     """Schalter „Nur Markiertes verwenden“ für ein oder mehrere Fotos (alle oder keine), ohne KI (Feature 012)."""
     p = projekt(slug)
     if JOBS.laufend(slug):
-        raise HTTPException(409, "Auftrag läuft noch")
+        raise HTTPException(409, tx("Auftrag läuft noch"))
     if not daten.dateien:
-        raise HTTPException(400, "Keine Fotos angegeben")
+        raise HTTPException(400, tx("Keine Fotos angegeben"))
     m = p.meta()
     nach_name = {f.datei: f for f in m.fotos}
     ziele = []
     for d in daten.dateien:
         f = nach_name.get(d)
         if f is None:
-            raise HTTPException(404, f"Foto nicht gefunden: {d}")
+            raise HTTPException(404, tx("Foto nicht gefunden: {datei}", datei=d))
         if f.art != "foto":
-            raise HTTPException(400, f"Nur bei Fotos möglich: {d}")
+            raise HTTPException(400, tx("Nur bei Fotos möglich: {datei}", datei=d))
         if f.status == "verarbeitet":
-            raise HTTPException(400, f"Schon verarbeitet: {d}")
+            raise HTTPException(400, tx("Schon verarbeitet: {datei}", datei=d))
         if f.status == "hochgeladen":
-            raise HTTPException(400, f"Noch nicht transkribiert: {d}")
+            raise HTTPException(400, tx("Noch nicht transkribiert: {datei}", datei=d))
         ziele.append(f)
     for f in ziele:
         f.nur_markiert = daten.an
@@ -1006,12 +1067,12 @@ def job_starten(slug: str, auftrag: JobAuftrag):
     ki = p.meta().modell
     hinweise.pruefen(ki)   # Feature 010 (SC-007): vor allem anderen; fehlt eine Bestätigung → 409 mit `hinweis`
     if api_profile.kennung_von(ki) and not api_profile.bereit(ki):   # FR-005: kein Job, nichts verändert
-        raise HTTPException(409, "Das API-Profil dieses Projekts gibt es nicht mehr oder ihm fehlt der Schlüssel. "
-                                 "Wähle oben eine andere KI.")
+        raise HTTPException(409, tx("Das API-Profil dieses Projekts gibt es nicht mehr oder ihm fehlt der Schlüssel. "
+                                    "Wähle oben eine andere KI."))
     if cli_profile.kennung_von(ki) and not cli_profile.bereit(ki):   # FR-062/US8: Profil oder Programm weg
-        wo = "Das Programm dieses Profils wurde nicht gefunden" if cli_profile.holen(ki) else \
-            "Das Profil dieses Projekts gibt es nicht mehr"
-        raise HTTPException(409, f"{wo}. Wähle oben eine andere KI.")
+        raise HTTPException(409, tx("Das Programm dieses Profils wurde nicht gefunden. Wähle oben eine andere KI.")
+                            if cli_profile.holen(ki) else
+                            tx("Das Profil dieses Projekts gibt es nicht mehr. Wähle oben eine andere KI."))
 
     def pl(job: Job) -> Pipeline:
         return Pipeline(p, log=job.emit)
@@ -1022,16 +1083,16 @@ def job_starten(slug: str, auftrag: JobAuftrag):
         fn = lambda job: pl(job).generieren(neu=auftrag.neu)  # noqa: E731
     elif auftrag.art == "block_neu":
         if not auftrag.id:
-            raise HTTPException(400, "id fehlt")
+            raise HTTPException(400, tx("{datei} fehlt", datei="id"))
         fn = lambda job: pl(job).element_neu(auftrag.id, auftrag.hinweis)  # noqa: E731
     elif auftrag.art == "pruefen_bauen":
         fn = lambda job: pl(job).pruefen_bauen()  # noqa: E731
     elif auftrag.art == "ergaenzen":
         if not (auftrag.hinweis or "").strip():
-            raise HTTPException(400, "Bitte beschreiben, was fehlt")
+            raise HTTPException(400, tx("Bitte beschreiben, was fehlt"))
         fn = lambda job: pl(job).ergaenzen(auftrag.hinweis)  # noqa: E731
     else:
-        raise HTTPException(400, f"unbekannte Auftragsart {auftrag.art}")
+        raise HTTPException(400, tx("unbekannte Auftragsart {art}", art=auftrag.art))
     job = JOBS.starten(slug, auftrag.art, fn)
     return {"job_id": job.id}
 
@@ -1039,12 +1100,12 @@ def job_starten(slug: str, auftrag: JobAuftrag):
 def _job(job_id: str) -> Job:
     job = JOBS.jobs.get(job_id)
     if job is None:
-        raise HTTPException(404, "Vorgang unbekannt")
+        raise HTTPException(404, tx("Vorgang unbekannt"))
     return job
 
 
 def _sse(daten: dict) -> str:
-    return f"data: {json.dumps(daten, ensure_ascii=False, default=str)}\n\n"
+    return f"data: {json.dumps(sprache.uebersetzt(daten), ensure_ascii=False, default=str)}\n\n"
 
 
 @app.get("/api/jobs/{job_id}/events")
@@ -1116,19 +1177,28 @@ def job_protokoll(job_id: str):
 @app.get("/api/projekte/{slug}/inhalt")
 def inhalt(slug: str):
     p = projekt(slug)
-    return json.loads(p.inhalt().model_dump_json())
+    doc = p.inhalt()
+    _meldungen_uebersetzen(elemente(doc).values())
+    return json.loads(doc.model_dump_json())
+
+
+def _meldungen_uebersetzen(liste) -> None:
+    """Prüfmeldungen stehen deutsch in inhalt.json; hier nur für die Anzeige (gespeichert wird das nie)."""
+    for el in liste:
+        if el.pruefung:
+            el.pruefung.meldungen = [sprache.t(sprache.gespeichert(m)) for m in el.pruefung.meldungen]
 
 
 @app.put("/api/projekte/{slug}/inhalt")
 async def inhalt_speichern(slug: str, request: Request):
     p = projekt(slug)
     if JOBS.laufend(slug):
-        raise HTTPException(409, "Auftrag läuft noch")
+        raise HTTPException(409, tx("Auftrag läuft noch"))
     try:
         roh = json.loads(await request.body())
         neu = Dokument.model_validate(roh)
     except json.JSONDecodeError as e:
-        raise HTTPException(400, {"fehler": [f"Kein gültiges JSON: {e}"]})
+        raise HTTPException(400, {"fehler": [tx("Kein gültiges JSON: {grund}", grund=str(e))]})
     except ValidationError as e:
         raise HTTPException(400, {"fehler": [f"{'.'.join(str(x) for x in f['loc'])}: {f['msg']}" for f in e.errors()]})
 
@@ -1142,6 +1212,8 @@ async def inhalt_speichern(slug: str, request: Request):
             if vorher is None or sig(vorher) != sig(el):
                 el.gesperrt = True
                 geaendert.add(i)
+            else:
+                el.pruefung = vorher.pruefung   # aus der Datei, nicht aus der (übersetzten) Anzeige
         p.inhalt_speichern(neu)
         z = Pipeline(p).pruefen_bauen(geaendert)
         # Vom Nutzer geänderte Elemente bleiben gesperrt, auch wenn sie nicht „ok“ sind
@@ -1159,12 +1231,12 @@ async def inhalt_speichern(slug: str, request: Request):
 def element_loeschen(slug: str, id_: str):
     p = projekt(slug)
     if JOBS.laufend(slug):
-        raise HTTPException(409, "Auftrag läuft noch")
+        raise HTTPException(409, tx("Auftrag läuft noch"))
     doc = p.inhalt()
     try:
         loeschen(doc, id_)
     except KeyError:
-        raise HTTPException(404, "Element nicht gefunden")
+        raise HTTPException(404, tx("Element nicht gefunden"))
     p.inhalt_speichern(doc)
     Pipeline(p).bauen(doc)
     return {"ok": True}
@@ -1177,6 +1249,7 @@ def element(slug: str, id_: str):
         art, el, _, _ = finden(p.inhalt(), id_)
     except KeyError:
         raise HTTPException(404)
+    _meldungen_uebersetzen([el])
     return {"art": art, "element": json.loads(el.model_dump_json())}
 
 
@@ -1186,7 +1259,7 @@ def element(slug: str, id_: str):
 def seite(slug: str):
     p = projekt(slug)
     if not p.ausgabe.exists():
-        return HTMLResponse("<p style='font:16px system-ui;padding:20px'>Noch keine Seite gebaut.</p>")
+        return HTMLResponse(f"<p style='font:16px system-ui;padding:20px'>{sprache.t('Noch keine Seite gebaut.')}</p>")
     if not JOBS.laufend(slug):
         seite_auffrischen(p)
     return HTMLResponse(p.ausgabe.read_text(encoding="utf-8"), headers={"Cache-Control": "no-store"})
@@ -1213,7 +1286,7 @@ def fortschritt_speichern(slug: str, daten: dict):
     p = projekt(slug)
     text = json.dumps(daten, ensure_ascii=False)
     if len(text) > FORTSCHRITT_MAX:
-        raise HTTPException(413, "Der Fortschritt ist zu groß")
+        raise HTTPException(413, tx("Der Fortschritt ist zu groß"))
     atomar_schreiben(p.ordner / "fortschritt.json", text)
     return {"ok": True}
 
@@ -1222,7 +1295,7 @@ def fortschritt_speichern(slug: str, daten: dict):
 def download(slug: str):
     p = projekt(slug)
     if not p.ausgabe.exists():
-        raise HTTPException(404, "Noch keine Seite gebaut")
+        raise HTTPException(404, tx("Noch keine Seite gebaut"))
     if not JOBS.laufend(slug):
         seite_auffrischen(p)
     return FileResponse(p.ausgabe, filename=p.dateiname, media_type="text/html")
@@ -1230,7 +1303,7 @@ def download(slug: str):
 
 def _pages_aktiv():
     if not laden()["pages"].get("aktiv"):
-        raise HTTPException(404, "GitHub-Pages-Export ist in dieser Version nicht aktiv ([pages] aktiv = true)")
+        raise HTTPException(404, tx("GitHub-Pages-Export ist in dieser Version nicht aktiv ([pages] aktiv = true)"))
 
 
 @app.get("/api/projekte/{slug}/pages")
@@ -1240,7 +1313,7 @@ def pages_info(slug: str):
     try:
         return {"ok": True, **export.vorschau(p), "status": p.meta().pages.model_dump()}
     except export.ExportFehler as e:
-        return {"ok": False, "fehler": str(e), "status": p.meta().pages.model_dump()}
+        return {"ok": False, "fehler": sprache.roh(e), "status": p.meta().pages.model_dump()}
 
 
 class PagesAuftrag(BaseModel):
@@ -1252,11 +1325,11 @@ def pages_veroeffentlichen(slug: str, auftrag: PagesAuftrag):
     _pages_aktiv()
     p = projekt(slug)
     if not auftrag.bestaetigt:
-        raise HTTPException(400, "Veröffentlichen muss ausdrücklich bestätigt werden")
+        raise HTTPException(400, tx("Veröffentlichen muss ausdrücklich bestätigt werden"))
     try:
         return {"url": export.veroeffentlichen(p)}
     except export.ExportFehler as e:
-        raise HTTPException(400, str(e))
+        raise HTTPException(400, sprache.roh(e))
 
 
 # ---------------------------------------------------------------- Modelle / Einstellungen
@@ -1269,7 +1342,7 @@ def faecher_liste():
     keys = [k for k in faecher.FAECHER if k in aktiv or zahlen[k]] + eigene
     alle = [{**faecher.als_dict(k, faecher.fach(k)), "aktiv": k in aktiv, "eigen": k in eigene, "projekte": zahlen[k]}
             for k in keys]
-    return sorted(alle, key=lambda f: (f["key"] == faecher.ALLGEMEIN, projektliste.name_schluessel(f["name"]), f["key"]))
+    return sorted(alle, key=lambda f: (f["key"] == faecher.ALLGEMEIN, projektliste.name_schluessel(sprache.t(f["name"])), f["key"]))
 
 
 @app.get("/api/faecher/katalog")
@@ -1313,7 +1386,7 @@ def faecher_auswahl_setzen(daten: FaecherAuswahl):
     try:
         faecherwahl.setzen(daten.schulform, daten.fachrichtung, daten.aktiv)
     except faecherwahl.WahlFehler as e:
-        raise HTTPException(400, str(e))
+        raise HTTPException(400, sprache.roh(e))
     return faecher_auswahl()
 
 
@@ -1334,7 +1407,7 @@ def eigenes_fach_neu(daten: EigenesFachNeu):
     try:
         return faecherwahl.eigenes_anlegen(daten.name, daten.kurz, daten.profil)
     except faecherwahl.WahlFehler as e:
-        raise HTTPException(400, str(e))
+        raise HTTPException(400, sprache.roh(e))
 
 
 @app.patch("/api/faecher/eigene/{key}", dependencies=[Depends(schreibschutz)])
@@ -1342,9 +1415,9 @@ def eigenes_fach_aendern(key: str, daten: EigenesFachAenderung):
     try:
         return faecherwahl.eigenes_aendern(key, daten.name, daten.kurz, daten.profil)
     except faecherwahl.FachUnbekannt:
-        raise HTTPException(404, "Dieses eigene Fach gibt es nicht.")
+        raise HTTPException(404, tx("Dieses eigene Fach gibt es nicht."))
     except faecherwahl.WahlFehler as e:
-        raise HTTPException(400, str(e))
+        raise HTTPException(400, sprache.roh(e))
 
 
 @app.delete("/api/faecher/eigene/{key}", status_code=204, dependencies=[Depends(schreibschutz)])
@@ -1352,9 +1425,10 @@ def eigenes_fach_loeschen(key: str):
     try:
         faecherwahl.eigenes_loeschen(key)
     except faecherwahl.FachUnbekannt:
-        raise HTTPException(404, "Dieses eigene Fach gibt es nicht.")
+        raise HTTPException(404, tx("Dieses eigene Fach gibt es nicht."))
     except faecherwahl.HatProjekte as e:   # die Oberfläche bietet dann „Ausblenden“ an
-        text = f"In diesem Fach gibt es {'1 Projekt' if e.anzahl == 1 else f'{e.anzahl} Projekte'}. Du kannst es nur ausblenden."
+        text = (sprache.t("In diesem Fach gibt es 1 Projekt. Du kannst es nur ausblenden.") if e.anzahl == 1 else
+                sprache.t("In diesem Fach gibt es {anzahl} Projekte. Du kannst es nur ausblenden.", anzahl=e.anzahl))
         return Response(json.dumps({"detail": text, "projekte": e.anzahl}, ensure_ascii=False), status_code=409,
                         media_type="application/json")
 
@@ -1376,7 +1450,7 @@ def einstellungen_aendern(patch: dict, request: Request):
     try:
         einstellungen.aendern(patch)
     except einstellungen.EinstellungFehler as e:
-        raise HTTPException(e.status, str(e))
+        raise HTTPException(e.status, sprache.roh(e))
     return einstellungen.stand(_port_der_anfrage(request))
 
 
@@ -1385,7 +1459,7 @@ def projektordner_oeffnen():
     try:
         einstellungen.ordner_oeffnen()
     except einstellungen.EinstellungFehler as e:
-        raise HTTPException(e.status, str(e))
+        raise HTTPException(e.status, sprache.roh(e))
     return {"ok": True}
 
 
@@ -1404,9 +1478,9 @@ def hinweis_bestaetigen(daten: HinweisBestaetigung):
     try:
         hinweise.bestaetigen(daten.kennung, daten.version)
     except KeyError:
-        raise HTTPException(404, "Diesen Hinweis gibt es nicht")
+        raise HTTPException(404, tx("Diesen Hinweis gibt es nicht"))
     except ValueError as e:
-        raise HTTPException(409, str(e))
+        raise HTTPException(409, sprache.roh(e))
     return {"ok": True}
 
 
@@ -1446,7 +1520,7 @@ def _ki_pruefen(ki: str) -> None:
     try:
         einstellungen.ki_pruefen(ki, eingerichtet=False)
     except ValueError as e:
-        raise HTTPException(400, str(e))
+        raise HTTPException(400, sprache.roh(e))
 
 
 @app.put("/api/ki")
@@ -1455,7 +1529,7 @@ def ki_setzen(daten: StandardModell):
     try:
         einstellungen.aendern({"modell.standard": daten.standard})
     except einstellungen.EinstellungFehler as e:
-        raise HTTPException(e.status, str(e))
+        raise HTTPException(e.status, sprache.roh(e))
     return ki_status()
 
 
@@ -1469,20 +1543,20 @@ def modell_test(name: str):
         f = fehlertexte.einordnen(e, name)
         # Der Originaltext könnte Geheimes enthalten: nur bei Claude, nur bei Unbekanntem und bereinigt
         if f.art == "unbekannt" and name == "claude_code":
-            return {"ok": False, "fehler": f"{f.titel} Meldung: {fehlertexte.ohne_geheimes(f.original)}"}
+            return {"ok": False, "fehler": tx("{titel} Meldung: {text}", titel=f.titel, text=fehlertexte.ohne_geheimes(f.original))}
         return {"ok": False, "fehler": f.titel}
 
 
 @app.exception_handler(hinweise.HinweisFehlt)
 async def hinweis_fehlt(request: Request, exc: hinweise.HinweisFehlt):
     """409 mit der Kennung des fehlenden Hinweises (der HTTPException-Handler kennt nur `detail`)."""
-    return Response(json.dumps({"detail": "Bitte lies zuerst den Hinweis.", "hinweis": exc.kennung}, ensure_ascii=False),
+    return Response(json.dumps({"detail": sprache.t("Bitte lies zuerst den Hinweis."), "hinweis": exc.kennung}, ensure_ascii=False),
                     status_code=409, media_type="application/json")
 
 
 @app.exception_handler(HTTPException)
 async def http_fehler(request: Request, exc: HTTPException):
-    return Response(json.dumps({"detail": exc.detail}, ensure_ascii=False), status_code=exc.status_code,
+    return Response(json.dumps({"detail": sprache.uebersetzt(exc.detail)}, ensure_ascii=False), status_code=exc.status_code,
                     media_type="application/json")
 
 

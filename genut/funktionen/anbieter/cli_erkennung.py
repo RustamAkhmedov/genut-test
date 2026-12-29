@@ -16,10 +16,11 @@ from ...modelle import cli_profile, cli_programm, prozess
 from ...modelle.base import ModellFehler
 from ...modelle.cli_vorlagen import VORLAGEN, CliVorlage
 from ...modelle.lauf import Abgebrochen
+from ...sprache import tx
 
 GUELTIG_S = 30.0
 VERSION_ZEITLIMIT_S = 10.0
-HINWEIS_UNBEKANNT = "Vermutlich angemeldet. Der Verbindungstest zeigt es sicher."
+HINWEIS_UNBEKANNT = tx("Vermutlich angemeldet. Der Verbindungstest zeigt es sicher.")
 
 _sperre = threading.Lock()
 _speicher: tuple[float, list[dict]] | None = None

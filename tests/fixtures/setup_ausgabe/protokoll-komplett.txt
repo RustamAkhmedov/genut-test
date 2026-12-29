@@ -1,0 +1,17 @@
+PROTO	1
+SCHRITT	umgebung	Umgebung prüfen
+SCHRITT	python	Python
+FORTSCHRITT	-	Python wird vorbereitet
+OK	Python eingerichtet (Python <V>)
+OK	Python-Pakete sind schon installiert
+SCHRITT	node	Node.js
+OK	Node.js v24.24.0
+SCHRITT	config	Konfiguration
+OK	config.toml angelegt (Vorlage: versionen/genut.toml)
+SCHRITT	start	Startbefehl
+OK	start.sh angelegt
+SCHRITT	verknuepfungen	Verknüpfungen
+OK	Eingerichtet: genUt in der App-Suche
+SCHRITT	fertig	Fertig
+FRAGE	jetzt_starten	j	genUt jetzt starten?
+ENDE	0	genUt ist eingerichtet

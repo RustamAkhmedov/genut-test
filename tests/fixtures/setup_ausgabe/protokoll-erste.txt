@@ -13,33 +13,12 @@ FORTSCHRITT	-	Python-Pakete werden installiert (beim ersten Mal ein paar Minuten
 OK	Python-Pakete installiert
 SCHRITT	node	Node.js
 OK	Node.js v22.0.0
-INFO	Installiere die Node-Pakete (MathJax, Mermaid, sql.js, PDFKit) …
-FORTSCHRITT	-	Node-Pakete werden installiert
-OK	Node-Pakete installiert
 SCHRITT	config	Konfiguration
 OK	config.toml angelegt (Vorlage: versionen/genut.toml)
-SCHRITT	claude	Claude
-INFO	Claude (Abo): Fotos und Texte gehen an Anthropic, Training lässt sich in den Claude-Einstellungen abschalten, Mindestalter laut Anthropic 18.
-INFO	Claude (ab 18) braucht ein Claude-Abo (Pro oder höher) und liefert die beste Qualität.
-FRAGE	claude_installieren	j	Claude einrichten (offizieller Installer von claude.ai, ohne Admin-Rechte)?
-INFO	Installiere Claude Code …
-FORTSCHRITT	-	Claude wird installiert
-LOG	Claude Code (Attrappe) installiert
-OK	Claude Code installiert: <HOME>/.local/bin/claude
-LOG	Voller Pfad in config.toml eingetragen: <HOME>/.local/bin/claude
-FRAGE	claude_anmelden	j	Jetzt bei Claude anmelden? Es öffnet sich dein Browser.
-WARTEN	claude_anmelden	300	Melde dich im Browser bei Claude an.
-WARTEN_ENDE	claude_anmelden
-OK	Claude ist angemeldet und bereit
-SCHRITT	standard	Standard-KI
-OK	Standard-KI für neue Projekte: Claude
 SCHRITT	start	Startbefehl
 OK	start.sh angelegt
 SCHRITT	verknuepfungen	Verknüpfungen
 OK	Eingerichtet: genUt in der App-Suche
 SCHRITT	fertig	Fertig
-OK	bereit: Claude
-INFO	nicht eingerichtet: Gemini, Lokal
-INFO	Fehlende KIs kannst du später im Tool einrichten: oben im KI-Schalter auf die KI klicken.
 FRAGE	jetzt_starten	j	genUt jetzt starten?
 ENDE	0	genUt ist eingerichtet

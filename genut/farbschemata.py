@@ -16,6 +16,8 @@ from __future__ import annotations
 
 import re
 
+from .sprache import tx
+
 #: Reihenfolge der CSS-Variablen (ohne führendes `--`)
 VARIABLEN = (
     "bg", "surface", "surface-2", "border", "ink", "text", "muted",
@@ -139,13 +141,13 @@ PROFILE = {
 
 #: Kennung → (Anzeigename, hell, dunkel). Reihenfolge = Reihenfolge in der Auswahl.
 SCHEMATA: dict[str, tuple[str, dict[str, str], dict[str, str]]] = {
-    "terrakotta": ("Terrakotta", _TERRAKOTTA_HELL, _TERRAKOTTA_DUNKEL),
-    "ozean": ("Ozean", _OZEAN_HELL, _OZEAN_DUNKEL),
-    "wald": ("Wald", _WALD_HELL, _WALD_DUNKEL),
-    "lavendel": ("Lavendel", _LAVENDEL_HELL, _LAVENDEL_DUNKEL),
-    "graphit": ("Graphit", _GRAPHIT_HELL, _GRAPHIT_DUNKEL),
-    "kontrast": ("Hoher Kontrast", _KONTRAST_HELL, _KONTRAST_DUNKEL),
-    "fach": ("Nach Fach", _TERRAKOTTA_HELL, _TERRAKOTTA_DUNKEL),
+    "terrakotta": (tx("Terrakotta"), _TERRAKOTTA_HELL, _TERRAKOTTA_DUNKEL),
+    "ozean": (tx("Ozean"), _OZEAN_HELL, _OZEAN_DUNKEL),
+    "wald": (tx("Wald"), _WALD_HELL, _WALD_DUNKEL),
+    "lavendel": (tx("Lavendel"), _LAVENDEL_HELL, _LAVENDEL_DUNKEL),
+    "graphit": (tx("Graphit"), _GRAPHIT_HELL, _GRAPHIT_DUNKEL),
+    "kontrast": (tx("Hoher Kontrast"), _KONTRAST_HELL, _KONTRAST_DUNKEL),
+    "fach": (tx("Nach Fach"), _TERRAKOTTA_HELL, _TERRAKOTTA_DUNKEL),
 }
 KENNUNGEN = tuple(SCHEMATA)
 #: Schemata mit eigenen Werten, die der Kontrasttest prüft (Terrakotta und „Nach Fach“ sind ausgenommen)

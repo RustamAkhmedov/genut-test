@@ -21,6 +21,7 @@ from pydantic import ValidationError
 
 from ...schema import Dokument, FormelBlock, GraphBlock, SqlBlock
 from .schema import FORMAT, Paket, bild_bloecke
+from ...sprache import roh, tx
 
 KENNUNG = "genutQuelle"
 MAX_BILDER = 500
@@ -31,13 +32,13 @@ MAX_ZAHL = 100        # Zeichen je Zahl im JSON (ehrlich: höchstens etwa 40)
 MAX_MELDUNG = 200
 MAX_STUECK = 60       # Zeichen je fremdem Textstück in Meldungen
 
-KEINE_DATEN = ("Diese Datei enthält keine Projektdaten. Bitte den Absender, sie mit dem Haken "
-               "„Zum Importieren für Freunde“ neu herunterzuladen.")
-NEUER = "Diese Datei stammt aus einer neueren genUt-Version. Bitte genUt aktualisieren."
-KEIN_HTML = "Die Datei ist keine genUt-Lernseite (keine lesbare HTML-Datei)."
-MEHRERE = "Die Datei enthält mehrere Datenblöcke und wird nicht importiert."
-UNGUELTIG = "Die Datei enthält keine gültigen Projektdaten: "
-ZU_VIELE = f"Die Datei enthält zu viele Bilder (höchstens {MAX_BILDER})."
+KEINE_DATEN = (tx("Diese Datei enthält keine Projektdaten. Bitte den Absender, sie mit dem Haken "
+                  "„Zum Importieren für Freunde“ neu herunterzuladen."))
+NEUER = tx("Diese Datei stammt aus einer neueren genUt-Version. Bitte genUt aktualisieren.")
+KEIN_HTML = tx("Die Datei ist keine genUt-Lernseite (keine lesbare HTML-Datei).")
+MEHRERE = tx("Die Datei enthält mehrere Datenblöcke und wird nicht importiert.")
+UNGUELTIG = tx("Die Datei enthält keine gültigen Projektdaten: {stelle}: {grund}")
+ZU_VIELE = tx("Die Datei enthält zu viele Bilder (höchstens {max}).", max=MAX_BILDER)
 
 DATA_URI = re.compile(r"data:image/(webp|png|jpeg);base64,")
 BASE64 = re.compile(r"[A-Za-z0-9+/]+=*")
@@ -45,14 +46,14 @@ FORMATE = {"webp": "WEBP", "png": "PNG", "jpeg": "JPEG"}
 
 # Pydantic-Fehlerarten → deutscher Grund (Pydantic-Meldungen können fremde Werte enthalten)
 GRUENDE = {
-    "missing": "fehlt", "extra_forbidden": "unbekanntes Feld", "literal_error": "unbekannter Wert",
-    "fach_schluessel": "ungültiger Schlüssel",
-    "union_tag_invalid": "unbekannter Typ", "union_tag_not_found": "Typangabe fehlt",
-    "string_type": "kein Text", "int_type": "keine ganze Zahl", "int_parsing": "keine ganze Zahl",
-    "int_from_float": "keine ganze Zahl", "float_type": "keine Zahl", "float_parsing": "keine Zahl",
-    "finite_number": "keine endliche Zahl", "bool_type": "kein Wahrheitswert", "bool_parsing": "kein Wahrheitswert",
-    "list_type": "keine Liste", "dict_type": "kein Objekt", "model_type": "kein Objekt",
-    "model_attributes_type": "kein Objekt", "greater_than_equal": "Wert zu klein", "less_than_equal": "Wert zu groß",
+    "missing": tx("fehlt"), "extra_forbidden": tx("unbekanntes Feld"), "literal_error": tx("unbekannter Wert"),
+    "fach_schluessel": tx("ungültiger Schlüssel"),
+    "union_tag_invalid": tx("unbekannter Typ"), "union_tag_not_found": tx("Typangabe fehlt"),
+    "string_type": tx("kein Text"), "int_type": tx("keine ganze Zahl"), "int_parsing": tx("keine ganze Zahl"),
+    "int_from_float": tx("keine ganze Zahl"), "float_type": tx("keine Zahl"), "float_parsing": tx("keine Zahl"),
+    "finite_number": tx("keine endliche Zahl"), "bool_type": tx("kein Wahrheitswert"), "bool_parsing": tx("kein Wahrheitswert"),
+    "list_type": tx("keine Liste"), "dict_type": tx("kein Objekt"), "model_type": tx("kein Objekt"),
+    "model_attributes_type": tx("kein Objekt"), "greater_than_equal": tx("Wert zu klein"), "less_than_equal": tx("Wert zu groß"),
 }
 
 
@@ -81,7 +82,7 @@ def _kurz(text) -> str:
 
 
 def _ungueltig(stelle: str, grund: str) -> Abgelehnt:
-    text = f"{UNGUELTIG}{stelle}: {grund}"
+    text = tx(UNGUELTIG, stelle=stelle, grund=grund)
     return Abgelehnt(text if len(text) <= MAX_MELDUNG else text[:MAX_MELDUNG - 1] + "…")
 
 
@@ -134,7 +135,7 @@ def block_finden(html: str) -> str:
         raise Abgelehnt(MEHRERE)
     typ, teile = sucher.bloecke[0]
     if (typ or "").strip().lower() != "application/json":
-        raise _ungueltig("Datenblock", "type ist nicht application/json")
+        raise _ungueltig("Datenblock", tx("type ist nicht application/json"))
     return "".join(teile)
 
 
@@ -146,32 +147,32 @@ class _Zahl(ValueError):
 
 def _ganzzahl(s: str) -> int:
     if len(s) > MAX_ZAHL:
-        raise _Zahl("Zahl mit zu vielen Ziffern")
+        raise _Zahl(tx("Zahl mit zu vielen Ziffern"))
     return int(s)
 
 
 def _kommazahl(s: str) -> float:
     if len(s) > MAX_ZAHL:
-        raise _Zahl("Zahl mit zu vielen Ziffern")
+        raise _Zahl(tx("Zahl mit zu vielen Ziffern"))
     f = float(s)
     if not math.isfinite(f):
-        raise _Zahl("Zahl zu groß")
+        raise _Zahl(tx("Zahl zu groß"))
     return f
 
 
 def _konstante(s: str):
-    raise _Zahl(f"{s} ist keine erlaubte Zahl")
+    raise _Zahl(tx("{zahl} ist keine erlaubte Zahl", zahl=s))
 
 
 def _json(text: str):
     try:
         return json.loads(text, parse_int=_ganzzahl, parse_float=_kommazahl, parse_constant=_konstante)
     except json.JSONDecodeError as e:
-        raise _ungueltig(f"JSON (Zeile {e.lineno}, Spalte {e.colno})", _kurz(e.msg)) from None
+        raise _ungueltig(tx("JSON (Zeile {lineno}, Spalte {colno})", lineno=e.lineno, colno=e.colno), _kurz(e.msg)) from None
     except _Zahl as e:
-        raise _ungueltig("JSON", str(e)) from None
+        raise _ungueltig("JSON", roh(e)) from None
     except RecursionError:
-        raise _ungueltig("JSON", "zu tief verschachtelt") from None
+        raise _ungueltig("JSON", tx("zu tief verschachtelt")) from None
     except ValueError as e:
         raise _ungueltig("JSON", _kurz(e)) from None
 
@@ -179,12 +180,12 @@ def _json(text: str):
 def _vorpruefen(obj) -> None:
     """Art und Formatversion vor dem Schema: Neuere Dateien sollen nicht als kaputt gelten (R5)."""
     if not isinstance(obj, dict):
-        raise _ungueltig("Datenblock", "kein Objekt")
+        raise _ungueltig("Datenblock", tx("kein Objekt"))
     if obj.get("art") != "genut-projekt":
-        raise _ungueltig("art", "kein genUt-Projekt")
+        raise _ungueltig("art", tx("kein genUt-Projekt"))
     f = obj.get("format")
     if type(f) is not int or f < 1:  # kein bool, keine Zeichenkette, keine Kommazahl
-        raise _ungueltig("format", "fehlt oder ungültig")
+        raise _ungueltig("format", tx("fehlt oder ungültig"))
     if f > FORMAT:
         raise Abgelehnt(NEUER)
 
@@ -195,7 +196,7 @@ def _text_pruefen(s: str, pfad) -> None:
         try:
             s.encode("utf-8")
         except UnicodeEncodeError:
-            raise _ungueltig(_stelle(pfad), "ungültiges Zeichen") from None
+            raise _ungueltig(_stelle(pfad), tx("ungültiges Zeichen")) from None
 
 
 def _roh_pruefen(obj: dict) -> None:
@@ -211,7 +212,7 @@ def _roh_pruefen(obj: dict) -> None:
                 _text_pruefen(v, pfad + [k])
             elif isinstance(v, (dict, list)):
                 if len(stapel) >= MAX_TIEFE:
-                    raise _ungueltig(_stelle(pfad[:8] + ["…"]), "zu tief verschachtelt")
+                    raise _ungueltig(_stelle(pfad[:8] + ["…"]), tx("zu tief verschachtelt"))
                 innen = im_inhalt or (len(stapel) == 1 and k == "inhalt")
                 if isinstance(v, dict):
                     if innen:
@@ -235,10 +236,10 @@ def _schema(obj: dict) -> Paket:
         fehler = e.errors(include_url=False, include_input=False)[0]
         grund = GRUENDE.get(fehler["type"]) or _kurz(fehler["msg"])
         if fehler["type"] == "string_too_long":
-            grund = f"zu lang (höchstens {fehler.get('ctx', {}).get('max_length')} Zeichen)"
+            grund = tx("zu lang (höchstens {max} Zeichen)", max=fehler.get('ctx', {}).get('max_length'))
         raise _ungueltig(_stelle(fehler["loc"]), grund) from None
     except Exception:  # z. B. TypeError aus einem Validator bei einer Liste statt eines Textes
-        raise _ungueltig("Datenblock", "falscher Aufbau") from None
+        raise _ungueltig("Datenblock", tx("falscher Aufbau")) from None
 
 
 # ---------------------------------------------------------------- Bilder
@@ -266,41 +267,41 @@ def _neu_kodieren(im: Image.Image, art: str) -> bytes:
 def _bild(kennung: str, art: str, daten: str) -> bytes:
     """Data-URI prüfen, vollständig dekodieren und neu kodieren (R6)."""
     def fehler(grund: str) -> Abgelehnt:
-        return Abgelehnt(f"Bild zu {_kurz(kennung)} ist ungültig: {grund}")
+        return Abgelehnt(tx("Bild zu {kennung} ist ungültig: {grund}", kennung=_kurz(kennung), grund=grund))
 
     m = DATA_URI.match(daten)
     if not m:
-        raise fehler("kein WebP, PNG oder JPEG")
+        raise fehler(tx("kein WebP, PNG oder JPEG"))
     koerper = daten[m.end():]
     if len(koerper) > (MAX_BILD_BYTES // 3 + 1) * 4:  # vor dem Dekodieren
-        raise fehler("größer als 5 MB")
+        raise fehler(tx("größer als 5 MB"))
     if not BASE64.fullmatch(koerper):
-        raise fehler("ungültiges Base64")
+        raise fehler(tx("ungültiges Base64"))
     try:
         roh = base64.b64decode(koerper, validate=True)
     except (binascii.Error, ValueError):
-        raise fehler("ungültiges Base64") from None
+        raise fehler(tx("ungültiges Base64")) from None
     if len(roh) > MAX_BILD_BYTES:
-        raise fehler("größer als 5 MB")
+        raise fehler(tx("größer als 5 MB"))
     try:
         with warnings.catch_warnings():
             warnings.simplefilter("error", Image.DecompressionBombWarning)
             with Image.open(io.BytesIO(roh), formats=list(FORMATE.values())) as im:
                 if im.format != FORMATE[m.group(1)]:
-                    raise fehler("Format passt nicht zur Angabe")
+                    raise fehler(tx("Format passt nicht zur Angabe"))
                 breite, hoehe = im.size
                 if breite * hoehe > MAX_PIXEL:  # vor load()
-                    raise fehler("mehr als 25 Megapixel")
+                    raise fehler(tx("mehr als 25 Megapixel"))
                 if getattr(im, "n_frames", 1) != 1:
-                    raise fehler("animierte Bilder sind nicht erlaubt")
+                    raise fehler(tx("animierte Bilder sind nicht erlaubt"))
                 im.load()
                 return _neu_kodieren(im, art)
     except Abgelehnt:
         raise
     except (Image.DecompressionBombError, Image.DecompressionBombWarning):
-        raise fehler("mehr als 25 Megapixel") from None
+        raise fehler(tx("mehr als 25 Megapixel")) from None
     except Exception:
-        raise fehler("lässt sich nicht lesen") from None
+        raise fehler(tx("lässt sich nicht lesen")) from None
 
 
 # ---------------------------------------------------------------- Gesamtprüfung
@@ -336,13 +337,13 @@ def pruefen(roh: bytes) -> Geprueft:
     gesehen: set[str] = set()
     for b in bloecke:
         if b.id in gesehen:
-            raise _ungueltig(f"Bild-Block {_kurz(b.id)}", "Kennung doppelt")
+            raise _ungueltig(tx("Bild-Block {kennung}", kennung=_kurz(b.id)), tx("Kennung doppelt"))
         gesehen.add(b.id)
         if b.id not in paket.bilder:
-            raise Abgelehnt(f"Bild-Block {_kurz(b.id)} hat kein Bild in der Datei.")
+            raise Abgelehnt(tx("Bild-Block {kennung} hat kein Bild in der Datei.", kennung=_kurz(b.id)))
     for k in paket.bilder:
         if k not in gesehen:
-            raise Abgelehnt(f"Bild {_kurz(k)} gehört zu keinem Bild-Block.")
+            raise Abgelehnt(tx("Bild {kennung} gehört zu keinem Bild-Block.", kennung=_kurz(k)))
 
     bilder: list[tuple[str, str, bytes]] = []
     for nr, b in enumerate(bloecke, 1):

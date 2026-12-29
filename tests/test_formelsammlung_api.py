@@ -34,8 +34,8 @@ def _eintrag(block_id):
 
 
 def _braucht_pdfkit():
-    if not (WURZEL / "node_modules" / "pdfkit").exists():
-        pytest.skip("node_modules/pdfkit fehlt (npm install)")
+    if not (WURZEL / "node" / "paket").exists():
+        pytest.skip("node/paket fehlt")
 
 
 # ------------------------------------------------------------------ Liste und Auswahl

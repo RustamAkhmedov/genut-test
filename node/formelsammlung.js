@@ -6,14 +6,7 @@
 // Ergebnis auf stdout: {ok, seiten, formeln, fehler: [{id, titel, meldung}]}. Exit 1 nur bei Gesamtfehler.
 const fs = require('fs');
 const path = require('path');
-const PDFDocument = require('pdfkit');
-const SVGtoPDF = require('svg-to-pdfkit');
-const {mathjax} = require('mathjax-full/js/mathjax.js');
-const {TeX} = require('mathjax-full/js/input/tex.js');
-const {SVG} = require('mathjax-full/js/output/svg.js');
-const {liteAdaptor} = require('mathjax-full/js/adaptors/liteAdaptor.js');
-const {RegisterHTMLHandler} = require('mathjax-full/js/handlers/html.js');
-const {AllPackages} = require('mathjax-full/js/input/tex/AllPackages.js');
+const {mathjax, TeX, SVG, liteAdaptor, RegisterHTMLHandler, AllPackages, PDFDocument, SVGtoPDF} = require('./paket/bibliothek.js');
 const texSicher = require('../ui/tex_sicher.js');
 
 // ---------------------------------------------------------------------------------------------
@@ -779,7 +772,7 @@ class Fluss {
   }
 
   // Kopf-, Fußzeile und Spaltentrennlinie auf allen Seiten (bufferPages).
-  rahmen(kopf) {
+  rahmen(kopf, vorlage) {
     const d = this.doc;
     const bereich = d.bufferedPageRange();
     const gesamt = bereich.count;
@@ -794,7 +787,7 @@ class Fluss {
       d.font('DejaVu').fontSize(GROESSE.rand).fillColor(FARBE.grau);
       const kopfY = RAND / 2 - GROESSE.rand / 2;
       d.text(kopf, RAND, kopfY, {width: INHALT_B, lineBreak: false, ellipsis: true});
-      const fuss = `Seite ${i + 1} von ${gesamt}`;
+      const fuss = vorlage.replace('{nr}', i + 1).replace('{anzahl}', gesamt);
       const fussY = SEITE_H - RAND / 2 - GROESSE.rand / 2;
       d.text(fuss, RAND, fussY, {width: INHALT_B, align: 'right', lineBreak: false});
     }
@@ -837,7 +830,7 @@ function bauen(eingabe, zielPdf) {
   }
 
   // 2. Seiten setzen.
-  const titel = `Formelsammlung ${projekt}`;
+  const titel = text(eingabe.texte && eingabe.texte.titel).trim() || `Formelsammlung ${projekt}`;
   const doc = new PDFDocument({
     size: [SEITE_B, SEITE_H],
     margin: 0,               // Ränder verwaltet der Fluss selbst (kein automatischer Seitenumbruch)
@@ -862,7 +855,7 @@ function bauen(eingabe, zielPdf) {
       gesetzt++;
     }
   }
-  fluss.rahmen(fach ? `${projekt} · ${fach}` : projekt);
+  fluss.rahmen(fach ? `${projekt} · ${fach}` : projekt, text(eingabe.texte && eingabe.texte.seite).trim() || 'Seite {nr} von {anzahl}');
   const seiten = doc.bufferedPageRange().count;
   doc.end();
 

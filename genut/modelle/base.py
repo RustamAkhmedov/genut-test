@@ -7,6 +7,9 @@ import re
 from pathlib import Path
 from typing import Protocol
 
+from .. import sprache
+from ..sprache import tx
+
 PLATZHALTER = "{{bild_hinweis}}"
 
 
@@ -63,7 +66,7 @@ def json_aus_text(text: str) -> dict:
     try:
         return json.loads(text)
     except json.JSONDecodeError as e:
-        raise ModellFehler(f"Antwort ist kein gültiges JSON: {e}") from e
+        raise ModellFehler(tx("Antwort ist kein gültiges JSON: {grund}", grund=sprache.roh(e))) from e
 
 
 def waehlen(name: str) -> Modell:
@@ -90,9 +93,9 @@ def waehlen(name: str) -> Modell:
         from .openai_kompatibel import OpenAIKompatibel
         o = cfg["openai"]
         if not o.get("base_url") or not o.get("modell"):
-            raise ModellFehler("Die Schul-KI ist nicht eingerichtet ([openai] base_url und modell in config.toml)")
+            raise ModellFehler(tx("Die Schul-KI ist nicht eingerichtet ([openai] base_url und modell in config.toml)"))
         return OpenAIKompatibel("openai_kompatibel", "Schul-KI", o["base_url"], o["modell"], _schul_schluessel)
-    raise ValueError(f"unbekanntes Modell {name!r}")
+    raise ValueError(tx("unbekanntes Modell {name}", name=repr(name)))
 
 
 def _schul_schluessel() -> str | None:

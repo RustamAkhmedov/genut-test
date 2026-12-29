@@ -20,6 +20,7 @@ from .. import dienst
 from . import auswertungen, fragen, freigaben, verbinden
 from .betrieb import BETRIEB, NichtMoeglich
 from .zustand import Abgelehnt, frage_dict
+from ...sprache import roh, tx
 
 router = APIRouter(prefix="/api/lernraum")
 _SCHUTZ = [Depends(schreibschutz)]
@@ -27,24 +28,24 @@ _STATUS = {"zu_gross": 413, "leer": 422, "endung": 422, "keine_fragen": 422, "zu
            "link": 422, "nicht_erreichbar": 502, "kein_lernraum": 502, "laden_fehler": 502, "freigabe_weg": 404}
 
 HINWEIS = hinweise.Hinweis(
-    "lernraum", 1, "2026-12", "Bevor du Unterricht startest",
+    "lernraum", 1, "2026-12", tx("Bevor du Unterricht startest"),
     (
-        ("So kommen die Schüler herein",
-         "Während des Unterrichts ist auf deinem Laptop ein Lernraum aus dem Internet erreichbar, aber nur mit dem Link. "
-         "Deine Projekte, Einstellungen und Schlüssel bleiben zu. Die Verbindung läuft über einen Tunnel der Firma "
-         "Cloudflare. Technisch kann Cloudflare dabei alles mitlesen: Namen, Nachrichten und was du freigibst."),
-        ("Keine Garantie",
-         "Der Tunnel ist kostenlos und laut Cloudflare nur für Tests gedacht. Er kann ausfallen oder in deinem Netz gesperrt "
-         "sein. Dann hilft das gemeinsame WLAN oder ein Handy-Hotspot."),
-        ("Das Tunnel-Programm",
-         "Beim ersten Mal lädt genUt das Programm cloudflared (rund 20 bis 60 MB) von der offiziellen Seite auf GitHub und "
-         "vergleicht die Prüfsumme. Es läuft nur während des Unterrichts."),
-        ("Was du freigibst",
-         "Du bist dafür verantwortlich, was du teilst: Urheberrecht, Namen und private Daten. Namen und Chat der Schüler "
-         "stehen nur im Arbeitsspeicher und sind nach dem Unterricht weg. Kläre in der Schule, ob du den Lernraum dort "
-         "verwenden darfst. Stand Dezember 2026, kein Rechtsrat."),
+        (tx("So kommen die Schüler herein"),
+         tx("Während des Unterrichts ist auf deinem Laptop ein Lernraum aus dem Internet erreichbar, aber nur mit dem Link. "
+            "Deine Projekte, Einstellungen und Schlüssel bleiben zu. Die Verbindung läuft über einen Tunnel der Firma "
+            "Cloudflare. Technisch kann Cloudflare dabei alles mitlesen: Namen, Nachrichten und was du freigibst.")),
+        (tx("Keine Garantie"),
+         tx("Der Tunnel ist kostenlos und laut Cloudflare nur für Tests gedacht. Er kann ausfallen oder in deinem Netz gesperrt "
+            "sein. Dann hilft das gemeinsame WLAN oder ein Handy-Hotspot.")),
+        (tx("Das Tunnel-Programm"),
+         tx("Beim ersten Mal lädt genUt das Programm cloudflared (rund 20 bis 60 MB) von der offiziellen Seite auf GitHub und "
+            "vergleicht die Prüfsumme. Es läuft nur während des Unterrichts.")),
+        (tx("Was du freigibst"),
+         tx("Du bist dafür verantwortlich, was du teilst: Urheberrecht, Namen und private Daten. Namen und Chat der Schüler "
+            "stehen nur im Arbeitsspeicher und sind nach dem Unterricht weg. Kläre in der Schule, ob du den Lernraum dort "
+            "verwenden darfst. Stand Dezember 2026, kein Rechtsrat.")),
     ),
-    ("Bedingungen von Cloudflare", "https://www.cloudflare.com/website-terms/"),
+    (tx("Bedingungen von Cloudflare"), "https://www.cloudflare.com/website-terms/"),
 )
 
 
@@ -356,6 +357,6 @@ def verbinden_uebernehmen(w: Uebernahme):
     except Abgelehnt as e:
         raise _ablehnen(e) from None
     except ValueError as e:          # Meldung der Prüfung, schon für Menschen
-        raise HTTPException(422, str(e)) from None
+        raise HTTPException(422, roh(e)) from None
     except RuntimeError as e:
-        raise HTTPException(500, str(e)) from None
+        raise HTTPException(500, roh(e)) from None

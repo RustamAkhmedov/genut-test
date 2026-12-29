@@ -8,6 +8,7 @@ von genut/funktionen/pruefung/logik.py gefüllt. Hier ohne Klammern, damit der K
   themen    Erlaubte Themen, eine Zeile je Thema: "- `t-00000301`: GROUP BY und Aggregatfunktionen".
   material  Stoff der gewählten Themen (material_text, höchstens 12 000 Zeichen), je Thema mit einer Überschrift
             "### Thema `t-…`: Titel". Vorkommende Endmarken "</material>" vorher zu "<\/material>" entschärfen.
+  sprache_regel  Regel zur Ausgabesprache (pipeline.sprache_regel), bei Deutsch leer. Steht am Ende.
   beispiel  Inhalt von prompts/beispiele/plan.json als JSON-Text (steht im Prompt schon in einem json-Codeblock).
 Diesen Kommentar vor dem Senden entfernen (alles bis einschließlich des ersten Kommentar-Endes).
 -->
@@ -65,4 +66,4 @@ So sieht ein gültiger Plan für einen erfundenen Stoff mit 3 Fragen aus. Übern
 
 ```json
 {{beispiel}}
-```
+```{{sprache_regel}}

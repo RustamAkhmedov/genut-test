@@ -16,6 +16,8 @@ from pathlib import Path
 from PIL import Image
 
 from .markierung import ohne_kennzeichen_zeile
+from . import sprache
+from .sprache import tx
 
 DOK_ENDUNGEN = {".md", ".markdown", ".txt", ".docx", ".pptx", ".pdf", ".html", ".htm"}
 MAX_BILDER = 40
@@ -37,10 +39,10 @@ class Eingelesen:
     hinweise: list[str] = field(default_factory=list)
 
 
-GOOGLE_HINWEIS = ("Diese Datei ist eine gespeicherte Google-Docs-Bearbeitungsansicht. Der Text steckt darin nur als Bild, "
-                  "und es sind nur die Seiten dabei, die beim Speichern sichtbar waren – längere Dokumente sind unvollständig. "
-                  "Die enthaltenen Seiten werden wie Fotos abgeschrieben. Besser: in Google Docs „Datei → Herunterladen → "
-                  "Microsoft Word (.docx)“ wählen und die .docx hochladen.")
+GOOGLE_HINWEIS = (tx("Diese Datei ist eine gespeicherte Google-Docs-Bearbeitungsansicht. Der Text steckt darin nur als Bild, "
+                     "und es sind nur die Seiten dabei, die beim Speichern sichtbar waren – längere Dokumente sind unvollständig. "
+                     "Die enthaltenen Seiten werden wie Fotos abgeschrieben. Besser: in Google Docs „Datei → Herunterladen → "
+                     "Microsoft Word (.docx)“ wählen und die .docx hochladen."))
 
 
 def _google_editor_seiten(html: str) -> list[Image.Image] | None:
@@ -219,7 +221,7 @@ def _docx(daten: bytes, sammler: _Sammler) -> str:
     try:
         erg = mammoth.convert_to_html(io.BytesIO(daten), convert_image=mammoth.images.img_element(bild))
     except Exception as e:  # noqa: BLE001
-        raise EinleseFehler(f"Word-Datei nicht lesbar ({e})") from e
+        raise EinleseFehler(tx("Word-Datei nicht lesbar ({grund})", grund=sprache.roh(e))) from e
     hinweis = ""
     if b"<m:oMath" in _docx_xml(daten):
         hinweis = ("\n\n> [?] Diese Datei enthält Word-Formeln (Formel-Editor). Sie konnten nicht übernommen "
@@ -243,7 +245,7 @@ def _pptx(daten: bytes, sammler: _Sammler) -> str:
     try:
         prs = Presentation(io.BytesIO(daten))
     except Exception as e:  # noqa: BLE001
-        raise EinleseFehler(f"PowerPoint-Datei nicht lesbar ({e})") from e
+        raise EinleseFehler(tx("PowerPoint-Datei nicht lesbar ({grund})", grund=sprache.roh(e))) from e
     teile = []
 
     def formen(shapes):
@@ -302,7 +304,7 @@ def _pdf(daten: bytes, sammler: _Sammler) -> tuple[str, list[Image.Image]]:
     try:
         pdf = pdfium.PdfDocument(daten)
     except Exception as e:  # noqa: BLE001
-        raise EinleseFehler(f"PDF nicht lesbar ({e})") from e
+        raise EinleseFehler(tx("PDF nicht lesbar ({grund})", grund=sprache.roh(e))) from e
     teile, scans = [], []
     try:
         for i in range(len(pdf)):
@@ -329,7 +331,7 @@ def _pdf(daten: bytes, sammler: _Sammler) -> tuple[str, list[Image.Image]]:
 def einlesen(name: str, daten: bytes) -> Eingelesen:
     endung = Path(name).suffix.lower()
     if endung not in DOK_ENDUNGEN:
-        raise EinleseFehler(f"Dateityp {endung or '?'} wird nicht unterstützt")
+        raise EinleseFehler(tx("Dateityp {endung} wird nicht unterstützt", endung=endung or '?'))
     sammler = _Sammler()
     scans: list[Image.Image] = []
     if endung in (".md", ".markdown"):
@@ -347,13 +349,13 @@ def einlesen(name: str, daten: bytes) -> Eingelesen:
         seiten = _google_editor_seiten(html)
         if seiten is not None:
             if not seiten:
-                raise EinleseFehler(GOOGLE_HINWEIS.split(" Die enthaltenen")[0] + " Es wurden keine Seiten gefunden. "
-                                    "Bitte in Google Docs „Datei → Herunterladen → Microsoft Word (.docx)“ wählen.")
+                raise EinleseFehler(tx("Diese Datei ist eine gespeicherte Google-Docs-Bearbeitungsansicht. Es wurden keine Seiten "
+                                       "gefunden. Bitte in Google Docs „Datei → Herunterladen → Microsoft Word (.docx)“ wählen."))
             return Eingelesen(scanseiten=seiten, hinweise=[GOOGLE_HINWEIS])
         md = html_zu_md(html, sammler)
     if not md.strip() and not scans:
-        raise EinleseFehler(f"In {name} wurde kein Text gefunden")
-    hinweise = ["Gescannte PDF-Seiten ohne Text werden wie Fotos von der KI abgeschrieben."] if scans else []
+        raise EinleseFehler(tx("In {name} wurde kein Text gefunden", name=name))
+    hinweise = [tx("Gescannte PDF-Seiten ohne Text werden wie Fotos von der KI abgeschrieben.")] if scans else []
     return Eingelesen(md=md if md.strip() else "", bilder=sammler.bilder, scanseiten=scans, hinweise=hinweise)
 
 

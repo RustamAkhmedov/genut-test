@@ -7,6 +7,7 @@ import subprocess
 
 from ..config import WURZEL, node_befehl
 from ..prozess import ohne_fenster
+from ..sprache import tx
 
 TEX_RE = re.compile(r"\\\((.+?)\\\)|\\\[(.+?)\\\]", re.S)
 
@@ -29,5 +30,6 @@ def pruefen(eintraege: list[dict]) -> dict[str, list[str]]:
         raise RuntimeError(f"tex_check.js fehlgeschlagen: {r.stderr[-500:]}")
     fehler: dict[str, list[str]] = {}
     for f in json.loads(r.stdout):
-        fehler.setdefault(f["id"], []).append(f"TeX-Fehler in {f['tex'][:80]!r}: {f['fehler']}")
+        fehler.setdefault(f["id"], []).append(tx("TeX-Fehler in {tex}: {fehler}",
+                                                 tex=repr(f['tex'][:80]), fehler=f['fehler']))
     return fehler

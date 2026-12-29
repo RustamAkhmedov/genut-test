@@ -24,4 +24,4 @@ Erzeuge ein Element einer Lernseite für Schüler einer österreichischen HTL (F
 
 ## Fach-Regeln
 
-{{profil_regeln}}
+{{profil_regeln}}{{sprache_regel}}

@@ -19,6 +19,7 @@ from ..prozess import CREATE_NEW_PROCESS_GROUP, ohne_fenster
 from . import lauf
 from .base import ModellFehler
 from .lauf import Abgebrochen
+from ..sprache import tx
 
 BEENDEN_FRIST = 3  # Sekunden zwischen SIGTERM und SIGKILL
 
@@ -98,7 +99,7 @@ def ausfuehren(cmd: list[str], eingabe: str, cwd: Path | str | None, env: dict[s
                                 text=True, encoding="utf-8", errors="replace", cwd=cwd, env=env,
                                 start_new_session=os.name != "nt", **ohne_fenster(CREATE_NEW_PROCESS_GROUP))
     except FileNotFoundError as e:
-        raise ModellFehler(fehlt_text or f"{programm} nicht gefunden ({cmd[0]})", art="programm_fehlt") from e
+        raise ModellFehler(fehlt_text or tx("{programm} nicht gefunden ({cmd})", programm=programm, cmd=cmd[0]), art="programm_fehlt") from e
     start = time.monotonic()
     rest: str | None = eingabe
     try:
@@ -112,7 +113,8 @@ def ausfuehren(cmd: list[str], eingabe: str, cwd: Path | str | None, env: dict[s
             aktuell.pruefen()
             if time.monotonic() - start >= zeitlimit:
                 beenden(proc)
-                raise ModellFehler(f"{programm} hat nach {zeitlimit:g} s nicht geantwortet", art="zeit")
+                raise ModellFehler(tx("{programm} hat nach {zeitlimit} s nicht geantwortet",
+                                      programm=programm, zeitlimit=f"{zeitlimit:g}"), art="zeit")
             aktuell.lebenszeichen(lebenszeichen)
     except Abgebrochen:
         beenden(proc)

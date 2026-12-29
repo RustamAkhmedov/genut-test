@@ -9,19 +9,26 @@ import re
 
 from ...bilder import ausschnitt_base64
 from ...projekt import Projekt
+from ...sprache import mit_sprache, t, von_projekt
 from .schema import FORMAT, bild_bloecke
 
 AUS_DOKUMENT = re.compile(r"-b\d+\.jpg$")  # aus einem Dokument gelöstes Bild
 
-FUSSZEILE = (
+_FUSSZEILE = (
     '<footer class="genut-austausch"><style>'
     ".genut-austausch{margin:32px auto 0;padding:16px;max-width:40rem;text-align:center;"
     "font:13px/1.5 var(--sans,system-ui,sans-serif);color:var(--muted,#6f6f6f);"
     "border-top:1px solid var(--border,#ccc)}"
     ".genut-austausch a{color:var(--accent,#a8482a)}"
-    "</style>Diese Datei kann in genUt als Projekt importiert werden. "
-    '<a href="https://github.com/RustamAkhmedov/genut-test">genUt auf GitHub</a></footer>'
+    '</style>{satz} <a href="https://github.com/RustamAkhmedov/genut-test">{link}</a></footer>'
 )
+
+
+def _fusszeile(paket: dict) -> str:
+    """In der Sprache der Lernseite (017)."""
+    with mit_sprache(von_projekt(paket.get("inhalt", {}).get("projekt", {}).get("sprache"))):
+        return (_FUSSZEILE.replace("{satz}", t("Diese Datei kann in genUt als Projekt importiert werden."))
+                .replace("{link}", t("genUt auf GitHub")))
 
 
 def paket_bauen(p: Projekt) -> dict:
@@ -35,7 +42,9 @@ def paket_bauen(p: Projekt) -> dict:
     return {
         "art": "genut-projekt",
         "format": FORMAT,
-        "projekt": {"name": m.name[:200], "fach": m.fach, "einstellungen": m.einstellungen.model_dump(mode="json")},
+        "projekt": {"name": m.name[:200], "fach": m.fach,
+                    # `sprache` steht im Inhalt; ältere genUt lehnen das unbekannte Feld ab (017, R5)
+                    "einstellungen": m.einstellungen.model_dump(mode="json", exclude={"sprache"})},
         "inhalt": doc.model_dump(mode="json"),
         "bilder": bilder,
     }
@@ -45,8 +54,8 @@ def einbetten(html: str, paket: dict) -> str:
     """Setzt Datenblock und Fußzeile vor das letzte </body> (fehlt es: ans Ende)."""
     # Ohne jedes "<" kann kein Inhalt den Block beenden (</script>, <!--)
     daten = json.dumps(paket, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
-    zusatz = f'<script type="application/json" id="genutQuelle">{daten}</script>\n{FUSSZEILE}\n'
-    stellen = [t.start() for t in re.finditer("</body>", html, re.IGNORECASE)]
+    zusatz = f'<script type="application/json" id="genutQuelle">{daten}</script>\n{_fusszeile(paket)}\n'
+    stellen = [m.start() for m in re.finditer("</body>", html, re.IGNORECASE)]
     i = stellen[-1] if stellen else len(html)
     return html[:i] + zusatz + html[i:]
 

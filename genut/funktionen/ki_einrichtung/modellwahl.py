@@ -5,13 +5,14 @@ import math
 from collections.abc import Iterable
 
 from .daten import Modell, Modellvorschlag, Rechnerprofil, modelle_laden
+from ...sprache import tx
 
 RESERVE_GB = 4  # was System und andere Programme vom Arbeits- bzw. gemeinsamen Speicher brauchen
 PLATZ_PUFFER_GB = 2
 
 
 def _gb(wert: float) -> str:
-    """Deutsche Zahl mit höchstens einer Nachkommastelle. Rundet ab, damit nie
+    """Zahl mit höchstens einer Nachkommastelle, deutsch mit Komma. Rundet ab, damit nie
     „braucht 10 GB, du hast 10 GB“ entsteht, obwohl knapp etwas fehlt."""
     return f"{math.floor(wert * 10 + 1e-6) / 10:g}".replace(".", ",")
 
@@ -19,25 +20,28 @@ def _gb(wert: float) -> str:
 def _urteil(profil: Rechnerprofil, modell: Modell) -> tuple[str, str]:
     bedarf = modell.bedarf_gb
     if profil.grafik == "apple":
-        speicher, vorhanden, noetig = "gemeinsamen Speicher", profil.grafik_gb, bedarf + RESERVE_GB
+        speicher, vorhanden, noetig = tx("gemeinsamen Speicher"), profil.grafik_gb, bedarf + RESERVE_GB
     else:
-        speicher, vorhanden, noetig = "Grafikspeicher", profil.grafik_gb, bedarf
+        speicher, vorhanden, noetig = tx("Grafikspeicher"), profil.grafik_gb, bedarf
     if profil.grafik != "keine" and vorhanden >= noetig:
-        return "gut", f"Läuft gut: braucht {_gb(noetig)} GB {speicher}, du hast {_gb(vorhanden)} GB."
+        return "gut", tx("Läuft gut: braucht {noetig} GB {speicher}, du hast {vorhanden} GB.",
+                         noetig=_gb(noetig), speicher=speicher, vorhanden=_gb(vorhanden))
 
     ram_noetig = bedarf + RESERVE_GB
     if profil.ram_gb >= ram_noetig:
         if profil.grafik == "keine":
-            grund = "ohne passende Grafikkarte"
+            grund = tx("ohne passende Grafikkarte")
         else:
-            grund = f"braucht {_gb(noetig)} GB {speicher}, du hast {_gb(vorhanden)} GB"
-        return "langsam", (f"Läuft langsam: {grund}; dein Arbeitsspeicher reicht "
-                           f"({_gb(profil.ram_gb)} GB, nötig sind {_gb(ram_noetig)} GB).")
+            grund = tx("braucht {noetig} GB {speicher}, du hast {vorhanden} GB",
+                       noetig=_gb(noetig), speicher=speicher, vorhanden=_gb(vorhanden))
+        return "langsam", (tx("Läuft langsam: {grund}; dein Arbeitsspeicher reicht ({ram} GB, nötig sind {noetig} GB).",
+                              grund=grund, ram=_gb(profil.ram_gb), noetig=_gb(ram_noetig)))
 
-    grund = f"braucht {_gb(ram_noetig)} GB Arbeitsspeicher, du hast {_gb(profil.ram_gb)} GB"
+    werte = {"noetig": _gb(ram_noetig), "ram": _gb(profil.ram_gb)}
     if profil.grafik in ("nvidia", "amd"):
-        grund += f" (oder {_gb(noetig)} GB Grafikspeicher, du hast {_gb(vorhanden)} GB)"
-    return "zu_gross", f"Zu groß: {grund}."
+        return "zu_gross", tx("Zu groß: braucht {noetig} GB Arbeitsspeicher, du hast {ram} GB (oder {grafik} GB Grafikspeicher, "
+                              "du hast {vorhanden} GB).", **werte, grafik=_gb(noetig), vorhanden=_gb(vorhanden))
+    return "zu_gross", tx("Zu groß: braucht {noetig} GB Arbeitsspeicher, du hast {ram} GB.", **werte)
 
 
 def vorschlaege(profil: Rechnerprofil, vorhandene: Iterable[str] = ()) -> list[Modellvorschlag]:

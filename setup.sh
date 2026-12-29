@@ -34,7 +34,8 @@ genUt – Einrichtung für macOS und Linux
                                           (installiert Claude oder Ollama nur zusammen mit
                                           --nur claude, --nur lokal oder --lokal-modell)
   ./setup.sh --version claude             alt, nur Vorschlag für die Standard-KI
-  ./setup.sh --gui                        für den grafischen Installer: Zeilenprotokoll statt Text, Antworten über stdin
+  ./setup.sh --gui                        für den grafischen Installer: Zeilenprotokoll statt Text, Antworten über stdin,
+                                          keine KI-Schritte (die KI richtet man in genUt ein)
                                           (specs/015-website-installer/contracts/setup-protokoll.md)
   ./setup.sh --hilfe                      diese Hilfe
 
@@ -47,7 +48,14 @@ EOF
 if [ -t 1 ]; then B=$'\033[1m'; G=$'\033[32m'; Y=$'\033[33m'; R=$'\033[31m'; C=$'\033[36m'; N=$'\033[0m'; else B=""; G=""; Y=""; R=""; C=""; N=""; fi
 GUI=0            # 1 = Protokoll-Modus (--gui)
 titel()  { printf '\n%s== %s ==%s\n' "$B" "$*" "$N"; }
-schritt(){ if [ "$GUI" = 1 ]; then proto SCHRITT "$1" "$2"; else titel "$2"; fi; }   # schritt <kennung> <Titel>
+schritt(){ zeitmarke "$1"; if [ "$GUI" = 1 ]; then proto SCHRITT "$1" "$2"; else titel "$2"; fi; }   # schritt <kennung> <Titel>
+ZEIT_SCHRITT=""; ZEIT_BEGINN=0
+zeitmarke() {   # Dauer je Schritt in Sekunden → .werkzeuge/setup-zeiten.txt, zum Vergleichen und für die Fehlersuche
+  if [ -d "$WURZEL/.werkzeuge" ]; then
+    if [ -n "$ZEIT_SCHRITT" ]; then printf '%s\t%s\n' "$ZEIT_SCHRITT" "$((SECONDS - ZEIT_BEGINN))"; fi >> "$WURZEL/.werkzeuge/setup-zeiten.txt" 2>/dev/null || true
+  fi
+  ZEIT_SCHRITT="$1"; ZEIT_BEGINN=$SECONDS
+}
 info()   { if [ "$GUI" = 1 ]; then proto INFO "$*"; else printf '%s▸%s %s\n' "$C" "$N" "$*"; fi; }
 ok()     { if [ "$GUI" = 1 ]; then proto OK "$*"; else printf '%s✓%s %s\n' "$G" "$N" "$*"; fi; }
 warn()   { if [ "$GUI" = 1 ]; then proto WARN "$*"; else printf '%s!%s %s\n' "$Y" "$N" "$*"; fi; }
@@ -62,19 +70,12 @@ abbruch(){
 # kommen über stdin. stdin liegt auf 3 und das Protokoll auf 4: Kein gestartetes Programm bekommt die Antworten zu
 # lesen, und Meldungen aus $(…) kommen trotzdem an.
 ENDE_TEXT=""
-CLAUDE_PID=""    # laufende Anmeldung (claude auth login)
-ANMELDE_ORDNER="$WURZEL/.werkzeuge/anmeldung"
-anmeldung_aufraeumen() {
-  if [ -n "$CLAUDE_PID" ]; then kill "$CLAUDE_PID" 2>/dev/null || true; CLAUDE_PID=""; fi
-  { exec 5>&-; } 2>/dev/null || true
-  if [ -d "${ANMELDE_ORDNER:-}" ]; then rm -rf "$ANMELDE_ORDNER"; fi
-}
 proto() {  # proto <EREIGNIS> <feld…>
   local aus="$1" f; shift
   for f in "$@"; do
     f="${f//$'\t'/ }"; f="${f//$'\n'/ }"; f="${f//$'\r'/ }"
     # Verweise auf das Terminal helfen im Fenster nicht
-    f="${f/ oder .\/setup.sh --*/}"; f="${f/Später: .\/setup.sh --nur*/Später: in genUt einrichten.}"
+    f="${f/ oder .\/setup.sh --*/}"
     aus="$aus"$'\t'"$f"
   done
   printf '%s\n' "$aus" >&4
@@ -91,11 +92,16 @@ protokoll_start() {
 protokoll_ende() {
   local code=$?
   trap - EXIT
-  anmeldung_aufraeumen
+  if [ "$code" != 0 ]; then venv_zurueck; fi
   if [ "$code" = 0 ]; then ENDE_TEXT="${ENDE_TEXT:-genUt ist eingerichtet}"
   else ENDE_TEXT="${ENDE_TEXT:-Unerwarteter Fehler beim Einrichten (Code ${code})}"; fi
   proto ENDE "$code" "$ENDE_TEXT"
   exit "$code"
+}
+
+# Beim Einsetzen des mitgebrachten Python wartet die alte Umgebung in .werkzeuge/venv-vorher (installer: tausch.go kennt den Ort auch)
+venv_zurueck() {
+  if [ -d "$WURZEL/.werkzeuge/venv-vorher" ]; then rm -rf "$WURZEL/.venv" && mv "$WURZEL/.werkzeuge/venv-vorher" "$WURZEL/.venv"; fi 2>/dev/null || true
 }
 
 ANTWORT=""
@@ -106,15 +112,11 @@ antwort_lesen() {  # nächste Zeile des Installers → ANTWORT; hat er stdin ges
 }
 
 mitschreiben() {  # Ausgabe eines Programms: im Protokoll als LOG (ohne Farben, höchstens 300 Zeichen), sonst unverändert
-  local z p
+  local z
   if [ "$GUI" = 0 ]; then cat; return 0; fi
   tr '\r' '\n' | while IFS= read -r z || [ -n "$z" ]; do
     z="$(printf '%s' "$z" | LC_ALL=C sed -e $'s/\033\\[[0-9;?]*[A-Za-z]//g' | LC_ALL=C tr -d '\000-\010\013-\037')"
     [ -n "$z" ] || continue
-    if [ "${1:-}" = prozent ]; then   # „pulling abc: 35%“ → FORTSCHRITT statt vieler LOG-Zeilen
-      p="$(printf '%s' "$z" | sed -n 's/.*[^0-9]\([0-9]\{1,3\}\)%.*/\1/p')"
-      if [ -n "$p" ] && [ "$p" -le 100 ]; then proto FORTSCHRITT "$p" "${2:-}"; continue; fi
-    fi
     proto LOG "${z:0:300}"
   done
 }
@@ -204,6 +206,7 @@ if [ -n "$STANDARD" ]; then
   STANDARD="$(ki_name "$STANDARD")"
 fi
 case "$LOKAL_MODELL" in *[!A-Za-z0-9._:/-]*) abbruch "Ungültiger Modellname „${LOKAL_MODELL}“" ;; esac
+if [ "$GUI" = 1 ] && [ -n "$STANDARD$LOKAL_MODELL${NUR#verknuepfung}" ]; then abbruch "--gui richtet keine KI ein, das geht in genUt."; fi
 if [ -n "$ALT_VERSION" ]; then
   if [ -z "$(ki_name "$ALT_VERSION")" ]; then
     warn "--version gibt es nicht mehr, es gibt nur noch ein genUt mit allen KIs. „${ALT_VERSION}“ wird ignoriert."
@@ -541,7 +544,38 @@ uv_finden() {
   return 1
 }
 
-if venv_ok; then
+mkdir -p .werkzeuge
+: > .werkzeuge/setup-zeiten.txt
+# Bei einem Update sind meist noch alle Pakete da (genut/pakete_stand.py): dann kein pip install
+pakete_passen() { .venv/bin/python -m genut.pakete_stand pruefen >/dev/null 2>&1; }
+pakete_merken() { .venv/bin/python -m genut.pakete_stand merken >/dev/null 2>&1 || true; }
+
+# Der Komplett-Installer legt Python samt Paketen und Node.js nach .werkzeuge/mitgebracht (installer/laufzeit.py). Passt
+# es zu diesem Rechner, wird es zur .venv; sonst gilt der Weg über pip. Die alte .venv bleibt bis zum Schluss liegen.
+MIT=".werkzeuge/mitgebracht"
+umgebung_einsetzen() {
+  [ -x "$MIT/umgebung/bin/python" ] || return 1
+  if ! "$MIT/umgebung/bin/python" -m genut.pakete_stand mitgebracht > .werkzeuge/mitgebracht.log 2>&1; then
+    warn "Das mitgelieferte Python läuft hier nicht. Python und Pakete werden stattdessen geladen."
+    mitschreiben < .werkzeuge/mitgebracht.log
+    return 1
+  fi
+  if [ -e .venv ]; then rm -rf .werkzeuge/venv-vorher; mv .venv .werkzeuge/venv-vorher || return 1; fi
+  if mv "$MIT/umgebung" .venv && venv_ok; then pakete_merken; return 0; fi
+  venv_zurueck
+  return 1
+}
+if [ -d .werkzeuge/venv-vorher ]; then   # Rest eines abgeschossenen Laufs
+  if venv_ok && pakete_passen; then rm -rf .werkzeuge/venv-vorher; else venv_zurueck; fi
+fi
+
+if venv_ok && pakete_passen; then
+  ok "Python-Umgebung .venv ist schon da ($(.venv/bin/python --version))"
+elif [ -d "$MIT/umgebung" ] && umgebung_einsetzen; then
+  fortschritt - "Python wird vorbereitet"
+  .venv/bin/python -m compileall -q -j 0 .venv/lib genut >/dev/null 2>&1 || true   # sonst dauert der erste Start
+  ok "Python eingerichtet ($(.venv/bin/python --version))"
+elif venv_ok; then
   ok "Python-Umgebung .venv ist schon da ($(.venv/bin/python --version))"
 else
   rm -rf .venv
@@ -573,33 +607,33 @@ else
   fi
 fi
 
-mkdir -p .werkzeuge
-# Bei einem Update sind meist noch alle Pakete da (genut/pakete_stand.py): dann kein pip install und kein npm ci
-pakete_passen() { .venv/bin/python -m genut.pakete_stand pruefen "$1" >/dev/null 2>&1; }
-pakete_merken() { .venv/bin/python -m genut.pakete_stand merken "$1" >/dev/null 2>&1 || true; }
-if { [ -n "$NUR" ] && .venv/bin/python -c 'import genut' >/dev/null 2>&1; } || pakete_passen python; then
+if { [ -n "$NUR" ] && .venv/bin/python -c 'import genut' >/dev/null 2>&1; } || pakete_passen; then
   ok "Python-Pakete sind schon installiert"
 else
   if [ "$GUI" = 1 ]; then schritt pakete "Pakete installieren"; fi
   info "Installiere die Python-Pakete (beim ersten Mal ein paar Minuten) …"
   fortschritt - "Python-Pakete werden installiert (beim ersten Mal ein paar Minuten)"
-  if .venv/bin/python -m pip --version >/dev/null 2>&1; then
+  # uv ist beim ersten Mal rund 40 % schneller als pip (017 R8), wird dafür aber nicht eigens geladen
+  UV="$(uv_finden || true)"
+  if [ -n "$UV" ] && "$UV" pip install --compile-bytecode --python .venv/bin/python -e . > .werkzeuge/pip.log 2>&1; then :
+  else
+    if [ -n "$UV" ]; then tail -n 25 .werkzeuge/pip.log | mitschreiben; fi
     .venv/bin/python -m pip install --disable-pip-version-check -e . > .werkzeuge/pip.log 2>&1 \
       || { tail -n 25 .werkzeuge/pip.log | mitschreiben; abbruch "pip install ist fehlgeschlagen (ganzes Protokoll: .werkzeuge/pip.log)."; }
-  else
-    "$(uv_finden)" pip install --python .venv/bin/python -e . > .werkzeuge/pip.log 2>&1 \
-      || { tail -n 25 .werkzeuge/pip.log | mitschreiben; abbruch "Paketinstallation ist fehlgeschlagen (Protokoll: .werkzeuge/pip.log)."; }
   fi
-  pakete_merken python
+  pakete_merken
   ok "Python-Pakete installiert"
 fi
 
 # ---------------------------------------------------------------- Node.js
 schritt node "Node.js"
 NODE_OK='process.exit(+process.versions.node.split(".")[0] >= 20 ? 0 : 1)'
+if [ -x "$MIT/node/bin/node" ] && "$MIT/node/bin/node" -e "$NODE_OK" 2>/dev/null; then
+  rm -rf .werkzeuge/node; mv "$MIT/node" .werkzeuge/node
+fi
 if [ -x .werkzeuge/node/bin/node ] && .werkzeuge/node/bin/node --version >/dev/null 2>&1; then
   NODE_BIN="$WURZEL/.werkzeuge/node/bin"
-elif command -v node >/dev/null 2>&1 && node -e "$NODE_OK" 2>/dev/null && command -v npm >/dev/null 2>&1; then
+elif command -v node >/dev/null 2>&1 && node -e "$NODE_OK" 2>/dev/null; then
   NODE_BIN="$(dirname "$(command -v node)")"
 else
   if command -v node >/dev/null 2>&1; then warn "Node.js $(node --version) ist zu alt (mindestens 20)."; else warn "Node.js fehlt."; fi
@@ -627,19 +661,9 @@ print(" ".join(gesehen[m] for m in sorted(gesehen, reverse=True)))')"
     warn "Node.js $NV startet auf diesem System nicht – probiere eine ältere Version."
     rm -rf .werkzeuge/node
   done
-  [ -n "$NODE_BIN" ] || abbruch "Keine Node.js-Version läuft hier. Bitte Node.js 20+ über die Paketverwaltung installieren (z. B. sudo apt install nodejs npm)."
+  [ -n "$NODE_BIN" ] || abbruch "Keine Node.js-Version läuft hier. Bitte Node.js 20+ über die Paketverwaltung installieren (z. B. sudo apt install nodejs)."
 fi
 ok "Node.js $("$NODE_BIN/node" --version)"
-if { [ -n "$NUR" ] && [ -d node_modules ]; } || pakete_passen node; then
-  ok "Node-Pakete sind schon installiert"
-else
-  info "Installiere die Node-Pakete (MathJax, Mermaid, sql.js, PDFKit) …"
-  fortschritt - "Node-Pakete werden installiert"
-  PATH="$NODE_BIN:$PATH" npm ci --no-audit --no-fund --loglevel=error > .werkzeuge/npm.log 2>&1 \
-    || { tail -n 25 .werkzeuge/npm.log | mitschreiben; abbruch "npm ci ist fehlgeschlagen (Protokoll: .werkzeuge/npm.log)."; }
-  pakete_merken node
-  ok "Node-Pakete installiert"
-fi
 
 # ---------------------------------------------------------------- Hilfen für die KI-Schritte
 ki() { "$PYBIN" -m genut ki "$@"; }
@@ -728,60 +752,8 @@ claude_pfad_eintragen() {  # liegt die CLI nicht im Suchpfad, kommt ihr voller P
   fi
 }
 
-# Anmeldung ohne Terminal (nur Protokoll): `claude auth login` öffnet den Browser selbst und wartet auf den Rückruf. Geht
-# kein Browser auf, zeigt der Installer die zweite Adresse als Knopf; der Code von dort kommt als „code …“ zurück.
-claude_anmelden_gui() {
-  local cl="${BE:-claude}" frist=300 beginn=$SECONDS vor url="" abgebrochen=0 letzte=0
-  if ! frage "Jetzt bei Claude anmelden? Es öffnet sich dein Browser." j claude_anmelden; then
-    warn "Claude ist noch nicht angemeldet. Später: in genUt oben auf Claude klicken."
-    return 0
-  fi
-  anmeldung_aufraeumen
-  if ! { mkdir -p "$ANMELDE_ORDNER" && chmod 700 "$ANMELDE_ORDNER" && mkfifo "$ANMELDE_ORDNER/ein"; }; then
-    warn "Die Anmeldung ließ sich nicht starten."; return 0
-  fi
-  exec 5<> "$ANMELDE_ORDNER/ein"   # bleibt offen: sonst sähe claude ein Ende der Eingabe
-  "$cl" auth login --claudeai <&5 > "$ANMELDE_ORDNER/aus" 2>&1 3<&- 4>&- &
-  CLAUDE_PID=$!
-  beginn=$SECONDS
-  proto WARTEN claude_anmelden "$frist" "Melde dich im Browser bei Claude an."
-  while [ $((SECONDS - beginn)) -lt "$frist" ]; do
-    if [ -z "$url" ]; then
-      url="$(sed -n 's/.*\(https:\/\/[^[:space:]]*\).*/\1/p' "$ANMELDE_ORDNER/aus" 2>/dev/null | head -n 1)" || url=""
-      if [ -n "$url" ]; then proto LINK "$url" "Kein Browser aufgegangen? Anmeldeseite öffnen"; fi
-    fi
-    vor=$SECONDS; ANTWORT=""
-    if IFS= read -r -t 1 ANTWORT <&3; then
-      ANTWORT="${ANTWORT%$'\r'}"
-      case "$ANTWORT" in
-        abbruch) abgebrochen=1; break ;;
-        "code "*)
-          ANTWORT="${ANTWORT#code }"
-          case "$ANTWORT" in ""|*[!A-Za-z0-9._~#-]*) warn "Dieser Code ist ungültig." ;; *) printf '%s\n' "$ANTWORT" >&5 ;; esac ;;
-      esac
-    elif [ $((SECONDS - vor)) -lt 1 ]; then   # sofort zurück = Installer weg (Bash 3.2 meldet das Zeitlimit gleich)
-      ENDE_TEXT="Abgebrochen"; exit 130
-    fi
-    if ! kill -0 "$CLAUDE_PID" 2>/dev/null; then CLAUDE_PID=""; break; fi
-    if [ $((SECONDS - letzte)) -ge 10 ]; then
-      letzte=$SECONDS
-      ki_zustand claude_code
-      if [ "$ZU" = bereit ]; then break; fi
-    fi
-  done
-  proto WARTEN_ENDE claude_anmelden
-  if [ "$abgebrochen" = 0 ]; then   # genau eine Schlussantwort; ein verspäteter Code zählt nicht
-    while :; do antwort_lesen; case "$ANTWORT" in "code "*) ;; *) break ;; esac; done
-  fi
-  anmeldung_aufraeumen
-  ki_zustand claude_code
-  if [ "$ZU" = bereit ]; then ok "Claude ist angemeldet und bereit"
-  else warn "Claude ist noch nicht angemeldet. Später: in genUt oben auf Claude klicken."; fi
-}
-
 claude_anmelden() {
   local cl="${BE:-claude}"
-  if [ "$GUI" = 1 ]; then claude_anmelden_gui; return 0; fi
   if [ "$INTERAKTIV" = 0 ]; then
     warn "Melde dich einmal an (Claude-Abo Pro oder höher): im Terminal „${cl}“ starten, anmelden, mit /exit beenden."
     return 0
@@ -851,15 +823,9 @@ gemini_eingeben() {  # fragt verdeckt nach dem Schlüssel; bei „abgelehnt“ e
   zeile "Gemini ist gratis mit einem Schlüssel von Google AI Studio:"
   zeile "  1. https://aistudio.google.com/apikey öffnen und mit einem Google-Konto anmelden"
   zeile "  2. „Create API key“ klicken und den Schlüssel kopieren"
-  if [ "$GUI" = 0 ] && frage "Seite jetzt im Browser öffnen?"; then browser_oeffnen https://aistudio.google.com/apikey; fi
+  if frage "Seite jetzt im Browser öffnen?"; then browser_oeffnen https://aistudio.google.com/apikey; fi
   while [ "$versuch" -le 2 ]; do
-    if [ "$GUI" = 1 ]; then
-      proto LINK https://aistudio.google.com/apikey "Google AI Studio öffnen"
-      proto EINGABE gemini_schluessel geheim "Gemini-Schlüssel einfügen (leer = überspringen)"
-      antwort_lesen; key="$ANTWORT"; ANTWORT=""
-    else
-      read -r -s -p "Schlüssel einfügen (wird nicht angezeigt, Enter = überspringen): " key < /dev/tty || key=""; echo
-    fi
+    read -r -s -p "Schlüssel einfügen (wird nicht angezeigt, Enter = überspringen): " key < /dev/tty || key=""; echo
     key="$(printf '%s' "$key" | tr -d '[:space:]')"
     if [ -z "$key" ]; then info "Gemini übersprungen. Später: im Tool oben auf Gemini klicken oder ./setup.sh --nur gemini"; return 0; fi
     rc=0; gemini_pruefen "$key" || rc=$?
@@ -921,10 +887,6 @@ ollama_installieren() {
       warn "Ollama fehlt: die App von https://ollama.com/download installieren, einmal öffnen und ./setup.sh --nur lokal neu starten."
       return 1
     fi
-  elif [ "$GUI" = 1 ]; then   # der Ollama-Installer verlangt unter Linux das Admin-Passwort: das fragt der Installer nie ab
-    proto LINK https://ollama.com/download "Ollama-Seite öffnen"
-    warn "Ollama fehlt. Installiere es von https://ollama.com/download und richte das lokale Modell danach in genUt ein."
-    return 1
   else
     if installieren_erlaubt "Ollama fehlt. Installieren (offizieller Installer von ollama.com, fragt nach dem Admin-Passwort)?" lokal; then
       if laden https://ollama.com/install.sh | sh; then :; else warn "Der Ollama-Installer meldet einen Fehler."; fi
@@ -952,26 +914,20 @@ for i, v in enumerate(d["vorschlaege"], 1):
 print("keins_gut" if d.get("keins_gut") else "")' 2>/dev/null)" || true
   if [ -z "$liste" ]; then warn "Die Modellvorschläge ließen sich nicht ermitteln."; MODELL=""; return 0; fi
   keins="$(printf '%s\n' "$liste" | tail -n 1)"
-  local optionen="" trenner=""
-  if [ "$GUI" = 0 ]; then echo "Modelle, die Fotos verstehen (Urteil für diesen Computer):"; fi
+  echo "Modelle, die Fotos verstehen (Urteil für diesen Computer):"
   while IFS="$US" read -r i name gb grund vor platz da; do
     if [ -z "$name" ]; then continue; fi
     zeile="  $i) $name ($gb GB) – $grund"
     if [ "$vor" = 1 ]; then zeile="$zeile [Vorwahl]"; vorwahl="$i"; fi
     if [ "$da" = 1 ]; then zeile="$zeile [schon geladen]"; elif [ "$platz" = 1 ]; then zeile="$zeile [Speicherplatz knapp]"; fi
-    if [ "$GUI" = 1 ]; then optionen="${optionen}${trenner}${i}=${zeile#*) }"; trenner="$US"; else echo "$zeile"; fi
+    echo "$zeile"
   done <<EOF
 $liste
 EOF
   if [ "$keins" = keins_gut ]; then
     warn "Kein Modell läuft auf diesem Computer gut. Empfehlung: Gemini (ab 18). Wählen kannst du trotzdem."
   fi
-  if [ "$GUI" = 1 ]; then
-    proto WAHL lokal_modell "$vorwahl" "Welches Modell soll auf deinem Computer laufen?" "${optionen}${trenner}0=Keins, doch kein lokales Modell"
-    antwort_lesen; w="$ANTWORT"
-  else
-    read -r -p "Modell wählen [1-3, Enter = $vorwahl, 0 = keins]: " w < /dev/tty || w=""
-  fi
+  read -r -p "Modell wählen [1-3, Enter = $vorwahl, 0 = keins]: " w < /dev/tty || w=""
   w="${w:-$vorwahl}"
   MODELL=""; MODELL_PLATZ=""
   case "$w" in
@@ -1018,7 +974,7 @@ schritt_lokal() {  # nur auf Wunsch (--nur lokal, --lokal-modell): installiert u
       return 0
     fi
     info "Lade $MODELL (das kann eine Weile dauern) …"
-    if ! { if [ "$GUI" = 1 ]; then ollama pull "$MODELL" 2>&1 | mitschreiben prozent "Modell $MODELL wird geladen"; else ollama pull "$MODELL"; fi; }; then
+    if ! ollama pull "$MODELL"; then
       warn "Download von $MODELL fehlgeschlagen. Nochmal versuchen: ./setup.sh --nur lokal (setzt fort, wo möglich)"
       return 0
     fi
@@ -1075,23 +1031,16 @@ print(json.load(sys.stdin).get("standard") or "")' 2>/dev/null)" || true
     fi
   fi
   # mehrere bereit, mit Terminal: Auswahl mit Vorwahl
-  local optionen="" trenner="" text=""
-  if [ "$GUI" = 0 ]; then echo "Mehrere KIs sind bereit. Welche soll neue Projekte erzeugen? (im Tool jederzeit umschaltbar)"; fi
+  echo "Mehrere KIs sind bereit. Welche soll neue Projekte erzeugen? (im Tool jederzeit umschaltbar)"
   i=0
   for n in claude_code gemini ollama; do
     if ist_bereit "$n"; then
       i=$((i + 1))
       if [ "$n" = "$vorschlag" ]; then vorwahl="$i"; fi
-      text="$(ki_titel "$n")$(if [ "$n" = "$jetzt" ] && [ "$CONFIG_NEU" = 0 ]; then echo " (bisher)"; fi)"
-      if [ "$GUI" = 1 ]; then optionen="${optionen}${trenner}${i}=${text}"; trenner="$US"; else echo "  $i) $text"; fi
+      echo "  $i) $(ki_titel "$n")$(if [ "$n" = "$jetzt" ] && [ "$CONFIG_NEU" = 0 ]; then echo " (bisher)"; fi)"
     fi
   done
-  if [ "$GUI" = 1 ]; then
-    proto WAHL standard_ki "$vorwahl" "Mehrere KIs sind bereit. Welche soll neue Projekte erzeugen? (in genUt jederzeit umschaltbar)" "$optionen"
-    antwort_lesen; w="$ANTWORT"
-  else
-    read -r -p "Auswahl [Enter = $vorwahl]: " w < /dev/tty || w=""
-  fi
+  read -r -p "Auswahl [Enter = $vorwahl]: " w < /dev/tty || w=""
   w="${w:-$vorwahl}"
   i=0
   for n in claude_code gemini ollama; do
@@ -1114,22 +1063,22 @@ zusammenfassung() {
   done <<EOF
 $ZUSTAENDE
 EOF
-  if [ "$GUI" = 0 ]; then echo; fi
+  echo
   if [ -n "$bereit" ]; then ok "bereit: ${bereit#, }"; else warn "bereit: keine"; fi
   if [ -n "$fehlt" ]; then info "nicht eingerichtet: ${fehlt#, }"; fi
   if [ -n "$problem" ]; then warn "Problem: ${problem#, }"; fi
   if [ -n "$fehlt$problem" ]; then
-    info "Fehlende KIs kannst du später im Tool einrichten: oben im KI-Schalter auf die KI klicken."
+    info "Fehlende KIs kannst du später im Tool einrichten: oben in der KI-Auswahl auf die KI klicken."
   fi
 }
 
 # ---------------------------------------------------------------- KI-Schritte
 ZUSTAENDE=""; BEREIT=""
-if [ "$KI_DA" = 1 ]; then
-  # Von selbst kommt nur Claude dran. Gemini braucht --nur gemini oder einen vorgegebenen GEMINI_API_KEY (nicht im
-  # Installer), Lokal --nur lokal oder --lokal-modell. Den Rest richtet man in genUt über den KI-Schalter ein.
+if [ "$GUI" = 1 ]; then :   # der Installer installiert nur, die KI richtet man in genUt ein
+elif [ "$KI_DA" = 1 ]; then
+  # Von selbst kommt nur Claude dran. Gemini braucht --nur gemini oder einen vorgegebenen GEMINI_API_KEY, Lokal --nur lokal oder --lokal-modell. Den Rest richtet man in genUt über den KI-Schalter ein.
   if [ -z "$NUR" ] || [ "$NUR" = claude ]; then schritt_claude; fi
-  if [ "$NUR" = gemini ] || { [ -z "$NUR" ] && [ "$GUI" = 0 ] && [ -n "${GEMINI_API_KEY:-}" ]; }; then schritt_gemini; fi
+  if [ "$NUR" = gemini ] || { [ -z "$NUR" ] && [ -n "${GEMINI_API_KEY:-}" ]; }; then schritt_gemini; fi
   if [ "$NUR" = lokal ] || { [ -z "$NUR" ] && [ -n "$LOKAL_MODELL" ]; }; then schritt_lokal; fi
   schritt_standard
 else
@@ -1163,7 +1112,14 @@ if [ "$OS" = Darwin ]; then manifest_eintrag startbefehl genut start.command; fi
 
 verknuepfungen
 
-if [ "$GUI" = 1 ]; then schritt fertig "Fertig"; fi
-if [ "$KI_DA" = 1 ]; then zusammenfassung; fi
-if [ "$GUI" = 0 ]; then printf '\n%sFertig!%s genUt ist eingerichtet.\n' "$G$B" "$N"; fi
+# Ganz zum Schluss, denn bis hierher könnte der Installer noch zum alten Stand zurück. genUt braucht node_modules nicht mehr
+# (node/paket/); gelöscht wird nur, was dieses Setup angelegt hat, und nie in einem Git-Arbeitsordner.
+rm -rf "$MIT" .werkzeuge/mitgebracht.log
+if [ -f node_modules/.genut-stand ] && [ ! -e .git ]; then rm -rf node_modules; fi
+if [ "$GUI" = 1 ]; then schritt fertig "Fertig"; else zeitmarke ""; fi
+rm -rf .werkzeuge/venv-vorher
+if [ "$GUI" = 0 ]; then
+  if [ "$KI_DA" = 1 ]; then zusammenfassung; fi
+  printf '\n%sFertig!%s genUt ist eingerichtet.\n' "$G$B" "$N"
+fi
 abschluss

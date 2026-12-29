@@ -15,6 +15,7 @@ from .. import config
 from . import prozess
 from .base import ModellFehler
 from .cli_vorlagen import VORLAGEN, CliVorlage
+from ..sprache import tx
 
 MUSTER = re.compile(r"cli:([a-z0-9-]{1,32})")
 KENNUNG = re.compile(r"[a-z0-9-]{1,32}")
@@ -105,5 +106,5 @@ def adapter(ki: str):
 
     profil = holen(ki)
     if profil is None:
-        raise ModellFehler("Das Profil dieses Projekts gibt es nicht mehr.", art="profil_fehlt")
+        raise ModellFehler(tx("Das Profil dieses Projekts gibt es nicht mehr."), art="profil_fehlt")
     return CliProgramm(f"cli:{profil.kennung}", profil.name, vorlage_von(profil), profil.modell)

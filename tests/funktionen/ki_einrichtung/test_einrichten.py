@@ -6,6 +6,8 @@ Nie ein echter Installer, Download oder Prozess.
 from __future__ import annotations
 
 import json
+import os
+import signal
 import threading
 import time
 import tomllib
@@ -129,7 +131,8 @@ def config_wert(netz, abschnitt, schluessel):
 # ---------------------------------------------------------------- Schutz (SC-005)
 
 SCHREIBEND = [("/api/ki/gemini/schluessel", {"schluessel": SCHLUESSEL}), ("/api/ki/claude/installieren", None),
-              ("/api/ki/ollama/modell", {"name": "gemma3:4b"}), ("/api/ki/ollama/starten", None)]
+              ("/api/ki/ollama/modell", {"name": "gemma3:4b"}), ("/api/ki/ollama/starten", None),
+              ("/api/ki/claude/anmelden", None), ("/api/ki/claude/code", {"code": "x"}), ("/api/ki/claude/anmelden/abbrechen", None)]
 
 
 @pytest.mark.parametrize("pfad,koerper", SCHREIBEND)
@@ -272,7 +275,7 @@ def test_download_fortschritt_steigt_und_danach_bereit(netz, c, monkeypatch):
     assert a["ki"] == "ollama" and a["beendet"] and a["meldung"]
     assert stufen == sorted(stufen) and stufen[-1] == 100 and len(set(stufen)) >= 3
     assert config_wert(netz, "ollama", "modell") == "gemma3:4b"
-    assert config_wert(netz, "modell", "standard") == "gemini"
+    assert config_wert(netz, "modell", "standard") == "ollama"   # Gemini war nicht eingerichtet
     assert "# Kommentar bleibt" in netz.config.read_text(encoding="utf-8")
     z = zustand(c, "ollama")  # SC-003: ohne neu=1, ohne Neustart
     assert z["zustand"] == "bereit" and z["auftrag"] is None
@@ -446,7 +449,7 @@ def test_claude_installieren(netz, c, claude, monkeypatch):
     assert r.status_code == 202
     a = warten(c, r.json()["auftrag"])
     assert a["status"] == "fertig" and a["schritt"] == "installieren" and a["fortschritt"] is None
-    assert a["meldung"] == "Claude Code ist installiert. Melde dich jetzt im Terminal an."
+    assert a["meldung"] == "Claude Code ist installiert. Jetzt fehlt nur noch die Anmeldung."
     befehl = claude["aufrufe"][0]
     assert befehl[0] == "bash" and "https://claude.ai/install.sh" in befehl[-1]
     assert config_wert(netz, "claude_code", "befehl") == "/home/x/.local/bin/claude"  # Adapter findet ihn
@@ -638,3 +641,122 @@ def test_fake_server_simuliert_einrichten(tmp_path):
     finally:
         p.terminate()
         p.wait(10)
+
+
+# ---------------------------------------------------------------- Claude anmelden ohne Terminal (020 T008)
+
+FALSCHES_CLAUDE = """#!/usr/bin/env python3
+import pathlib, subprocess, sys, time
+hier = pathlib.Path(__file__).parent
+assert sys.argv[1:] == ["auth", "login", "--claudeai"], sys.argv
+print("Opening browser to sign in…", flush=True)
+browser = subprocess.Popen(["sleep", "20"])   # erbt die Ausgabe wie ein frisch gestarteter Browser
+(hier / "browser.pid").write_text(str(browser.pid))
+print("Hilfe: https://boese.example/anmelden bitte nicht", flush=True)
+sys.stdout.write("If the browser didn't open, visit: \\x1b[4mhttps://claude.com/cai/oauth/autho"); sys.stdout.flush()
+time.sleep(0.1)
+print("rize?code=true&state=abc\\x1b[0m\\nPaste code here if prompted > ", end="", flush=True)
+code = sys.stdin.readline().strip()
+(hier / "code.txt").write_text(code)
+if code == "gut#abc":
+    (hier / "angemeldet").touch()
+    sys.exit(0)
+sys.exit(1)
+"""
+
+
+@pytest.fixture
+def anmeldung(netz, claude, tmp_path, monkeypatch):
+    """Claude ist installiert, aber nicht angemeldet; `auth login` ist ein echter kleiner Prozess."""
+    import subprocess
+
+    programm = tmp_path / "claude"
+    programm.write_text(FALSCHES_CLAUDE, encoding="utf-8")
+    programm.chmod(0o755)
+    claude["pfad"] = str(programm)
+    prozesse = []
+
+    def popen(*a, **kw):
+        prozesse.append(subprocess.Popen(*a, **kw))
+        return prozesse[-1]
+
+    def angemeldet(befehl):
+        return "ja" if (tmp_path / "angemeldet").exists() else "nein"
+
+    monkeypatch.setattr(einrichten, "_popen", popen)
+    monkeypatch.setattr(erkennung, "claude_angemeldet", angemeldet)
+    monkeypatch.setitem(erkennung._PRUEFUNGEN, "claude_code", lambda cfg: erkennung._zustand(
+        "claude_code", *(("bereit",) if angemeldet("") == "ja" else ("problem", erkennung.NICHT_ANGEMELDET, "anmelden"))))
+    yield prozesse
+    if (pid := tmp_path / "browser.pid").exists():
+        os.kill(int(pid.read_text()), signal.SIGTERM)   # wirft, wenn genUt den „Browser“ mit beendet hat
+
+
+def mit_link(c, kennung) -> dict:
+    ende = time.monotonic() + 5
+    while not (a := c.get(f"/api/ki/auftraege/{kennung}").json())["link"]:
+        assert time.monotonic() < ende and a["status"] == "laeuft", a
+        time.sleep(0.02)
+    return a
+
+
+def test_claude_anmelden_mit_code(netz, c, anmeldung, tmp_path):
+    assert (r := c.post("/api/ki/claude/code", json={"code": "gut#abc"})).status_code == 409, r.text
+    kennung = c.post("/api/ki/claude/anmelden").json()["auftrag"]
+    a = mit_link(c, kennung)
+    assert a["schritt"] == "anmelden" and a["link"] == "https://claude.com/cai/oauth/authorize?code=true&state=abc"
+    assert c.post("/api/ki/claude/anmelden").status_code == 409
+    for falsch in ("", "a b", "x\ny", "$(id)", None, "a" * 5000):
+        assert c.post("/api/ki/claude/code", json={"code": falsch}).status_code == 400
+    assert c.post("/api/ki/claude/code", json={"code": " gut#abc\n"}).status_code == 200
+    a = warten(c, kennung)
+    assert (a["status"], a["meldung"], a["link"]) == ("fertig", "Claude ist angemeldet", "")
+    assert (tmp_path / "code.txt").read_text() == "gut#abc" and "gut#abc" not in json.dumps(a)
+    assert zustand(c, "claude_code")["zustand"] == "bereit"
+    assert config_wert(netz, "modell", "standard") == "claude_code"   # Gemini war nicht eingerichtet
+    assert c.post("/api/ki/claude/anmelden").status_code == 409       # schon angemeldet
+
+
+def test_claude_anmelden_im_browser_ohne_code(netz, c, anmeldung, tmp_path, monkeypatch):
+    """Der Browser meldet sich direkt bei Claude zurück; der Prozess kann danach noch laufen."""
+    monkeypatch.setattr(einrichten, "ANMELDE_TAKT", 0.05)
+    kennung = c.post("/api/ki/claude/anmelden").json()["auftrag"]
+    mit_link(c, kennung)
+    (tmp_path / "angemeldet").touch()
+    assert warten(c, kennung)["status"] == "fertig" and anmeldung[0].poll() is not None
+
+
+@pytest.mark.parametrize("art,meldung", [("abbruch", "Die Anmeldung wurde abgebrochen"), ("code", "Die Anmeldung hat nicht geklappt"),
+                                         ("frist", "Die Zeit für die Anmeldung ist abgelaufen")])
+def test_claude_anmelden_scheitert(netz, c, anmeldung, art, meldung, monkeypatch):
+    if art == "frist":
+        monkeypatch.setattr(einrichten, "ANMELDE_FRIST", 0.8)
+    kennung = c.post("/api/ki/claude/anmelden").json()["auftrag"]
+    mit_link(c, kennung)
+    if art == "abbruch":
+        assert c.post("/api/ki/claude/anmelden/abbrechen").status_code == 200
+    elif art == "code":
+        c.post("/api/ki/claude/code", json={"code": "falsch"})
+    a = warten(c, kennung)
+    assert (a["status"], a["meldung"]) == ("fehler", meldung)
+    assert anmeldung[0].poll() is not None, "Prozess läuft noch"
+    assert c.post("/api/ki/claude/anmelden/abbrechen").status_code == 409
+    assert config_wert(netz, "modell", "standard") == "gemini"
+
+
+def test_claude_anmelden_ohne_programm(netz, c):
+    r = c.post("/api/ki/claude/anmelden")
+    assert (r.status_code, r.json()) == (404, {"detail": "Claude Code ist nicht installiert"})
+
+
+# ---------------------------------------------------------------- Standard-KI nachziehen (020 T008)
+
+@pytest.mark.parametrize("bisher,neuer", [
+    (("nicht_eingerichtet", "", "einrichten"), "gemini"), (("problem", "nicht angemeldet", "anmelden"), "gemini"),
+    (("bereit",), "claude_code"), (("problem", "keine Antwort"), "claude_code")])
+def test_standard_ki_wechselt_nur_wenn_die_alte_nicht_eingerichtet_ist(netz, c, monkeypatch, bisher, neuer):
+    netz.config.write_text(netz.config.read_text(encoding="utf-8").replace('standard = "gemini"', 'standard = "claude_code"'), encoding="utf-8")
+    laden.cache_clear()
+    monkeypatch.setitem(erkennung._PRUEFUNGEN, "claude_code", lambda cfg: erkennung._zustand("claude_code", *bisher))
+    assert c.post("/api/ki/gemini/schluessel", json={"schluessel": SCHLUESSEL}).status_code == 200
+    assert config_wert(netz, "modell", "standard") == neuer

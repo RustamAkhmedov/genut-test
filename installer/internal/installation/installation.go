@@ -24,8 +24,8 @@ const (
 	Arbeitsordner = ".genut-installer-temp"
 	// Marker im Arbeitsordner und (bei einer Neuinstallation) im Ziel, solange etwas halb fertig ist.
 	Marker = ".installation-laeuft"
-	// MinPlatz: .venv und node_modules brauchen rund 1 GB.
-	MinPlatz = uint64(1500 << 20)
+	// MinPlatz: .venv und Node.js brauchen rund 500 MB, beim Aktualisieren liegt die alte .venv solange daneben.
+	MinPlatz = uint64(1000 << 20)
 )
 
 // geschuetzt ist der Mindeststand der Schutzliste; `installer-schutz.txt` im Zip kann nur ergänzen.

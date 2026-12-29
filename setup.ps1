@@ -39,16 +39,24 @@ $EndeText = ""
 
 # ---------------------------------------------------------------- Ausgabe
 function Titel([string]$t) { Write-Host ""; Write-Host "== $t ==" -ForegroundColor White }
-function Schritt([string]$kennung, [string]$t) { if ($Gui) { Proto "SCHRITT" @($kennung, $t) } else { Titel $t } }
+function Schritt([string]$kennung, [string]$t) { Zeitmarke $kennung; if ($Gui) { Proto "SCHRITT" @($kennung, $t) } else { Titel $t } }
 function Info([string]$t)  { if ($Gui) { Proto "INFO" @($t) } else { Write-Host "> $t" -ForegroundColor Cyan } }
 function Ok([string]$t)    { if ($Gui) { Proto "OK" @($t) } else { Write-Host "OK $t" -ForegroundColor Green } }
 function Warn([string]$t)  { if ($Gui) { Proto "WARN" @($t) } else { Write-Host "!  $t" -ForegroundColor Yellow } }
 function Zeile([string]$t) { if ($Gui) { Proto "INFO" @($t) } else { Write-Host $t } }   # Text ohne Zeichen davor
 function Notiz([string]$t) { if ($Gui) { Proto "LOG" @($t) } else { Info $t } }   # im Installer nur unter "Technische Details"
 function Fortschritt([string]$wert, [string]$t) { if ($Gui) { Proto "FORTSCHRITT" @($wert, $t) } }   # "-" = Dauer unbekannt
+$ZeitSchritt = ""; $ZeitUhr = [System.Diagnostics.Stopwatch]::StartNew()
+function Zeitmarke([string]$kennung) {   # Dauer je Schritt in Sekunden -> .werkzeuge\setup-zeiten.txt, zum Vergleichen
+    $ordner = Join-Path $Wurzel ".werkzeuge"
+    if ($script:ZeitSchritt -and (Test-Path -LiteralPath $ordner)) {
+        try { [IO.File]::AppendAllText((Join-Path $ordner "setup-zeiten.txt"), "$($script:ZeitSchritt)`t$([int]$script:ZeitUhr.Elapsed.TotalSeconds)`n") } catch { }
+    }
+    $script:ZeitSchritt = $kennung; $script:ZeitUhr.Restart()
+}
 function Beenden([int]$code) {
+    if ($code -ne 0) { VenvZurueck }
     if ($Gui) {
-        AnmeldungAufraeumen
         $t = $script:EndeText
         if (-not $t) { if ($code -eq 0) { $t = "genUt ist eingerichtet" } else { $t = "Unerwarteter Fehler beim Einrichten (Code $code)" } }
         Proto "ENDE" @("$code", $t)
@@ -69,10 +77,8 @@ function Abbruch([string]$t) {
 # Reihenfolge wie setup.sh (specs/015-website-installer/contracts/setup-protokoll.md).
 #
 # Windows: Solange ein Lesevorgang auf stdin offen ist, bleibt jedes Programm beim Start hängen, das dieses stdin erbt.
-# Deshalb liest das Skript nur beim Warten im Hintergrund, startet dabei nur Programme mit eigenem stdin, und der
-# Installer schließt jedes WARTEN mit genau einer Zeile ab.
-$ProtoAus = $null; $ProtoEin = $null; $ProtoZeile = $null
-$AnmeldeProzess = $null   # laufende Anmeldung (claude auth login)
+# Deshalb liest das Skript nie im Hintergrund.
+$ProtoAus = $null; $ProtoEin = $null
 
 function ProtokollStart {
     $script:Gui = $true
@@ -87,25 +93,21 @@ function Proto([string]$ereignis, [string[]]$felder) {
     foreach ($f in $felder) {
         $f = "$f" -replace '[\t\r\n]', ' '
         # Verweise auf das Terminal helfen im Fenster nicht
-        $f = $f -replace ' oder \.\\setup\.ps1 -.*$', '' -replace 'Später: \.\\setup\.ps1 -Nur.*$', 'Später: in genUt einrichten.'
+        $f = $f -replace ' oder \.\\setup\.ps1 -.*$', ''
         $aus += "`t" + $f
     }
     $script:ProtoAus.Write($aus + "`n")
 }
 
-function ProtoAnfordern { if ($null -eq $script:ProtoZeile) { $script:ProtoZeile = $script:ProtoEin.ReadLineAsync() } }
 function AntwortLesen {   # nächste Zeile des Installers; hat er stdin geschlossen, endet das Setup mit 130
-    ProtoAnfordern
-    $a = $script:ProtoZeile.GetAwaiter().GetResult()
-    $script:ProtoZeile = $null
+    $a = $script:ProtoEin.ReadLine()
     if ($null -eq $a) { $script:EndeText = "Abgebrochen"; Beenden 130 }
     return [string]$a
 }
 
-function LogZeile([string]$z, [string]$prozentText) {   # Ausgabe eines Programms ohne Farben, höchstens 300 Zeichen
+function LogZeile([string]$z) {   # Ausgabe eines Programms ohne Farben, höchstens 300 Zeichen
     $z = ($z -replace '\x1b\[[0-9;?]*[A-Za-z]', '') -replace '[\x00-\x08\x0b-\x1f]', ''
     if (-not $z.Trim()) { return }
-    if ($prozentText -and $z -match '(?:^|[^0-9])([0-9]{1,3})%' -and [int]$Matches[1] -le 100) { Fortschritt $Matches[1] $prozentText; return }
     if ($z.Length -gt 300) { $z = $z.Substring(0, 300) }
     Proto "LOG" @($z)
 }
@@ -119,7 +121,7 @@ function ProzessStarten([string]$exe, [string]$argumente) {   # ohne Fenster, mi
     return [System.Diagnostics.Process]::Start($i)
 }
 
-function AusfuehrenGui([string]$exe, [string]$argumente, [string]$prozentText) {   # -> Exit-Code; Ausgabe als LOG
+function AusfuehrenGui([string]$exe, [string]$argumente) {   # -> Exit-Code; Ausgabe als LOG
     try {
         $p = ProzessStarten $exe $argumente
         $p.StandardInput.Close()
@@ -137,7 +139,7 @@ function AusfuehrenGui([string]$exe, [string]$argumente, [string]$prozentText) {
                 $rest = 1 - $n
                 if ($offen.Count -eq 2) { $offen = [System.Threading.Tasks.Task[]]@($offen[$rest]); $leser = @($leser[$rest]) } else { break }
             } else {
-                LogZeile $z $prozentText
+                LogZeile $z
                 $offen[$n] = $leser[$n].ReadLineAsync()
             }
         }
@@ -149,11 +151,24 @@ function AusfuehrenGui([string]$exe, [string]$argumente, [string]$prozentText) {
     }
 }
 
-function AnmeldungAufraeumen {
-    if ($script:AnmeldeProzess) {
-        try { if (-not $script:AnmeldeProzess.HasExited) { $script:AnmeldeProzess.Kill() } } catch { }
-        $script:AnmeldeProzess = $null
+# ---------------------------------------------------------------- Ordner und Umgebung (020)
+function OrdnerWeg([string]$rel) {   # auch mit Pfaden über 260 Zeichen (node_modules)
+    $voll = Join-Path $Wurzel $rel
+    if (-not (Test-Path -LiteralPath $voll)) { return }
+    $lang = "\\?\" + $voll; if ($voll.StartsWith("\\")) { $lang = "\\?\UNC\" + $voll.Substring(2) }
+    try { [IO.Directory]::Delete($lang, $true) } catch { Remove-Item -LiteralPath $voll -Recurse -Force -ErrorAction SilentlyContinue }
+}
+function OrdnerNach([string]$von, [string]$nach) {   # -> $true; ein Virenscanner hält neue Dateien manchmal kurz fest
+    for ($n = 0; $n -lt 20; $n++) {
+        try { [IO.Directory]::Move((Join-Path $Wurzel $von), (Join-Path $Wurzel $nach)); return $true } catch { $script:OrdnerFehler = "$_"; Start-Sleep -Milliseconds 500 }
     }
+    return $false
+}
+# Beim Einsetzen des mitgebrachten Python wartet die alte Umgebung in .werkzeuge\venv-vorher (installer: tausch.go kennt den Ort auch)
+function VenvZurueck {
+    if (-not (Test-Path -LiteralPath (Join-Path $Wurzel ".werkzeuge\venv-vorher"))) { return }
+    OrdnerWeg ".venv"
+    OrdnerNach ".werkzeuge\venv-vorher" ".venv" | Out-Null
 }
 
 # ---------------------------------------------------------------- Manifest (011)
@@ -222,7 +237,7 @@ genUt – Einrichtung für Windows
                                              -Nur claude, -Nur lokal oder -LokalModell)
   .\setup.ps1 -Version claude                alt, nur Vorschlag für die Standard-KI
   .\setup.ps1 -Gui                           für den grafischen Installer: Zeilenprotokoll statt Text, Antworten über
-                                             stdin (specs/015-website-installer/contracts/setup-protokoll.md)
+                                             stdin, keine KI-Schritte (die KI richtet man in genUt ein) (specs/015-website-installer/contracts/setup-protokoll.md)
   .\setup.ps1 -Hilfe                         diese Hilfe
 
 setup.bat reicht dieselben Schalter weiter (setup.bat -Nur lokal, auch --nur lokal wie bei setup.sh).
@@ -299,6 +314,7 @@ if ($Standard) {
     $Standard = KiName $Standard
 }
 if ($LokalModell -match '[^A-Za-z0-9._:/-]') { Abbruch "Ungültiger Modellname '$LokalModell'" }
+if ($Gui -and ($Standard -or $LokalModell -or ($Nur -and $Nur -ne "verknuepfung"))) { Abbruch "-Gui richtet keine KI ein, das geht in genUt." }
 if ($AltVersion) {
     if (-not (KiName $AltVersion)) {
         Warn "-Version gibt es nicht mehr, es gibt nur noch ein genUt mit allen KIs. '$AltVersion' wird ignoriert."
@@ -371,9 +387,9 @@ function BrowserOeffnen([string]$url) { if ($Gui) { Proto "BROWSER" @($url); ret
 # Programm im selben Fenster starten (Ein- und Ausgabe direkt an der Konsole, z. B. für Fortschrittsbalken und
 # die Anmeldung bei Claude), warten, Exit-Code zurückgeben. Start-Process setzt die Argumente nur mit
 # Leerzeichen zusammen, deshalb werden solche mit Leerzeichen hier in Anführungszeichen gesetzt.
-function Ausfuehren([string]$exe, [string[]]$argumente, [string]$prozentText = "") {
+function Ausfuehren([string]$exe, [string[]]$argumente) {
     $teile = @($argumente | Where-Object { $null -ne $_ } | ForEach-Object { if ($_ -match '\s') { '"' + $_ + '"' } else { $_ } })
-    if ($Gui) { return (AusfuehrenGui $exe ($teile -join " ") $prozentText) }
+    if ($Gui) { return (AusfuehrenGui $exe ($teile -join " ")) }
     try {
         if ($teile.Count -gt 0) {
             $p = Start-Process -FilePath $exe -ArgumentList ($teile -join " ") -NoNewWindow -PassThru -ErrorAction Stop
@@ -652,7 +668,43 @@ function UvFinden {
     return $null
 }
 
-if (VenvOk) {
+# Bei einem Update sind meist noch alle Pakete da (genut\pakete_stand.py): dann kein pip install
+function PaketePassen { & $VenvPy -m genut.pakete_stand pruefen 2>$null | Out-Null; return ($LASTEXITCODE -eq 0) }
+function PaketeMerken { & $VenvPy -m genut.pakete_stand merken 2>$null | Out-Null }
+
+# Der Komplett-Installer legt Python samt Paketen und Node.js nach .werkzeuge\mitgebracht (installer/laufzeit.py). Passt
+# es zu diesem Rechner, wird es zur .venv; sonst gilt der Weg über pip. Die alte .venv bleibt bis zum Schluss liegen.
+$Mit = ".werkzeuge\mitgebracht"
+function UmgebungEinsetzen {   # -> $true, wenn das mitgebrachte Python jetzt die .venv ist
+    $py = Join-Path $Wurzel "$Mit\umgebung\Scripts\python.exe"
+    if (-not (Test-Path -LiteralPath $py)) { return $false }
+    $grund = & $py -m genut.pakete_stand mitgebracht 2>&1
+    if ($LASTEXITCODE -ne 0) {
+        Warn "Das mitgelieferte Python läuft hier nicht. Python und Pakete werden stattdessen geladen."
+        if ($Gui) { @($grund) | Select-Object -Last 25 | ForEach-Object { LogZeile "$_" } } else { Info (Zeilen $grund) }
+        return $false
+    }
+    if (Test-Path -LiteralPath ".venv") {
+        OrdnerWeg ".werkzeuge\venv-vorher"
+        if (-not (OrdnerNach ".venv" ".werkzeuge\venv-vorher")) { Notiz "Die alte Python-Umgebung ist in Benutzung: $OrdnerFehler"; return $false }
+    }
+    if ((OrdnerNach "$Mit\umgebung" ".venv") -and (VenvOk)) { PaketeMerken; return $true }
+    Notiz "Das mitgelieferte Python ließ sich nicht einsetzen: $OrdnerFehler"
+    VenvZurueck
+    return $false
+}
+[IO.File]::WriteAllText((Join-Path $Wurzel ".werkzeuge\setup-zeiten.txt"), "")
+if (Test-Path -LiteralPath ".werkzeuge\venv-vorher") {   # Rest eines abgeschossenen Laufs
+    if ((VenvOk) -and (PaketePassen)) { OrdnerWeg ".werkzeuge\venv-vorher" } else { VenvZurueck }
+}
+
+if ((VenvOk) -and (PaketePassen)) {
+    Ok "Python-Umgebung .venv ist schon da ($(& $VenvPy --version))"
+} elseif (UmgebungEinsetzen) {
+    Fortschritt "-" "Python wird vorbereitet"
+    & $VenvPy -m compileall -q -j 0 .venv\Lib genut 2>&1 | Out-Null   # sonst dauert der erste Start
+    Ok "Python eingerichtet ($(& $VenvPy --version))"
+} elseif (VenvOk) {
     Ok "Python-Umgebung .venv ist schon da ($(& $VenvPy --version))"
 } else {
     if (Test-Path ".venv") { Remove-Item -Recurse -Force ".venv" }
@@ -695,24 +747,32 @@ if (VenvOk) {
     }
 }
 
-# Bei einem Update sind meist noch alle Pakete da (genut\pakete_stand.py): dann kein pip install und kein npm ci
-function PaketePassen([string]$art) { & $VenvPy -m genut.pakete_stand pruefen $art 2>$null | Out-Null; return ($LASTEXITCODE -eq 0) }
-function PaketeMerken([string]$art) { & $VenvPy -m genut.pakete_stand merken $art 2>$null | Out-Null }
 $genutDa = $false
 if ($Nur) { & $VenvPy -c "import genut" 2>$null | Out-Null; $genutDa = ($LASTEXITCODE -eq 0) }
-if (-not $genutDa) { $genutDa = PaketePassen "python" }
+if (-not $genutDa) { $genutDa = PaketePassen }
 if ($genutDa) {
     Ok "Python-Pakete sind schon installiert"
 } else {
     if ($Gui) { Schritt "pakete" "Pakete installieren" }
     Info "Installiere die Python-Pakete (beim ersten Mal ein paar Minuten) …"
     Fortschritt "-" "Python-Pakete werden installiert (beim ersten Mal ein paar Minuten)"
-    & $VenvPy -m pip install --disable-pip-version-check -e . *> ".werkzeuge\pip.log"
-    if ($LASTEXITCODE -ne 0) {
-        if ($Gui) { Get-Content ".werkzeuge\pip.log" -Tail 25 | ForEach-Object { LogZeile "$_" "" } } else { Get-Content ".werkzeuge\pip.log" -Tail 25 }
-        Abbruch "pip install ist fehlgeschlagen (ganzes Protokoll: .werkzeuge\pip.log)."
+    function PipProtokoll { Get-Content ".werkzeuge\pip.log" -Tail 25 | ForEach-Object { if ($Gui) { LogZeile "$_" } else { $_ } } }
+    # uv ist beim ersten Mal rund 40 % schneller als pip (017 R8), wird dafür aber nicht eigens geladen
+    $Uv = UvFinden
+    $mitUv = $false
+    if ($Uv) {
+        & $Uv pip install --compile-bytecode --python $VenvPy -e . *> ".werkzeuge\pip.log"
+        $mitUv = ($LASTEXITCODE -eq 0)
+        if (-not $mitUv) { PipProtokoll }
     }
-    PaketeMerken "python"
+    if (-not $mitUv) {
+        & $VenvPy -m pip install --disable-pip-version-check -e . *> ".werkzeuge\pip.log"
+        if ($LASTEXITCODE -ne 0) {
+            PipProtokoll
+            Abbruch "pip install ist fehlgeschlagen (ganzes Protokoll: .werkzeuge\pip.log)."
+        }
+    }
+    PaketeMerken
     Ok "Python-Pakete installiert"
 }
 
@@ -724,12 +784,16 @@ function NodeLaeuft([string]$exe) {
     & $exe --version 2>$null | Out-Null
     return ($LASTEXITCODE -eq 0)
 }
+if (NodeLaeuft (Join-Path $Wurzel "$Mit\node\node.exe")) {
+    OrdnerWeg ".werkzeuge\node"
+    if (-not (OrdnerNach "$Mit\node" ".werkzeuge\node")) { Notiz "Das mitgelieferte Node.js ließ sich nicht einsetzen: $OrdnerFehler" }
+}
 if (NodeLaeuft $NodeExe) {
     $NodeDir = Split-Path $NodeExe
 } else {
     $sys = Befehl "node"
     $sysOk = $false
-    if ($sys -and (Befehl "npm")) {
+    if ($sys) {
         & $sys -e "process.exit(+process.versions.node.split('.')[0] >= 20 ? 0 : 1)" 2>$null | Out-Null
         $sysOk = ($LASTEXITCODE -eq 0)
     }
@@ -765,19 +829,6 @@ if (NodeLaeuft $NodeExe) {
 }
 Ok "Node.js $(& (Join-Path $NodeDir 'node.exe') --version)"
 $env:Path = "$NodeDir;$env:Path"
-if (($Nur -and (Test-Path -LiteralPath "node_modules")) -or (PaketePassen "node")) {
-    Ok "Node-Pakete sind schon installiert"
-} else {
-    Info "Installiere die Node-Pakete (MathJax, Mermaid, sql.js, PDFKit) …"
-    Fortschritt "-" "Node-Pakete werden installiert"
-    & (Join-Path $NodeDir "npm.cmd") ci --no-audit --no-fund --loglevel=error *> ".werkzeuge\npm.log"
-    if ($LASTEXITCODE -ne 0) {
-        if ($Gui) { Get-Content ".werkzeuge\npm.log" -Tail 25 | ForEach-Object { LogZeile "$_" "" } } else { Get-Content ".werkzeuge\npm.log" -Tail 25 }
-        Abbruch "npm ci ist fehlgeschlagen (Protokoll: .werkzeuge\npm.log)."
-    }
-    PaketeMerken "node"
-    Ok "Node-Pakete installiert"
-}
 
 # ---------------------------------------------------------------- Hilfen für die KI-Schritte
 $KiDa = $false
@@ -794,8 +845,7 @@ function StdAusConfig([string]$datei) {
 
 # Zustand einer KI: Zustand (bereit|nicht_eingerichtet|problem), Ursache, Aktion, Befehl (voller Pfad, nur Claude)
 function KiZustand([string]$name) {
-    if ($Gui) { $roh = "" | & $VenvPy -m genut ki zustand --json $name 2>$null }   # eigenes stdin (läuft auch beim Warten)
-    else { $roh = & $VenvPy -m genut ki zustand --json $name 2>$null }
+    $roh = & $VenvPy -m genut ki zustand --json $name 2>$null
     $d = JsonLesen $roh
     $z = [pscustomobject]@{ Zustand = "problem"; Ursache = "Prüfung fehlgeschlagen"; Aktion = ""; Befehl = "" }
     if ($d -and $d.zustand) {
@@ -869,58 +919,7 @@ function ClaudePfadEintragen($z) {   # liegt die CLI nicht im Suchpfad, kommt ih
     }
 }
 
-# Anmeldung ohne Konsole (nur Protokoll): claude auth login öffnet den Browser selbst und wartet auf den Rückruf. Geht kein
-# Browser auf, zeigt der Installer die zweite Adresse als Knopf; der Code von dort kommt als "code ..." zurück.
-function ClaudeAnmeldenGui($z) {
-    if (-not (Frage "Jetzt bei Claude anmelden? Es öffnet sich dein Browser." "j" "claude_anmelden")) {
-        Warn "Claude ist noch nicht angemeldet. Später: in genUt oben auf Claude klicken."
-        return
-    }
-    $exe = $z.Befehl; if (-not $exe) { $exe = Befehl "claude" }
-    try { $p = ProzessStarten $exe "auth login --claudeai" } catch { Warn "Die Anmeldung ließ sich nicht starten: $_"; return }
-    $script:AnmeldeProzess = $p
-    $leser = @($p.StandardOutput, $p.StandardError)
-    $zeilen = @($leser[0].ReadLineAsync(), $leser[1].ReadLineAsync())
-    $link = $false; $abgebrochen = $false
-    $uhr = [System.Diagnostics.Stopwatch]::StartNew(); $geprueft = 0
-    Proto "WARTEN" @("claude_anmelden", "300", "Melde dich im Browser bei Claude an.")
-    while ($uhr.Elapsed.TotalSeconds -lt 300) {
-        for ($n = 0; $n -lt 2; $n++) {
-            while ($zeilen[$n] -and $zeilen[$n].IsCompleted) {
-                $text = $null; try { $text = $zeilen[$n].Result } catch { }
-                if ($null -eq $text) { $zeilen[$n] = $null; break }
-                if (-not $link -and $text -match 'https://\S+') {
-                    $link = $true
-                    Proto "LINK" @($Matches[0], "Kein Browser aufgegangen? Anmeldeseite öffnen")
-                }
-                $zeilen[$n] = $leser[$n].ReadLineAsync()
-            }
-        }
-        ProtoAnfordern
-        if ($script:ProtoZeile.Wait(500)) {
-            $a = AntwortLesen
-            if ($a -eq "abbruch") { $abgebrochen = $true; break }
-            if ($a -like "code *") {
-                $code = $a.Substring(5)
-                if ($code -match '^[A-Za-z0-9._~#-]+$') { try { $p.StandardInput.WriteLine($code); $p.StandardInput.Flush() } catch { } }
-                else { Warn "Dieser Code ist ungültig." }
-            }
-        }
-        if ($p.HasExited) { break }
-        if ($uhr.Elapsed.TotalSeconds - $geprueft -ge 10) {
-            $geprueft = $uhr.Elapsed.TotalSeconds
-            if ((KiZustand "claude_code").Zustand -eq "bereit") { break }
-        }
-    }
-    Proto "WARTEN_ENDE" @("claude_anmelden")
-    if (-not $abgebrochen) { do { $a = AntwortLesen } while ($a -like "code *") }   # genau eine Schlussantwort
-    AnmeldungAufraeumen
-    if ((KiZustand "claude_code").Zustand -eq "bereit") { Ok "Claude ist angemeldet und bereit" }
-    else { Warn "Claude ist noch nicht angemeldet. Später: in genUt oben auf Claude klicken." }
-}
-
 function ClaudeAnmelden($z) {
-    if ($Gui) { ClaudeAnmeldenGui $z; return }
     $cl = $z.Befehl; if (-not $cl) { $cl = "claude" }
     if (-not $Interaktiv) {
         Warn "Melde dich einmal an (Claude-Abo Pro oder höher): in einem Terminal '$cl' starten, anmelden, mit /exit beenden."
@@ -1013,11 +1012,6 @@ function GeminiUmgebungLeeren {   # ab jetzt zählt .env
 }
 
 function SchluesselLesen {   # verdeckte Eingabe, Leerzeichen und Zeilenumbrüche fallen weg
-    if ($Gui) {
-        Proto "LINK" @("https://aistudio.google.com/apikey", "Google AI Studio öffnen")
-        Proto "EINGABE" @("gemini_schluessel", "geheim", "Gemini-Schlüssel einfügen (leer = überspringen)")
-        return ((AntwortLesen) -replace '\s', '')
-    }
     $s = Read-Host "Schlüssel einfügen (wird nicht angezeigt, Enter = überspringen)" -AsSecureString
     if (-not $s) { return "" }
     $b = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($s)
@@ -1028,7 +1022,7 @@ function GeminiEingeben {   # fragt verdeckt nach dem Schlüssel; bei "abgelehnt
     Zeile "Gemini ist gratis mit einem Schlüssel von Google AI Studio:"
     Zeile "  1. https://aistudio.google.com/apikey öffnen und mit einem Google-Konto anmelden"
     Zeile "  2. 'Create API key' klicken und den Schlüssel kopieren"
-    if (-not $Gui -and (Frage "Seite jetzt im Browser öffnen?")) { BrowserOeffnen "https://aistudio.google.com/apikey" }
+    if ((Frage "Seite jetzt im Browser öffnen?")) { BrowserOeffnen "https://aistudio.google.com/apikey" }
     for ($versuch = 1; $versuch -le 2; $versuch++) {
         $key = SchluesselLesen
         if (-not $key) { Info "Gemini übersprungen. Später: im Tool oben auf Gemini klicken oder .\setup.ps1 -Nur gemini"; return }
@@ -1122,24 +1116,17 @@ function ModellWaehlen {
     if (-not $d -or -not $d.vorschlaege) { Warn "Die Modellvorschläge ließen sich nicht ermitteln."; return }
     $liste = @($d.vorschlaege)
     $vorwahl = 1
-    $optionen = @()
-    if (-not $Gui) { Write-Host "Modelle, die Fotos verstehen (Urteil für diesen Computer):" }
+    Write-Host "Modelle, die Fotos verstehen (Urteil für diesen Computer):"
     for ($n = 0; $n -lt $liste.Count; $n++) {
         $v = $liste[$n]
         $gb = ([double]$v.download_gb).ToString("g", [Globalization.CultureInfo]::InvariantCulture).Replace(".", ",")
         $zeile = "  $($n + 1)) $($v.name) ($gb GB) – $($v.begruendung)"
         if ($v.vorgewaehlt) { $zeile += " [Vorwahl]"; $vorwahl = $n + 1 }
         if ($v.vorhanden) { $zeile += " [schon geladen]" } elseif ($v.platz_warnung) { $zeile += " [Speicherplatz knapp]" }
-        if ($Gui) { $optionen += "$($n + 1)=" + $zeile.Substring($zeile.IndexOf(")") + 2) } else { Write-Host $zeile }
+        Write-Host $zeile
     }
     if ($d.keins_gut) { Warn "Kein Modell läuft auf diesem Computer gut. Empfehlung: Gemini (ab 18). Wählen kannst du trotzdem." }
-    if ($Gui) {
-        $optionen += "0=Keins, doch kein lokales Modell"
-        Proto "WAHL" @("lokal_modell", "$vorwahl", "Welches Modell soll auf deinem Computer laufen?", ($optionen -join [string][char]31))
-        $w = AntwortLesen
-    } else {
-        $w = Read-Host "Modell wählen [1-$($liste.Count), Enter = $vorwahl, 0 = keins]"
-    }
+    $w = Read-Host "Modell wählen [1-$($liste.Count), Enter = $vorwahl, 0 = keins]"
     $w = "$w".Trim()
     if (-not $w) { $w = "$vorwahl" }
     if ($w -eq "0") { return }
@@ -1192,7 +1179,7 @@ function SchrittLokal {   # nur auf Wunsch (-Nur lokal, -LokalModell): installie
             return
         }
         Info "Lade $m (das kann eine Weile dauern) …"
-        $code = Ausfuehren $script:Ollama @("pull", $m) "Modell $m wird geladen"
+        $code = Ausfuehren $script:Ollama @("pull", $m)
         if ($code -ne 0) {
             Warn "Download von $m fehlgeschlagen. Nochmal versuchen: .\setup.ps1 -Nur lokal (setzt fort, wo möglich)"
             return
@@ -1251,23 +1238,17 @@ function SchrittStandard {
         }
     }
     # mehrere bereit, mit Konsole: Auswahl mit Vorwahl
-    $optionen = @()
-    if (-not $Gui) { Write-Host "Mehrere KIs sind bereit. Welche soll neue Projekte erzeugen? (im Tool jederzeit umschaltbar)" }
+    Write-Host "Mehrere KIs sind bereit. Welche soll neue Projekte erzeugen? (im Tool jederzeit umschaltbar)"
     $reihe = @(); $vorwahl = 1
     foreach ($n in @("claude_code", "gemini", "ollama")) {
         if (IstBereit $n) {
             $reihe += $n
             if ($n -eq $vorschlag) { $vorwahl = $reihe.Count }
             $zusatz = ""; if ($n -eq $jetzt -and -not $ConfigNeu) { $zusatz = " (bisher)" }
-            if ($Gui) { $optionen += "$($reihe.Count)=$(KiTitel $n)$zusatz" } else { Write-Host "  $($reihe.Count)) $(KiTitel $n)$zusatz" }
+            Write-Host "  $($reihe.Count)) $(KiTitel $n)$zusatz"
         }
     }
-    if ($Gui) {
-        Proto "WAHL" @("standard_ki", "$vorwahl", "Mehrere KIs sind bereit. Welche soll neue Projekte erzeugen? (in genUt jederzeit umschaltbar)", ($optionen -join [string][char]31))
-        $w = AntwortLesen
-    } else {
-        $w = Read-Host "Auswahl [Enter = $vorwahl]"
-    }
+    $w = Read-Host "Auswahl [Enter = $vorwahl]"
     $w = "$w".Trim()
     if (-not $w) { $w = "$vorwahl" }
     $wahl = ""
@@ -1289,21 +1270,21 @@ function Zusammenfassung {
         elseif ($z.zustand -eq "problem") { if ($z.ursache) { $problem += "$t – $($z.ursache)" } else { $problem += $t } }
         else { $fehlt += $t }
     }
-    if (-not $Gui) { Write-Host "" }
+    Write-Host ""
     if ($bereit.Count -gt 0) { Ok "bereit: $($bereit -join ', ')" } else { Warn "bereit: keine" }
     if ($fehlt.Count -gt 0) { Info "nicht eingerichtet: $($fehlt -join ', ')" }
     if ($problem.Count -gt 0) { Warn "Problem: $($problem -join ', ')" }
     if ($fehlt.Count -gt 0 -or $problem.Count -gt 0) {
-        Info "Fehlende KIs kannst du später im Tool einrichten: oben im KI-Schalter auf die KI klicken."
+        Info "Fehlende KIs kannst du später im Tool einrichten: oben in der KI-Auswahl auf die KI klicken."
     }
 }
 
 # ---------------------------------------------------------------- KI-Schritte
-if ($KiDa) {
-    # Von selbst kommt nur Claude dran. Gemini braucht -Nur gemini oder einen vorgegebenen GEMINI_API_KEY (nicht im
-    # Installer), Lokal -Nur lokal oder -LokalModell. Den Rest richtet man in genUt über den KI-Schalter ein.
+if ($Gui) {   # der Installer installiert nur, die KI richtet man in genUt ein
+} elseif ($KiDa) {
+    # Von selbst kommt nur Claude dran. Gemini braucht -Nur gemini oder einen vorgegebenen GEMINI_API_KEY, Lokal -Nur lokal oder -LokalModell. Den Rest richtet man in genUt über den KI-Schalter ein.
     if (-not $Nur -or $Nur -eq "claude") { SchrittClaude }
-    if ($Nur -eq "gemini" -or (-not $Nur -and -not $Gui -and $env:GEMINI_API_KEY)) { SchrittGemini }
+    if ($Nur -eq "gemini" -or (-not $Nur -and $env:GEMINI_API_KEY)) { SchrittGemini }
     if ($Nur -eq "lokal" -or (-not $Nur -and $LokalModell)) { SchrittLokal }
     SchrittStandard
 } else {
@@ -1354,9 +1335,14 @@ ManifestEintrag @("startbefehl", "genut", "start.bat")
 
 Verknuepfungen
 
-if ($Gui) { Schritt "fertig" "Fertig" }
-if ($KiDa) { Zusammenfassung }
+# Ganz zum Schluss, denn bis hierher könnte der Installer noch zum alten Stand zurück. genUt braucht node_modules nicht mehr
+# (node\paket\); gelöscht wird nur, was dieses Setup angelegt hat, und nie in einem Git-Arbeitsordner.
+OrdnerWeg $Mit
+if ((Test-Path -LiteralPath "node_modules\.genut-stand") -and -not (Test-Path -LiteralPath ".git")) { OrdnerWeg "node_modules" }
+if ($Gui) { Schritt "fertig" "Fertig" } else { Zeitmarke "" }
+OrdnerWeg ".werkzeuge\venv-vorher"
 if (-not $Gui) {
+    if ($KiDa) { Zusammenfassung }
     Write-Host ""
     Write-Host "Fertig! genUt ist eingerichtet." -ForegroundColor Green
 }

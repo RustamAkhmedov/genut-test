@@ -1,6 +1,7 @@
 """Farbschemata (Feature 010, research R4/R4a): Vollständigkeit, Kontrast, Unterscheidbarkeit, Größe."""
 import itertools
 import re
+from pathlib import Path
 
 import pytest
 
@@ -139,3 +140,18 @@ def test_kontrast_der_profil_akzente(profil, modus):
     if fs.kontrast(akzent, flaeche) < 4.5:
         fehler.append(f"{profil}/{modus}: Akzent {akzent} auf Akzentfläche {flaeche} = {fs.kontrast(akzent, flaeche):.2f} < 4.5")
     assert not fehler, "\n".join(fehler)
+
+
+@pytest.mark.parametrize("modus", MODI)
+@pytest.mark.parametrize("kennung", fs.KENNUNGEN)
+def test_textmarker_bleibt_lesbar(kennung, modus):
+    """Titel des aktuellen Schritts: Tinte auf 28 % Akzent über dem Seitengrund (`--marker` in ui/app.css, 018 FR-015)."""
+    css = (Path(__file__).parent.parent / "ui" / "app.css").read_text(encoding="utf-8")
+    anteil = int(re.search(r"--marker:color-mix\(in srgb,var\(--accent\) (\d+)%,transparent\)", css).group(1)) / 100
+    w = fs.werte(kennung, modus)
+    def mischen(a, b):
+        z = [[int(f.lstrip("#")[i:i + 2], 16) for i in (0, 2, 4)] for f in (a, b)]
+        return "#" + "".join(f"{round(x * anteil + y * (1 - anteil)):02x}" for x, y in zip(*z))
+    akzente = {w["accent"], *((p[modus][0] for p in fs.PROFILE.values()) if kennung == "fach" else ())}
+    for akzent in akzente:
+        assert fs.kontrast(w["ink"], mischen(akzent, w["bg"])) >= 7, (akzent, w["bg"])

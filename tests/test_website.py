@@ -142,10 +142,10 @@ def test_stil_und_skript_ohne_fremdes():
 
 def test_download_nennt_die_dateien_des_installers():
     sys.path.insert(0, str(WURZEL / "installer"))
-    from bauen import DATEIEN
+    from bauen import DATEIEN, KOMPLETT
     for seite in ("index.html", "download.html"):
         ziele = [a["href"] for a in GELESEN[seite].links]
-        for name in DATEIEN.values():
+        for name in (*DATEIEN.values(), *KOMPLETT.values()):
             assert f"https://github.com/RustamAkhmedov/genut-test/releases/latest/download/{name}" in ziele
 
 
@@ -155,8 +155,8 @@ def test_version_json_nach_schema():
         pytest.skip("noch kein Release mit Installer")
     d = json.loads(pfad.read_text(encoding="utf-8"))
     assert re.fullmatch(r"\d+\.\d+\.\d+", d["version"]) and re.fullmatch(r"\d{4}-\d\d-\d\d", d["datum"])
-    assert set(d["dateien"]) == {"windows", "macos", "linux"}
-    for e in (*d["dateien"].values(), d["zip"]):
+    assert set(d["dateien"]) == set(d["komplett"]) == {"windows", "macos", "linux"}
+    for e in (*d["dateien"].values(), *d["komplett"].values(), d["zip"]):
         assert e["name"] and e["bytes"] > 0 and re.fullmatch(r"[0-9a-f]{64}", e["sha256"])
         assert e["sha256"] in GELESEN["download.html"].roh
 
@@ -296,7 +296,7 @@ def test_startseite_hoechstens_anderthalb_megabyte():
 def test_beispiel_ist_geprueft_und_klein_genug(name):
     from genut.pruefer import elemente, pruefe
     from genut.schema import Dokument
-    ordner = website.QUELLE / "beispiele" / name
+    ordner = website.beispiel_ordner(name)
     roh = (ordner / "inhalt.json").read_text(encoding="utf-8")
     assert "Testfall" not in roh and "Absichtlich" not in roh
     doc = Dokument.model_validate_json(roh)
@@ -304,3 +304,33 @@ def test_beispiel_ist_geprueft_und_klein_genug(name):
     datei = DOCS / f"beispiele/{name}.html"
     assert datei.stat().st_size <= 1_500_000
     assert not re.search(r'<(?:script|img|iframe)[^>]+src="https?:|<link[^>]+href="https?:', datei.read_text(encoding="utf-8"))
+
+
+@nur_privat
+def test_video_nur_wenn_es_eines_gibt(tmp_path, monkeypatch):
+    """018 R4: ohne Datei keine Spur, mit Datei lädt erst der Klick, und im Release-Zip fehlt sie."""
+    from PIL import Image
+    quelle = tmp_path / "website"
+    monkeypatch.setattr(website, "QUELLE", quelle)
+    (quelle / "video").mkdir(parents=True)
+    assert website._video("", "lernraum", "Text") == ""
+    (quelle / "video" / "lernraum.mp4").write_bytes(b"x")
+    Image.new("RGB", (64, 36)).save(quelle / "video" / "lernraum.webp")
+    html = website._video("../", "lernraum", "Text")
+    assert 'preload="none"' in html and 'src="../video/lernraum.mp4"' in html and 'width="64" height="36"' in html and "autoplay" not in html
+    assert set(website._kopien()) == {"video/lernraum.mp4", "video/lernraum.webp"}
+
+
+@nur_privat
+def test_video_kommt_nie_ins_zip(tmp_path, monkeypatch):
+    import zipfile
+
+    import oeffentlich
+    (tmp_path / "q" / "docs" / "video").mkdir(parents=True)
+    (tmp_path / "q" / "versionen").mkdir()
+    for f in ("docs/index.html", "docs/video/lernraum.mp4", "versionen/genut.toml"):
+        (tmp_path / "q" / f).write_text("x")
+    monkeypatch.setattr(oeffentlich, "oeffentliche_dateien", lambda: ["docs/index.html", "docs/video/lernraum.mp4"])
+    monkeypatch.setattr(oeffentlich, "VERSIONEN", ("genut",))
+    (z,) = oeffentlich.zips(tmp_path / "q", tmp_path / "zips", "9.9.9")
+    assert [n.split("/", 1)[1] for n in zipfile.ZipFile(z).namelist()] == ["docs/index.html", "config.toml"]

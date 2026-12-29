@@ -1,27 +1,44 @@
 {
- "version": "0.4.12",
- "datum": "2026-12-28",
+ "version": "0.4.13",
+ "datum": "2026-12-29",
  "pfad": "https://github.com/RustamAkhmedov/genut-test/releases/latest/download/",
  "dateien": {
   "windows": {
    "name": "genUt-Installer-windows-x64.exe",
-   "bytes": 8574976,
-   "sha256": "e93de86206a4debc9bccc4f071412ba04fbdd7ff44d96fe887d74cbfaa139317"
+   "bytes": 8542208,
+   "sha256": "702b517a5b8ff97e4c696df30a73a2b6a75305c0d6b879a18a159da4481914a9"
   },
   "macos": {
    "name": "genUt-Installer-macos.zip",
-   "bytes": 6958776,
-   "sha256": "9b398d28d2ace7b0ef4799b111e729039b222318e245f2c83cd9f07571aa09b9"
+   "bytes": 6936340,
+   "sha256": "ee4022b3de8a36051626a1ca1515ae74b2f39a5e43005db869bf8e18cfbc3ee9"
   },
   "linux": {
    "name": "genUt-Installer-linux-x64.tar.gz",
-   "bytes": 3485473,
-   "sha256": "c90503f9f3aeb7875e31e11a04df5ce9138413a6f154a4bff061b6338413c219"
+   "bytes": 3469806,
+   "sha256": "56fd73c56df2a5ce1ed6f8b2a53fe5f6b1e0acf1816e2a68b35fa118452639b9"
+  }
+ },
+ "komplett": {
+  "windows": {
+   "name": "genUt-Installer-komplett-windows-x64.exe",
+   "bytes": 118031360,
+   "sha256": "a13c747df7e106cee760923a9911aa186d7d46eb8788beb300e79569daa247e9"
+  },
+  "macos": {
+   "name": "genUt-Installer-komplett-macos-apple-chip.zip",
+   "bytes": 119826525,
+   "sha256": "1c24db6743026bc56b8bc02ae82e9a7cc0795292aeee60a1f26325d091c2c6c8"
+  },
+  "linux": {
+   "name": "genUt-Installer-komplett-linux-x64.tar.gz",
+   "bytes": 140927638,
+   "sha256": "6b4a4a32742af0fa4d8069c291d37a4285b91f01d543e99640316ae1533aa2c5"
   }
  },
  "zip": {
-  "name": "genut-v0.4.12.zip",
-  "bytes": 5568463,
-  "sha256": "a591f1592b10923711aed3729f062356678afd336aee85b8f17068e9425d04f4"
+  "name": "genut-v0.4.13.zip",
+  "bytes": 8915942,
+  "sha256": "7cbc17727964b924ccd39124a20674dc0b4f4ede0e23e2019a57bb484faf580c"
  }
 }

@@ -72,7 +72,7 @@ class Leute:
         self.browser, self.fehler = browser, []
 
     def neu(self, groesse=HANDY, **kw):
-        pg = self.browser.new_context(viewport=groesse, accept_downloads=True, **kw).new_page()
+        pg = self.browser.new_context(viewport=groesse, accept_downloads=True, **{"locale": "de-AT", **kw}).new_page()
         pg.set_default_timeout(12000)
         pg.on("pageerror", lambda e: self.fehler.append(str(e)))
         # „Failed to load resource“ gehört dazu: 403 nach dem Entfernen, tote Adresse nach dem Ende
@@ -227,6 +227,26 @@ def test_adresse_kommt_spaet_dann_wlan(tmp_path, projekte, leute, monkeypatch):
         leute.schueler(l_.input_value(".lr-link"), "Anna")
 
 
+def test_zu_viele_raeume_aus_diesem_netz(tmp_path, projekte, leute, monkeypatch):
+    verhalten = tmp_path / "verhalten"
+    verhalten.write_text("limit")
+    monkeypatch.setenv("GENUT_ATTRAPPE_DATEI", str(verhalten))
+    with genut_server(tmp_path, projekte) as basis:
+        l_ = leute.neu(LAPTOP)
+        l_.goto(basis + "/#/unterricht")
+        l_.click(".lr-wege .btn.primary")
+        text = l_.text_content(".lr-fehler")
+        assert "bis zu einer Stunde" in text and "Hotspot" in text and "vermutlich" not in text
+        _kein_querscroll(l_)
+        _bild(l_, "lehrer-limit")
+        verhalten.write_text("faellt_um")
+        l_.click("text=Nochmal versuchen")
+        l_.wait_for_selector(".lr-link")
+        verhalten.write_text("limit")   # der Tunnel bricht in der Stunde ab, und Cloudflare gibt keinen neuen her
+        l_.wait_for_selector(".lr-meldungen >> text=alle 10 Minuten")
+        _bild(l_, "lehrer-limit-im-raum")
+
+
 def test_verbindung_weg(server, leute):
     """Kurz weg: unterbrochen. Über 60 s: vermutlich beendet. Kommt der Laptop zurück, geht es ohne Anmeldung weiter."""
     l_, link = _unterricht(leute, server)
@@ -273,6 +293,37 @@ def test_unerwarteter_fehler_beim_beitreten_nennt_den_status(server, leute):
         a.unroute("**/beitreten")
     a.click("#formular button")
     a.wait_for_selector("#raum:not([hidden])")
+
+
+def test_raum_folgt_der_sprache_des_geraets(server, leute):
+    """Ein Raum, ein deutsches und ein englisches Handy. Die englische Fassung kommt erst mit 017 T035, hier steht dafür
+    jeder Text in eckigen Klammern."""
+    _lehrer, link = _unterricht(leute, server)
+    probe = """const probe = (w) => typeof w === 'string' ? `[${w}]` : typeof w === 'function' ? (...a) => `[${w(...a)}]`
+      : Array.isArray(w) ? w.map(probe) : Object.fromEntries(Object.entries(w).map(([k, v]) => [k, probe(v)]));
+      const EN = probe(DE);"""
+
+    def texte(route):
+        antwort = route.fetch()
+        assert "const EN = {" in antwort.text()
+        route.fulfill(response=antwort, body=re.sub(r"const EN = \{.*?\};", lambda _m: probe, antwort.text(), flags=re.S))
+
+    for geraet, sprache, titel in (("de-AT", "de", "Komm in den Lernraum"), ("en-US", "en", "[Komm in den Lernraum]"),
+                                   ("fr-FR", "en", "[Komm in den Lernraum]")):
+        pg = leute.neu(locale=geraet)
+        pg.route("**/texte.js", texte)
+        pg.goto(link)
+        pg.wait_for_selector("#beitritt:not([hidden])")
+        assert pg.inner_text("#beitritt h1") == titel
+        assert pg.evaluate("document.documentElement.lang") == sprache
+        pg.fill("#name", "Ada")
+        pg.click("#formular button")
+        pg.wait_for_selector("#raum:not([hidden])")
+        assert pg.inner_text("#chatTitel").startswith("[") == (sprache == "en")
+    pg = leute.neu(locale="en-US")   # ohne englische Fassung bleibt es deutsch, auch für die Sprachausgabe
+    pg.goto(link)
+    pg.wait_for_selector("#beitritt:not([hidden])")
+    assert pg.inner_text("#beitritt h1") == "Komm in den Lernraum" and pg.evaluate("document.documentElement.lang") == "de"
 
 
 def test_dunkel_und_handyformat_der_lehrerseite(server, leute):

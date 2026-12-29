@@ -1,5 +1,12 @@
 // Oberfläche des Installers (Feature 015 T016). Der Server schickt den Zustand als Server-Sent Events, Knöpfe schicken POSTs.
 // Fremder Text (Setup, Fehlermeldungen) kommt nur über textContent in die Seite.
+import {SPRACHE, TEXTE} from "./texte.js";
+
+// Der deutsche Satz ist der Schlüssel (wie in genUt); fehlt die Übersetzung, erscheint Deutsch.
+const t = (satz, werte = {}) => (TEXTE[satz] || satz).replace(/\{(\w+)\}/g, (_, name) => werte[name] ?? "");
+document.documentElement.lang = SPRACHE;
+const feste = [...document.querySelectorAll("[data-t]")].map((e) => [e, e.textContent.trim()]);
+
 const $ = (id) => document.getElementById(id);
 const el = (name, eigenschaften = {}, ...kinder) => {
   const e = Object.assign(document.createElement(name), eigenschaften);
@@ -10,7 +17,8 @@ const el = (name, eigenschaften = {}, ...kinder) => {
 const ARBEIT = ["laden", "pruefen", "entpacken", "einrichten"];
 // Wie viel vom Blatt am Ende jedes Schritts voll ist; Einrichten dauert am längsten und zählt nach seinen Teilen
 const ANTEIL = {laden: [0, 15], pruefen: [15, 18], entpacken: [18, 25], einrichten: [25, 100]};
-const TEILE = ["umgebung", "python", "pakete", "node", "config", "claude", "gemini", "lokal", "standard", "start", "verknuepfungen", "fertig"];
+const ANTEIL_KOMPLETT = {entpacken: [0, 50], einrichten: [50, 100]};
+const TEILE = ["umgebung", "python", "pakete", "node", "config", "start", "verknuepfungen", "fertig"];
 const ORDNERFEHLER = ["E_ZIEL", "E_PFAD", "E_GIT", "E_SCHREIBEN", "E_PLATZ", "E_NEUER"];
 
 let z = null, ansicht = "", beendet = false, dialogNr = 0, voll = 0;
@@ -39,11 +47,13 @@ function zeichnen() {
   const gewechselt = neu !== ansicht;
   ansicht = neu;
   for (const s of document.querySelectorAll("[data-ansicht]")) s.hidden = s.dataset.ansicht !== neu;
-  for (const f of document.querySelectorAll("[data-feld]")) f.textContent = z[f.dataset.feld] || "unbekannt";
+  const werte = {version_alt: z.version_alt || t("unbekannt"), version_neu: z.version_neu, setup_datei: z.plattform === "windows" ? "setup.bat" : "./setup.sh"};
+  for (const [e, satz] of feste) if (e.textContent !== t(satz, werte)) e.textContent = t(satz, werte);
+  for (const e of document.querySelectorAll("[data-klein]")) e.hidden = z.komplett;
+  for (const e of document.querySelectorAll("[data-komplett]")) e.hidden = !z.komplett;
   $("warnung").hidden = !z.warnung || !STARTSEITEN.includes(neu);
   $("warnung").textContent = z.warnung;
   $("pfad").textContent = z.ziel;
-  $("setup-datei").textContent = z.plattform === "windows" ? "setup.bat" : "./setup.sh";
   const ordnerfehler = neu === "fehler" && ORDNERFEHLER.includes(z.fehler?.code);
   $("ordner").hidden = !(STARTSEITEN.includes(neu) || ordnerfehler);
   $("technik").hidden = ["start", "beendet"].includes(neu);
@@ -52,12 +62,13 @@ function zeichnen() {
     $("ziel").value = z.ziel;
     $("aktionen").replaceChildren(...knoepfe(neu));
     document.querySelector(`[data-ansicht="${neu}"] h1`)?.focus();
-    const fertig = z.modus === "aktualisieren" ? "genUt ist aktualisiert" : "genUt ist eingerichtet";
+    const fertig = z.modus === "aktualisieren" ? t("genUt ist aktualisiert") : t("genUt ist eingerichtet");
     document.querySelector('[data-ansicht="fertig"] h1').textContent = fertig;
-    document.title = {arbeit: z.modus === "aktualisieren" ? "genUt wird aktualisiert" : "genUt wird eingerichtet", fertig, fehler: "Fehler – genUt-Installer"}[neu] || "genUt-Installer";
+    document.title = {arbeit: z.modus === "aktualisieren" ? t("genUt wird aktualisiert") : t("genUt wird eingerichtet"), fertig,
+      fehler: t("Fehler – genUt-Installer")}[neu] || t("genUt-Installer");
     if (neu === "fehler") $("fehler-text").textContent = z.fehler?.text || "";
-    if (neu === "abgebrochen") $("abgebrochen-text").textContent = z.unfertig ? "Was schon da war, bleibt. Du kannst später weitermachen." : z.version_alt
-      ? `genUt ${z.version_alt} ist unverändert da.` : "Alles, was der Installer angelegt hat, ist wieder weg.";
+    if (neu === "abgebrochen") $("abgebrochen-text").textContent = z.unfertig ? t("Was schon da war, bleibt. Du kannst später weitermachen.") : z.version_alt
+      ? t("genUt {version_alt} ist unverändert da.", werte) : t("Alles, was der Installer angelegt hat, ist wieder weg.");
   }
   if (neu === "arbeit") arbeitZeichnen();
   if (neu === "fertig") fertigZeichnen(); // das Ergebnis kommt eine Nachricht nach dem Schritt
@@ -69,21 +80,21 @@ function knoepfe(seite) {
   const pruefen = () => senden("/api/ziel", {ziel: ""});
   const starten = (modus) => () => { gewollt = modus; return senden("/api/start", {ziel: "", modus}); };
   switch (seite) {
-    case "willkommen": return [knopf("Installieren", starten("installieren"), true)];
-    case "aktualisieren": return [knopf("Aktualisieren", starten("aktualisieren"), true), knopf("Aktualisieren und Claude einrichten", starten("reparieren"))];
-    case "reparieren": return [knopf("Reparieren", starten("reparieren"), true), knopf("Ordner zeigen", () => senden("/api/ordner"))];
-    case "fortsetzen": return [knopf("Weitermachen", starten("reparieren"), true), knopf("Ordner zeigen", () => senden("/api/ordner"))];
-    case "arbeit": return [knopf("Abbrechen", abbruchFragen)];
-    case "fertig": return [knopf("genUt öffnen", genutOeffnen, true), knopf("Ordner zeigen", () => senden("/api/ordner"))];
-    case "abgebrochen": return [knopf("Von vorne", pruefen, true), knopf("Schließen", schliessen)];
+    case "willkommen": return [knopf(t("Installieren"), starten("installieren"), true)];
+    case "aktualisieren": return [knopf(t("Aktualisieren"), starten("aktualisieren"), true)];
+    case "reparieren": return [knopf(t("Reparieren"), starten("reparieren"), true), knopf(t("Ordner zeigen"), () => senden("/api/ordner"))];
+    case "fortsetzen": return [knopf(t("Weitermachen"), starten("reparieren"), true), knopf(t("Ordner zeigen"), () => senden("/api/ordner"))];
+    case "arbeit": return [knopf(t("Abbrechen"), abbruchFragen)];
+    case "fertig": return [knopf(t("genUt öffnen"), genutOeffnen, true), knopf(t("Ordner zeigen"), () => senden("/api/ordner"))];
+    case "abgebrochen": return [knopf(t("Von vorne"), pruefen, true), knopf(t("Schließen"), schliessen)];
     case "fehler": {
       const f = z.fehler, liste = [];
-      if (f.terminal) liste.push(knopf("Setup im Terminal öffnen", () => senden("/api/terminal"), true));
-      if (f.code === "E_LAEUFT") liste.push(knopf("Erneut prüfen", pruefen, true));
-      else if (f.wiederholbar && !ORDNERFEHLER.includes(f.code)) liste.push(knopf("Nochmal versuchen", gewollt || z.modus ? starten(gewollt || z.modus) : pruefen, true));
-      liste.push(knopf("Technische Details kopieren", kopieren));
+      if (f.terminal) liste.push(knopf(t("Setup im Terminal öffnen"), () => senden("/api/terminal"), true));
+      if (f.code === "E_LAEUFT") liste.push(knopf(t("Erneut prüfen"), pruefen, true));
+      else if (f.wiederholbar && !ORDNERFEHLER.includes(f.code)) liste.push(knopf(t("Nochmal versuchen"), gewollt || z.modus ? starten(gewollt || z.modus) : pruefen, true));
+      liste.push(knopf(t("Technische Details kopieren"), kopieren));
       if (["E_NETZ", "E_LIMIT", "E_RELEASE", "E_SUMME", "E_ZIP", "E_SETUP", "E_PROTO"].includes(f.code))
-        liste.push(knopf("genUt als Zip laden", () => senden("/api/link", {adresse: z.zip_seite})));
+        liste.push(knopf(t("genUt als Zip laden"), () => senden("/api/zip")));
       return liste;
     }
   }
@@ -91,7 +102,8 @@ function knoepfe(seite) {
 }
 
 function arbeitZeichnen() {
-  $("arbeit-titel").textContent = z.unfertig ? "genUt wird installiert" : {aktualisieren: "genUt wird aktualisiert", reparieren: "genUt wird repariert"}[gewollt || z.modus] || "genUt wird installiert";
+  $("arbeit-titel").textContent = z.unfertig ? t("genUt wird installiert")
+    : {aktualisieren: t("genUt wird aktualisiert"), reparieren: t("genUt wird repariert")}[gewollt || z.modus] || t("genUt wird installiert");
   const nr = ARBEIT.indexOf(z.phase);
   for (const li of $("schritte").children) {
     const i = ARBEIT.indexOf(li.dataset.schritt);
@@ -107,7 +119,7 @@ function arbeitZeichnen() {
 
 function blattZeichnen() {
   if (ansicht === "arbeit") {
-    const [von, bis] = ANTEIL[z.phase];
+    const [von, bis] = (z.komplett ? ANTEIL_KOMPLETT : ANTEIL)[z.phase];
     let teil = Math.max(z.prozent, 0) / 100;
     if (z.phase === "einrichten") {
       const i = TEILE.indexOf(z.teil_id);
@@ -126,14 +138,17 @@ function blattZeichnen() {
 
 function fertigZeichnen() {
   $("ergebnis").replaceChildren(...(z.ergebnis || []).map((m) => el("li", {className: m.art, textContent: gross(m.text)})));
-  const wo = {windows: "im Startmenü und auf dem Desktop", darwin: "im Ordner Programme und in Spotlight", linux: "in der App-Suche"}[z.plattform];
-  $("wo").textContent = `Du findest genUt ab jetzt ${wo || "in deinen Programmen"}. Dieser Installer wird nicht mehr gebraucht.`;
+  $("wo").textContent = {
+    windows: t("Du findest genUt ab jetzt im Startmenü und auf dem Desktop."),
+    darwin: t("Du findest genUt ab jetzt im Ordner Programme und in Spotlight."),
+  }[z.plattform] || t("Du findest genUt ab jetzt in der App-Suche.");
+  $("wo").append(" ", t("Dieser Installer wird nicht mehr gebraucht."));
 }
 const gross = (t) => t.charAt(0).toUpperCase() + t.slice(1);
 
 async function genutOeffnen() {
   await senden("/api/oeffnen");
-  beenden("genUt öffnet sich");
+  beenden(t("genUt öffnet sich"));
 }
 async function schliessen() {
   await senden("/api/schliessen");
@@ -142,17 +157,17 @@ async function schliessen() {
 function beenden(titel) {
   beendet = true;
   strom.close();
-  if (titel) $("beendet-titel").textContent = titel;
   zeichnen();
+  if (titel) $("beendet-titel").textContent = titel;
   window.close(); // klappt im eigenen Fenster; ein Tab bleibt stehen und sagt es
 }
 
 async function kopieren() {
   const text = await protokollHolen();
   await navigator.clipboard.writeText(text);
-  $("kopieren").textContent = "Kopiert";
-  $("ansage").textContent = "Technische Details kopiert";
-  setTimeout(() => { $("kopieren").textContent = "Technische Details kopieren"; }, 2000);
+  $("kopieren").textContent = t("Kopiert");
+  $("ansage").textContent = t("Technische Details kopiert");
+  setTimeout(() => { $("kopieren").textContent = t("Technische Details kopieren"); }, 2000);
 }
 
 async function protokollHolen() {
@@ -169,88 +184,33 @@ function dialogZeichnen() {
   const d = $("dialog"), f = beendet ? null : z.frage;
   if (!f) {
     if (d.open) d.close();
-    $("dialog-form").reset();
-    $("dialog-frage").replaceChildren(); // ein eingegebener Schlüssel bleibt nicht im Dokument
     dialogNr = 0;
     return;
   }
-  if (f.nr === dialogNr) return linksZeichnen(f);
+  if (f.nr === dialogNr) return;
   dialogNr = f.nr;
-  $("dialog-titel").textContent = f.titel || "Frage";
+  $("dialog-titel").textContent = f.titel || t("Frage");
   $("dialog-hinweise").replaceChildren(...f.hinweise.map((m) => el("p", {className: m.art, textContent: m.text})));
+  $("dialog-frage").textContent = f.text;
   $("dialog-fehler").hidden = true;
-  const bereich = $("dialog-frage"), aktionen = $("dialog-aktionen");
   const antworten = (wert) => async () => {
     $("dialog-fehler").hidden = true;
     try { await senden("/api/antwort", {id: f.id, wert}); } catch (e) {
-      $("dialog-fehler").textContent = "Diese Antwort hat nicht geklappt. Prüfe sie und versuche es nochmal.";
+      $("dialog-fehler").textContent = t("Diese Antwort hat nicht geklappt. Versuche es nochmal.");
       $("dialog-fehler").hidden = false;
     }
   };
-  let fokus, abschicken = antworten("");
-  if (f.art === "frage") {
-    bereich.replaceChildren(el("p", {textContent: f.text}));
-    const ja = knopf("Ja", antworten("j"), f.standard === "j"), nein = knopf("Nein", antworten("n"));
-    aktionen.replaceChildren(ja, nein); // ein „Nein“ als Standard bekommt den Fokus, aber keinen Werbeknopf
-    fokus = f.standard === "j" ? ja : nein;
-    abschicken = null;
-  } else if (f.art === "eingabe") {
-    const feld = el("input", {type: f.geheim ? "password" : "text", id: "antwort", autocomplete: "off", spellcheck: false});
-    const zeile = el("div", {className: "feldzeile"}, feld);
-    if (f.geheim) {
-      const zeigen = el("button", {type: "button", className: "knopf", textContent: "Zeigen"});
-      zeigen.addEventListener("click", () => {
-        feld.type = feld.type === "password" ? "text" : "password";
-        zeigen.textContent = feld.type === "password" ? "Zeigen" : "Verbergen";
-      });
-      zeile.append(zeigen);
-    }
-    bereich.replaceChildren(el("label", {htmlFor: "antwort", textContent: f.text.replace(/ \(leer = überspringen\)$/, "")}), zeile);
-    abschicken = () => {
-      if (feld.value.trim()) return antworten(feld.value)();
-      $("dialog-fehler").textContent = "Das Feld ist leer. Füge etwas ein oder klicke auf „Überspringen“.";
-      $("dialog-fehler").hidden = false;
-      feld.focus();
-    };
-    aktionen.replaceChildren(knopf("Weiter", abschicken, true), knopf("Überspringen", antworten("")));
-    fokus = feld;
-  } else if (f.art === "wahl") {
-    const gruppe = el("fieldset", {}, el("legend", {textContent: f.text}), ...(f.optionen || []).map((o) =>
-      el("label", {className: "wahl"}, el("input", {type: "radio", name: "wahl", value: o.wert, checked: o.wert === f.standard}), el("span", {textContent: o.text}))));
-    bereich.replaceChildren(gruppe);
-    abschicken = () => antworten(gruppe.querySelector("input:checked")?.value ?? "")();
-    aktionen.replaceChildren(knopf("Übernehmen", abschicken, true));
-    fokus = gruppe.querySelector("input:checked") || gruppe.querySelector("input");
-  } else {
-    const code = el("input", {type: "text", id: "code", autocomplete: "off", spellcheck: false});
-    const code_senden = () => code.value.trim() && antworten("code " + code.value.trim())();
-    bereich.replaceChildren(el("p", {textContent: f.text}),
-      el("p", {className: "hinweis", textContent: "Es geht von selbst weiter, sobald du fertig bist."}),
-      el("details", {}, el("summary", {textContent: "Die Seite zeigt einen Code?"}),
-        el("label", {htmlFor: "code", textContent: "Code"}), el("div", {className: "feldzeile"}, code, knopf("Senden", code_senden))));
-    aktionen.replaceChildren(knopf("Überspringen", antworten("abbruch")));
-    abschicken = code_senden;
-    fokus = aktionen.firstElementChild;
-  }
-  const ganz = knopf(z.modus === "installieren" ? "Installation abbrechen" : "Abbrechen", abbruchFragen);
+  const ja = knopf(t("Ja"), antworten("j"), f.standard === "j"), nein = knopf(t("Nein"), antworten("n"));
+  const ganz = knopf(z.modus === "installieren" ? t("Installation abbrechen") : t("Abbrechen"), abbruchFragen);
   ganz.classList.add("leise");
-  aktionen.append(ganz);
-  bereich.append(el("div", {className: "reihe", id: "dialog-links"}));
-  linksZeichnen(f);
-  $("dialog-form").onsubmit = (e) => { e.preventDefault(); abschicken?.(); };
+  $("dialog-aktionen").replaceChildren(ja, nein, ganz); // ein „Nein“ als Standard bekommt den Fokus, aber keinen Werbeknopf
   if (!d.open) d.showModal();
-  fokus?.focus();
-}
-
-function linksZeichnen(f) {
-  const reihe = $("dialog-links");
-  if (!reihe || reihe.childElementCount === f.links.length) return;
-  reihe.replaceChildren(...f.links.map((l) => knopf(l.text, () => senden("/api/link", {adresse: l.adresse}))));
+  (f.standard === "j" ? ja : nein).focus();
 }
 
 function abbruchFragen() {
-  $("abbruch-text").textContent = z.unfertig ? "Du kannst später weitermachen." : z.modus === "aktualisieren" || z.modus === "reparieren"
-    ? "Dann bleibt deine bisherige Version, wie sie war." : "Dann wird alles entfernt, was der Installer bisher angelegt hat.";
+  $("abbruch-text").textContent = z.unfertig ? t("Du kannst später weitermachen.") : z.modus === "aktualisieren" || z.modus === "reparieren"
+    ? t("Dann bleibt deine bisherige Version, wie sie war.") : t("Dann wird alles entfernt, was der Installer bisher angelegt hat.");
   $("abbruch").showModal();
   $("abbruch-nein").focus();
 }
@@ -272,9 +232,7 @@ hoeren("meldung", (m) => {
   if (m.art === "info" && z.prozent < 0) z.text = m.text;
   protokollPlanen();
 });
-hoeren("link", (l) => { if (z.frage) z.frage.links.push(l); });
-for (const art of ["frage", "eingabe", "wahl", "warten"]) hoeren(art, (f) => { z.frage = f; });
-hoeren("warten_ende", () => { z.frage = null; });
+hoeren("frage", (f) => { z.frage = f; });
 strom.addEventListener("error", () => {
   if (++fehlversuche >= 3 && !beendet) { beendet = true; strom.close(); if (z) zeichnen(); }
 });
@@ -286,7 +244,7 @@ function protokollPlanen() {
 }
 
 $("technik").addEventListener("toggle", () => { if ($("technik").open) protokollHolen().catch(() => {}); });
-$("kopieren").addEventListener("click", () => kopieren().catch(() => { $("ansage").textContent = "Kopieren hat nicht geklappt"; }));
+$("kopieren").addEventListener("click", () => kopieren().catch(() => { $("ansage").textContent = t("Kopieren hat nicht geklappt"); }));
 $("ordner-form").addEventListener("submit", (e) => { e.preventDefault(); senden("/api/ziel", {ziel: $("ziel").value}).catch(() => {}); });
 $("ordner-standard").addEventListener("click", () => { $("ziel").value = z.standardordner; $("ordner-form").requestSubmit(); });
 $("abbruch-nein").addEventListener("click", () => $("abbruch").close());

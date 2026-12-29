@@ -29,6 +29,8 @@ from ...projekt import Projekt, atomar_schreiben
 from ...schema import Dokument
 from ...themen import einheiten as _thema_einheiten
 from .schema import Erledigt, Lernplan, Themenverweis, Zuordnung
+from ... import sprache
+from ...sprache import tx
 
 Schluessel = tuple[str, str]  # (projekt, thema_id)
 
@@ -36,8 +38,8 @@ Schluessel = tuple[str, str]  # (projekt, thema_id)
 class KeinLerntag(ValueError):
     """Zwischen max(start, heute) und dem Tag vor dem Termin liegt kein gewählter Wochentag."""
 
-    def __init__(self, meldung: str = "Bis zum Prüfungstermin gibt es keinen Lerntag mehr. "
-                                      "Wähle andere Wochentage oder einen späteren Termin."):
+    def __init__(self, meldung: str = tx("Bis zum Prüfungstermin gibt es keinen Lerntag mehr. "
+                                         "Wähle andere Wochentage oder einen späteren Termin.")):
         super().__init__(meldung)
 
 
@@ -375,7 +377,7 @@ def lasten_aus(projekte: Mapping[str, Projektdaten | None], slugs: Sequence[str]
 # ---------------------------------------------------------------- Plan-Antwort
 
 def _datum_text(d: date) -> str:
-    return f"{d:%d.%m.%Y}"
+    return sprache.datum(d)
 
 
 def plan_antwort(plan: Lernplan, projekte: Mapping[str, Projektdaten | None], heute: date) -> dict:
@@ -397,7 +399,8 @@ def plan_antwort(plan: Lernplan, projekte: Mapping[str, Projektdaten | None], he
     hinweise: list[str] = []
     for slug in plan.projekte:
         if not projekte.get(slug):
-            hinweise.append(f"Das Projekt „{slug}“ gibt es nicht mehr. Seine Themen sind aus dem Plan genommen.")
+            hinweise.append(tx("Das Projekt „{slug}“ gibt es nicht mehr. Seine Themen sind aus dem Plan genommen.",
+                               slug=slug))
 
     erledigt = {(e.projekt, e.thema_id, e.von, e.bis) for e in plan.erledigt}
     stuecke: list[dict] = []
@@ -434,10 +437,11 @@ def plan_antwort(plan: Lernplan, projekte: Mapping[str, Projektdaten | None], he
         if slug in weg_themen:
             name = projekte[slug]["name"]
             k = len(weg_themen[slug])
-            hinweise.append(f"Ein Thema aus „{name}“ gibt es nicht mehr. Es ist aus dem Plan genommen." if k == 1
-                            else f"{k} Themen aus „{name}“ gibt es nicht mehr. Sie sind aus dem Plan genommen.")
+            hinweise.append(tx("Ein Thema aus „{name}“ gibt es nicht mehr. Es ist aus dem Plan genommen.", name=name) if k == 1
+                            else tx("{anzahl} Themen aus „{name}“ gibt es nicht mehr. Sie sind aus dem Plan genommen.",
+                                    anzahl=k, name=name))
     for sch in gekuerzt:
-        hinweise.append(f"„{info[sch][1]}“ ist kürzer geworden. „Neu verteilen“ passt den Plan an.")
+        hinweise.append(tx("„{titel}“ ist kürzer geworden. „Neu verteilen“ passt den Plan an.", titel=info[sch][1]))
 
     # neue Themen und neue Einheiten, die noch in keinem Stück liegen
     weg = {_verweis(a) for a in plan.ausgenommen}
@@ -454,7 +458,7 @@ def plan_antwort(plan: Lernplan, projekte: Mapping[str, Projektdaten | None], he
                 "link": f"#/p/{sch[0]}/vorschau/{sch[1]}",
             })
     if unverteilt:
-        hinweise.append("Neue Inhalte sind noch nicht verteilt. „Neu verteilen“ nimmt sie in den Plan auf.")
+        hinweise.append(tx("Neue Inhalte sind noch nicht verteilt. „Neu verteilen“ nimmt sie in den Plan auf."))
 
     # Tage: Lerntage von start bis zum Tag vor dem Termin, dazu Tage, auf denen noch Stücke liegen
     alle = lerntage(plan.start, plan.termin, plan.wochentage, plan.start)
@@ -493,13 +497,14 @@ def plan_antwort(plan: Lernplan, projekte: Mapping[str, Projektdaten | None], he
     warnungen: list[str] = []
     rest = lerntage(plan.start, plan.termin, plan.wochentage, heute)
     if offen and len(rest) == 1:
-        warnungen.append("Sehr wenig Zeit: Bis zum Termin bleibt nur ein Lerntag. Er enthält den ganzen offenen "
-                         "Stoff und ist zugleich Wiederholung.")
+        warnungen.append(tx("Sehr wenig Zeit: Bis zum Termin bleibt nur ein Lerntag. Er enthält den ganzen offenen "
+                            "Stoff und ist zugleich Wiederholung."))
     elif offen and not rest and plan.termin >= heute:
-        warnungen.append("Bis zum Termin gibt es keinen Lerntag mehr.")
+        warnungen.append(tx("Bis zum Termin gibt es keinen Lerntag mehr."))
     if volle:
-        warnungen.append(("Sehr voller Tag: " if len(volle) == 1 else "Sehr volle Tage: ")
-                         + ", ".join(_datum_text(d) for d in volle) + ".")
+        tage_text = ", ".join(_datum_text(d) for d in volle)
+        warnungen.append(tx("Sehr voller Tag: {tage}.", tage=tage_text) if len(volle) == 1
+                         else tx("Sehr volle Tage: {tage}.", tage=tage_text))
 
     return {
         "id": plan.id, "name": plan.name, "start": plan.start.isoformat(), "termin": plan.termin.isoformat(),
@@ -529,7 +534,7 @@ def _ordner():
 
 def _pfad(id: str):
     if not isinstance(id, str) or not _ID.fullmatch(id):
-        raise ValueError("Ungültige Plan-Kennung.")
+        raise ValueError(tx("Ungültige Plan-Kennung."))
     return _ordner() / f"{id}.json"
 
 
@@ -602,9 +607,9 @@ def anlegen(daten: Mapping) -> Lernplan:
     jetzt = heute()
     name = str(daten.get("name") or "").strip()
     if not name:
-        raise ValueError("Der Name darf nicht leer sein.")
+        raise ValueError(tx("Der Name darf nicht leer sein."))
     if len(name) > 60:
-        raise ValueError("Der Name darf höchstens 60 Zeichen lang sein.")
+        raise ValueError(tx("Der Name darf höchstens 60 Zeichen lang sein."))
 
     def datum(wert, was: str, standard: date | None = None) -> date:
         if wert in (None, "") and standard:
@@ -614,37 +619,37 @@ def anlegen(daten: Mapping) -> Lernplan:
         try:
             return date.fromisoformat(str(wert))
         except ValueError:
-            raise ValueError(f"{was} ist kein gültiges Datum (JJJJ-MM-TT).") from None
+            raise ValueError(tx("{was} ist kein gültiges Datum (JJJJ-MM-TT).", was=was)) from None
 
-    termin = datum(daten.get("termin"), "Der Prüfungstermin")
-    start = datum(daten.get("start"), "Das Startdatum", jetzt)
+    termin = datum(daten.get("termin"), tx("Der Prüfungstermin"))
+    start = datum(daten.get("start"), tx("Das Startdatum"), jetzt)
     if termin <= jetzt:
-        raise ValueError("Der Prüfungstermin muss in der Zukunft liegen.")
+        raise ValueError(tx("Der Prüfungstermin muss in der Zukunft liegen."))
     if start >= termin:
-        raise ValueError("Das Startdatum muss vor dem Prüfungstermin liegen.")
+        raise ValueError(tx("Das Startdatum muss vor dem Prüfungstermin liegen."))
 
     wt = daten.get("wochentage")
     if not isinstance(wt, (list, tuple)) or not wt:
-        raise ValueError("Wähle mindestens einen Wochentag.")
+        raise ValueError(tx("Wähle mindestens einen Wochentag."))
     if any(isinstance(d, bool) or not isinstance(d, int) or not 0 <= d <= 6 for d in wt) or len(set(wt)) != len(wt):
-        raise ValueError("Die Wochentage müssen verschiedene Zahlen von 0 (Montag) bis 6 (Sonntag) sein.")
+        raise ValueError(tx("Die Wochentage müssen verschiedene Zahlen von 0 (Montag) bis 6 (Sonntag) sein."))
 
     slugs = list(dict.fromkeys(daten.get("projekte") or []))
     if not slugs:
-        raise ValueError("Wähle mindestens ein Projekt.")
+        raise ValueError(tx("Wähle mindestens ein Projekt."))
     for slug in slugs:
         d = _projekt_daten(slug) if isinstance(slug, str) else None
         if d is None or not d["themen"]:
-            raise ValueError(f"Das Projekt „{slug}“ gibt es nicht oder es hat noch keinen Inhalt.")
+            raise ValueError(tx("Das Projekt „{slug}“ gibt es nicht oder es hat noch keinen Inhalt.", slug=slug))
 
     try:
         ausgenommen = [a if isinstance(a, Themenverweis) else Themenverweis.model_validate(a)
                        for a in daten.get("ausgenommen") or []]
     except ValidationError:
-        raise ValueError("Die ausgenommenen Themen sind ungültig.") from None
+        raise ValueError(tx("Die ausgenommenen Themen sind ungültig.")) from None
     lasten = lasten_der_projekte(slugs, ausgenommen)
     if not lasten:
-        raise ValueError("Alle Themen sind ausgenommen. Wähle mindestens ein Thema.")
+        raise ValueError(tx("Alle Themen sind ausgenommen. Wähle mindestens ein Thema."))
 
     for _ in range(100):
         neue_id = f"lp-{uuid.uuid4().hex[:8]}"
@@ -654,7 +659,7 @@ def anlegen(daten: Mapping) -> Lernplan:
         plan = Lernplan(id=neue_id, name=name, start=start, termin=termin, wochentage=list(wt), projekte=slugs,
                         ausgenommen=ausgenommen, erstellt=datetime.now().replace(microsecond=0))
     except ValidationError as e:
-        raise ValueError(f"Ungültige Angaben: {e.errors()[0]['msg']}") from None
+        raise ValueError(tx("Ungültige Angaben: {msg}", msg=e.errors()[0]['msg'])) from None
     plan = neu_verteilen(plan, lasten, jetzt)  # KeinLerntag (ValueError) mit deutscher Meldung
     speichern(plan)
     return plan
@@ -671,9 +676,9 @@ def erledigt_setzen(plan: Lernplan, ziel: Mapping, wert: bool) -> Lernplan:
         try:
             tag = roh if isinstance(roh, date) else date.fromisoformat(str(roh))
         except ValueError:
-            raise ValueError("Das Datum ist ungültig (JJJJ-MM-TT).") from None
+            raise ValueError(tx("Das Datum ist ungültig (JJJJ-MM-TT).")) from None
         if tag not in lerntage(plan.start, plan.termin, plan.wochentage, plan.start):
-            raise ValueError("Dieser Tag ist kein Lerntag des Plans.")
+            raise ValueError(tx("Dieser Tag ist kein Lerntag des Plans."))
         rest = [d for d in plan.wiederholung_erledigt if d != tag]
         return plan.model_copy(update={"wiederholung_erledigt": sorted(rest + [tag]) if wert else rest})
 
@@ -681,13 +686,13 @@ def erledigt_setzen(plan: Lernplan, ziel: Mapping, wert: bool) -> Lernplan:
         projekt, thema_id = ziel["projekt"], ziel["thema_id"]
         von, bis = ziel["von"], ziel["bis"]
     except KeyError:
-        raise ValueError("Angaben unvollständig: projekt, thema_id, von und bis oder wiederholung.") from None
+        raise ValueError(tx("Angaben unvollständig: projekt, thema_id, von und bis oder wiederholung.")) from None
     if isinstance(von, bool) or isinstance(bis, bool) or not isinstance(von, int) or not isinstance(bis, int):
-        raise ValueError("von und bis müssen ganze Zahlen sein.")
+        raise ValueError(tx("von und bis müssen ganze Zahlen sein."))
     stueck = next((z for z in plan.zuordnung
                    if (z.projekt, z.thema_id, z.von, z.bis) == (projekt, thema_id, von, bis)), None)
     if stueck is None:
-        raise ValueError("Dieses Thema steht nicht im Plan.")
+        raise ValueError(tx("Dieses Thema steht nicht im Plan."))
     rest = [e for e in plan.erledigt if (e.projekt, e.thema_id, e.von, e.bis) != (projekt, thema_id, von, bis)]
     if wert:
         rest.append(Erledigt(projekt=projekt, thema_id=thema_id, von=von, bis=bis))
@@ -709,9 +714,9 @@ def aendern(id: str, daten: Mapping) -> Lernplan | None:
     if "name" in daten:
         name = str(daten.get("name") or "").strip()
         if not name:
-            raise ValueError("Der Name darf nicht leer sein.")
+            raise ValueError(tx("Der Name darf nicht leer sein."))
         if len(name) > 60:
-            raise ValueError("Der Name darf höchstens 60 Zeichen lang sein.")
+            raise ValueError(tx("Der Name darf höchstens 60 Zeichen lang sein."))
         update["name"] = name
 
     def datum(wert, was: str) -> date:
@@ -720,38 +725,38 @@ def aendern(id: str, daten: Mapping) -> Lernplan | None:
         try:
             return date.fromisoformat(str(wert))
         except ValueError:
-            raise ValueError(f"{was} ist kein gültiges Datum (JJJJ-MM-TT).") from None
+            raise ValueError(tx("{was} ist kein gültiges Datum (JJJJ-MM-TT).", was=was)) from None
 
     termin, start = plan.termin, plan.start
     if "termin" in daten:
-        termin = datum(daten["termin"], "Der Prüfungstermin")
+        termin = datum(daten["termin"], tx("Der Prüfungstermin"))
         if termin != plan.termin and termin <= jetzt:
-            raise ValueError("Der Prüfungstermin muss in der Zukunft liegen.")
+            raise ValueError(tx("Der Prüfungstermin muss in der Zukunft liegen."))
         update["termin"] = termin
     if "start" in daten:
-        start = jetzt if daten["start"] in (None, "") else datum(daten["start"], "Das Startdatum")
+        start = jetzt if daten["start"] in (None, "") else datum(daten["start"], tx("Das Startdatum"))
         update["start"] = start
     if start >= termin:
-        raise ValueError("Das Startdatum muss vor dem Prüfungstermin liegen.")
+        raise ValueError(tx("Das Startdatum muss vor dem Prüfungstermin liegen."))
 
     if "wochentage" in daten:
         wt = daten["wochentage"]
         if not isinstance(wt, (list, tuple)) or not wt:
-            raise ValueError("Wähle mindestens einen Wochentag.")
+            raise ValueError(tx("Wähle mindestens einen Wochentag."))
         if any(isinstance(d, bool) or not isinstance(d, int) or not 0 <= d <= 6 for d in wt) \
                 or len(set(wt)) != len(wt):
-            raise ValueError("Die Wochentage müssen verschiedene Zahlen von 0 (Montag) bis 6 (Sonntag) sein.")
+            raise ValueError(tx("Die Wochentage müssen verschiedene Zahlen von 0 (Montag) bis 6 (Sonntag) sein."))
         update["wochentage"] = list(wt)
 
     slugs = list(plan.projekte)
     if "projekte" in daten:
         slugs = list(dict.fromkeys(daten.get("projekte") or []))
         if not slugs:
-            raise ValueError("Wähle mindestens ein Projekt.")
+            raise ValueError(tx("Wähle mindestens ein Projekt."))
         for slug in slugs:
             d = _projekt_daten(slug) if isinstance(slug, str) else None
             if d is None or not d["themen"]:
-                raise ValueError(f"Das Projekt „{slug}“ gibt es nicht oder es hat noch keinen Inhalt.")
+                raise ValueError(tx("Das Projekt „{slug}“ gibt es nicht oder es hat noch keinen Inhalt.", slug=slug))
         update["projekte"] = slugs
 
     ausgenommen = list(plan.ausgenommen)
@@ -760,20 +765,20 @@ def aendern(id: str, daten: Mapping) -> Lernplan | None:
             ausgenommen = [a if isinstance(a, Themenverweis) else Themenverweis.model_validate(a)
                            for a in daten.get("ausgenommen") or []]
         except ValidationError:
-            raise ValueError("Die ausgenommenen Themen sind ungültig.") from None
+            raise ValueError(tx("Die ausgenommenen Themen sind ungültig.")) from None
     ausgenommen = [a for a in ausgenommen if a.projekt in slugs]  # Verweise auf entfernte Projekte fallen weg
     update["ausgenommen"] = ausgenommen
 
     try:
         neu = Lernplan.model_validate({**plan.model_dump(), **update})
     except ValidationError as e:
-        raise ValueError(f"Ungültige Angaben: {e.errors()[0]['msg']}") from None
+        raise ValueError(tx("Ungültige Angaben: {msg}", msg=e.errors()[0]['msg'])) from None
 
     verteilung = ("termin", "start", "wochentage", "projekte", "ausgenommen")
     if any(getattr(neu, f) != getattr(plan, f) for f in verteilung):
         lasten = lasten_der_projekte(slugs, ausgenommen)
         if not lasten:
-            raise ValueError("Alle Themen sind ausgenommen. Wähle mindestens ein Thema.")
+            raise ValueError(tx("Alle Themen sind ausgenommen. Wähle mindestens ein Thema."))
         neu = neu_verteilen(neu, lasten, jetzt)  # KeinLerntag (ValueError) mit deutscher Meldung
     if neu != plan:
         speichern(neu)

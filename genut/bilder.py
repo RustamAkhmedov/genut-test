@@ -8,9 +8,11 @@ from pathlib import Path
 from PIL import Image, ImageOps
 
 try:
-    import pillow_heif
-
-    pillow_heif.register_heif_opener()
+    try:
+        from pi_heif import register_heif_opener
+    except ImportError:      # Python 3.15 und neuer, siehe pyproject.toml
+        from pillow_heif import register_heif_opener
+    register_heif_opener()
 except ImportError:  # HEIC dann nicht verfügbar
     pass
 

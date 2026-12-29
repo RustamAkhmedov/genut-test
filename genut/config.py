@@ -10,6 +10,8 @@ import threading
 import tomllib
 from pathlib import Path
 
+from .sprache import tx
+
 WURZEL = Path(__file__).resolve().parent.parent
 PAKET = Path(__file__).resolve().parent
 
@@ -21,14 +23,16 @@ STANDARD = {
     "ollama": {"url": "http://localhost:11434", "modell": "gemma3:4b"},
     "openai": {"base_url": "", "modell": "", "schluessel_datei": ""},   # Schul-KI (006), siehe waehlen()
     "pages": {"aktiv": False, "repo_pfad": "", "basis_url": ""},
-    "funktionen": {"lernplan": True, "pruefung": "auto", "ki_einrichtung": True, "austausch": True,
-                    "anbieter": True, "lernraum": True},
+    "funktionen": {"lernplan": True, "wiederholung": True, "arbeitsblatt": True, "pruefung": "auto",
+                   "ki_einrichtung": True, "austausch": True, "anbieter": True, "lernraum": True},
     # Feature 010: Aussehen der App, Standards für neue Projekte, Geduld bei langen Vorgängen
     "aussehen": {"schema": "terrakotta", "modus": "auto", "schrift": "normal", "lernseiten": "fach"},
     "standards": {"quiz_pro_thema": 5, "karten": "auto", "probeaufgaben_pro_thema": 2, "erklaerstil": "knapp",
                   "max_korrekturrunden": 3, "farbschema": "standard"},
     "vorgaenge": {"geduld": "normal"},
-    "app": {"rolle": "lernen"},   # Feature 016: „unterrichten“ zeigt auf der Startseite „Unterricht starten“
+    # rolle (016): „unterrichten“ zeigt auf der Startseite „Unterricht starten“. sprache (017): de | en, leer = noch nicht
+    # festgelegt (genut/sprache.py: festlegen)
+    "app": {"rolle": "lernen", "sprache": ""},
     # Feature 015: Hinweis auf neue Versionen. Die Adressen stehen nur hier, damit alte config.toml sie nicht festhalten.
     "aktualisierung": {"pruefen": True, "seite": "https://rustamakhmedov.github.io/genut-test/download.html",
                        "quelle": "https://api.github.com/repos/RustamAkhmedov/genut-test/releases/latest"},
@@ -214,7 +218,8 @@ def _wert_setzen(abschnitt: str, schluessel: str, wert: str | int | bool | list[
     neu = _ersetzt(text, abschnitt, schluessel, _wert_toml(wert))
     # Schreibweisen wie `modell = { … }` kann _ersetzt nicht ändern: dann lieber nichts schreiben
     if _im_pfad(_als_toml(neu) or {}, abschnitt).get(schluessel) != wert:
-        raise ValueError(f"[{abschnitt}] {schluessel} lässt sich in {pfad.name} nicht automatisch ändern")
+        raise ValueError(tx("[{abschnitt}] {schluessel} lässt sich in {name} nicht automatisch ändern",
+                            abschnitt=abschnitt, schluessel=schluessel, name=pfad.name))
     _atomar_schreiben(pfad, neu.encode("utf-8"))
 
 
@@ -302,7 +307,8 @@ def abschnitt_entfernen(abschnitt: str) -> None:
             return
         daten = _als_toml(neu)
         if daten is None or _im_pfad(daten, abschnitt):
-            raise ValueError(f"[{abschnitt}] lässt sich in {pfad.name} nicht automatisch entfernen")
+            raise ValueError(tx("[{abschnitt}] lässt sich in {name} nicht automatisch entfernen",
+                                abschnitt=abschnitt, name=pfad.name))
         fd, tmp = tempfile.mkstemp(dir=pfad.parent, prefix=f".{pfad.name}.")
         try:
             with os.fdopen(fd, "wb") as f:

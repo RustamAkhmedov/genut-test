@@ -143,6 +143,57 @@ def test_programm_endet_sofort_der_ersatzweg(aufbau):
     assert raum.fehler["art"] == "netz" and time.monotonic() - start < 5   # nicht die Frist abwarten
 
 
+def _meldungen(caplog) -> list[str]:
+    return [r.getMessage() for r in caplog.records if r.name == "genut.lernraum"]
+
+
+def test_grund_steht_im_protokoll(aufbau, caplog):
+    raum, _ = aufbau("endet")
+    _warten(lambda: raum.zustand == "fehler")
+    assert _meldungen(caplog) == ["Tunnel: netz (Programm beendet, Code 1)"]   # nie die Ausgabe selbst
+
+
+def test_zu_viele_raeume_aus_diesem_netz(aufbau, caplog):
+    raum, _ = aufbau("limit")
+    _warten(lambda: raum.zustand == "fehler", 6)
+    assert raum.fehler["art"] == "limit"
+    assert _meldungen(caplog) == ["Tunnel: limit (Cloudflare antwortet mit Status 429)"]
+
+
+def _abbruch_dann_limit(aufbau, monkeypatch):
+    raum, _ = aufbau("faellt_um")
+    _warten(raum.laeuft)
+    monkeypatch.setenv("GENUT_ATTRAPPE", "limit")
+    _warten(lambda: raum.fehler)
+    assert raum.fehler["art"] == "limit" and raum.laeuft() and raum.getrennt
+    monkeypatch.setenv("GENUT_ATTRAPPE", "gut")
+    return raum, raum.adresse
+
+
+def test_bei_sperre_selten_neu_versuchen(aufbau, monkeypatch):
+    monkeypatch.setattr(tunnel, "LIMIT_PAUSE_S", 2)
+    monkeypatch.setattr(tunnel, "NETZWECHSEL_S", 0.05)
+    raum, alt = _abbruch_dann_limit(aufbau, monkeypatch)
+    time.sleep(1)   # mit den üblichen Pausen (hier 0,1 s) wäre er längst zurück
+    assert raum.getrennt and raum.adresse == alt
+    _warten(lambda: raum.adresse != alt)
+    assert raum.fehler is None and not raum.getrennt
+
+
+def test_bei_sperre_sofort_weiter_im_neuen_netz(aufbau, monkeypatch):
+    """Die Sperre gilt dem Internetanschluss: Wechselt der Laptop in den Hotspot, geht es gleich weiter."""
+    monkeypatch.setattr(tunnel, "LIMIT_PAUSE_S", 600)
+    monkeypatch.setattr(tunnel, "NETZWECHSEL_S", 0.05)
+    netz = ["192.168.1.50"]
+    monkeypatch.setattr(tunnel, "netz_adresse", lambda: netz[0])
+    raum, alt = _abbruch_dann_limit(aufbau, monkeypatch)
+    netz[0] = None   # beim Wechseln kurz ohne Netz
+    time.sleep(0.5)
+    assert raum.getrennt
+    netz[0] = "10.20.30.4"
+    _warten(lambda: raum.adresse != alt)
+
+
 def test_programm_startet_nicht(aufbau, monkeypatch):
     monkeypatch.setattr(tunnel, "_befehl", lambda _: ["/gibt/es/nicht"])
     raum, _ = aufbau()

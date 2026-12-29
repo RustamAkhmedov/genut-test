@@ -11,7 +11,6 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"regexp"
 	"runtime"
 	"strconv"
 	"strings"
@@ -24,21 +23,12 @@ import (
 
 // Ereignis ist eine Zeile des Protokolls, schon geprüft und zerlegt.
 type Ereignis struct {
-	Art      string // SCHRITT, FORTSCHRITT, INFO, OK, WARN, LOG, FRAGE, EINGABE, WAHL, BROWSER, LINK, WARTEN, WARTEN_ENDE
+	Art      string // SCHRITT, FORTSCHRITT, INFO, OK, WARN, LOG, FRAGE, BROWSER
 	ID       string
 	Text     string
 	Standard string
 	Prozent  int // -1 = unbekannt
-	Sekunden int
-	Geheim   bool
 	Adresse  string
-	Optionen []Option
-}
-
-// Option einer WAHL.
-type Option struct {
-	Wert string `json:"wert"`
-	Text string `json:"text"`
 }
 
 // Fehler, die der Ablauf unterscheiden muss.
@@ -59,7 +49,7 @@ type Ergebnis struct {
 type Lauf struct {
 	mu    sync.Mutex
 	ein   io.WriteCloser
-	offen *Ereignis // Frage bzw. Warten, auf das noch eine Antwort fehlt
+	offen *Ereignis // Frage, auf die noch eine Antwort fehlt
 }
 
 // Befehl startet das Skript im Ordner; Tests setzen einen eigenen.
@@ -221,22 +211,14 @@ func (l *Lauf) schliessen() {
 	_ = l.ein.Close()
 }
 
-// merken verfolgt, was gerade offen ist. Jedes WARTEN bekommt genau eine Schlussantwort.
+// merken verfolgt, was gerade offen ist.
 func (l *Lauf) merken(e Ereignis) {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	switch e.Art {
-	case "FRAGE", "EINGABE", "WAHL", "WARTEN":
+	if e.Art == "FRAGE" {
+		l.mu.Lock()
+		defer l.mu.Unlock()
 		l.offen = &e
-	case "WARTEN_ENDE":
-		if l.offen != nil && l.offen.Art == "WARTEN" && l.offen.ID == e.ID {
-			_, _ = io.WriteString(l.ein, "ok\n")
-		}
-		l.offen = nil
 	}
 }
-
-var codeForm = regexp.MustCompile(`^[A-Za-z0-9._~#-]+$`)
 
 // Antworten prüft den Wert gegen die offene Frage und schreibt ihn an das Setup.
 func (l *Lauf) Antworten(id, wert string) error {
@@ -245,33 +227,10 @@ func (l *Lauf) Antworten(id, wert string) error {
 	if l.offen == nil || l.offen.ID != id {
 		return ErrPasstNicht
 	}
-	if len(wert) > 4096 || strings.ContainsFunc(wert, unicode.IsControl) {
+	if wert != "j" && wert != "n" && wert != "" {
 		return ErrWert
 	}
-	bleibtOffen := false
-	switch l.offen.Art {
-	case "FRAGE":
-		if wert != "j" && wert != "n" && wert != "" {
-			return ErrWert
-		}
-	case "WAHL":
-		gueltig := wert == ""
-		for _, o := range l.offen.Optionen {
-			gueltig = gueltig || o.Wert == wert
-		}
-		if !gueltig {
-			return ErrWert
-		}
-	case "WARTEN":
-		if code, ok := strings.CutPrefix(wert, "code "); ok && codeForm.MatchString(code) {
-			bleibtOffen = true
-		} else if wert != "abbruch" {
-			return ErrWert
-		}
-	}
-	if !bleibtOffen {
-		l.offen = nil
-	}
+	l.offen = nil
 	_, err := io.WriteString(l.ein, wert+"\n")
 	return err
 }
@@ -294,8 +253,7 @@ func zerlegen(f []string, zeile string) Ereignis {
 		return ""
 	}
 	e := Ereignis{Art: f[0], ID: feld(1), Prozent: -1}
-	genug := map[string]int{"SCHRITT": 3, "FORTSCHRITT": 3, "INFO": 2, "OK": 2, "WARN": 2, "LOG": 2, "FRAGE": 4, "EINGABE": 4, "WAHL": 5,
-		"BROWSER": 2, "LINK": 3, "WARTEN": 4, "WARTEN_ENDE": 2}[e.Art]
+	genug := map[string]int{"SCHRITT": 3, "FORTSCHRITT": 3, "INFO": 2, "OK": 2, "WARN": 2, "LOG": 2, "FRAGE": 4, "BROWSER": 2}[e.Art]
 	if genug == 0 || len(f) < genug {
 		return Ereignis{Art: "LOG", Text: sauber(zeile)}
 	}
@@ -311,24 +269,12 @@ func zerlegen(f []string, zeile string) Ereignis {
 		e.ID, e.Text = "", feld(1)
 	case "FRAGE":
 		e.Standard, e.Text = feld(2), feld(3)
-	case "EINGABE":
-		e.Geheim, e.Text = feld(2) != "offen", feld(3)
-	case "WAHL":
-		e.Standard, e.Text = feld(2), feld(3)
-		for _, o := range strings.Split(f[4], "\x1f") {
-			if wert, text, ok := strings.Cut(o, "="); ok {
-				e.Optionen = append(e.Optionen, Option{sauber(wert), sauber(text)})
-			}
-		}
-	case "BROWSER", "LINK":
+	case "BROWSER":
 		u, err := url.Parse(feld(1))
 		if err != nil || u.Scheme != "https" || u.Host == "" || u.User != nil {
 			return Ereignis{Art: "LOG", Text: "Adresse verworfen: " + feld(1)}
 		}
-		e.ID, e.Adresse, e.Text = "", u.String(), feld(2)
-	case "WARTEN":
-		e.Sekunden, _ = strconv.Atoi(feld(2))
-		e.Text = feld(3)
+		e.ID, e.Adresse = "", u.String()
 	}
 	return e
 }

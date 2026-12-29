@@ -1,10 +1,13 @@
 """Schnittstelle nach außen (specs/016-lernraum/contracts/raum.md): feste Routen, Geheimnis, Grenzen, Beitritt."""
+import json
 import re
+import subprocess
 from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 from starlette.testclient import TestClient
 
+from genut.config import node_befehl
 from genut.funktionen.lernraum import raum_app as modul
 from genut.funktionen.lernraum.raum_app import raum_app
 from genut.funktionen.lernraum.zustand import DA_S, Raum
@@ -52,6 +55,9 @@ def test_keine_route_von_genut_erreichbar(raum):
         for vor in ("", f"/r/{raum.geheimnis}"):
             if vor and (methode, pfad) in {("GET", "/"), ("HEAD", "/")}:
                 continue   # die Raumseite selbst
+            if vor and (methode, pfad) == ("GET", "/texte.js"):   # der Raum hat eine eigene Datei dieses Namens
+                assert k.get(vor + pfad).content == (modul.OBERFLAECHE / "texte.js").read_bytes()
+                continue
             r = k.request(methode, vor + pfad, headers={"X-Genut": "1"})
             assert r.status_code == 404, (methode, vor + pfad)
             if methode != "HEAD":
@@ -125,6 +131,20 @@ def test_raumseite(k):
     assert k.get("texte.js").headers["content-type"].startswith("text/javascript")
     css = k.get("raum.css")
     assert css.headers["content-type"].startswith("text/css") and "--accent:" in css.text
+
+
+def test_raumtexte_haben_je_sprache_dieselben_schluessel():
+    """`EN` ist bis 017 T035 leer; danach fehlt kein Text und keiner ist übrig, auch nicht in `schluss` und `fehler`."""
+    quelle = (modul.OBERFLAECHE / "texte.js").read_text(encoding="utf-8")
+    skript = quelle.replace("export ", "") + """
+const namen = (o, vor = '') => Object.entries(o).flatMap(([k, w]) => (
+  w && typeof w === 'object' && !Array.isArray(w) ? namen(w, `${vor}${k}.`) : [`${vor}${k}:${typeof w}`])).sort();
+console.log(JSON.stringify([namen(DE), namen(EN)]));"""
+    aus = subprocess.run([node_befehl(), "--input-type=module", "-e", skript], capture_output=True, text=True, encoding="utf-8",
+                         timeout=30)
+    assert aus.returncode == 0, aus.stderr
+    de, en = json.loads(aus.stdout)
+    assert len(de) >= 70 and en in ([], de)
 
 
 def test_gepackt_wenn_erlaubt(k):

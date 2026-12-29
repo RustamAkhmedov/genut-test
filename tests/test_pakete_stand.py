@@ -1,7 +1,8 @@
-"""Überspringen von `pip install` und `npm ci` bei einem Update (genut/pakete_stand.py)."""
+"""Überspringen von `pip install` bei einem Update und Prüfung des Mitgebrachten (genut/pakete_stand.py)."""
 from __future__ import annotations
 
-import json
+import sys
+import hashlib
 
 import pytest
 
@@ -19,12 +20,7 @@ def fehlt():
 @pytest.fixture
 def wurzel(tmp_path, monkeypatch, fehlt):
     (tmp_path / "pyproject.toml").write_text(PYPROJECT.format(v="0.4.6", d='"fastapi>=0.1", "python-pptx>=1"'), encoding="utf-8")
-    (tmp_path / "package.json").write_text('{"dependencies": {"mermaid": "1", "sql.js": "1"}}', encoding="utf-8")
-    (tmp_path / "package-lock.json").write_text("{}", encoding="utf-8")
     (tmp_path / ".venv").mkdir()
-    for n in ("mermaid", "sql.js"):
-        (tmp_path / "node_modules" / n).mkdir(parents=True)
-        (tmp_path / "node_modules" / n / "package.json").write_text("{}", encoding="utf-8")
 
     def version(name):
         if name in fehlt:
@@ -35,49 +31,74 @@ def wurzel(tmp_path, monkeypatch, fehlt):
     return tmp_path
 
 
-@pytest.mark.parametrize("art", ["python", "node"])
-def test_erst_nach_dem_merken(wurzel, art):
-    assert not ps.passt(art, wurzel)
-    ps.merken(art, wurzel)
-    assert ps.passt(art, wurzel)
+def test_erst_nach_dem_merken(wurzel):
+    assert not ps.passt(wurzel)
+    ps.merken(wurzel)
+    assert ps.passt(wurzel)
 
 
 def test_neue_versionsnummer_allein_installiert_nichts(wurzel):
-    ps.merken("python", wurzel)
+    ps.merken(wurzel)
     (wurzel / "pyproject.toml").write_text(PYPROJECT.format(v="0.4.7", d='"python-pptx>=1", "fastapi>=0.1"'), encoding="utf-8")
-    assert ps.passt("python", wurzel)
+    assert ps.passt(wurzel)
 
 
 def test_neues_python_paket(wurzel):
-    ps.merken("python", wurzel)
+    ps.merken(wurzel)
     (wurzel / "pyproject.toml").write_text(PYPROJECT.format(v="0.4.6", d='"fastapi>=0.1"'), encoding="utf-8")
-    assert not ps.passt("python", wurzel)
+    assert not ps.passt(wurzel)
 
 
 @pytest.mark.parametrize("weg", ["genut", "python-pptx"])
 def test_python_paket_fehlt(wurzel, fehlt, weg):
-    ps.merken("python", wurzel)
+    ps.merken(wurzel)
     fehlt.add(weg)
-    assert not ps.passt("python", wurzel)
+    assert not ps.passt(wurzel)
 
 
-def test_node_geaendert_oder_unvollstaendig(wurzel):
-    ps.merken("node", wurzel)
-    (wurzel / "package-lock.json").write_text(json.dumps({"neu": 1}), encoding="utf-8")
-    assert not ps.passt("node", wurzel)
-    ps.merken("node", wurzel)
-    (wurzel / "node_modules" / "sql.js" / "package.json").unlink()
-    assert not ps.passt("node", wurzel)
+def test_nur_was_fuer_dieses_python_gilt():
+    v = "%d.%d" % sys.version_info[:2]
+    assert ps.gebraucht(["a>=1", f'b>=2; python_version < "{v}"', f'c>=3; python_version >= "{v}"']) == ["a", "c"]
 
 
 def test_verschobener_ordner(wurzel, tmp_path_factory):
-    ps.merken("python", wurzel)
+    ps.merken(wurzel)
     neu = tmp_path_factory.mktemp("x") / "genut"
     wurzel.rename(neu)
-    assert not ps.passt("python", neu)
+    assert not ps.passt(neu)
+
+
+@pytest.fixture
+def mitgebracht(wurzel, monkeypatch):
+    def stand(**anders):
+        werte = {"system": "linux", "arch": "x64", "pakete": hashlib.sha256(b"fastapi>=0.1\0python-pptx>=1").hexdigest(), **anders}
+        (wurzel / ps.STAND).parent.mkdir(parents=True, exist_ok=True)
+        (wurzel / ps.STAND).write_text("".join(f"{k}={v}\n" for k, v in werte.items()), encoding="utf-8")
+
+    monkeypatch.setattr(ps, "rechner", lambda: ("linux", "x64"))
+    monkeypatch.setattr(ps, "PROBE", ("json",))
+    stand()
+    return stand
+
+
+def test_mitgebracht_passt(wurzel, mitgebracht):
+    assert ps.mitgebracht(wurzel) == ""
+
+
+@pytest.mark.parametrize("anders", [{"system": "macos"}, {"arch": "arm64"}, {"pakete": "x"}])
+def test_mitgebracht_fuer_etwas_anderes(wurzel, mitgebracht, anders):
+    mitgebracht(**anders)
+    assert ps.mitgebracht(wurzel)
+
+
+def test_mitgebracht_laeuft_hier_nicht(wurzel, mitgebracht, monkeypatch):
+    monkeypatch.setattr(ps, "PROBE", ("gibt_es_nicht",))
+    assert "gibt_es_nicht" in ps.mitgebracht(wurzel)
+    (wurzel / ps.STAND).unlink()
+    assert ps.mitgebracht(wurzel)
 
 
 def test_aufruf(wurzel, monkeypatch):
     monkeypatch.chdir(wurzel)
-    assert ps.main(["pruefen", "node"]) == 1 and ps.main(["merken", "node"]) == 0 and ps.main(["pruefen", "node"]) == 0
-    assert ps.main([]) == 2 and ps.main(["pruefen", "ruby"]) == 2
+    assert ps.main(["pruefen"]) == 1 and ps.main(["merken"]) == 0 and ps.main(["pruefen"]) == 0
+    assert ps.main([]) == 2 and ps.main(["pruefen", "node"]) == 2 and ps.main(["mitgebracht"]) == 1

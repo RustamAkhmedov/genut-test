@@ -15,6 +15,7 @@ import httpx
 from ...modelle import netz
 from ...modelle.anbieter_vorlagen import Vorlage
 from .fehler import Fehler
+from ...sprache import tx
 
 TIMEOUT = 15   # s je Abfrage
 MAX_MODELLE = 2000
@@ -117,11 +118,11 @@ def laden(vorlage: Vorlage, url: str, schluessel: str | None) -> dict:
     try:
         r = netz.get(f"{url}/models", params=params, headers=_kopf(schluessel), timeout=TIMEOUT)
     except httpx.HTTPError:
-        raise Fehler(503, "LM Studio läuft nicht" if vorlage.lokal else f"Keine Verbindung zu {vorlage.name}") from None
+        raise Fehler(503, tx("LM Studio läuft nicht") if vorlage.lokal else tx("Keine Verbindung zu {name}", name=vorlage.name)) from None
     if r.status_code in (401, 403):
-        raise Fehler(400, "Der Schlüssel wird nicht angenommen")
+        raise Fehler(400, tx("Der Schlüssel wird nicht angenommen"))
     if r.status_code == 402:
-        raise Fehler(402, "Beim Anbieter ist kein Guthaben")
+        raise Fehler(402, tx("Beim Anbieter ist kein Guthaben"))
     eintraege = _liste(_json(r), "data", "models") if r.status_code < 400 else []
     ids = list(dict.fromkeys(e["id"] for e in eintraege if isinstance(e.get("id"), str) and e["id"].strip()))
     if not ids:

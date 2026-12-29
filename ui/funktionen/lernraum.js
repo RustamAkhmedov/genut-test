@@ -1,6 +1,7 @@
 // Modul „lernraum“ (Feature 016): Seite der Lehrperson unter #/unterricht (specs/016-lernraum/contracts/lokal.md).
 // Der Stand kommt aus Abfragen, die nur geänderte Abschnitte liefern. Namen und Dateinamen sind fremd: nur textContent.
 import { T } from './lernraum_texte.js';
+import { vergleiche } from '../sprache.js?v=18';
 import { fragenStart, fragenBlock, fragenFuellen, fruehere, auswertungSeite } from './lernraum_fragen.js';
 import { chatStart, chatAnwenden, chatBlock, chatFuellen, chatUngelesen } from './lernraum_chat.js';
 import { verbindenStart } from './lernraum_verbinden.js';
@@ -34,7 +35,7 @@ const knopf = (text, klick, klasse = '') => {
   return b;
 };
 const laeuft = () => ['offen', 'abgesperrt'].includes(S.raum?.zustand);
-const anzahlDa = () => S.teilnehmer.filter((t) => t.da).length;
+const anzahlDa = () => S.teilnehmer.filter((tn) => tn.da).length;
 
 /* ---------------- Stand ---------------- */
 async function holen() {
@@ -227,27 +228,27 @@ function raumFuellen(d) {
     q('.lr-sperre').textContent = zu ? T.aufsperren : T.absperren;
     q('.lr-qr img').src = r.qr;
     q('.lr-link').value = r.link;
-    const texte = [r.getrennt && T.getrennt, !r.getrennt && r.adresse_neu && T.adresseNeu, r.weg === 'wlan' && T.wlanHinweis].filter(Boolean);
-    q('.lr-meldungen').replaceChildren(...texte.map((t) => { const b = el('div', 'hinweis-box', t); b.setAttribute('role', 'status'); return b; }));
+    const texte = [r.getrennt && (r.fehler?.art === 'limit' ? T.getrenntLimit : T.getrennt), !r.getrennt && r.adresse_neu && T.adresseNeu, r.weg === 'wlan' && T.wlanHinweis].filter(Boolean);
+    q('.lr-meldungen').replaceChildren(...texte.map((text) => { const b = el('div', 'hinweis-box', text); b.setAttribute('role', 'status'); return b; }));
     const g = document.querySelector('.lr-gross');
     if (g) { g.querySelector('img').src = r.qr; g.querySelector('.lr-gross-link').textContent = r.link; }
   }
   if (d.teilnehmer) {
     q('.lr-zahl').textContent = anzahlDa() || '';
-    q('.lr-klasse').replaceChildren(...(S.teilnehmer.length ? S.teilnehmer.map((t) => {
-      const li = el('li', t.da ? '' : 'weg');
-      li.append(el('span', 'lr-name', t.name));
-      if (!t.da) li.append(el('span', 'klein muted', T.weg));
-      const s = knopf(T.stumm, async () => { await H.api('POST', `/lernraum/teilnehmer/${t.id}/stumm`, { an: !t.stumm }); await auffrischen(); },
-        `klein leise${t.stumm ? ' lr-stumm' : ''}`);
-      s.setAttribute('aria-pressed', String(t.stumm));
-      s.setAttribute('aria-label', T.stummName(t.name)); s.title = T.stummTitel;
+    q('.lr-klasse').replaceChildren(...(S.teilnehmer.length ? S.teilnehmer.map((tn) => {
+      const li = el('li', tn.da ? '' : 'weg');
+      li.append(el('span', 'lr-name', tn.name));
+      if (!tn.da) li.append(el('span', 'klein muted', T.weg));
+      const s = knopf(T.stumm, async () => { await H.api('POST', `/lernraum/teilnehmer/${tn.id}/stumm`, { an: !tn.stumm }); await auffrischen(); },
+        `klein leise${tn.stumm ? ' lr-stumm' : ''}`);
+      s.setAttribute('aria-pressed', String(tn.stumm));
+      s.setAttribute('aria-label', T.stummName(tn.name)); s.title = T.stummTitel;
       const b = knopf(T.entfernen, async () => {
-        if (!await H.frage(T.entfernenFrage(t.name), `<p>${H.esc(T.entfernenText)}</p>`, T.entfernen, true)) return;
-        await H.api('POST', `/lernraum/teilnehmer/${t.id}/entfernen`);
+        if (!await H.frage(T.entfernenFrage(tn.name), `<p>${H.esc(T.entfernenText)}</p>`, T.entfernen, true)) return;
+        await H.api('POST', `/lernraum/teilnehmer/${tn.id}/entfernen`);
         await auffrischen();
       }, 'klein leise gefahr');
-      b.setAttribute('aria-label', `${t.name} ${T.entfernen.toLowerCase()}`);
+      b.setAttribute('aria-label', T.entfernenName(tn.name));
       li.append(s, b);
       return li;
     }) : [el('li', 'muted', T.niemand)]));
@@ -284,7 +285,7 @@ function freigebenBauen() {
   }, 'primary');
   los.disabled = true;
   H.api('GET', '/projekte').then((alle) => {
-    const fertig = alle.filter((p) => p.hat_seite).sort((a, b) => a.name.localeCompare(b.name, 'de'));
+    const fertig = alle.filter((p) => p.hat_seite).sort((a, b) => vergleiche(a.name, b.name));
     if (!fertig.length) return;
     wahl.replaceChildren(...fertig.map((p) => { const o = el('option', null, p.name); o.value = p.slug; return o; }));
     wahl.disabled = los.disabled = false;

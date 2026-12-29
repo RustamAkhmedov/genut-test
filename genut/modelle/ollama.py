@@ -7,6 +7,8 @@ import httpx
 
 from . import lauf, netz
 from .base import ModellFehler, anhang_hinweis, b64, bild_hinweis_einsetzen, json_aus_text
+from .. import sprache
+from ..sprache import tx
 
 TIMEOUT = 1800
 
@@ -30,12 +32,12 @@ class Ollama:
         try:
             r = netz.post(self.url, json=body, timeout=TIMEOUT)
         except httpx.TimeoutException as e:
-            raise ModellFehler(f"Ollama antwortet nicht ({self.url}): {e}", art="zeit") from e
+            raise ModellFehler(tx("Ollama antwortet nicht ({url}): {grund}", url=self.url, grund=sprache.roh(e)), art="zeit") from e
         except httpx.HTTPError as e:
-            raise ModellFehler(f"Ollama nicht erreichbar ({self.url}): {e}", art="lokal_aus") from e
+            raise ModellFehler(tx("Ollama nicht erreichbar ({url}): {grund}", url=self.url, grund=sprache.roh(e)), art="lokal_aus") from e
         if r.status_code >= 400:
             art = "modell_fehlt" if r.status_code == 404 else None
-            raise ModellFehler(f"Ollama HTTP {r.status_code}: {r.text[:600]}", art=art)
+            raise ModellFehler(tx("Ollama HTTP {status}: {text}", status=r.status_code, text=r.text[:600]), art=art)
         daten = r.json()
         lauf.aktuell().verbrauch(daten.get("prompt_eval_count"), daten.get("eval_count"))
         return daten.get("message", {}).get("content", "")

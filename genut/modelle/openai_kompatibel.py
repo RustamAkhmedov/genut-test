@@ -17,6 +17,7 @@ import httpx
 from .. import vorgang
 from . import lauf, netz
 from .base import ModellFehler, anhang_hinweis, b64, bild_hinweis_einsetzen, json_aus_text, schema_im_prompt
+from ..sprache import tx
 
 TIMEOUT = 900   # s je Aufruf (harte Obergrenze)
 MAX_WARTEN = 60   # s, so lange wartet der Adapter höchstens auf `retry-after`
@@ -68,14 +69,16 @@ class OpenAIKompatibel:
         if schluessel:
             kopf["Authorization"] = f"Bearer {schluessel}"
         elif self.schluessel_pflicht:
-            raise ModellFehler(f"Für {self.anzeige} fehlt der Schlüssel", art="schluessel_fehlt")
+            raise ModellFehler(tx("Für {anzeige} fehlt der Schlüssel", anzeige=self.anzeige), art="schluessel_fehlt")
         return kopf
 
     def _nachricht(self, prompt: str, bilder: list[Path]) -> dict:
         if self.max_bilder is not None and len(bilder) > self.max_bilder:
             weg = len(bilder) - self.max_bilder
-            lauf.aktuell().hinweis(f"{self.anzeige} nimmt nur {self.max_bilder} Bilder pro Anfrage, "
-                                   f"{weg} {'Bild wurde' if weg == 1 else 'Bilder wurden'} weggelassen")
+            werte = {"anzeige": self.anzeige, "max": self.max_bilder, "weg": weg}
+            lauf.aktuell().hinweis(
+                tx("{anzeige} nimmt nur {max} Bilder pro Anfrage, {weg} Bild wurde weggelassen", **werte) if weg == 1 else
+                tx("{anzeige} nimmt nur {max} Bilder pro Anfrage, {weg} Bilder wurden weggelassen", **werte))
             bilder = bilder[:self.max_bilder]
         text = bild_hinweis_einsetzen(prompt, anhang_hinweis(bilder))
         if not bilder:
@@ -118,7 +121,7 @@ class OpenAIKompatibel:
         if code == 404 or _MODELL_FEHLT.search(text):
             return ModellFehler(f"{self.anzeige} HTTP {code}: {kurz}", art="modell_fehlt")
         if code == 400 and mit_bildern and "image" in text.lower():
-            return ModellFehler("Dieses Modell nimmt keine Bilder an", art="eingabe")
+            return ModellFehler(tx("Dieses Modell nimmt keine Bilder an"), art="eingabe")
         if code in (400, 422) and mit_format and _ABGELEHNT.search(text):
             return _FormatAbgelehnt(f"{self.anzeige} HTTP {code}: {kurz}")
         return ModellFehler(f"{self.anzeige} HTTP {code}: {kurz}")
@@ -126,9 +129,9 @@ class OpenAIKompatibel:
     def _netzfehler(self, e: httpx.HTTPError) -> ModellFehler:
         text = self._sicher(str(e))
         if isinstance(e, httpx.TimeoutException) and not isinstance(e, httpx.ConnectTimeout):
-            return ModellFehler(f"{self.anzeige} antwortet nicht: {text}", art="zeit")
+            return ModellFehler(tx("{name} antwortet nicht: {grund}", name=self.anzeige, grund=text), art="zeit")
         art = "lokal_aus" if self.lokal else "keine_verbindung"
-        return ModellFehler(f"{self.anzeige} nicht erreichbar: {text}", art=art)
+        return ModellFehler(tx("{name} nicht erreichbar: {grund}", name=self.anzeige, grund=text), art=art)
 
     def _aufruf(self, nachricht: dict, response_format: dict | None) -> str:
         """Eine Anfrage mit Wiederholungen bei 429/5xx; liefert den Antworttext."""
@@ -149,19 +152,20 @@ class OpenAIKompatibel:
                 break
             if r.status_code == 429 and not _GUTHABEN.search(self._fehlertext(r)):
                 if zu_viele >= 3:
-                    raise ModellFehler(f"{self.anzeige} HTTP 429: {self._sicher(self._fehlertext(r)[:600])}",
+                    raise ModellFehler(tx("{anzeige} HTTP 429: {text}",
+                                          anzeige=self.anzeige, text=self._sicher(self._fehlertext(r)[:600])),
                                        art="zu_viele_anfragen")
                 sekunden = self._retry_after(r, 10.0 * 2 ** zu_viele)
                 zu_viele += 1
-                aktuell.warten(sekunden, f"Zu viele Anfragen an {self.anzeige}, neuer Versuch in {sekunden:.0f} s")
+                aktuell.warten(sekunden, tx("Zu viele Anfragen an {anzeige}, neuer Versuch in {sekunden} s", anzeige=self.anzeige, sekunden=f"{sekunden:.0f}"))
                 continue
             if r.status_code >= 500:
                 if ueberlastet >= 2:
-                    raise ModellFehler(f"{self.anzeige} HTTP {r.status_code}: "
-                                       f"{self._sicher(self._fehlertext(r)[:600])}", art="ueberlastet")
+                    raise ModellFehler(tx("{anzeige} HTTP {status}: {text}",
+                                          anzeige=self.anzeige, status=r.status_code, text=self._sicher(self._fehlertext(r)[:600])), art="ueberlastet")
                 sekunden = 15.0 * 2 ** ueberlastet
                 ueberlastet += 1
-                aktuell.warten(sekunden, f"{self.anzeige} ist ausgelastet, neuer Versuch in {sekunden:.0f} s")
+                aktuell.warten(sekunden, tx("{anzeige} ist ausgelastet, neuer Versuch in {sekunden} s", anzeige=self.anzeige, sekunden=f"{sekunden:.0f}"))
                 continue
             raise self._fehler_fuer(r, response_format is not None, mit_bildern)
         return self._lesen(r)
@@ -172,7 +176,8 @@ class OpenAIKompatibel:
             wahl = daten["choices"][0]
             inhalt = wahl["message"].get("content")
         except (ValueError, KeyError, IndexError, TypeError, AttributeError) as e:
-            raise ModellFehler(f"{self.anzeige} lieferte keine lesbare Antwort: {self._sicher(r.text[:400])}",
+            raise ModellFehler(tx("{anzeige} lieferte keine lesbare Antwort: {text}",
+                                  anzeige=self.anzeige, text=self._sicher(r.text[:400])),
                                art="antwort_ungueltig") from e
         usage = daten.get("usage") if isinstance(daten, dict) else None
         if isinstance(usage, dict):
@@ -180,10 +185,10 @@ class OpenAIKompatibel:
         if isinstance(inhalt, list):
             inhalt = "".join(t.get("text", "") for t in inhalt if isinstance(t, dict))
         if wahl.get("finish_reason") == "length":
-            raise ModellFehler(f"{self.anzeige}: Antwort abgeschnitten (Länge erreicht) – weniger Themen auf einmal "
-                               "erzeugen", art="abgeschnitten")
+            raise ModellFehler(tx("{anzeige}: Antwort abgeschnitten (Länge erreicht) – weniger Themen auf einmal "
+                                  "erzeugen", anzeige=self.anzeige), art="abgeschnitten")
         if not isinstance(inhalt, str) or not inhalt.strip():
-            raise ModellFehler(f"{self.anzeige} lieferte eine leere Antwort", art="antwort_ungueltig")
+            raise ModellFehler(tx("{anzeige} lieferte eine leere Antwort", anzeige=self.anzeige), art="antwort_ungueltig")
         return inhalt
 
     # ---------- Schnittstelle `Modell` ----------

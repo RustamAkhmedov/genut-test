@@ -1,16 +1,15 @@
 // gen_Ut – Hinweis-Popup beim ersten Start und KI-Hinweis vor dem ersten Vorgang je KI (Feature 010, contracts/ui.md).
 // Alle Texte kommen vom Server (`GET /api/hinweise`) und gehen nur über `textContent` in die Seite (Constitution VI).
 // Den Zwang setzt der Server (409 mit `hinweis`); diese Datei sorgt dafür, dass die Person den Hinweis vorher sieht.
+import { datum, SPRACHE, t } from './sprache.js?v=18';
 
 let H = { api: null, toast: null, nachStart: async () => {} };   // nachStart(ersterStart): Rolle (016), Dialog „Deine Schule“ (014)
 
 export function hinweiseStart(helfer) { H = helfer; }
 
-const MONATE = ['Jänner', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
 /** „2026-12“ → „Dezember 2026“ */
 const stand = (geprueft) => {
-  const m = /^(\d{4})-(\d{2})$/.exec(geprueft || '');
-  return m && MONATE[+m[2] - 1] ? `${MONATE[+m[2] - 1]} ${m[1]}` : '';
+  return /^\d{4}-(0[1-9]|1[0-2])$/.test(geprueft || '') ? datum(`${geprueft}-01`, { month: 'long', year: 'numeric' }) : '';
 };
 
 const holen = () => H.api('GET', '/hinweise');
@@ -42,9 +41,9 @@ const el = (tag, klasse, text) => {
 
 /** Inhalt eines Hinweises (Titel, Absätze, Link, Stand) in `ziel` setzen. `tiefe`: 2 = Titel als h2, Absatztitel h3. */
 function inhaltFuellen(ziel, h, { titelId = null, ueberschrift = 'h2' } = {}) {
-  const t = el(ueberschrift, 'hinweis-titel', h.titel);
-  if (titelId) t.id = titelId;
-  ziel.append(t);
+  const kopf = el(ueberschrift, 'hinweis-titel', h.titel);
+  if (titelId) kopf.id = titelId;
+  ziel.append(kopf);
   for (const a of h.absaetze || []) {
     if (a.titel) ziel.append(el(ueberschrift === 'h2' ? 'h3' : 'h4', null, a.titel));
     ziel.append(el('p', null, a.text));
@@ -56,15 +55,16 @@ function inhaltFuellen(ziel, h, { titelId = null, ueberschrift = 'h2' } = {}) {
     p.append(a); ziel.append(p);
   }
   const s = stand(h.geprueft);
-  if (s) ziel.append(el('p', 'muted klein hinweis-stand', `Stand ${s}`));
+  if (s) ziel.append(el('p', 'muted klein hinweis-stand', t('Stand {datum}', { datum: s })));
 }
 
 /** Zeigt einen Dialog; liefert den `data-aktion`-Wert des gedrückten Knopfes. `knoepfe`: [{aktion, text, primaer, escape}]. */
-function zeigen(hinweise, knoepfe) {
+function zeigen(hinweise, knoepfe, oben = null) {
   const lauf = schlange.then(() => new Promise((fertig) => {
     const d = dialog();
     d.replaceChildren();
     const box = el('div', 'hinweis-fenster'), text = el('div', 'hinweis-text');
+    if (oben) box.append(oben);
     text.tabIndex = 0;   // mit den Pfeiltasten scrollbar
     hinweise.forEach((h, i) => inhaltFuellen(text, h, { titelId: i === 0 ? 'hinweisTitel' : null, ueberschrift: hinweise.length > 1 && i > 0 ? 'h3' : 'h2' }));
     const leiste = el('div', 'reihe ende hinweis-aktionen');
@@ -91,6 +91,23 @@ async function bestaetigen(h) {
   } catch (e) { H.toast(e.message, true); return false; }
 }
 
+/** Umschalter „Deutsch | English“ im ersten Fenster; `null`, solange es Englisch nicht gibt (017 T036). */
+async function sprachwahl() {
+  try { if (!('app.sprache' in (await H.api('GET', '/einstellungen')).werte)) return null; } catch (e) { return null; }
+  const wahl = el('div', 'wahl-gruppe sprachwahl');
+  wahl.setAttribute('role', 'radiogroup'); wahl.setAttribute('aria-label', 'Sprache / Language');
+  for (const [k, name] of [['de', 'Deutsch'], ['en', 'English']]) {
+    const b = el('button', 'wahl-knopf', name);
+    b.type = 'button'; b.lang = k; b.dataset.sprache = k; b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', String(k === SPRACHE));
+    b.addEventListener('click', async () => {
+      if (k === SPRACHE) return;
+      try { await H.api('PATCH', '/einstellungen', { 'app.sprache': k }); location.reload(); } catch (e) { H.toast(e.message, true); }
+    });
+    wahl.append(b);
+  }
+  return wahl;
+}
+
 let popup = null;   // läuft gerade der Starthinweis? (alle Aufträge warten darauf)
 
 async function startPopup(d) {
@@ -98,7 +115,7 @@ async function startPopup(d) {
   popup = (async () => {
     let aktuell = d;
     for (;;) {
-      await zeigen([aktuell.start], [{ aktion: 'verstanden', text: 'Verstanden', primaer: true }]);
+      await zeigen([aktuell.start], [{ aktion: 'verstanden', text: t('Verstanden'), primaer: true }], await sprachwahl());
       if (await bestaetigen(aktuell.start)) break;
       aktuell = await holen();   // z. B. veraltete Version: neu laden und noch einmal zeigen
       if (aktuell.start.bestaetigt) break;
@@ -115,12 +132,12 @@ export async function popupPruefen() {
     if (!d.start.bestaetigt) await startPopup(d);
     const erstes = !d.start.bestaetigt && !d.tour;
     await H.nachStart(erstes);
-    if (erstes) await (await import('./tour.js?v=17')).tourStarten();
+    if (erstes) await (await import('./tour.js?v=18')).tourStarten();
   } catch (e) { /* ohne Antwort des Servers kein Popup: der Server sperrt Aufträge ohnehin */ }
 }
 
 async function kiHinweis(h) {
-  const wahl = await zeigen([h], [{ aktion: 'abbrechen', text: 'Abbrechen' }, { aktion: 'verstanden', text: 'Verstanden', primaer: true }]);
+  const wahl = await zeigen([h], [{ aktion: 'abbrechen', text: t('Abbrechen') }, { aktion: 'verstanden', text: t('Verstanden'), primaer: true }]);
   if (wahl !== 'verstanden') return false;
   return bestaetigen(h);
 }
@@ -155,11 +172,11 @@ export async function hinweisNachholen(kennung) {
 
 /** Hinweis eines Moduls (`weitere`) zeigen, wenn er noch nicht bestätigt ist. `true`: bestätigt, weitermachen;
  *  `false`: Knopf `abbrechen` (Text) oder Escape, nichts gemerkt. */
-export async function hinweisModul(kennung, abbrechen = 'Abbrechen') {
+export async function hinweisModul(kennung, abbrechen = t('Abbrechen')) {
   let h;
   try { h = (await holen()).weitere?.[kennung]; } catch (e) { H.toast(e.message, true); return false; }
   if (!h || h.bestaetigt) return true;
-  const wahl = await zeigen([h], [{ aktion: 'abbrechen', text: abbrechen, escape: true }, { aktion: 'verstanden', text: 'Verstanden', primaer: true }]);
+  const wahl = await zeigen([h], [{ aktion: 'abbrechen', text: abbrechen, escape: true }, { aktion: 'verstanden', text: t('Verstanden'), primaer: true }]);
   return wahl === 'verstanden' && bestaetigen(h);
 }
 
@@ -178,5 +195,5 @@ export async function mitHinweis(fn, abbruch) {
 export async function hinweiseLesen() {
   const d = await holen();
   const module = Object.values(d.weitere || {}).filter((h) => h.absaetze?.length);
-  await zeigen([d.start, ...Object.values(d.ki), ...module], [{ aktion: 'schliessen', text: 'Schließen', primaer: true }]);
+  await zeigen([d.start, ...Object.values(d.ki), ...module], [{ aktion: 'schliessen', text: t('Schließen'), primaer: true }]);
 }

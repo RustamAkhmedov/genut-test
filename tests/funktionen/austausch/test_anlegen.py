@@ -253,3 +253,18 @@ def test_fremdes_markup_bleibt_text(paket):
     assert not re.search(r"(?:href|src)\s*=\s*[\"']?\s*javascript:", b, re.I)
     assert "<img src=x" not in b and "<script>alert" not in b
     assert len(re.findall(r"<script", b, re.I)) == len(re.findall(r"<script", a, re.I))
+
+
+def test_sprache_steht_nur_im_inhalt(paket, attrappe, projekt_mit_inhalt):
+    """Ältere genUt lehnen das Feld in `einstellungen` ab, also fehlt es im Paket; der Import liest sie aus dem Inhalt (017)."""
+    from genut.funktionen.austausch.paket import paket_bauen
+
+    m = projekt_mit_inhalt.meta()
+    m.einstellungen.sprache = "en"
+    projekt_mit_inhalt.meta_speichern(m)
+    assert set(paket_bauen(projekt_mit_inhalt)["projekt"]["einstellungen"]) == {   # die Felder von 0.4.11
+        "probeaufgaben_pro_thema", "karten", "max_korrekturrunden", "erklaerstil", "quiz_pro_thema", "farbschema"}
+    for wert, gilt in (("en", "en"), ("de", "de"), ("fr", "de")):
+        paket["inhalt"]["projekt"]["sprache"] = wert
+        p = Projekt.laden(einspielen(paket)["slug"])
+        assert p.meta().einstellungen.sprache == gilt and p.inhalt().projekt.sprache == wert

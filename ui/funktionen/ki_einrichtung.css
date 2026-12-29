@@ -1,20 +1,17 @@
 /* KI-Einrichtung (Feature 005b). Vom Modul ui/funktionen/ki_einrichtung.js selbst geladen.
  * Nutzt nur die Tokens aus ui/app.css (hell/dunkel ergibt sich daraus). Präfix ki-.
  * KLASSEN
- *  Schalter: button.ki-bereit|.ki-fehlt|.ki-problem · .ki-symbol .ki-name
+ *  KI-Auswahl: button.ki-bereit|.ki-fehlt|.ki-problem · .ki-symbol .ki-name .ki-wort
  *  Hinweis:  .ki-hinweis .ki-hinweis-symbol
  *  Dialog:   .ki-dlg .ki-dlg-box .ki-dlg-inhalt .ki-dlg-aktionen .ki-ursache .ki-liste
+ *  Auswahl:  .ki-karten .ki-karte-stand
  *  Einrichten: .ki-form .ki-eingabe .ki-fehler .ki-warnung .ki-befehl .ki-modelle .ki-modell(-kopf|-text) .ki-platz
  *  Auftrag:    .ki-balken(.unbestimmt) .ki-prozent .ki-ausgabe
  */
-.ki-schalter{max-width:100%}
-.ki-schalter button[data-ki]{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:34px;white-space:nowrap}
-.ki-schalter button.ki-fehlt{border:1px dashed var(--muted);color:var(--muted)}
-.ki-schalter button.ki-problem{background:var(--warn-soft);color:var(--ink);box-shadow:inset 0 0 0 1px var(--warn)}
-.ki-schalter button.ki-problem .ki-symbol{color:var(--warn)}
+.ki-feld .ki-symbol{color:var(--warn)}
+.ki-feld .ki-fehlt .ki-symbol{color:var(--muted)}
 /* Gewählt, aber nicht bereit: Rahmen statt Füllung */
-.ki-schalter button.ki-fehlt.an{background:var(--surface);color:var(--ink);border:2px dashed var(--accent)}
-.ki-schalter button.ki-problem.an{background:var(--warn-soft);color:var(--ink);box-shadow:inset 0 0 0 2px var(--accent)}
+.ki-feld button.ki-fehlt.an,.ki-feld button.ki-problem.an,.ki-feld button.ki-fehlt.an:hover,.ki-feld button.ki-problem.an:hover{background:var(--warn-soft);color:var(--ink);box-shadow:inset 0 0 0 2px var(--accent)}
 .ki-symbol{font-weight:700;line-height:1}
 
 .ki-hinweis{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:10px 20px;background:var(--warn-soft);border-bottom:1px solid var(--warn);color:var(--ink);font-size:.92rem}
@@ -36,6 +33,14 @@
 .ki-ursache.ki-problem{background:var(--warn-soft);border-color:var(--warn);color:var(--ink)}
 .ki-ursache.ki-bereit{background:var(--ok-soft);border-color:var(--ok);color:var(--ink)}
 .ki-liste{margin:0;padding-left:20px}
+
+.ki-karten{display:grid;gap:8px}
+.ki-karten button{display:grid;gap:4px;padding:12px 14px;text-align:left;font:inherit;color:var(--text);background:var(--surface);border:1px solid var(--border);border-radius:10px;cursor:pointer}
+.ki-karten button:hover{border-color:var(--accent)}
+.ki-karten strong{color:var(--ink)}
+.ki-karten span{font-size:.92rem}
+.ki-karte-stand{color:var(--warn)}
+.ki-dlg summary{cursor:pointer;min-height:40px;align-content:center}
 
 .ki-form{display:flex;flex-direction:column;gap:10px;min-width:0}
 .ki-eingabe{width:100%;min-width:0;min-height:40px;font:inherit;font-weight:400;color:var(--text);background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:8px 10px}
@@ -67,6 +72,5 @@
 .ki-ausgabe{max-height:160px}
 
 @media (max-width:640px){
-  .ki-schalter button[data-ki]{min-height:40px;gap:4px}
   .ki-hinweis{padding:10px 16px}
 }

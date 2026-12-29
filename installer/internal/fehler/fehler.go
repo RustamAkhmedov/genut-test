@@ -1,7 +1,11 @@
 // Package fehler hält die Fehlercodes des Installers samt Klartext (contracts/installer.md, „Fehlertexte“).
 package fehler
 
-import "errors"
+import (
+	"errors"
+
+	"genut/installer/internal/texte"
+)
 
 // Fehler trägt einen Code, den Text für das Fenster und die technische Ursache für den Detail-Verlauf.
 type Fehler struct {
@@ -25,17 +29,17 @@ type eintrag struct {
 	wiederholbar bool
 }
 
-var texte = map[string]eintrag{
+var tabelle = map[string]eintrag{
 	"E_NETZ":      {"Keine Verbindung zu GitHub. Prüfe dein Internet und versuche es nochmal.", true},
 	"E_LIMIT":     {"GitHub antwortet gerade nicht (Abruflimit). Versuche es in ein paar Minuten nochmal.", true},
 	"E_RELEASE":   {"Bei GitHub gibt es gerade keine passende genUt-Version für diesen Installer. Versuche es später nochmal.", true},
 	"E_SUMME":     {"Die heruntergeladene Datei ist beschädigt (Prüfsumme stimmt nicht). Nochmal herunterladen?", true},
-	"E_ZIP":       {"Die heruntergeladene Datei enthält kein gültiges genUt. Es wurde nichts installiert.", true},
+	"E_ZIP":       {"Das Paket enthält kein gültiges genUt. Es wurde nichts installiert.", true},
 	"E_ZIEL":      {"In diesem Ordner liegt schon etwas anderes. Wähle einen leeren oder neuen Ordner.", true},
 	"E_PFAD":      {"Das ist kein gültiger Ordner. Gib den ganzen Pfad an, zum Beispiel den vorgeschlagenen.", true},
 	"E_GIT":       {"Das ist ein Git-Arbeitsordner. Dort installiert genUt nichts.", true},
 	"E_SCHREIBEN": {"In diesen Ordner darf der Installer nicht schreiben. Wähle einen Ordner in deinem Benutzerkonto.", true},
-	"E_PLATZ":     {"Zu wenig freier Speicher (mindestens 1,5 GB).", true},
+	"E_PLATZ":     {"Zu wenig freier Speicher (mindestens 1 GB).", true},
 	"E_ROOT":      {"Bitte nicht als Administrator ausführen.", false},
 	"E_LAEUFT":    {"genUt läuft noch. Schließe das genUt-Fenster und alle offenen Lernseiten, warte eine Minute und klicke „Erneut prüfen“.", true},
 	"E_NEUER":     {"In diesem Ordner ist schon eine neuere genUt-Version installiert. Es gibt nichts zu tun.", false},
@@ -49,18 +53,18 @@ var texte = map[string]eintrag{
 
 // Neu baut den Fehler mit dem Text aus der Tabelle.
 func Neu(code string, ursache error) *Fehler {
-	e, ok := texte[code]
+	e, ok := tabelle[code]
 	if !ok {
-		e = texte["E_INTERN"]
+		e = tabelle["E_INTERN"]
 	}
-	return &Fehler{Code: code, Text: e.text, Wiederholbar: e.wiederholbar, Ursache: ursache}
+	return &Fehler{Code: code, Text: texte.T(e.text), Wiederholbar: e.wiederholbar, Ursache: ursache}
 }
 
 // Setup baut E_SETUP mit dem Text des Setups.
 func Setup(text string) *Fehler {
 	f := Neu("E_SETUP", nil)
 	if text != "" {
-		f.Text = "Das Einrichten ist fehlgeschlagen: " + text
+		f.Text = texte.T("Das Einrichten ist fehlgeschlagen: %s", text)
 	}
 	return f
 }

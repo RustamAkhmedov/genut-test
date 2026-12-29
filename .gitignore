@@ -13,3 +13,6 @@ start.command
 start.bat
 config.toml.bak
 _out/
+
+# nur während installer/bauen.py --komplett
+installer/internal/mitgebracht/paket.zip

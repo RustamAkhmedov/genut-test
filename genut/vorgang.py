@@ -10,6 +10,7 @@ from pathlib import Path
 
 from . import env_datei
 from .config import WURZEL, laden
+from .sprache import tx
 
 MAX_PROTOKOLLE = 50
 _TRENNER = "-" * 60
@@ -46,34 +47,34 @@ def _schritt(text: str, gewicht: int, art: str) -> dict:
 
 
 def _plan_transkribieren(n: int = 1) -> list[dict]:
-    return [_schritt(f"Foto {i} von {n} wird gelesen", 1, "foto") for i in range(1, max(n, 1) + 1)]
+    return [_schritt(tx("Foto {nr} von {gesamt} wird gelesen", nr=i, gesamt=n), 1, "foto") for i in range(1, max(n, 1) + 1)]
 
 
 def _plan_generieren(n: int = 0) -> list[dict]:
     return [
         _schritt("Inhalte erzeugen", 6, "erzeugen"),
-        _schritt("Inhalte prüfen und korrigieren", 3, "sonst"),
-        _schritt("Lernseite bauen", 1, "sonst"),
+        _schritt(tx("Inhalte prüfen und korrigieren"), 3, "sonst"),
+        _schritt(tx("Lernseite bauen"), 1, "sonst"),
     ]
 
 
 def _plan_element_neu(n: int = 0) -> list[dict]:
     return [
-        _schritt("Element neu erzeugen", 5, "sonst"),
-        _schritt("Prüfen und korrigieren", 4, "sonst"),
-        _schritt("Lernseite bauen", 1, "sonst"),
+        _schritt(tx("Element neu erzeugen"), 5, "sonst"),
+        _schritt(tx("Prüfen und korrigieren"), 4, "sonst"),
+        _schritt(tx("Lernseite bauen"), 1, "sonst"),
     ]
 
 
 def _plan_pruefen_bauen(n: int = 0) -> list[dict]:
-    return [_schritt("Inhalte prüfen", 3, "sonst"), _schritt("Lernseite bauen", 1, "sonst")]
+    return [_schritt(tx("Inhalte prüfen"), 3, "sonst"), _schritt(tx("Lernseite bauen"), 1, "sonst")]
 
 
 def _plan_sicherung(n: int = 0) -> list[dict]:
     """Zip der Projekte vor dem Deinstallieren (011). Das Packen großer Fotoordner darf dauern: nie „länger als üblich“."""
-    return [{"text": "Projekte zählen", "gewicht": 1, "lang_nach_s": None},
-            {"text": "Projekte packen", "gewicht": 8, "lang_nach_s": None},
-            {"text": "Zip prüfen", "gewicht": 1, "lang_nach_s": None}]
+    return [{"text": tx("Projekte zählen"), "gewicht": 1, "lang_nach_s": None},
+            {"text": tx("Projekte packen"), "gewicht": 8, "lang_nach_s": None},
+            {"text": tx("Zip prüfen"), "gewicht": 1, "lang_nach_s": None}]
 
 
 # Vorgangsart -> Funktion(n) -> Schrittliste (n = Anzahl Fotos, nur beim Transkribieren relevant)

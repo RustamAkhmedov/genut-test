@@ -16,6 +16,7 @@ von genut/funktionen/pruefung/logik.py gefüllt. Hier ohne Klammern, damit der K
                  Prüfer (Nachfrage): …\nSchüler: …\nAnmerkung des Prüfers: …"
               Leere Antwort als "(keine Antwort)". Endmarken "</dialog>" vorher zu "<\/dialog>" entschärfen
               (auch "</antwort>" und "</material>", falls sie im Text stehen).
+  sprache_regel  Regel zur Ausgabesprache (pipeline.sprache_regel), bei Deutsch leer. Steht am Ende.
   beispiel    Inhalt von prompts/beispiele/bewertung.json als JSON-Text (steht schon in einem json-Codeblock).
 Diesen Kommentar vor dem Senden entfernen (alles bis einschließlich des ersten Kommentar-Endes).
 -->
@@ -81,4 +82,4 @@ So sieht eine gültige Auswertung einer erfundenen Prüfung mit 3 beantworteten 
 
 ```json
 {{beispiel}}
-```
+```{{sprache_regel}}

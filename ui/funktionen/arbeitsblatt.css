@@ -1,0 +1,25 @@
+/* Arbeitsblatt (Feature 017, US8). Vom Modul ui/funktionen/arbeitsblatt.js selbst geladen, Farben nur aus ui/app.css.
+   Das Blatt selbst: genut/funktionen/arbeitsblatt/oberflaeche/blatt.css */
+.ab-spalten{display:grid;gap:20px;grid-template-columns:minmax(0,1fr)}
+.ab-auswahl{display:flex;flex-direction:column;gap:16px;min-width:0}
+@media (min-width:1000px){
+  .ab-spalten{grid-template-columns:minmax(0,5fr) minmax(0,7fr);align-items:start}
+  .ab-vorschau{position:sticky;top:16px}
+}
+.ab-feld{min-width:0}
+.ab-feld legend{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 12px}
+.ab-zahl{font-family:var(--mono);font-weight:400}
+.ab-voll{margin:8px 0 0}
+.ab-liste{display:flex;flex-direction:column;margin-top:8px}
+.ab-zeile{display:flex;align-items:flex-start;gap:12px;min-height:44px;padding:10px 0;border-top:1px solid var(--border);cursor:pointer}
+.ab-zeile:first-child{border-top:0}
+.ab-zeile:has(input:disabled){opacity:.55;cursor:default}
+.ab-zeile input{flex:none;width:20px;height:20px;margin:1px 0 0;accent-color:var(--accent)}
+.ab-text{min-width:0;flex:1}
+.ab-meta{display:flex;flex-wrap:wrap;gap:2px 12px;margin-top:2px;font-size:.8125rem;color:var(--leise)}
+.ab-warnung{color:var(--warn)}
+.ab-prosa{min-width:0;color:var(--ink);overflow-wrap:anywhere}
+.ab-prosa>:first-child{margin-top:0}.ab-prosa>:last-child{margin-bottom:0}.ab-prosa p{margin:.3em 0}
+.ab-prosa pre,.ab-prosa table{display:block;max-width:100%;overflow-x:auto}
+.ab-prosa mjx-container[display="true"],.ab-prosa mjx-container[breit]{max-width:100%;overflow-x:auto;overflow-y:hidden}
+.ab-vorschau iframe{display:block;width:100%;height:min(78vh,60rem);border:1px solid var(--border);border-radius:10px;background:#e8e6e2}

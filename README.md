@@ -79,13 +79,13 @@ Hast du ein **ChatGPT-, SuperGrok- oder Mistral-Abo** und dazu das passende Prog
 
 ## Installation
 
-**Am einfachsten geht es mit dem Installer:** Auf der [Download-Seite](https://rustamakhmedov.github.io/genut-test/download.html) die Datei für Windows, macOS oder Linux laden und öffnen. Er holt genUt, richtet Python und Node.js ein, falls sie fehlen, und will standardmäßig Claude einrichten (er fragt vorher). Gemini, Ollama und andere KIs richtest du danach in genUt ein. Admin-Rechte braucht er nicht.
+**Am einfachsten geht es mit dem Installer:** Auf der [Download-Seite](https://rustamakhmedov.github.io/genut-test/download.html) die Datei für Windows, macOS oder Linux laden und öffnen. Er bringt alles mit (Python, Node.js, Pakete) und braucht zum Installieren weder Internet noch Admin-Rechte. Die **kleine Fassung** daneben lädt nach, was am Rechner fehlt; sie ist auch die richtige für Macs mit Intel-Prozessor. Welche KI genUt benutzt, wählst du beim ersten Öffnen.
 
 Windows und macOS warnen beim ersten Öffnen, weil der Installer noch nicht signiert ist. Was dann zu tun ist, wie du die Prüfsumme vergleichst und Anleitungen mit Bildern für jede KI stehen auf der [Website](https://rustamakhmedov.github.io/genut-test/).
 
 **Neue Version:** genUt fragt einmal am Tag bei GitHub nach und zeigt oben „Neue Version verfügbar“. Lade dann den neuen Installer und starte ihn: Projekte, Schlüssel und Einstellungen bleiben. Abschalten kannst du die Nachfrage unter **Einstellungen → Daten, Module und Info**.
 
-Ohne Installer geht es mit dem Zip und dem **Setup-Skript**. Es richtet dasselbe ein und fragt vor jeder Installation nach. Admin-Rechte braucht es nicht. Nur Ollama (`--nur lokal`) fragt unter Linux nach dem Passwort.
+Ohne Installer geht es mit dem Zip und dem **Setup-Skript**. Es lädt nach, was fehlt, und fragt vor jeder Installation nach. Admin-Rechte braucht es nicht. Nur Ollama (`--nur lokal`) fragt unter Linux nach dem Passwort.
 
 ### 1. genUt herunterladen
 
@@ -112,7 +112,7 @@ git clone https://github.com/RustamAkhmedov/genut-test.git
 ### 3. Was das Setup macht
 
 1. **Python 3.11+:** Ist es nicht vorhanden, lädt das Setup es nach Rückfrage über [uv](https://docs.astral.sh/uv/) in deinen Benutzerordner. Dann legt es eine eigene Python-Umgebung `.venv` an und installiert die Pakete.
-2. **Node.js 20+:** Fehlt es, lädt das Setup nach Rückfrage eine eigene Kopie in den Ordner `.werkzeuge/`. Dann installiert es MathJax, Mermaid, sql.js und die PDF-Bausteine (PDFKit).
+2. **Node.js 20+:** Fehlt es, lädt das Setup nach Rückfrage eine eigene Kopie in den Ordner `.werkzeuge/`. MathJax, Mermaid, sql.js und die PDF-Bausteine (PDFKit) liegen genUt schon bei.
 3. **`config.toml`** anlegen (aus `versionen/genut.toml`).
 4. **KI einrichten:** Von selbst fragt das Setup nur nach Claude. Gemini und Lokal richtest du später in genUt über den Schalter ein oder mit `--nur`. Ollama wird ohne deinen Wunsch weder installiert noch gestartet.
    - **Claude:** Claude Code installieren (offizieller Installer), unter Windows bei Bedarf auch Git. Danach meldest du dich einmal mit deinem Claude-Konto an.
@@ -137,7 +137,6 @@ Voraussetzungen: Python 3.11+ und Node.js 20+.
 ```bash
 python3 -m venv .venv
 .venv/bin/pip install -e .          # Windows: .venv\Scripts\pip install -e .
-npm ci
 cp versionen/genut.toml config.toml   # Windows: copy
 ```
 
@@ -305,6 +304,18 @@ Den Lernplaner schaltest du in `config.toml` unter `[funktionen]` mit `lernplan 
 
 ---
 
+## Heute fällig
+
+**Heute fällig** sammelt die Karteikarten und Vokabeln aus allen Projekten, die heute dran sind. Was du weißt, kommt nach 1, 3, 7, 14 und dann alle 30 Tage wieder, was du nicht weißt, schon morgen. Neue Karten kommen höchstens 20 am Tag dazu. Projekte, die du gerade nicht lernst, wählst du unten auf der Seite ab.
+
+---
+
+## Arbeitsblatt
+
+Im Projekt, Schritt **Arbeitsblatt**: Aufgaben und Quizfragen auswählen, dann **Drucken**. Es entstehen zwei verschieden gemischte Blätter (Gruppe A und B) und zu jedem ein Lösungsblatt, ganz ohne KI. **Neu mischen** ändert die Reihenfolge, sonst bleibt sie gleich.
+
+---
+
 ## Mündliche Prüfung
 
 Im Projekt simuliert eine KI eine mündliche Prüfung: Du wählst die Themen per Checkliste, dann stellt dir die KI 3 bis 12 Hauptfragen (Standard 6) und darf pro Frage eine Nachfrage stellen. Am Ende gibt es eine Note von 1 bis 5 mit Begründung, eine Lückenliste mit Links zur Lernseite, und das Ergebnis bleibt im Projekt gespeichert.
@@ -433,8 +444,7 @@ Du kannst genUt jederzeit wieder entfernen. Es wird nur entfernt, was zu genUt g
 | „Gemini ist gerade überlastet“ | Ein paar Minuten warten oder oben auf Claude umschalten. genUt probiert schon von selbst andere Gemini-Modelle. |
 | „Tageslimit … erreicht“ | Das Gratis-Kontingent für heute ist aufgebraucht. Morgen geht es wieder, oder du nutzt bis dahin eine andere KI. |
 | „Ollama nicht erreichbar“ | Ollama starten (`ollama serve`) und prüfen, ob das Modell da ist (`ollama list`). |
-| `npm: command not found` | Setup nochmal starten. Es lädt Node.js bei Bedarf selbst herunter. |
-| Setup bricht ab | Die letzten Zeilen der Fehlermeldung lesen. Ausführliche Protokolle stehen in `.werkzeuge/pip.log` und `.werkzeuge/npm.log`. |
+| Setup bricht ab | Die letzten Zeilen der Fehlermeldung lesen. Das ausführliche Protokoll steht in `.werkzeuge/pip.log`. |
 | genUt startet nicht | Mit `start.bat` bzw. `./start.sh` starten, dann siehst du die Meldungen. Das Protokoll des Fensters steht in `.werkzeuge/fenster/server.log`. |
 | Port 8765 belegt | In `config.toml` unter `[server]` einen anderen `port` eintragen. |
 | „Dein Netz lässt den Tunnel vermutlich nicht durch“ | Das Netz sperrt den Weg für den Lernraum. Laptop mit dem Handy-Hotspot verbinden oder **Im selben WLAN starten**. |
@@ -447,6 +457,7 @@ Du kannst genUt jederzeit wieder entfernen. Es wird nur entfernt, was zu genUt g
 
 ```bash
 .venv/bin/pip install -e '.[dev]'          # zusätzlich pytest, playwright, jsonschema
+npm ci                                     # nur nötig, wenn du node/paket/ neu baust
 .venv/bin/python -m pytest -q              # alle Tests (Browser-Tests brauchen Chrome/Chromium)
 ```
 
@@ -470,7 +481,7 @@ Aufbau:
 | `genut/modelle/` | Anbindung der KIs: `claude_code.py`, `gemini.py`, `ollama.py` |
 | `genut/render/` | Vorlagen, CSS/JS der Lernseite, Strukturformeln (RDKit) |
 | `genut/prompts/` | Anweisungen an die KI |
-| `node/` | MathJax-Vorberechnung (Formeln werden offline in SVG umgewandelt) |
+| `node/` | MathJax-Vorberechnung (Formeln werden offline in SVG umgewandelt); `node/paket/` ist aus den npm-Paketen gebaut |
 | `ui/` | Web-Oberfläche des Tools |
 | `versionen/` | Vorlage für `config.toml` (`genut.toml`) |
 | `setup.sh`, `setup.ps1`, `setup.bat` | Einrichtung für macOS/Linux und Windows |

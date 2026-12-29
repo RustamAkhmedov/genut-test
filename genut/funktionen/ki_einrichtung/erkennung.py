@@ -28,6 +28,7 @@ from ...modelle import claude_code as _claude
 from ...modelle import gemini as _gemini
 from ...prozess import ohne_fenster
 from .daten import KiZustand
+from ...sprache import tx
 
 GEPRUEFT = ("claude_code", "gemini", "ollama")
 ZEITLIMIT = 5.0        # Sekunden je Prüfung
@@ -40,11 +41,11 @@ GEMINI_BASIS = _gemini.BASIS
 
 # Ursachen (data-model.md KiZustand)
 NICHT_ANGEMELDET = "nicht angemeldet"
-KEINE_ANTWORT = "keine Antwort"
-STARTET_NICHT = "Claude Code startet nicht richtig"
-SCHLUESSEL_ABGELEHNT = "Schlüssel wird nicht akzeptiert"
+KEINE_ANTWORT = tx("keine Antwort")
+STARTET_NICHT = tx("Claude Code startet nicht richtig")
+SCHLUESSEL_ABGELEHNT = tx("Schlüssel wird nicht akzeptiert")
 KEINE_VERBINDUNG = "keine Verbindung"
-PRUEFUNG_GESCHEITERT = "Prüfung fehlgeschlagen"
+PRUEFUNG_GESCHEITERT = tx("Prüfung fehlgeschlagen")
 
 # Tests setzen hier einen `httpx.MockTransport` ein; None = echtes Netz.
 transport: httpx.BaseTransport | None = None
@@ -244,12 +245,12 @@ def ollama_pruefen(cfg: dict | None = None) -> KiZustand:
     modelle = ollama_modelle(ollama_url(cfg))
     if modelle is None:
         if ollama_programm():
-            return _zustand("ollama", "problem", "Ollama läuft nicht", "starten")   # genUt startet es nie von selbst
+            return _zustand("ollama", "problem", tx("Ollama läuft nicht"), "starten")   # genUt startet es nie von selbst
         return _zustand("ollama", "nicht_eingerichtet", "", "einrichten")
     if not modell:
-        return _zustand("ollama", "nicht_eingerichtet", "kein Modell gewählt", "einrichten")
+        return _zustand("ollama", "nicht_eingerichtet", tx("kein Modell gewählt"), "einrichten")
     if not ollama_hat_modell(modelle, modell):
-        return _zustand("ollama", "nicht_eingerichtet", f"Modell {modell} fehlt", "einrichten")
+        return _zustand("ollama", "nicht_eingerichtet", tx("Modell {modell} fehlt", modell=modell), "einrichten")
     return _zustand("ollama", "bereit")
 
 

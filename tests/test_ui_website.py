@@ -308,3 +308,51 @@ def test_fotos_legen_sich_beim_scrollen_hin(seite, breite):
             werte.append(s.locator(foto).evaluate("e => [parseFloat(getComputedStyle(e).rotate), +getComputedStyle(e).opacity]"))
         drehung = [abs(w[0] - ende) for w in werte]
         assert drehung[0] > drehung[1] > drehung[2] and drehung[2] < .05 and werte[2][1] == 1, (foto, werte)
+
+
+# ---------------------------------------------------------------- Lernraum auf der Startseite (018 US2)
+
+STATIONEN = ["Heftfoto", "Lernseite", "Live-Fragen", "Häufigster Irrtum", "Neue Erklärung", "Neue Version"]
+
+
+@pytest.mark.parametrize("breite", [360, 1280])
+def test_lernraum_kommt_direkt_nach_dem_ersten_abschnitt(seite, breite):
+    s = seite(breite=breite)
+    assert s.evaluate("[...document.querySelectorAll('main section[aria-labelledby], main .kopf-flaeche')].slice(0, 3).map(e => e.id || e.className)") == ["kopf-flaeche", "lernraum", "laden"]
+    assert s.locator(".kreis h3").all_text_contents() == STATIONEN
+    text = s.inner_text("#lernraum")
+    assert "4/3" in text and "gibt sie frei" in text and "erfunden" in text
+    assert s.locator("#lernraum .bild img").get_attribute("alt")
+
+
+@pytest.mark.parametrize("extra", [{"java_script_enabled": False, "reduced_motion": "no-preference"}, {"reduced_motion": "reduce"}])
+def test_kreislauf_steht_ohne_bewegung_fertig_da(seite, extra):
+    s = seite(breite=360, **extra)
+    for li in s.locator(".kreis li").all():
+        assert li.is_visible() and li.evaluate("e => getComputedStyle(e).opacity") == "1"
+        assert li.locator(".pfeil path").evaluate("e => parseFloat(getComputedStyle(e).strokeDashoffset)") == 0
+
+
+def test_kreislauf_erscheint_der_reihe_nach(seite):
+    s = seite(reduced_motion="no-preference")
+    vorher = s.evaluate("document.body.scrollHeight")
+    assert s.locator(".kreis li.roll").count() == 6
+    s.evaluate("document.querySelector('.kreis').scrollIntoView({block: 'center', behavior: 'instant'})")
+    s.wait_for_selector(".kreis li:nth-child(6).da")
+    warten = s.evaluate("[...document.querySelectorAll('.kreis li')].map(e => parseFloat(getComputedStyle(e).transitionDelay))")
+    assert warten == sorted(warten) and warten[0] < warten[2] < warten[5]
+    s.wait_for_timeout(2600)
+    assert s.locator(".kreis .roll").count() == 0 and s.evaluate("document.body.scrollHeight") == vorher     # nichts springt
+    assert set(s.evaluate("[...document.querySelectorAll('.kreis .pfeil path')].map(e => parseFloat(getComputedStyle(e).strokeDashoffset))")) == {0}
+
+
+def test_kreislauf_schliesst_sich(seite):
+    """Breit laufen die Stationen im Kreis (1 2 3 / 6 5 4), kein Pfeil liegt auf einer Station."""
+    s = seite()
+    orte = s.evaluate("[...document.querySelectorAll('.kreis li')].map(e => { const r = e.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top)]; })")
+    assert orte[0][0] == orte[5][0] and orte[1][0] == orte[4][0] and orte[2][0] == orte[3][0] and orte[0][1] < orte[5][1]
+    for breite in (360, 768, 1024, 1280):
+        s.set_viewport_size({"width": breite, "height": 900})
+        assert s.evaluate("""() => { const l = [...document.querySelectorAll('.kreis li')].map(e => e.getBoundingClientRect());
+            return [...document.querySelectorAll('.kreis .pfeil')].map(e => e.getBoundingClientRect()).filter(p => l.some(r =>
+              p.right > r.left && p.left < r.right && p.bottom > r.top && p.top < r.bottom)).length; }""") == 0, breite

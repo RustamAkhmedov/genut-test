@@ -1,41 +1,44 @@
 """Live-Fragen (specs/016-lernraum/research.md R9): Quizfragen einer Lernseite rendern, Text für „Neue Erklärung und Übungen“.
 
-Die Fragen kommen aus dem Projekt, vielleicht aus einem importierten: `md` macht aus fremdem HTML Text, TeX wird zu SVG.
+Die Fragen kommen aus dem Projekt, vielleicht aus einem importierten: `stueck` macht aus fremdem HTML Text, TeX wird zu SVG.
 """
 from __future__ import annotations
 
 import re
 
-from ...render.renderer import _env, md, quiz_brauchbar, stuecke_rendern
+from ...render.nachweis import nachweis
+from ...render.renderer import _env, quiz_brauchbar, stueck, stuecke_rendern
 from ...schema import Dokument, Frage
+from ...sprache import mit_sprache, t, tx, von_projekt
 from .zustand import MAX_FRAGEN, Abgelehnt, PaketFrage, auswerten
 
 __all__ = ["auswerten", "brauchbare", "hinweis_text", "rendern"]
 
-_CODE = re.compile(r"<code\b.*?</code>", re.S)
-_ZEICHEN = {"ki": '<span class="badge ki">KI</span>', "fehler": '<span class="badge err">⚠ nicht bestätigt</span>',
-            "nicht_pruefbar": '<span class="badge warn">⚠ ungeprüft</span>', "ok": '<span class="badge ok">✓ geprüft</span>'}
+_ZEICHEN = {"ki": ("ki", "", tx("KI")), "fehler": ("err", "⚠ ", tx("nicht bestätigt")),
+            "nicht_pruefbar": ("warn", "⚠ ", tx("ungeprüft")), "gerechnet": ("ok", "✓ ", tx("geprüft"))}
 
 
 def brauchbare(doc: Dokument) -> list[Frage]:
     return [q for q in doc.quiz if quiz_brauchbar(q)]
 
 
-def _md(text: str, inline: bool = False) -> str:
-    # In Code bleibt TeX stehen. Ein halbes Formelzeichen darin darf sich keine Ergänzung im nächsten Stück suchen.
-    return _CODE.sub(lambda m: m.group(0).replace("\\", "&#92;"), str(md(text, inline)))
-
-
 def _abzeichen(q: Frage) -> str:
     """Ohne die Meldungen des Prüfers: „erwartet 8/3“ verriete die Lösung. Sie stehen bei der Erklärung."""
-    teile = [_ZEICHEN["ki"]] if q.quelle == "ki" else []
-    if q.pruefung and q.pruefung.status in _ZEICHEN:
-        teile.append(_ZEICHEN[q.pruefung.status])
+    teile = ["ki"] if q.quelle == "ki" else []
+    if q.pruefung and (zeichen := nachweis(q) or q.pruefung.status) in _ZEICHEN:
+        teile.append(zeichen)
+    teile = ['<span class="badge {}">{}{}</span>'.format(k, vorn, t(text)) for k, vorn, text in map(_ZEICHEN.get, teile)]
     return f'<span class="badges">{" ".join(teile)}</span>' if teile else ""
 
 
 def rendern(doc: Dokument, ids: list[str], hoechstens: int | None = MAX_FRAGEN) -> tuple[list[PaketFrage], str]:
-    """Die Fragen mit diesen IDs in der Reihenfolge der Lernseite, kaputte fehlen; dazu der gemeinsame Zeichenvorrat."""
+    """Die Fragen mit diesen IDs in der Reihenfolge der Lernseite, kaputte fehlen; dazu der gemeinsame Zeichenvorrat.
+    Kennzeichen wie „ungeprüft“ stehen in der Sprache der Lernseite."""
+    with mit_sprache(von_projekt(doc.projekt.sprache)):
+        return _rendern(doc, ids, hoechstens)
+
+
+def _rendern(doc: Dokument, ids: list[str], hoechstens: int | None) -> tuple[list[PaketFrage], str]:
     wahl = [q for q in brauchbare(doc) if q.id in set(ids)]
     if hoechstens is not None and len(set(ids)) > hoechstens:
         raise Abgelehnt("zu_viele_fragen")
@@ -45,8 +48,8 @@ def rendern(doc: Dokument, ids: list[str], hoechstens: int | None = MAX_FRAGEN) 
     fehlerbox = _env().get_template("bloecke.html.j2").module.fehlerbox
     stuecke: list[str] = []
     for q in wahl:
-        stuecke += [_md(titel.get(q.thema_id, ""), inline=True), _md(q.frage_md) + _abzeichen(q),
-                    str(fehlerbox(q)) + _md(q.erklaerung_md), *(_md(o) for o in (q.optionen if q.art == "mc" else []))]
+        stuecke += [stueck(titel.get(q.thema_id, ""), inline=True), stueck(q.frage_md) + _abzeichen(q),
+                    str(fehlerbox(q)) + stueck(q.erklaerung_md), *(stueck(o) for o in (q.optionen if q.art == "mc" else []))]
     fertig, zeichen = stuecke_rendern(stuecke)
     rest = iter(fertig)
     fragen = []

@@ -15,6 +15,8 @@ from ...pipeline import Pipeline
 from ...projekt import NAME_MAX, Projekt, atomar_schreiben
 from .einlesen import Geprueft
 from .schema import Herkunft
+from ... import sprache
+from ...sprache import tx
 
 HERKUNFT = "herkunft.json"
 OHNE_NAMEN = "Importiertes Projekt"
@@ -60,7 +62,8 @@ def _anlegen(g: Geprueft) -> Projekt:
         vorher = _ordner()
         try:
             p = Projekt.anlegen(name[:MAX_ORDNERNAME], fach=pp.fach, modell=laden()["modell"]["standard"],
-                                einstellungen=pp.einstellungen)
+                                einstellungen=pp.einstellungen.model_copy(
+                                    update={"sprache": sprache.von_projekt(g.doc.projekt.sprache)}))
         except BaseException:
             for rest in _ordner() - vorher:  # halb angelegt: noch ohne projekt.json
                 if not (rest / "projekt.json").exists():
@@ -101,14 +104,14 @@ def importieren(g: Geprueft, dateiname: str) -> dict:
             shutil.rmtree(p.ordner, ignore_errors=True)
         if not isinstance(e, Exception):
             raise
-        raise RuntimeError(f"Import fehlgeschlagen, es wurde nichts angelegt: {e}") from e
+        raise RuntimeError(tx("Import fehlgeschlagen, es wurde nichts angelegt: {grund}", grund=sprache.roh(e))) from e
 
     status, warnung = {}, None
     try:
         status = Pipeline(p).pruefen_bauen()["status"]
     except Exception as e:
-        warnung = (f"Prüfen/Bauen fehlgeschlagen: {e} "
-                   "Das Projekt wurde angelegt, bitte im Projekt neu bauen.")
+        warnung = (tx("Prüfen/Bauen fehlgeschlagen: {grund} Das Projekt wurde angelegt, bitte im Projekt neu bauen.",
+                      grund=sprache.roh(e)))
     return {"slug": p.slug, "name": p.meta().name, "status": status, "warnung": warnung}
 
 

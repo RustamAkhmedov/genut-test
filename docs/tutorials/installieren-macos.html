@@ -15,9 +15,9 @@
 <meta property="og:locale" content="de_AT">
 <script>(function(d){d.className='js';try{var m=localStorage.getItem('genut-modus');if(m==='hell'||m==='dunkel')d.dataset.modus=m}catch(e){}})(document.documentElement)</script>
 <link rel="preload" href="../assets/schriften/newsreader.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../assets/site.css?v=a7c52ff7">
+<link rel="stylesheet" href="../assets/site.css?v=94e136ab">
 <link rel="icon" href="../assets/symbol.svg" type="image/svg+xml">
-<script src="../assets/site.js?v=3a97c634" defer></script>
+<script src="../assets/site.js?v=f6f2e615" defer></script>
 </head>
 <body class="seite-tutorials">
 <a class="sprung" href="#inhalt">Zum Inhalt</a>
@@ -48,7 +48,7 @@
   <div class="text">
 <h2 id="laden">Laden und öffnen</h2>
 <ol class="schritte">
-  <li><p>Lade <a href="https://github.com/RustamAkhmedov/genut-test/releases/latest/download/genUt-Installer-macos.zip" rel="noopener">genUt-Installer-macos.zip</a> und doppelklicke das Zip, falls Safari es nicht schon entpackt hat.</p></li>
+  <li><p>Lade <a href="https://github.com/RustamAkhmedov/genut-test/releases/latest/download/genUt-Installer-komplett-macos-apple-chip.zip" rel="noopener">genUt-Installer-komplett-macos-apple-chip.zip</a> und doppelklicke das Zip, falls Safari es nicht schon entpackt hat. Hast du einen älteren Mac mit Intel-Prozessor, nimm die <a href="../download.html#installer">kleine Fassung</a>.</p></li>
   <li><p>Doppelklicke <strong>genUt-Installer</strong>. macOS meldet, dass es den Entwickler nicht kennt. Schließe die Meldung mit <strong>Fertig</strong>.</p>
 <figure class="bild schmal" style="--b:260px"><img src="../bilder/system/gatekeeper.webp" alt="Meldung von macOS: genUt-Installer wurde nicht geöffnet, Knöpfe In den Papierkorb legen und Fertig" width="260" height="284" loading="lazy" decoding="async"><figcaption>Die erste Meldung, hier auf einem englischen Mac. Klicke auf „Done“ (Fertig), nicht auf „Move to Trash“ (In den Papierkorb).</figcaption></figure></li>
   <li><p>Öffne <strong>Systemeinstellungen → Datenschutz &amp; Sicherheit</strong> und scrolle nach unten. Klicke neben genUt-Installer auf <strong>Dennoch öffnen</strong>. Den Knopf gibt es etwa eine Stunde lang.</p>
@@ -58,14 +58,13 @@
 <h2 id="ablauf">Im Installer</h2>
 <ol class="schritte">
   <li><p>Klicke auf <strong>Installieren</strong>. Willst du einen anderen Ordner, klappe vorher <strong>Ordner</strong> auf. Vorgeschlagen ist <code>~/Applications/genUt.app</code>.</p>
-  <figure class="bild " style="--b:760px"><img src="../bilder/installer/willkommen.webp" alt="Erstes Fenster des Installers: genUt installieren" width="760" height="456" loading="lazy" decoding="async"></figure></li>
-  <li><p>Warte ein paar Minuten. Der Installer lädt genUt, prüft die Datei und richtet alles ein. Fehlt Python oder Node.js, holt er es in den genUt-Ordner oder in deinen Benutzerordner.</p>
-  <figure class="bild " style="--b:760px"><img src="../bilder/installer/fortschritt.webp" alt="Fortschritt: Herunterladen, Prüfen und Entpacken sind fertig, Einrichten läuft" width="760" height="498" loading="lazy" decoding="async"></figure></li>
-  <li><p>Der Installer will standardmäßig <a href="claude.html">Claude</a> einrichten und fragt dich vorher. Hast du ein Claude-Abo und bist 18 oder älter, klicke auf <strong>Ja</strong> und melde dich im Browser an. Sonst klicke auf <strong>Nein</strong>.</p>
-  <figure class="bild " style="--b:760px"><img src="../bilder/installer/frage-claude.webp" alt="Frage im Installer: Claude einrichten? mit den Knöpfen Ja und Nein" width="760" height="549" loading="lazy" decoding="async"></figure>
-  <p>Andere KIs richtet der Installer nicht ein. <a href="gemini.html">Gemini</a>, <a href="lokal.html">Ollama</a> und <a href="index.html">alle übrigen</a> holst du danach in genUt dazu. Ollama wird erst installiert oder gestartet, wenn du das dort willst.</p></li>
+  <figure class="bild " style="--b:760px"><img src="../bilder/installer/willkommen.webp" alt="Erstes Fenster des Installers: genUt installieren" width="760" height="468" loading="lazy" decoding="async"></figure></li>
+  <li><p>Warte kurz. Python, Node.js und alle Pakete sind schon dabei, der Installer lädt nichts nach. Nur bei der kleinen Fassung dauert es ein paar Minuten: Sie holt genUt und was sonst fehlt aus dem Internet.</p>
+  <figure class="bild " style="--b:760px"><img src="../bilder/installer/fortschritt.webp" alt="Fortschritt: Entpacken ist fertig, Einrichten läuft" width="760" height="430" loading="lazy" decoding="async"></figure></li>
   <li><p>Klicke auf <strong>genUt öffnen</strong>. Den Installer kannst du danach löschen.</p>
-  <figure class="bild " style="--b:760px"><img src="../bilder/installer/fertig.webp" alt="Letztes Fenster: genUt ist eingerichtet, mit dem Knopf genUt öffnen" width="760" height="388" loading="lazy" decoding="async"></figure></li>
+  <figure class="bild " style="--b:760px"><img src="../bilder/installer/fertig.webp" alt="Letztes Fenster: genUt ist eingerichtet, mit dem Knopf genUt öffnen" width="760" height="358" loading="lazy" decoding="async"></figure></li>
+  <li><p>Beim ersten Öffnen fragt genUt, welche KI es benutzen soll. Du kannst <a href="claude.html">Claude</a>, <a href="gemini.html">Gemini</a> oder ein <a href="lokal.html">lokales Modell</a> gleich einrichten oder das später machen. <a href="index.html#welche">Welche KI passt zu mir?</a></p>
+  <figure class="bild " style="--b:560px"><img src="../bilder/app/erste-ki.webp" alt="Frage beim ersten Öffnen: Welche KI soll genUt benutzen? Claude, Gemini oder Lokal" width="560" height="506" loading="lazy" decoding="async"></figure></li>
 </ol><h2 id="starten">Später starten</h2>
 <p>genUt liegt im Ordner „Programme“ deines Benutzers. Am schnellsten findest du es über Spotlight: <kbd>⌘</kbd> und Leertaste drücken, „genUt“ tippen. Schließt du das Fenster, ist genUt beendet.</p>
 <p>genUt ist eine einzige App. Deine Projekte und Einstellungen liegen daneben in <code>~/Library/Application Support/genUt</code>. Hattest du noch eine ältere Version mit eigenem Ordner „genUt“, zieht der Installer alles um.</p>
@@ -77,7 +76,7 @@
 </main>
 <footer class="fuss">
 <div class="breite">
-  <p><span class="marke">genUt</span> Version 0.4.12. Kostenlos, quelloffen, MIT-Lizenz.</p>
+  <p><span class="marke">genUt</span> Version 0.4.13. Kostenlos, quelloffen, MIT-Lizenz.</p>
   <ul>
     <li><a href="../datenschutz.html">Datenschutz</a></li>
     <li><a href="../offenlegung.html">Offenlegung</a></li>

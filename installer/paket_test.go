@@ -51,11 +51,11 @@ func TestPaketNeuUndAktualisieren(t *testing.T) {
 	programme, app, alt, innen, daten := altMac(t)
 	_, _ = os.RemoveAll(alt), os.RemoveAll(app)
 	legen(t, daten, map[string]string{"projekte/bio/projekt.json": "bio", "LIESMICH.txt": "genut-deinstalliert\n"})
-	code, aus := start(t, "--ziel", app, "--quelle", miniRelease(t, "0.5.0", ""), "--ki-aus")
+	code, aus := start(t, "--ziel", app, "--quelle", miniRelease(t, "0.5.0", ""))
 	if code != 0 || !strings.Contains(aus, "FERTIG "+app+"\n") || !gibt(innen, "genut", "__main__.py") || !gibt(daten, "projekte", "bio", "projekt.json") {
 		t.Fatal(code, aus)
 	}
-	code, aus = start(t, "--ziel", app, "--quelle", miniRelease(t, "0.6.0", ""), "--ki-aus")
+	code, aus = start(t, "--ziel", app, "--quelle", miniRelease(t, "0.6.0", ""))
 	if code != 0 || !strings.Contains(aus, `aktualisieren: `+app+` (alt "0.5.0", neu "0.6.0")`) || !strings.Contains(lesen(t, innen, "pyproject.toml"), "0.6.0") {
 		t.Fatal(code, aus)
 	}
@@ -77,7 +77,7 @@ func TestPaketFehlerLaesstNichtsUebrig(t *testing.T) {
 
 func TestUmzugInDieApp(t *testing.T) {
 	programme, app, _, innen, daten := altMac(t)
-	code, aus := start(t, "--ziel", app, "--quelle", miniRelease(t, "0.6.0", ""), "--ki-aus")
+	code, aus := start(t, "--ziel", app, "--quelle", miniRelease(t, "0.6.0", ""))
 	if code != 0 || !strings.Contains(aus, `aktualisieren: `+app+` (alt "0.5.0", neu "0.6.0")`) {
 		t.Fatal(code, aus)
 	}
@@ -103,7 +103,7 @@ func TestUmzugMitFehlerLaesstAllesWieVorher(t *testing.T) {
 	fehler := filepath.Join(t.TempDir(), "fehler")
 	_ = os.WriteFile(fehler, nil, 0o600)
 	t.Setenv("GENUT_MINI_FEHLER", fehler)
-	if code, aus := start(t, "--ziel", app, "--quelle", miniRelease(t, "0.6.0", ""), "--ki-aus"); code != 1 || !strings.Contains(aus, "E_SETUP") {
+	if code, aus := start(t, "--ziel", app, "--quelle", miniRelease(t, "0.6.0", "")); code != 1 || !strings.Contains(aus, "E_SETUP") {
 		t.Fatal(code, aus)
 	}
 	if gibt(innen) || gibt(daten) || lesen(t, app, "Contents", "MacOS", "genut") != alterStarter {
@@ -121,7 +121,7 @@ func TestUmzugUeberschreibtNichts(t *testing.T) {
 	programme, app, alt, _, daten := altMac(t)
 	legen(t, daten, map[string]string{"projekte/mathe/projekt.json": "neuer"})
 	legen(t, alt, map[string]string{"projekte/chemie/projekt.json": "chemie"})
-	if code, aus := start(t, "--ziel", app, "--quelle", miniRelease(t, "0.6.0", ""), "--ki-aus"); code != 0 {
+	if code, aus := start(t, "--ziel", app, "--quelle", miniRelease(t, "0.6.0", "")); code != 0 {
 		t.Fatal(code, aus)
 	}
 	if lesen(t, daten, "projekte", "mathe", "projekt.json") != "neuer" || lesen(t, alt, "projekte", "mathe", "projekt.json") != "mathe" ||
@@ -132,7 +132,7 @@ func TestUmzugUeberschreibtNichts(t *testing.T) {
 	// Eigene Dateien im alten Ordner bleiben, er heißt danach nicht mehr wie die App
 	_ = os.RemoveAll(filepath.Join(daten, "projekte", "mathe"))
 	legen(t, alt, map[string]string{"notizen.txt": "eigen"})
-	if code, aus := start(t, "--ziel", app, "--quelle", miniRelease(t, "0.7.0", ""), "--ki-aus"); code != 0 {
+	if code, aus := start(t, "--ziel", app, "--quelle", miniRelease(t, "0.7.0", "")); code != 0 {
 		t.Fatal(code, aus)
 	}
 	if lesen(t, daten, "projekte", "mathe", "projekt.json") != "mathe" || lesen(t, programme, "genUt (alte Dateien)", "notizen.txt") != "eigen" || gibt(alt) {

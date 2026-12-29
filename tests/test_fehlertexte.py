@@ -230,3 +230,36 @@ def test_cli_rueckfallmuster_und_argument_fehler(cli_cfg):
     f = einordnen(ModellFehler("Das Programm hat genuts Aufruf nicht verstanden (vielleicht eine neue Version). "
                                "Bitte melde das."), "cli:codex-1")
     assert f.art == "unbekannt" and f.original.startswith("Das Programm hat genuts Aufruf")
+
+
+# ---------------------------------------------------------------- Zwei Sprachen (017 FR-005)
+
+@pytest.mark.parametrize("sprache_", ["de", "xx"])
+def test_einordnung_haengt_nicht_an_der_sprache(monkeypatch, sprache_):
+    """Jedes Muster und jede Art ergibt in jeder Sprache dieselbe Einordnung; übersetzt wird nur die Anzeige."""
+    from genut import sprache
+    from genut.fehlertexte import MUSTER
+
+    monkeypatch.setenv("GENUT_SPRACHE", sprache_)
+    for muster, art in MUSTER:
+        # frühere Muster dürfen gewinnen, das Ergebnis muss nur in beiden Sprachen gleich sein
+        soll = next(a for m, a in MUSTER if m in muster.lower())
+        assert einordnen(ModellFehler(sprache.tx("Meldung: {text}", text=muster)), "gemini").art == soll, muster
+    for art in TEXTE:
+        f = einordnen(ModellFehler("x", art=art), "gemini")
+        assert f.art == art
+        if art != "eingabe":
+            assert isinstance(f.titel, sprache.Text) and isinstance(f.tipp, sprache.Text)
+            assert sprache.t(f.titel).startswith("⟦") == (sprache_ == "xx")
+            assert "{" not in sprache.t(f.titel)
+
+
+def test_eigene_meldungen_der_adapter_bleiben_erkennbar(monkeypatch):
+    """Der Wortlaut in `ModellFehler` bleibt deutsch, auch wenn die Oberfläche eine andere Sprache hat."""
+    from genut.modelle.base import json_aus_text
+
+    monkeypatch.setenv("GENUT_SPRACHE", "xx")
+    with pytest.raises(ModellFehler) as e:
+        json_aus_text("kein JSON")
+    assert str(e.value).startswith("Antwort ist kein gültiges JSON")
+    assert "kein gültiges JSON" in str(e.value)   # pipeline.py wiederholt daran die Anfrage

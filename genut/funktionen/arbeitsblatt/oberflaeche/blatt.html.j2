@@ -1,0 +1,90 @@
+{# Arbeitsblatt zum Drucken (017, US8). Blöcke der Lösungswege kommen aus den Vorlagen der Lernseite. #}
+{% import 'bloecke.html.j2' as B with context %}
+{% macro loesungsblock(b) -%}
+{% if b.typ == 'sql' %}
+<pre><code>{{ b.abfrage }}</code></pre>{% if b.erklaerung_md %}<div class="prose">{{ b.erklaerung_md | md }}</div>{% endif %}
+{% elif b.typ == 'lueckentext' %}
+<div class="prose">{{ b.text | geloest }}</div>
+{% elif b.typ in ('graph', 'subnetzrechner') %}
+{% if b.erklaerung_md %}<div class="prose">{{ b.erklaerung_md | md }}</div>{% endif %}
+{% else %}
+{{ B.block(b, false) }}
+{% endif %}
+{%- endmacro %}
+{% macro unsicher(el) -%}
+{% if el.pruefung and el.pruefung.status == 'fehler' %}<p class="unsicher">⚠ {{ t('Konnte nicht bestätigt werden – bitte selbst nachrechnen') if fach.profil == 'mathe_nw' else t('Konnte nicht bestätigt werden – bitte selbst kontrollieren') }}</p>
+{% elif el.pruefung and el.pruefung.status == 'nicht_pruefbar' %}<p class="unsicher">⚠ {{ t('ungeprüft') }}</p>{% endif %}
+{%- endmacro %}
+<!doctype html>
+<html lang="{{ sprache }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ titel }}</title>
+<style>{{ font_css }}
+{{ css }}</style>
+<!--MATH-STYLE-->
+</head>
+<body>
+<!--MATH-START-->
+{% if not (blaetter[0].aufgaben or blaetter[0].fragen) %}
+<main class="nichts"><h1>{{ t('Noch nichts ausgewählt') }}</h1><p>{{ t('Wähle Aufgaben oder Quizfragen aus, dann erscheint hier das Blatt.') }}</p></main>
+{% else %}
+<div class="leiste"><button type="button" id="drucken">{{ t('Drucken') }}</button></div>
+{% for bl in blaetter %}
+<section class="blatt" data-blatt="{{ bl.gruppe }}">
+  <header>
+    <div><h1>{{ titel }}</h1><p class="gruppe">{{ t('Gruppe {gruppe}', gruppe=bl.gruppe) }}</p></div>
+    <div class="felder"><span class="feld">{{ t('Name') }}<i></i></span><span class="feld kurz">{{ t('Datum') }}<i></i></span></div>
+  </header>
+  {% if bl.aufgaben %}
+  <h2>{{ t('Aufgaben') }}</h2>
+  {% for a in bl.aufgaben %}
+  <article class="stueck" data-id="{{ a.id }}"><h3><span class="nr">{{ loop.index }}.</span> {{ a.titel | mdi }}</h3>
+    <div class="prose">{{ a.angabe_md | md }}</div><div class="platz platz-{{ [[a.schwierigkeit, 1] | max, 3] | min }}"></div></article>
+  {% endfor %}
+  {% endif %}
+  {% if bl.fragen %}
+  <h2>{{ t('Fragen') }}</h2>
+  {% for f in bl.fragen %}
+  <article class="stueck" data-id="{{ f.frage.id }}"><div class="frage"><span class="nr">{{ loop.index }}.</span><div class="prose">{{ f.frage.frage_md | md }}</div></div>
+    {% if f.frage.art == 'mc' %}
+    <ul class="optionen">{% for o in f.optionen %}<li><i class="kasten"></i><b>{{ 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'[loop.index0] }}</b><div class="prose">{{ o | md }}</div></li>{% endfor %}</ul>
+    {% else %}
+    <ul class="optionen wf"><li><i class="kasten"></i><span>{{ t('Wahr') }}</span></li><li><i class="kasten"></i><span>{{ t('Falsch') }}</span></li></ul>
+    {% endif %}
+  </article>
+  {% endfor %}
+  {% endif %}
+</section>
+{% endfor %}
+{% for bl in blaetter %}
+<section class="blatt loesung" data-loesung="{{ bl.gruppe }}">
+  <header><div><h1>{{ titel }}</h1><p class="gruppe">{{ t('Lösung Gruppe {gruppe}', gruppe=bl.gruppe) }}</p></div></header>
+  {% if bl.aufgaben %}
+  <h2>{{ t('Aufgaben') }}</h2>
+  {% for a in bl.aufgaben %}
+  <article class="weg" data-id="{{ a.id }}"><h3><span class="nr">{{ loop.index }}.</span> {{ a.titel | mdi }}</h3>
+    {{ unsicher(a) }}
+    {% for s in a.schritte %}<div class="schritt"><h4>{{ s.titel | mdi }}</h4>{% for b in s.bloecke %}{{ loesungsblock(b) }}{% endfor %}</div>{% endfor %}
+    <div class="ergebnis"><b>{{ t('Ergebnis') }}</b><div class="prose">{{ a.ergebnis.md | md }}</div></div>
+  </article>
+  {% endfor %}
+  {% endif %}
+  {% if bl.fragen %}
+  <h2>{{ t('Fragen') }}</h2>
+  {% for f in bl.fragen %}
+  <article class="stueck antwort" data-id="{{ f.frage.id }}"><div class="frage"><span class="nr">{{ loop.index }}.</span>
+    {% if f.frage.art == 'mc' %}<b class="richtig">{{ f.buchstabe }}</b><div class="prose">{{ f.optionen[f.richtig] | md }}</div>{% else %}<b class="richtig">{{ t('Wahr') if f.frage.wahr else t('Falsch') }}</b>{% endif %}</div>
+    {{ unsicher(f.frage) }}
+    <div class="prose erklaerung">{{ f.frage.erklaerung_md | md }}</div>
+  </article>
+  {% endfor %}
+  {% endif %}
+</section>
+{% endfor %}
+{% endif %}
+<!--MATH-END-->
+<script>{{ skript }}</script>
+</body>
+</html>

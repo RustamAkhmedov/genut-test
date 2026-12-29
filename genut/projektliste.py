@@ -4,6 +4,7 @@ from __future__ import annotations
 import unicodedata
 
 from . import faecher, gruppen
+from .sprache import tx
 
 MODI = ("gruppen", "fach", "keine")
 SORTIERUNGEN = ("name", "gebaut", "fach")
@@ -54,10 +55,10 @@ def _abschnitt(id: str, titel: str, art: str, liste: list[dict]) -> dict:
 def abschnitte(projekte: list[dict], modus: str = "gruppen", sortierung: str = "gebaut") -> list[dict]:
     """`projekte` sind fertige Übersichten (wie /api/projekte)."""
     if modus not in MODI or sortierung not in SORTIERUNGEN:
-        raise ValueError("Ungültiger Modus oder ungültige Sortierung")
+        raise ValueError(tx("Ungültiger Modus oder ungültige Sortierung"))
     sortieren = _SORTIERER[sortierung]
     if modus == "keine":
-        return [_abschnitt("alle", "Alle Projekte", "alle", sortieren(projekte))]
+        return [_abschnitt("alle", tx("Alle Projekte"), "alle", sortieren(projekte))]
     if modus == "fach":
         je: dict[str, list[dict]] = {}
         for p in projekte:
@@ -73,5 +74,5 @@ def abschnitte(projekte: list[dict], modus: str = "gruppen", sortierung: str = "
         (inhalt[g] if g in bekannt else ohne).append(p)
     res = [_abschnitt(g["id"], g["name"], "gruppe", sortieren(inhalt[g["id"]])) for g in eigene]
     if ohne or not eigene:
-        res.append(_abschnitt("ohne", "Ohne Gruppe", "ohne", sortieren(ohne)))
+        res.append(_abschnitt("ohne", tx("Ohne Gruppe"), "ohne", sortieren(ohne)))
     return res

@@ -21,11 +21,19 @@ def _frei() -> int:
         return s.getsockname()[1]
 
 
+def _ki_menue(pg, ziel: str = "") -> str:
+    """Klappt die KI-Auswahl auf (wenn sie zu ist); liefert den Selektor für `ziel` darin."""
+    pg.wait_for_selector(".ki-wahl[data-stand]")   # gezeichnet
+    if pg.locator(".ki-feld").is_hidden():
+        pg.click(".ki-wahl")
+    return f".ki-feld {ziel}"
+
+
 def _api(basis: str, methode: str, pfad: str, daten: dict | None = None):
     req = urllib.request.Request(basis + "/api" + pfad, method=methode,
                                  data=json.dumps(daten).encode() if daten is not None else None,
                                  headers={"Content-Type": "application/json", "X-Genut": "1"})
-    with urllib.request.urlopen(req, timeout=10) as r:
+    with urllib.request.urlopen(req, timeout=60) as r:   # neben der übrigen Suite dauert das Bauen länger
         return json.loads(r.read() or "null")
 
 
@@ -168,8 +176,8 @@ def test_enter_im_gruppendialog_legt_an(seite):
 
 
 def test_formelsammlung_schritt(seite, tmp_path):
-    if not (WURZEL / "node_modules" / "pdfkit").exists():
-        pytest.skip("node_modules/pdfkit fehlt (npm install)")
+    if not (WURZEL / "node" / "paket").exists():
+        pytest.skip("node/paket fehlt")
     pg, *_ = seite
     basis = pg.url.split("/ui/")[0]
     p = _api(basis, "POST", "/projekte", {"name": "Formeln", "fach": "mathe"})
@@ -258,8 +266,8 @@ def test_hooks_fuer_module(seite, tmp_path):
     pg.wait_for_selector("#bauen:not([disabled])")
 
     # Schalter-Knopf bekommt eine Klasse, der Klick lässt sich ersetzen
-    pg.wait_for_selector(".ki-schalter button.test-ki")
-    pg.click(".ki-schalter button.test-ki")
+    pg.wait_for_selector(".ki-schalter button.test-ki", state="attached")
+    pg.click(_ki_menue(pg, "button.test-ki"))
     assert pg.evaluate("window.testHooks.geklickt")
     assert pg.evaluate("window.testHooks.probe.textContent") == "gefüllt"
     pg.wait_for_selector('[data-bereich="kopf-hinweis"] .test-hinweis')
@@ -1017,9 +1025,9 @@ def test_anbieter_einrichten_ablauf(seite):
     mock = _AnbieterMock(pg)
     pg.reload()
     pg.wait_for_selector(".karte.projekt")
-    # ohne Profile öffnet der Knopf direkt den Dialog; am Handy heißt er „Weitere“
-    knopf = pg.locator('.ki-schalter [data-ki="api"]')
-    assert knopf.inner_text().strip() == "Weitere" and pg.locator(".ki-api-wahl").count() == 0
+    # ohne Profile öffnet der Knopf direkt den Dialog
+    knopf = pg.locator(_ki_menue(pg, '[data-ki="api"]'))
+    assert knopf.inner_text().strip() == "Weitere Anbieter" and pg.locator(".ki-api-wahl").count() == 0
     knopf.click()
     pg.wait_for_selector(".an-dlg")
     pg.wait_for_selector('[data-vorlage="openai"]')
@@ -1065,7 +1073,7 @@ def test_anbieter_einrichten_ablauf(seite):
     pg.wait_for_selector(".an-dlg", state="detached")
     assert mock.posts["profile"] == [{"test": "at-0123456789abcdef", "name": "Mein ChatGPT", "fuer": "standard"}]
     assert AN_SCHLUESSEL not in json.dumps(mock.posts["profile"])
-    pg.wait_for_selector(".ki-api-wahl")
+    pg.wait_for_selector(_ki_menue(pg, ".ki-api-wahl"))
     assert pg.locator(".ki-api-wahl option:checked").inner_text() == "Mein ChatGPT"
     assert pg.get_attribute('.ki-schalter [data-ki="api"]', "aria-checked") == "true"
     assert [o for o in pg.locator(".ki-api-wahl option").all_inner_texts()] == ["Mein ChatGPT", "+ Neue KI einrichten"]
@@ -1077,7 +1085,7 @@ def test_anbieter_lmstudio_ohne_kostenhinweis_und_optionaler_schluessel(seite):
     mock = _AnbieterMock(pg)
     pg.reload()
     pg.wait_for_selector(".karte.projekt")
-    pg.click('.ki-schalter [data-ki="api"]')
+    pg.click(_ki_menue(pg, '[data-ki="api"]'))
     pg.click('[data-vorlage="lmstudio"]')
     pg.click("#anWeiter")
     text = pg.inner_text(".an-dlg")
@@ -1096,14 +1104,14 @@ def test_anbieter_kreuz_bricht_in_jedem_schritt_ab(seite):
     _AnbieterMock(pg)
     pg.reload()
     pg.wait_for_selector(".karte.projekt")
-    pg.click('.ki-schalter [data-ki="api"]')
+    pg.click(_ki_menue(pg, '[data-ki="api"]'))
     pg.wait_for_selector('[data-vorlage="lmstudio"]')
     kreuz = pg.locator(".an-dlg #anX")
     assert kreuz.count() == 1 and kreuz.get_attribute("aria-label")
     _kein_querscroll(pg)
     kreuz.click()                                    # Schritt 1
     pg.wait_for_selector(".an-dlg", state="detached")
-    pg.click('.ki-schalter [data-ki="api"]')
+    pg.click(_ki_menue(pg, '[data-ki="api"]'))
     pg.click('[data-vorlage="lmstudio"]')
     pg.click("#anWeiter")
     pg.wait_for_selector(".an-dlg :text('Verstanden')")
@@ -1119,7 +1127,7 @@ def test_anbieter_schliessen_waehrend_des_tests_bricht_ab(seite):
     pg.route("**/api/anbieter/test/*/abbrechen", lambda r: (abbrueche.append(r.request.url), r.fulfill(json={}))[1])
     pg.reload()
     pg.wait_for_selector(".karte.projekt")
-    pg.click('.ki-schalter [data-ki="api"]')
+    pg.click(_ki_menue(pg, '[data-ki="api"]'))
     pg.click('[data-vorlage="lmstudio"]')
     pg.click("#anWeiter")
     pg.click("text=Verstanden")
@@ -1147,8 +1155,8 @@ def test_anbieter_knopf_mit_profilen_zeigt_auswahlfeld_und_neu_einrichten(seite)
     puts = []
     pg.route("**/api/ki", lambda r: (puts.append(r.request.post_data_json), r.fulfill(json={}))[1]
              if r.request.method == "PUT" else _AnbieterMock._ki(mock, r))
-    pg.click('.ki-schalter [data-ki="api"]')
-    pg.wait_for_selector(".ki-api-wahl")
+    pg.click(_ki_menue(pg, '[data-ki="api"]'))
+    pg.wait_for_selector(_ki_menue(pg, ".ki-api-wahl"))
     assert puts == [{"standard": "api:openai-1"}]   # erstes bereites API-Profil gewählt
     texte = pg.locator(".ki-api-wahl option").all_inner_texts()
     assert texte == ["<b>Mein</b> ChatGPT", "Ohne Schlüssel (kein Schlüssel)", "+ Neue KI einrichten"]   # nur Text, kein HTML
@@ -1169,7 +1177,7 @@ def test_anbieter_profil_fehlt_im_projekt(seite):
              if r.request.method == "GET" else r.continue_())
     pg.goto(f"{basis}/ui/#/p/{p['slug']}")
     pg.reload()
-    pg.wait_for_selector(".ki-api-wahl")
+    pg.wait_for_selector(_ki_menue(pg, ".ki-api-wahl"))
     assert pg.get_attribute('.ki-schalter [data-ki="api"]', "aria-checked") == "true"
     assert pg.locator(".ki-api-wahl option:checked").inner_text() == "⚠ Profil fehlt"
     assert "Wähle eine andere KI" in pg.get_attribute(".ki-api-wahl", "title")
@@ -1210,7 +1218,7 @@ def test_anbieter_projekt_mit_zweitem_profil_und_wechsel(seite):
     pg.route(f"**/api/projekte/{slug}", proj)
     pg.goto(f"{basis}/ui/#/p/{slug}")
     pg.reload()
-    pg.wait_for_selector(".ki-api-wahl")
+    pg.wait_for_selector(_ki_menue(pg, ".ki-api-wahl"))
     assert pg.get_attribute('.ki-schalter [data-ki="api"]', "aria-checked") == "true"
     assert pg.locator(".ki-api-wahl option:checked").inner_text() == "Mein eigen-2"
     pg.select_option(".ki-api-wahl", "api:eigen-1")
@@ -1224,7 +1232,7 @@ def test_anbieter_projekt_mit_zweitem_profil_und_wechsel(seite):
 
 
 def _bis_modellwahl(pg):
-    pg.click('.ki-schalter [data-ki="api"]')
+    pg.click(_ki_menue(pg, '[data-ki="api"]'))
     pg.click('[data-vorlage="openai"]')
     pg.click("#anWeiter")
     pg.click("text=Verstanden")
@@ -1269,7 +1277,7 @@ def test_anbieter_eigener_anbieter_adresse_warnung_und_freies_modell(seite):
     mock.modelle_antwort = {"modelle": [], "frei_eingeben": True, "warnung": "unverschluesselt"}
     pg.reload()
     pg.wait_for_selector(".karte.projekt")
-    pg.click('.ki-schalter [data-ki="api"]')
+    pg.click(_ki_menue(pg, '[data-ki="api"]'))
     pg.click('[data-vorlage="eigen"]')
     assert pg.is_disabled("#anWeiter")
     for ungueltig in ("", "ftp://x", "beispiel.at/v1", "http://"):
@@ -1303,7 +1311,7 @@ def _cli_oeffnen(pg, mock):
     """Dialog öffnen (ohne Profile öffnet der Knopf direkt den Dialog) und warten, bis die Programme da sind."""
     pg.reload()
     pg.wait_for_selector(".karte.projekt")
-    pg.click('.ki-schalter [data-ki="api"]')
+    pg.click(_ki_menue(pg, '[data-ki="api"]'))
     pg.wait_for_selector(".an-dlg")
     pg.wait_for_selector("[data-programm]")
 
@@ -1355,7 +1363,7 @@ def test_anbieter_cli_einrichten_ablauf(seite):
     pg.click("#anSpeichern")
     pg.wait_for_selector(".an-dlg", state="detached")
     assert mock.posts["profile"] == [{"test": "at-0123456789abcdef", "name": "Codex", "fuer": "standard"}]
-    pg.wait_for_selector(".ki-api-wahl")
+    pg.wait_for_selector(_ki_menue(pg, ".ki-api-wahl"))
     assert pg.locator(".ki-api-wahl option:checked").inner_text() == "Codex (Abo)"      # Schalter zeigt „Codex (Abo)“
     assert pg.get_attribute('.ki-schalter [data-ki="api"]', "aria-checked") == "true"
     _kein_querscroll(pg)
@@ -1446,8 +1454,8 @@ def test_anbieter_cli_schalter_zeigt_abo_und_fehlendes_programm(seite):
     puts = []
     pg.route("**/api/ki", lambda r: (puts.append(r.request.post_data_json), r.fulfill(json={}))[1]
              if r.request.method == "PUT" else _AnbieterMock._ki(mock, r))
-    pg.click('.ki-schalter [data-ki="api"]')
-    pg.wait_for_selector(".ki-api-wahl")
+    pg.click(_ki_menue(pg, '[data-ki="api"]'))
+    pg.wait_for_selector(_ki_menue(pg, ".ki-api-wahl"))
     assert puts == [{"standard": "cli:codex-1"}]
     assert pg.get_attribute(".ki-api-wahl", "aria-label") == "Weitere Anbieter"
     assert pg.locator(".ki-api-wahl option").all_inner_texts() == [
@@ -1466,7 +1474,7 @@ def test_anbieter_cli_projekt_ohne_profil_zeigt_profil_fehlt(seite):
              if r.request.method == "GET" else r.continue_())
     pg.goto(f"{basis}/ui/#/p/{p['slug']}")
     pg.reload()
-    pg.wait_for_selector(".ki-api-wahl")
+    pg.wait_for_selector(_ki_menue(pg, ".ki-api-wahl"))
     assert pg.get_attribute('.ki-schalter [data-ki="api"]', "aria-checked") == "true"
     assert pg.locator(".ki-api-wahl option:checked").inner_text() == "⚠ Profil fehlt"
     assert pg.locator(".ki-api-wahl option:checked").is_disabled()
@@ -1500,6 +1508,7 @@ def test_einst_standards_gelten_fuer_neue_projekte(seite):
     pg.evaluate("location.hash = '#/'")
     pg.wait_for_selector("#neuBtn")
     pg.click("#neuBtn")
+    pg.click("#dlg .mehr-optionen > summary")
     pg.wait_for_selector("#dlg[open] select[name=karten]")
     assert pg.locator('#dlg input[name="quiz"]').input_value() == "8"
     assert pg.locator('#dlg select[name="farbschema"] option').first.inner_text() == "Wie Standard (Nach Fach)"
@@ -1803,7 +1812,7 @@ def test_kopf_angepinnte_kis_in_einem_feld_ohne_querscroll(seite):
     mock.profile = [{"ki": f"api:eigen-{i}", "kennung": f"eigen-{i}", "name": f"Mein Anbieter {i}", "vorlage": "openai", "modell": "x", "bereit": True} for i in (1, 2)]
     mock.standard = "api:eigen-1"
     pg.reload()
-    pg.wait_for_selector(".ki-weitere .ki-anheften")
+    pg.wait_for_selector(_ki_menue(pg, ".ki-weitere .ki-anheften"))
     fest = pg.locator(".ki-gruppe.ki-fest [data-ki]")
     assert fest.count() >= 2 and pg.locator('.ki-fest [data-ki="api"]').count() == 0     # „Weitere Anbieter“ steht daneben
     assert pg.locator('.ki-weitere [data-ki="api"]').count() == 1
@@ -1812,8 +1821,63 @@ def test_kopf_angepinnte_kis_in_einem_feld_ohne_querscroll(seite):
         pg.set_viewport_size({"width": breite, "height": 800})
         _kein_querscroll(pg)
         ueber = pg.evaluate("""[...document.querySelectorAll('.ki-gruppe, header.kopf nav')].filter(g => {
-            const a = g.getBoundingClientRect(); return [...g.children].some(k => k.getBoundingClientRect().right > a.right + 1); }).length""")
+            const a = g.getBoundingClientRect(); return a.right > innerWidth || a.left < 0 || [...g.children].some(k => k.getBoundingClientRect().right > a.right + 1); }).length""")
         assert ueber == 0, breite     # nichts ragt aus seinem Feld
+
+
+def _viele_kis(pg):
+    """Acht KIs in der Auswahl: drei eingebaute und fünf angeheftete Profile, gewählt ist eines mit langem Namen."""
+    mock = _AnbieterMock(pg)
+    mock.profile = [{"ki": f"api:eigen-{i}", "kennung": f"eigen-{i}", "name": f"Mein ziemlich langer Anbietername {i}", "vorlage": "openai",
+                     "modell": "x", "bereit": i != 5} for i in range(1, 6)]
+    mock.standard = "api:eigen-1"
+    pg.route("**/api/ki", lambda r: r.fulfill(json={**_api(pg.url.split("/ui/")[0], "GET", "/ki"), "standard": mock.standard,
+             "auswahl": ["claude_code", "gemini", "ollama", *[p["ki"] for p in mock.profile]], "api_profile": mock.profile})
+             if r.request.method == "GET" else r.fallback())
+    pg.reload()
+    pg.wait_for_selector(".ki-wahl[data-stand]")
+    pg.wait_for_selector('.ki-feld [data-ki="api:eigen-5"]', state="attached")
+    return mock
+
+
+def test_kopf_einzeilig_mit_acht_kis(seite):
+    pg, _, _, _ = seite
+    _viele_kis(pg)
+    assert "Mein ziemlich langer Anbietername 1" in pg.inner_text(".ki-wahl")
+    assert pg.get_attribute(".ki-wahl", "aria-label") == "KI: Mein ziemlich langer Anbietername 1, bereit"
+    for breite in (900, 1024, 1280):
+        pg.set_viewport_size({"width": breite, "height": 800})
+        mitten = pg.evaluate("""['.marke', '.ki-schalter', 'header.kopf nav'].map(w => { const r = document.querySelector(w).getBoundingClientRect(); return (r.top + r.bottom) / 2; })""")
+        assert max(mitten) - min(mitten) < 8, (breite, mitten)
+        _kein_querscroll(pg)
+    pg.set_viewport_size({"width": 360, "height": 640})
+    _ki_menue(pg)
+    r = pg.locator(".ki-feld").bounding_box()
+    assert r["x"] >= 0 and r["x"] + r["width"] <= 360 and r["y"] + r["height"] <= 640
+    _kein_querscroll(pg)
+
+
+def test_ki_menue_mit_der_tastatur(seite):
+    pg, _, _, _ = seite
+    _viele_kis(pg)
+    aktiv = "document.activeElement.dataset.ki || document.activeElement.className"
+    pg.focus(".ki-wahl")
+    pg.keyboard.press("Enter")
+    assert pg.get_attribute(".ki-wahl", "aria-expanded") == "true" and pg.evaluate(aktiv) == "api:eigen-1"   # Gewähltes zuerst
+    pg.keyboard.press("ArrowUp")
+    assert pg.evaluate(aktiv) == "ollama"
+    pg.keyboard.press("Home")
+    assert pg.evaluate(aktiv) == "claude_code"
+    pg.keyboard.press("Escape")
+    assert pg.locator(".ki-feld").is_hidden() and pg.evaluate(aktiv) == "ki-wahl"
+    pg.keyboard.press("Enter")
+    pg.keyboard.press("Tab")
+    while pg.evaluate("document.querySelector('.ki-feld').contains(document.activeElement)"):
+        pg.keyboard.press("Tab")
+    assert pg.locator(".ki-feld").is_hidden()          # hinausgewandert: zu
+    _ki_menue(pg)
+    pg.mouse.click(5, 500)
+    assert pg.locator(".ki-feld").is_hidden()
 
 
 def test_einst_ki_anheften_profil_im_schalter(seite):
@@ -1829,7 +1893,7 @@ def test_einst_ki_anheften_profil_im_schalter(seite):
     pg.wait_for_selector(".karte.projekt")
     # nicht angeheftet: nur der Knopf „Weitere“; Auswahlfeld mit Anheften-Knopf
     assert pg.locator('.ki-schalter [data-ki="api:eigen-1"]').count() == 0
-    pg.wait_for_selector(".ki-api-wahl")
+    pg.wait_for_selector(_ki_menue(pg, ".ki-api-wahl"))
     pg.wait_for_selector(".ki-anheften")
     pg.click(".ki-anheften")
     pg.wait_for_selector('.ki-schalter [data-ki="api:eigen-1"]')
@@ -2344,6 +2408,7 @@ def test_hilfe_pflichtknoepfe_und_ki_schalter_haben_symbole(seite):
 def test_hilfe_bedienung_tastatur_escape_und_kein_feldeffekt(seite):
     pg, _, _, _ = seite
     pg.click("#neuBtn")
+    pg.click("#dlg .mehr-optionen > summary")
     pg.wait_for_selector("#dlg .hilfe-q")
     knopf = pg.locator('#dlg .hilfe[data-hilfe="feld.quiz"] .hilfe-q')
     feld = pg.locator('#dlg input[name=quiz]')
@@ -2449,6 +2514,8 @@ def test_schritte_ohne_querscroll_und_aktueller_schritt_sichtbar(seite):
     pg.evaluate("location.hash = '#/'")
     pg.click("#neuBtn")
     pg.wait_for_selector("#dlg[open]")
+    pg.click("#dlg .mehr-optionen > summary")
+    _kein_querscroll(pg)
     assert pg.evaluate("[...document.querySelectorAll('#dlg select, #dlg input')].every(e => e.getBoundingClientRect().right <= document.querySelector('#dlg').getBoundingClientRect().right)")
 
 
@@ -2557,7 +2624,7 @@ def test_tour_startet_nicht_bei_offenem_dialog(seite):
     _tour_mock(pg, start_ok=True, tour=True)
     pg.click("#neuBtn")
     pg.wait_for_selector("#dlg[open]")
-    gestartet = pg.evaluate("import('/ui/tour.js?v=17').then(m => m.tourStarten())")
+    gestartet = pg.evaluate("import('/ui/tour.js?v=18').then(m => m.tourStarten())")
     assert gestartet is False and pg.locator(".driver-popover").count() == 0
 
 
@@ -3422,10 +3489,61 @@ def test_browser_leiste_paketverwaltung_nur_unter_linux(seite, plattform, linux)
 def test_hinweise_nochmal_lesen_mit_spracherkennung(seite):
     """013 US7: Hinweise der Module sind nachlesbar; die Leiste hat keinen eigenen Text und fehlt dort."""
     pg, *_ = seite
-    pg.evaluate("import('/ui/hinweise.js?v=17').then(m => { m.hinweiseLesen(); })")
+    pg.evaluate("import('/ui/hinweise.js?v=18').then(m => { m.hinweiseLesen(); })")
     pg.wait_for_selector("#hinweis[open]")
     text = pg.inner_text("#hinweis")
     assert "Spracherkennung: wohin deine Stimme geht" in text and "Hinweis zum Browser" not in text
+
+
+def _neues_projekt(pg):
+    pg.click("#neuBtn")
+    pg.wait_for_selector("#dlg[open] input[name=name]")
+    return pg.evaluate("[...document.querySelectorAll('#dlg input, #dlg select')].filter(e => e.checkVisibility()).map(e => e.name)")
+
+
+def _angelegt(pg, basis) -> dict:
+    pg.wait_for_function("location.hash.startsWith('#/p/')")
+    return _api(basis, "GET", f"/projekte/{pg.evaluate('location.hash').split('/')[2]}")
+
+
+def test_neues_projekt_nur_name_und_fach_dann_eingabetaste(seite):
+    pg, _, _, _ = seite
+    basis = pg.url.split("/ui/")[0]
+    assert _neues_projekt(pg) == ["name", "fach"]
+    assert pg.evaluate("document.activeElement.name") == "name"
+    pg.keyboard.press("Enter")                                   # ohne Namen bleibt der Dialog offen
+    assert pg.locator("#dlg[open]").count() == 1 and pg.locator("#dlg .mehr-optionen[open]").count() == 0
+    pg.keyboard.type("Schnell")
+    pg.keyboard.press("Enter")
+    p = _angelegt(pg, basis)
+    ohne_dialog = _api(basis, "POST", "/projekte", {"name": "Vergleich", "fach": p["fach"], "modell": p["modell"]})
+    assert p["name"] == "Schnell" and p["einstellungen"] == ohne_dialog["einstellungen"]
+
+
+def test_neues_projekt_mehr_optionen_gelten_auch_zugeklappt(seite):
+    pg, _, _, _ = seite
+    basis = pg.url.split("/ui/")[0]
+    _neues_projekt(pg)
+    pg.fill("#dlg input[name=name]", "Mit Werten")
+    pg.click("#dlg .mehr-optionen > summary")
+    pg.fill("#dlg input[name=quiz]", "7")
+    pg.select_option("#dlg select[name=stil]", "ausfuehrlich")
+    pg.click("#dlg .mehr-optionen > summary")
+    pg.click('#dlg button[value="ja"]')
+    e = _angelegt(pg, basis)["einstellungen"]
+    assert e["quiz_pro_thema"] == 7 and e["erklaerstil"] == "ausfuehrlich"
+
+
+def test_neues_projekt_ungueltiger_wert_klappt_auf(seite):
+    pg, _, _, _ = seite
+    _neues_projekt(pg)
+    pg.fill("#dlg input[name=name]", "Zu viel")
+    pg.click("#dlg .mehr-optionen > summary")
+    pg.fill("#dlg input[name=quiz]", "99")
+    pg.click("#dlg .mehr-optionen > summary")
+    pg.click('#dlg button[value="ja"]')
+    assert pg.locator("#dlg[open] .mehr-optionen[open]").count() == 1
+    assert pg.evaluate("document.activeElement.name") == "quiz"
 
 
 def test_neues_projekt_passt_in_den_dialog(seite):
@@ -3433,6 +3551,7 @@ def test_neues_projekt_passt_in_den_dialog(seite):
     pg, _, _, _ = seite
     pg.set_viewport_size({"width": 1240, "height": 800})
     pg.click("#neuBtn")
+    pg.click("#dlg .mehr-optionen > summary")
     pg.wait_for_selector("#dlgForm select[name=karten]")
     ueber = pg.evaluate("""() => { const d = document.querySelector('#dlg');
       return [d.scrollWidth - d.clientWidth, ...[...d.querySelectorAll('select,input')].map(e => e.getBoundingClientRect().right - d.getBoundingClientRect().right)]; }""")
@@ -3534,3 +3653,21 @@ def test_ganz_neu_erzeugen_fragt_vorher(mseite):
     pg.locator("#dlgForm button", has_text="Neu erzeugen").click()
     pg.wait_for_function("document.querySelector('#genNeu') && !document.querySelector('#genNeu').disabled")
     assert auftraege == [{"art": "generieren", "neu": True}]
+
+
+def test_textmarker_und_zeichnung_nur_wo_sie_hingehoeren(seite):
+    """018 FR-015: Marker genau am Titel des aktuellen Schritts, Zeichnung nur auf leeren Ansichten und stumm."""
+    pg, gruppe, projekte, _ = seite
+    slug = projekte[0]["slug"]
+    basis = pg.url.split("/ui/")[0]
+    pg.wait_for_selector(".karte.projekt")
+    assert pg.locator(".zeichnung").count() == 0 and pg.locator(".marker").count() == 0
+    pg.goto(f"{basis}/ui/#/p/{slug}/fotos")
+    pg.wait_for_selector(".schritt-kopf .marker")
+    assert pg.locator(".marker").count() == 1 and pg.inner_text(".marker") == "Fotos"
+    for p in projekte:
+        _api(basis, "DELETE", f"/projekte/{p['slug']}")
+    _api(basis, "DELETE", f"/gruppen/{gruppe['id']}")
+    pg.goto(basis + "/ui/#/")
+    pg.wait_for_selector(".leer .zeichnung", timeout=8000)
+    assert pg.get_attribute(".leer .zeichnung", "aria-hidden") == "true" and pg.locator(".zeichnung text").count() == 0

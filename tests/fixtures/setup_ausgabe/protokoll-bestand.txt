@@ -8,28 +8,13 @@ FORTSCHRITT	-	Python-Pakete werden installiert (beim ersten Mal ein paar Minuten
 OK	Python-Pakete installiert
 SCHRITT	node	Node.js
 OK	Node.js v22.0.0
-INFO	Installiere die Node-Pakete (MathJax, Mermaid, sql.js, PDFKit) …
-FORTSCHRITT	-	Node-Pakete werden installiert
-OK	Node-Pakete installiert
 SCHRITT	config	Konfiguration
 OK	config.toml angelegt (Vorlage: versionen/genut.toml)
-SCHRITT	claude	Claude
-INFO	Claude (Abo): Fotos und Texte gehen an Anthropic, Training lässt sich in den Claude-Einstellungen abschalten, Mindestalter laut Anthropic 18.
-LOG	Voller Pfad in config.toml eingetragen: <HOME>/.local/bin/claude
-WARN	Claude ist installiert, aber nicht angemeldet.
-FRAGE	claude_anmelden	j	Jetzt bei Claude anmelden? Es öffnet sich dein Browser.
-WARN	Claude ist noch nicht angemeldet. Später: in genUt oben auf Claude klicken.
-SCHRITT	standard	Standard-KI
-WARN	Ohne KI kann genUt nichts erzeugen. Später: im Tool oben auf eine KI klicken
 SCHRITT	start	Startbefehl
 OK	start.sh angelegt
 SCHRITT	verknuepfungen	Verknüpfungen
 FRAGE	verknuepfungen_ersetzen	n	Es gibt schon einen Eintrag „genUt“ (<HOME>/.local/share/applications/genut-genut.desktop), der nicht von dieser Installation stammt. Ersetzen?
 OK	Eingerichtet: genUt in der App-Suche
 SCHRITT	fertig	Fertig
-WARN	bereit: keine
-INFO	nicht eingerichtet: Gemini
-WARN	Problem: Claude – nicht angemeldet, Lokal – Ollama läuft nicht
-INFO	Fehlende KIs kannst du später im Tool einrichten: oben im KI-Schalter auf die KI klicken.
 FRAGE	jetzt_starten	j	genUt jetzt starten?
 ENDE	0	genUt ist eingerichtet

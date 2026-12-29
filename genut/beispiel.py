@@ -1,0 +1,47 @@
+"""Beispielprojekt „Integralrechnung“ (Feature 017, US4): eine fertige Lernseite ohne KI und ohne Netz.
+
+`daten/beispiel/<de|en>/` hat Inhalt, Foto und Transkript; die Website zeigt dieselbe deutsche Fassung. Nach dem Anlegen
+ist es ein Projekt wie jedes andere."""
+from __future__ import annotations
+
+import shutil
+import threading
+
+from . import einstellungen, sprache
+from .config import PAKET, laden
+from .pipeline import Pipeline
+from .projekt import Projekt
+from .schema import Dokument, FotoEintrag
+from .sprache import tx
+
+ORDNER = PAKET / "daten" / "beispiel"
+_sperre = threading.Lock()   # Doppelklick
+
+
+class GibtSchonProjekte(Exception):
+    pass
+
+
+def anlegen() -> Projekt:
+    """Legt das Beispiel in der Sprache der App an, prüft und baut es. `RuntimeError`, wenn nichts angelegt wurde."""
+    with _sperre:
+        if Projekt.alle():
+            raise GibtSchonProjekte
+        code, p = sprache.von_projekt(sprache.aktuell()), None
+        quelle = ORDNER / code
+        try:
+            doc = Dokument.model_validate_json((quelle / "inhalt.json").read_text(encoding="utf-8"))
+            fotos = sorted((quelle / "fotos").glob("*.jpg"))
+            p = Projekt.anlegen(doc.projekt.titel, fach=doc.projekt.fach, modell=laden()["modell"]["standard"],
+                                einstellungen=einstellungen.standards().model_copy(update={"sprache": code}),
+                                fotos=[FotoEintrag(datei=f.name, original=f.name, status="verarbeitet") for f in fotos])
+            for f in fotos:
+                shutil.copyfile(f, p.fotos / f.name)
+                p.transkript_speichern(f.name, (quelle / "transkript.md").read_text(encoding="utf-8"))
+            p.inhalt_speichern(doc)
+            Pipeline(p).pruefen_bauen()
+        except Exception as e:
+            if p is not None:
+                shutil.rmtree(p.ordner, ignore_errors=True)
+            raise RuntimeError(tx("Das Beispiel ließ sich nicht anlegen: {grund}", grund=sprache.roh(e))) from e
+        return p

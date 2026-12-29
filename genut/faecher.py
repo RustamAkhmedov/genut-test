@@ -14,6 +14,8 @@ from dataclasses import dataclass, field
 from functools import lru_cache
 from pathlib import Path
 
+from .sprache import Text, tx
+
 
 @dataclass(frozen=True)
 class Profil:
@@ -28,61 +30,61 @@ GEMEINSAME_BLOECKE = frozenset({"text", "definition", "regel", "tabelle", "bild"
 
 PROFILE: dict[str, Profil] = {
     "mathe_nw": Profil(
-        "Mathematik & Naturwissenschaften",
+        tx("Mathematik & Naturwissenschaften"),
         frozenset({"formel", "graph", "reaktion"}),
         frozenset({"gleich", "loesungen", "numerisch", "einheit", "reaktion"}),
         "Chemische Formeln und Reaktionsgleichungen schreibst du mit mhchem: `\\(\\ce{2H2 + O2 -> 2H2O}\\)`. "
         "Einheiten gehören zur Zahl (z. B. `\\(12\\,\\mathrm{m/s}\\)`). "
         "Gezeichnete Strukturformeln bekommen eine SKIZZE-Zeile (`art=bild`); nenne in der beschreibung das Molekül "
         "und die Halbstrukturformel, z. B. „Valenzstrichformel von Ethanol, CH3-CH2-OH“.",
-        "Formeln, Graphen und Rechenaufgaben. genUt rechnet die Ergebnisse nach.",
+        tx("Formeln, Graphen und Rechenaufgaben. genUt rechnet die Ergebnisse nach."),
     ),
     "programmieren": Profil(
-        "Programmieren",
+        tx("Programmieren"),
         frozenset({"code", "befehl"}),
         frozenset(),
         "Code schreibst du exakt mit Einrückung in einen Markdown-Codeblock mit Sprache (z. B. ```java). "
         "Nichts am Code verbessern, auch keine Tippfehler.",
-        "Code-Beispiele mit Erklärung und Befehle.",
+        tx("Code-Beispiele mit Erklärung und Befehle."),
     ),
     "datenbanken": Profil(
-        "Datenbanken",
+        tx("Datenbanken"),
         frozenset({"code", "sql"}),
         frozenset({"sql"}),
         "SQL schreibst du exakt in einen Codeblock ```sql. Tabellen als Markdown-Tabellen.",
-        "SQL-Abfragen zum Ausprobieren. genUt führt sie zur Kontrolle aus.",
+        tx("SQL-Abfragen zum Ausprobieren. genUt führt sie zur Kontrolle aus."),
     ),
     "netzwerk": Profil(
-        "Netzwerktechnik",
+        tx("Netzwerktechnik"),
         frozenset({"befehl", "code", "subnetzrechner"}),
         frozenset({"subnetz", "numerisch"}),
         "Befehle und Konfigurationen (Cisco IOS, Linux) schreibst du exakt in einen Codeblock. "
         "IP-Adressen und Masken genau übernehmen.",
-        "Subnetze, Befehle und Konfigurationen. genUt rechnet Subnetze nach.",
+        tx("Subnetze, Befehle und Konfigurationen. genUt rechnet Subnetze nach."),
     ),
     "sprachen": Profil(
-        "Sprachen",
+        tx("Sprachen"),
         frozenset({"vokabel", "lueckentext", "textsorte", "werk"}),
         frozenset(),
         "Fremdsprachige Texte schreibst du in der Originalsprache ab, nicht übersetzen. "
         "Lücken in Übungen als `___`.",
-        "Vokabeln, Lückentexte, Textsorten und Literatur.",
+        tx("Vokabeln, Lückentexte, Textsorten und Literatur."),
     ),
     "wirtschaft": Profil(
-        "Wirtschaft und Rechnungswesen",
+        tx("Wirtschaft und Rechnungswesen"),
         frozenset({"buchungssatz", "kalkulation"}),
         frozenset({"buchung", "numerisch", "gleich"}),
         "Kontonummern, Kontennamen und Beträge schreibst du exakt so ab, wie sie in der Vorlage stehen. "
         "Nichts nachrechnen, nichts ergänzen und keine Konten erfinden. Buchungssätze und Kalkulationen "
         "schreibst du als Tabelle oder Zeile ab.",
-        "Buchungssätze, Kalkulationen und Rechenbeispiele. genUt prüft, ob Soll und Haben gleich sind.",
+        tx("Buchungssätze, Kalkulationen und Rechenbeispiele. genUt prüft, ob Soll und Haben gleich sind."),
     ),
     "wissen": Profil(
-        "Wissen",
+        tx("Wissen"),
         frozenset({"zeitleiste", "klimadiagramm", "formel"}),
         frozenset({"numerisch", "gleich"}),
         "Diagramme (z. B. Klimadiagramme, Gantt) beschreibst du in der SKIZZE-Zeile mit allen ablesbaren Werten.",
-        "Definitionen, Tabellen, Zeitleisten und Diagramme. Passt für die meisten Lernfächer.",
+        tx("Definitionen, Tabellen, Zeitleisten und Diagramme. Passt für die meisten Lernfächer."),
     ),
 }
 
@@ -99,14 +101,14 @@ class Fach:
 
 ALLGEMEIN = "sonstiges"              # immer da, immer aktiv; heißt in der Oberfläche „Allgemein“
 ALTE_FAECHER = {"netzwerk": "nscs"}  # Werte aus früheren Versionen
-EIGENE = ("eigene", "Eigene Fächer")  # Fachbereich der selbst angelegten Fächer (faecherwahl), nicht im Katalog
+EIGENE = ("eigene", tx("Eigene Fächer"))  # Fachbereich der selbst angelegten Fächer (faecherwahl), nicht im Katalog
 NAME_MAX, KURZ_MAX = 60, 8
 
 # ---------------------------------------------------------------- Katalog
 
 KATALOG = Path(__file__).resolve().parent / "daten" / "faecher.toml"
 _SCHLUESSEL = re.compile(r"[a-z][a-z0-9_]{1,31}")
-_NOTFALL = Fach("Allgemein", "–", "wissen")
+_NOTFALL = Fach(tx("Allgemein"), "–", "wissen")
 
 
 @dataclass(frozen=True)
@@ -136,6 +138,11 @@ def _text(e: dict, feld: str, hoechstens: int | None = None, pflicht: bool = Tru
     if hoechstens and len(wert) > hoechstens:
         raise _Eintrag(f"`{feld}` ist länger als {hoechstens} Zeichen")
     return wert
+
+
+def _name(e: dict) -> Text:
+    """Anzeigename: übersetzbar, `werkzeuge/texte.py` sammelt ihn aus dem Katalog."""
+    return Text(_text(e, "name", NAME_MAX))
 
 
 def _key(e: dict, vorhanden) -> str:
@@ -175,7 +182,7 @@ def pruefen_katalog(roh: dict) -> Katalog:
 
     def bereich(e: dict) -> None:
         key = _key(e, bereiche)
-        bereiche[key] = _text(e, "name", NAME_MAX)
+        bereiche[key] = _name(e)
 
     def fach_(e: dict) -> None:
         key = _key(e, {**faecher, **ALTE_FAECHER})
@@ -185,7 +192,7 @@ def pruefen_katalog(roh: dict) -> Katalog:
         bereich_ = _text(e, "bereich")
         if bereich_ not in bereiche:
             raise _Eintrag(f"den Fachbereich „{bereich_}“ gibt es nicht")
-        faecher[key] = Fach(_text(e, "name", NAME_MAX), _text(e, "kurz", KURZ_MAX), profil_,
+        faecher[key] = Fach(_name(e), _text(e, "kurz", KURZ_MAX), profil_,
                             _text(e, "hinweis", pflicht=False), frozenset(_texte(e, "bloecke")), bereich_)
 
     def schulform(e: dict) -> None:
@@ -195,8 +202,8 @@ def pruefen_katalog(roh: dict) -> Katalog:
         if not isinstance(roh_, list) or not all(isinstance(r, dict) for r in roh_):
             raise _Eintrag("`fachrichtungen` ist keine Liste von Einträgen")
         for r in roh_:
-            richtungen[_key(r, richtungen)] = _text(r, "name", NAME_MAX)
-        schulformen[key] = Schulform(key, _text(e, "name", NAME_MAX), tuple(richtungen.items()))
+            richtungen[_key(r, richtungen)] = _name(r)
+        schulformen[key] = Schulform(key, _name(e), tuple(richtungen.items()))
 
     def vorauswahl_(e: dict) -> None:
         form, richtung = _text(e, "schulform"), _text(e, "fachrichtung", pflicht=False)
@@ -219,7 +226,7 @@ def pruefen_katalog(roh: dict) -> Katalog:
     if ALLGEMEIN not in faecher:
         fehler.append(f"Das Fach „{ALLGEMEIN}“ (Allgemein) fehlt.")
         faecher[ALLGEMEIN] = _NOTFALL
-    bereiche.setdefault(faecher[ALLGEMEIN].bereich, "Allgemein")
+    bereiche.setdefault(faecher[ALLGEMEIN].bereich, tx("Allgemein"))
     return Katalog(bereiche, faecher, schulformen, vorauswahl, tuple(fehler))
 
 
@@ -230,7 +237,7 @@ def laden(pfad: Path = KATALOG) -> Katalog:
         roh = tomllib.loads(pfad.read_text(encoding="utf-8"))
     except (OSError, ValueError) as e:
         k = pruefen_katalog({})
-        return Katalog(k.bereiche, k.faecher, k.schulformen, k.vorauswahl, (f"Der Fächer-Katalog ist nicht lesbar: {e}",))
+        return Katalog(k.bereiche, k.faecher, k.schulformen, k.vorauswahl, (tx("Der Fächer-Katalog ist nicht lesbar: {grund}", grund=str(e)),))
     return pruefen_katalog(roh)
 
 

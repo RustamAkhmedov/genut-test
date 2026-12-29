@@ -553,6 +553,12 @@ class Einstellungen(_M):
     erklaerstil: Literal["knapp", "ausfuehrlich"] = "knapp"
     quiz_pro_thema: int = Field(5, ge=0, le=10)
     farbschema: str = "standard"   # Startfarbschema der Lernseite; "standard" = Standard aus config.toml (Feature 010)
+    sprache: str = "de"   # der Lernseite, die Wahl beim Anlegen (Feature 017); danach gilt `projekt.sprache` im Inhalt
+
+    @field_validator("sprache", mode="before")
+    @classmethod
+    def _sprache_bekannt(cls, wert):
+        return "en" if wert == "en" else "de"
 
     @field_validator("farbschema", mode="before")
     @classmethod

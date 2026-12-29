@@ -37,9 +37,8 @@ func spielen(t *testing.T, ctx context.Context, skript string, antwort func(*Lau
 func TestAblauf(t *testing.T) {
 	alle, erg, err := spielen(t, context.Background(), `printf 'PROTO\t1\nSCHRITT\tpython\tPython\nFORTSCHRITT\t-\tlädt\nFORTSCHRITT\t40\tlädt\n'
 printf 'FRAGE\ta\tj\tJa?\n'; read -r a; printf 'INFO\ta=%s\n' "$a"
-printf 'WAHL\tb\t1\tWas?\t1=Eins\x1f2=Zwei=2\n'; read -r b; printf 'OK\tb=%s\n' "$b"
-printf 'EINGABE\tc\tgeheim\tKey\n'; read -r c; printf 'WARN\t%s\n' "${#c}"
-printf 'LINK\thttps://claude.ai/x\tSeite\nBROWSER\tfile:///etc/passwd\nshell: Fehler\nLOG\t\nNEU\tx\n'
+printf 'FRAGE\tb\tn\tSicher?\n'; read -r b; printf 'OK\tb=%s\n' "$b"
+printf 'BROWSER\thttps://claude.ai/x\nBROWSER\tfile:///etc/passwd\nshell: Fehler\nLOG\t\nNEU\tx\n'
 printf 'ENDE\t0\talles gut\n'`, func(l *Lauf, e Ereignis) {
 		switch e.ID {
 		case "a":
@@ -53,12 +52,7 @@ printf 'ENDE\t0\talles gut\n'`, func(l *Lauf, e Ereignis) {
 				t.Error("zweite Antwort angenommen")
 			}
 		case "b":
-			if l.Antworten("b", "3") != ErrWert {
-				t.Error("fremde Wahl angenommen")
-			}
-			_ = l.Antworten("b", "2")
-		case "c":
-			_ = l.Antworten("c", "12345")
+			_ = l.Antworten("b", "") // Standard
 		}
 	})
 	if err != nil || erg != (Ergebnis{0, "alles gut"}) {
@@ -68,44 +62,13 @@ printf 'ENDE\t0\talles gut\n'`, func(l *Lauf, e Ereignis) {
 	for _, e := range alle {
 		kurz = append(kurz, e.Art+" "+e.ID+" "+e.Text)
 	}
-	soll := []string{"SCHRITT python Python", "FORTSCHRITT  lädt", "FORTSCHRITT  lädt", "FRAGE a Ja?", "INFO  a=n", "WAHL b Was?", "OK  b=2",
-		"EINGABE c Key", "WARN  5", "LINK  Seite", "LOG  Adresse verworfen: file:///etc/passwd", "LOG  shell: Fehler", "LOG  NEU x"}
+	soll := []string{"SCHRITT python Python", "FORTSCHRITT  lädt", "FORTSCHRITT  lädt", "FRAGE a Ja?", "INFO  a=n", "FRAGE b Sicher?", "OK  b=",
+		"BROWSER  ", "LOG  Adresse verworfen: file:///etc/passwd", "LOG  shell: Fehler", "LOG  NEU x"}
 	if !reflect.DeepEqual(kurz, soll) {
 		t.Errorf("%q", kurz)
 	}
-	if alle[1].Prozent != -1 || alle[2].Prozent != 40 || !alle[7].Geheim || alle[5].Optionen[1] != (Option{"2", "Zwei=2"}) {
+	if alle[1].Prozent != -1 || alle[2].Prozent != 40 || alle[5].Standard != "n" || alle[7].Adresse != "https://claude.ai/x" {
 		t.Errorf("%+v", alle)
-	}
-}
-
-func TestWarten(t *testing.T) {
-	const skript = `printf 'PROTO\t1\nWARTEN\tw\t300\tWarte\n'
-if [ %s = selbst ]; then sleep 0.2; else read -r x; printf 'INFO\t%%s\n' "$x"; if [ "${x#code }" != "$x" ]; then read -r x; fi; fi
-printf 'WARTEN_ENDE\tw\n'; if [ "$x" != abbruch ]; then read -r x; fi; printf 'INFO\tSchluss %%s\nENDE\t0\t\n' "$x"`
-	for art, soll := range map[string]string{"selbst": "Schluss ok", "abbruch": "abbruch,Schluss abbruch", "code": "code 12ab#x,Schluss abbruch"} {
-		alle, _, err := spielen(t, context.Background(), strings.Replace(strings.ReplaceAll(skript, "%%", "%"), "%s", art, 1), func(l *Lauf, e Ereignis) {
-			if e.Art != "WARTEN" {
-				return
-			}
-			if l.Antworten("w", "irgendwas") != ErrWert || l.Antworten("w", "code a;b") != ErrWert {
-				t.Error("unerlaubte Antwort beim Warten")
-			}
-			if art == "code" {
-				_ = l.Antworten("w", "code 12ab#x")
-			}
-			if art != "selbst" {
-				_ = l.Antworten("w", "abbruch")
-			}
-		})
-		var info []string
-		for _, e := range alle {
-			if e.Art == "INFO" {
-				info = append(info, e.Text)
-			}
-		}
-		if err != nil || strings.Join(info, ",") != soll {
-			t.Errorf("%s: %v %v", art, info, err)
-		}
 	}
 }
 

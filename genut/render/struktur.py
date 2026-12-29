@@ -14,6 +14,8 @@ from functools import lru_cache
 
 from markupsafe import Markup
 
+from ..sprache import roh, tx
+
 EINHEIT = 38            # px pro Bindung im Raster
 SCHRIFT = 17            # px
 LABEL_RADIUS = 0.3      # Bindungen enden so weit (in Bindungslängen) vor einer Beschriftung
@@ -29,7 +31,7 @@ def _mol(smiles: str):
     RDLogger.DisableLog("rdApp.*")
     m = Chem.MolFromSmiles((smiles or "").strip())
     if m is None or m.GetNumAtoms() == 0:
-        raise StrukturFehler(f"SMILES {smiles!r} ist nicht lesbar")
+        raise StrukturFehler(tx("SMILES {smiles} ist nicht lesbar", smiles=repr(smiles)))
     return m
 
 
@@ -110,7 +112,7 @@ def _raster(mh) -> dict[int, tuple[int, int]] | None:
         frei = list(frei)
         for n in rest:
             if not frei:
-                raise StrukturFehler("kein Platz")
+                raise StrukturFehler(tx("kein Platz"))
             if n.GetAtomicNum() == 1:
                 wahl = next(r for r in "lrou" if r in frei)
                 if herkunft and herkunft in frei:   # in einer Seitenkette: H zuerst geradeaus weiter
@@ -290,9 +292,9 @@ def struktur(b) -> dict:
     try:
         m = _mol(b.smiles)
     except ImportError:
-        return {"bilder": [], "fehler": "RDKit ist nicht installiert – Strukturformel kann nicht gezeichnet werden."}
+        return {"bilder": [], "fehler": tx("RDKit ist nicht installiert – Strukturformel kann nicht gezeichnet werden.")}
     except StrukturFehler as e:
-        return {"bilder": [], "fehler": str(e)}
+        return {"bilder": [], "fehler": roh(e)}
     arten = {"valenzstrich": ["valenzstrich"], "skelett": ["skelett"],
              "beide": ["valenzstrich", "skelett"]}.get(b.darstellung, ["valenzstrich", "skelett"])
     schwer = sum(1 for a in m.GetAtoms() if a.GetAtomicNum() != 1)

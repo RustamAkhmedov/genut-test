@@ -15,9 +15,11 @@ from typing import Callable, Sequence
 
 from pydantic import BaseModel, ValidationError
 
+from ...sprache import gespeichert, mit_sprache, t as text_in, tx, uebersetzt, von_projekt
 from ... import faecher
 from ...config import projekte_ordner
 from ...modelle.base import ModellFehler, waehlen  # waehlen wird in Tests per monkeypatch ersetzt
+from ...pipeline import sprache_regel
 from ...projekt import Projekt, atomar_schreiben
 from ...schema import Dokument, ki_schema
 from .schema import (ANTWORT_MAX, ErgebnisLuecke, ErgebnisRueckmeldung, Nachricht, PlanFrageGespeichert,
@@ -110,8 +112,8 @@ def entschaerfen(text: str) -> str:
 
 # ---------------------------------------------------------------- Note und Ergebnis (research.md Punkt 11)
 
-NOTEN = ((87.5, 1, "Sehr gut"), (75.0, 2, "Gut"), (62.5, 3, "Befriedigend"), (50.0, 4, "Genügend"))
-NICHT_GENUEGEND = (5, "Nicht genügend")
+NOTEN = ((87.5, 1, tx("Sehr gut")), (75.0, 2, tx("Gut")), (62.5, 3, tx("Befriedigend")), (50.0, 4, tx("Genügend")))
+NICHT_GENUEGEND = (5, tx("Nicht genügend"))
 
 
 def note(prozent: float) -> tuple[int, str]:
@@ -149,13 +151,13 @@ _sperren_wache = threading.Lock()
 
 def _ordner(slug: str) -> Path:
     if not isinstance(slug, str) or not _SLUG.fullmatch(slug):
-        raise ValueError("Ungültiger Projektname.")
+        raise ValueError(tx("Ungültiger Projektname."))
     return projekte_ordner() / slug / "pruefungen"
 
 
 def _pfad(slug: str, id: str) -> Path:
     if not isinstance(id, str) or not _ID.fullmatch(id):
-        raise ValueError("Ungültige Prüfungs-Kennung.")
+        raise ValueError(tx("Ungültige Prüfungs-Kennung."))
     return _ordner(slug) / f"{id}.json"
 
 
@@ -250,7 +252,7 @@ class PruefungFehlt(LookupError):
 class VerarbeitungLaeuft(RuntimeError):
     """Für diese Prüfung (bzw. beim Start: für dieses Projekt) läuft gerade schon eine Verarbeitung (→ 409)."""
 
-    def __init__(self, meldung: str = "Die Prüfung wird gerade verarbeitet. Bitte kurz warten."):
+    def __init__(self, meldung: str = tx("Die Prüfung wird gerade verarbeitet. Bitte kurz warten.")):
         super().__init__(meldung)
 
 
@@ -263,7 +265,7 @@ class PruefungLaeuftSchon(ZustandFehler):
 
     def __init__(self, id: str):
         self.id = id
-        super().__init__("In diesem Projekt läuft schon eine Prüfung. Setze sie fort oder beende sie zuerst.")
+        super().__init__(tx("In diesem Projekt läuft schon eine Prüfung. Setze sie fort oder beende sie zuerst."))
 
 
 # ---------------------------------------------------------------- Sperren für die Verarbeitung
@@ -328,6 +330,14 @@ def _fach(projekt: Projekt) -> str:
         return faecher.fach(projekt.meta().fach).name
     except (OSError, ValueError):
         return "Sonstiges"
+
+
+def _regel(projekt: Projekt, code: str) -> str:
+    """Ausgabesprache der Prüfung; ein unlesbares Projekt zählt wie „Sonstiges“."""
+    try:
+        return sprache_regel(code, projekt.meta().fach)
+    except (OSError, ValueError):
+        return sprache_regel(code, "sonstiges")
 
 
 def _zeile(text: str) -> str:
@@ -410,7 +420,8 @@ def _log(projekt: Projekt, schritt: str, **daten) -> None:
 _WEISS_NICHT = {
     "weiß nicht", "weiss nicht", "ich weiß nicht", "ich weiss nicht", "weiß ich nicht", "weiss ich nicht",
     "ich weiß es nicht", "ich weiss es nicht", "keine ahnung", "ich habe keine ahnung", "hab keine ahnung",
-    "i dont know", "i do not know", "dont know", "no idea", "i have no idea",
+    "i dont know", "i do not know", "dont know", "no idea", "i have no idea", "not sure", "im not sure", "i am not sure",
+    "i dont know that", "i dont know it", "no clue", "i have no clue", "dunno", "i cant remember", "i dont remember",
 }
 
 
@@ -459,14 +470,14 @@ def _frage(pr: Pruefung, nr: int) -> PlanFrageGespeichert:
 def _laden(projekt: Projekt, id: str) -> Pruefung:
     pr = laden(projekt.slug, id)
     if pr is None:
-        raise PruefungFehlt("Diese Prüfung gibt es nicht.")
+        raise PruefungFehlt(tx("Diese Prüfung gibt es nicht."))
     return pr
 
 
 def _sichern(projekt: Projekt, pr: Pruefung) -> None:
     """Speichert nach einem KI-Aufruf, aber nur, wenn die Prüfung inzwischen nicht gelöscht wurde."""
     if not _pfad(projekt.slug, pr.id).exists():
-        raise PruefungFehlt("Die Prüfung wurde inzwischen gelöscht.")
+        raise PruefungFehlt(tx("Die Prüfung wurde inzwischen gelöscht."))
     speichern(projekt.slug, pr)
 
 
@@ -483,25 +494,26 @@ def starten(projekt: Projekt, themen: Sequence[str], fragen: int = 6) -> Pruefun
     PruefungLaeuftSchon: Im Projekt läuft schon eine Prüfung. VerarbeitungLaeuft: Start läuft schon.
     ModellFehler: Plan-Aufruf gescheitert – dann wird nichts angelegt."""
     if isinstance(fragen, bool) or not isinstance(fragen, int) or not 3 <= fragen <= 12:
-        raise EingabeFehler("Die Zahl der Fragen muss zwischen 3 und 12 liegen.")
+        raise EingabeFehler(tx("Die Zahl der Fragen muss zwischen 3 und 12 liegen."))
     if not projekt.hat_inhalt():
-        raise EingabeFehler("Das Projekt hat noch keinen Inhalt.")
+        raise EingabeFehler(tx("Das Projekt hat noch keinen Inhalt."))
     doc = _doc(projekt)
     ids = list(dict.fromkeys(t for t in (themen or []) if isinstance(t, str)))
     if not ids:
-        raise EingabeFehler("Wähle mindestens ein Thema.")
+        raise EingabeFehler(tx("Wähle mindestens ein Thema."))
     bekannt = {t.id for t in doc.themen}
     fremd = [i for i in ids if i not in bekannt]
     if fremd:
-        raise EingabeFehler(f"Unbekanntes Thema: {', '.join(fremd)}")
+        raise EingabeFehler(tx("Unbekanntes Thema: {fremd}", fremd=', '.join(fremd)))
     reihenfolge = [t.id for t in doc.themen if t.id in ids]  # Reihenfolge des Projekts
 
-    with _Exklusiv(_ordner(projekt.slug), "Eine Prüfung wird gerade gestartet. Bitte kurz warten."):
+    with _Exklusiv(_ordner(projekt.slug), tx("Eine Prüfung wird gerade gestartet. Bitte kurz warten.")):
         if (lp := laufende(projekt.slug)) is not None:
             raise PruefungLaeuftSchon(lp.id)
         prompt = prompt_bauen("plan", fach=_fach(projekt), sprache=_sprache_wort(doc.projekt.sprache),
                               fragen=str(fragen), themen=_themen_liste(doc, reihenfolge),
-                              material=_stoff(doc, reihenfolge, PLAN_GRENZE), beispiel=_beispiel("plan.json"))
+                              material=_stoff(doc, reihenfolge, PLAN_GRENZE), beispiel=_beispiel("plan.json"),
+                              sprache_regel=_regel(projekt, doc.projekt.sprache))
         plan = _ki_json(projekt, "plan", prompt, PruefungsPlan, regeln=lambda pl: plan_fehler(pl, reihenfolge, fragen))
         pr = Pruefung(
             id=_neue_id(projekt.slug), erstellt=datetime.now().replace(microsecond=0), themen=reihenfolge,
@@ -553,21 +565,22 @@ def antworten(projekt: Projekt, id: str, text: str) -> Pruefung:
     EingabeFehler (über 4000 Zeichen), PruefungFehlt, VerarbeitungLaeuft, ZustandFehler, ModellFehler."""
     text = text if isinstance(text, str) else ""
     if len(text) > ANTWORT_MAX:
-        raise EingabeFehler(f"Die Antwort ist zu lang (höchstens {ANTWORT_MAX} Zeichen). Bitte kürzen.")
+        raise EingabeFehler(tx("Die Antwort ist zu lang (höchstens {max} Zeichen). Bitte kürzen.",
+                               max=ANTWORT_MAX))
     text = text.strip()
     with _Exklusiv(_pfad(projekt.slug, id)):
         pr = _laden(projekt, id)
         if pr.status != "laeuft":
-            raise ZustandFehler("Die Prüfung ist schon beendet.")
+            raise ZustandFehler(tx("Die Prüfung ist schon beendet."))
         if _wartende(pr) is not None:
-            raise ZustandFehler("Die letzte Antwort wartet noch auf den Prüfer. Bitte „Weiter versuchen“.")
+            raise ZustandFehler(tx("Die letzte Antwort wartet noch auf den Prüfer. Bitte „Weiter versuchen“."))
         frage = _letzte_frage(pr)
         if frage is None or frage.nr in _bewertet(pr):
-            raise ZustandFehler("Es gibt gerade keine offene Frage. Bitte „Weiter versuchen“.")
+            raise ZustandFehler(tx("Es gibt gerade keine offene Frage. Bitte „Weiter versuchen“."))
         if frage.typ == "frage" and ist_leer(text):
             pr.verlauf.append(Nachricht(art="schueler", nr=frage.nr, text=text, status="bewertet"))
             pr.punkte.append(PunkteEintrag(nr=frage.nr, punkte=0,
-                                           anmerkung="Nicht beantwortet (leer oder „weiß nicht“)."))
+                                           anmerkung=tx("Nicht beantwortet (leer oder „weiß nicht“).")))
             return _nach_punkten(projekt, pr)
         pr.verlauf.append(Nachricht(art="schueler", nr=frage.nr, text=text, status="wartet"))
         speichern(projekt.slug, pr)  # vor dem Aufruf: Bei einem Fehler geht die Antwort nicht verloren
@@ -584,7 +597,7 @@ def weiter(projekt: Projekt, id: str) -> Pruefung:
                 return _zug(projekt, pr)
             if _alle_fragen_bewertet(pr):
                 return bewerten(projekt, pr, verkuerzt=False)
-        raise ZustandFehler("Es gibt nichts zu wiederholen.")
+        raise ZustandFehler(tx("Es gibt nichts zu wiederholen."))
 
 
 def beenden(projekt: Projekt, id: str) -> Pruefung:
@@ -593,7 +606,7 @@ def beenden(projekt: Projekt, id: str) -> Pruefung:
     with _Exklusiv(_pfad(projekt.slug, id)):
         pr = _laden(projekt, id)
         if pr.status != "laeuft":
-            raise ZustandFehler("Die Prüfung ist schon beendet.")
+            raise ZustandFehler(tx("Die Prüfung ist schon beendet."))
         return bewerten(projekt, pr, verkuerzt=not _alle_fragen_bewertet(pr))
 
 
@@ -609,7 +622,7 @@ def _zug(projekt: Projekt, pr: Pruefung) -> Pruefung:
     leer = ist_leer(antwort.text)
     if leer and not auf_nachfrage:  # kann nur bei alten Daten passieren: wie in antworten() ohne Aufruf
         antwort.status = "bewertet"
-        pr.punkte.append(PunkteEintrag(nr=nr, punkte=0, anmerkung="Nicht beantwortet (leer oder „weiß nicht“)."))
+        pr.punkte.append(PunkteEintrag(nr=nr, punkte=0, anmerkung=tx("Nicht beantwortet (leer oder „weiß nicht“).")))
         return _nach_punkten(projekt, pr)
     nachfrage_erlaubt = not hatte_nachfrage and not leer
 
@@ -630,6 +643,7 @@ def _zug(projekt: Projekt, pr: Pruefung) -> Pruefung:
         antwort=KEINE_ANTWORT if leer else entschaerfen(antwort.text),
         nachfrage_erlaubt="ja" if nachfrage_erlaubt else "nein",
         beispiel_nachfrage=_beispiel("zug_nachfrage.json"), beispiel_weiter=_beispiel("zug_weiter.json"),
+        sprache_regel=_regel(projekt, pr.sprache),
     )
 
     def regeln(z: Pruefungszug) -> list[str]:
@@ -640,8 +654,10 @@ def _zug(projekt: Projekt, pr: Pruefung) -> Pruefung:
 
     def nachsicht(z: Pruefungszug) -> Pruefungszug:  # zweite Nachfrage trotz Verbot: Zwang auf weiter
         punkte = z.punkte if z.punkte is not None else 1
+        with mit_sprache(von_projekt(pr.sprache)):   # hängt an einem Satz der KI, also in der Sprache der Prüfung
+            erzwungen = text_in("(Weiter vom Programm erzwungen.)")
         return Pruefungszug(aktion="weiter", punkte=punkte,
-                            anmerkung=(z.anmerkung + " " if z.anmerkung else "") + "(Weiter vom Programm erzwungen.)")
+                            anmerkung=(z.anmerkung + " " if z.anmerkung else "") + erzwungen)
 
     zug = _ki_json(projekt, "zug", prompt, Pruefungszug, regeln=regeln, nachsicht=nachsicht)
 
@@ -685,6 +701,7 @@ def bewerten(projekt: Projekt, pr: Pruefung, verkuerzt: bool) -> Pruefung:
             material=_stoff(doc, [f.thema_id for f in beantwortet],
                             THEMA_GRENZE * len({f.thema_id for f in beantwortet})),
             dialog=_bewertungs_dialog(pr, beantwortet), beispiel=_beispiel("bewertung.json"),
+            sprache_regel=_regel(projekt, pr.sprache),
         )
         nrs = [f.nr for f in beantwortet]
         bew = _ki_json(projekt, "bewertung", prompt, Pruefungsbewertung,
@@ -753,7 +770,8 @@ def bewertung_fehler(b: Pruefungsbewertung, themen: Sequence[str], nrs: Sequence
 def _hinweise(pr: Pruefung) -> list[str]:
     h = []
     if pr.plan and len(pr.plan) < pr.fragen_anzahl:
-        h.append(f"Der Stoff der gewählten Themen reicht nur für {len(pr.plan)} statt {pr.fragen_anzahl} Fragen.")
+        h.append(tx("Der Stoff der gewählten Themen reicht nur für {ist} statt {soll} Fragen.",
+                    ist=len(pr.plan), soll=pr.fragen_anzahl))
     return h
 
 
@@ -765,6 +783,9 @@ def zustand(pr: Pruefung, projekt: Projekt | None = None) -> dict:
     ergebnis = None
     if pr.ergebnis is not None:
         ergebnis = pr.ergebnis.model_dump(mode="json")
+        ergebnis["note_name"] = gespeichert(pr.ergebnis.note_name or "") or None   # gespeichert wird deutsch
+        if pr.ergebnis.note is None:   # ohne Note steht hier ein Satz von genUt, sonst schreibt die KI
+            ergebnis["begruendung"] = gespeichert(ergebnis["begruendung"])
         titel: dict[str, str] | None = None
         if projekt is not None:
             try:
@@ -783,7 +804,7 @@ def zustand(pr: Pruefung, projekt: Projekt | None = None) -> dict:
                 lu["titel"] = lu["titel"] or lu["thema_id"]
                 fehlen = True
         if fehlen:
-            hinweise.append("Einige Themen gibt es im Projekt nicht mehr, ihre Links entfallen.")
+            hinweise.append(tx("Einige Themen gibt es im Projekt nicht mehr, ihre Links entfallen."))
     laeuft = pr.status == "laeuft"
     frage = _letzte_frage(pr)
     return {
@@ -798,7 +819,8 @@ def zustand(pr: Pruefung, projekt: Projekt | None = None) -> dict:
         "verlauf": [n.model_dump(mode="json", exclude_none=True) for n in pr.verlauf],
         "wartet": laeuft and (_wartende(pr) is not None or _alle_fragen_bewertet(pr)),
         "ergebnis": ergebnis,
-        "hinweis": " ".join(hinweise) or None,
+        "hinweis": " ".join(uebersetzt(h) for h in hinweise) or None,
+        "sprache": pr.sprache,
     }
 
 
@@ -813,4 +835,4 @@ def zusammenfassung(pr: Pruefung, projekt: Projekt | None = None) -> dict:
     e = pr.ergebnis
     return {"id": pr.id, "erstellt": pr.erstellt.isoformat(), "status": pr.status,
             "themen": [titel.get(i, i) for i in pr.themen], "fragen": pr.fragen_anzahl,
-            "note": e.note if e else None, "note_name": e.note_name if e else None}
+            "note": e.note if e else None, "note_name": gespeichert(e.note_name) if e and e.note_name else None}

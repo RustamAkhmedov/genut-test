@@ -15,6 +15,10 @@ Antwortformate (für die Oberfläche):
   503 „Keine Verbindung zu Google. Nichts gespeichert.“
 - `POST /api/ki/claude/installieren` → 202 `{"auftrag": "ke-…"}`; 409 „Claude Code ist schon installiert“ bzw.
   „Für Claude läuft schon eine Einrichtung“.
+- `POST /api/ki/claude/anmelden` → 202 `{"auftrag": "ke-…"}`, der Browser geht auf; 404 „Claude Code ist nicht installiert“, 409 „Claude ist
+  schon angemeldet“ bzw. „Für Claude läuft schon eine Einrichtung“. Solange der Auftrag läuft:
+  `POST /api/ki/claude/code` `{"code": "…"}` → `{"ok": true}`, 400 „Dieser Code ist ungültig“ und
+  `POST /api/ki/claude/anmelden/abbrechen` → `{"ok": true}`; ohne laufende Anmeldung 409 „Gerade läuft keine Anmeldung“.
 - `GET  /api/ki/ollama/vorschlaege` → `{"profil": {"ram_gb", "grafik", "grafik_gb", "frei_gb"},
   "vorschlaege": [Modellvorschlag ×3], "vorhanden": [{"name", "groesse_gb"}], "keins_gut": bool}`;
   503 „Ollama ist nicht erreichbar“. `vorhanden` = geladene Modelle mit Bildverständnis außer den Vorschlägen
@@ -25,9 +29,11 @@ Antwortformate (für die Oberfläche):
 - `POST /api/ki/ollama/starten` → 202 `{"auftrag": "ke-…"}`; 404 „Ollama ist nicht installiert“,
   409 „Ollama läuft schon“ bzw. „Für Lokal läuft schon eine Einrichtung“.
 - `GET  /api/ki/auftraege/{id}` → Einrichtungsauftrag `{"id", "ki", "schritt", "status", "fortschritt",
-  "meldung", "gestartet", "beendet"}`; `status` „laeuft“ | „fertig“ | „fehler“, `fortschritt` 0–100 oder
+  "meldung", "link", "gestartet", "beendet"}`; `link` nur beim Anmelden (Seite von Claude); `status` „laeuft“ | „fertig“ | „fehler“, `fortschritt` 0–100 oder
   `null` (Installer und Start: unbekannt), `meldung` letzte Ausgabezeile bzw. Ergebnis oder Fehler;
   404 „Auftrag nicht gefunden“ (unbekannt oder länger als 10 Minuten beendet).
+
+Wird eine KI hier fertig eingerichtet und ist die bisherige Standard-KI gar nicht eingerichtet, wird sie der neue Standard.
 """
 from __future__ import annotations
 
@@ -38,6 +44,7 @@ from fastapi.responses import JSONResponse
 from ...modelle import api_profile, cli_profile
 from ...schutz import schreibschutz
 from . import einrichten, erkennung
+from ...sprache import tx
 
 router = APIRouter(prefix="/api/ki")
 _SCHUTZ = [Depends(schreibschutz)]
@@ -87,6 +94,21 @@ async def claude_installieren():
     return _gestartet(await _ausfuehren(einrichten.claude_installieren))
 
 
+@router.post("/claude/anmelden", dependencies=_SCHUTZ)
+async def claude_anmelden():
+    return _gestartet(await _ausfuehren(einrichten.claude_anmelden))
+
+
+@router.post("/claude/code", dependencies=_SCHUTZ)
+async def claude_code(request: Request):
+    return await _ausfuehren(einrichten.claude_code_senden, (await _body(request)).get("code"))
+
+
+@router.post("/claude/anmelden/abbrechen", dependencies=_SCHUTZ)
+async def claude_anmelden_abbrechen():
+    return await _ausfuehren(einrichten.claude_anmelden_abbrechen)
+
+
 @router.get("/ollama/vorschlaege")
 async def ollama_vorschlaege():
     return await _ausfuehren(einrichten.ollama_vorschlaege)
@@ -106,5 +128,5 @@ async def ollama_starten():
 @router.get("/auftraege/{kennung}")
 def auftrag(kennung: str):
     if (a := einrichten.auftrag(kennung)) is None:
-        raise HTTPException(404, "Auftrag nicht gefunden")
+        raise HTTPException(404, tx("Auftrag nicht gefunden"))
     return a

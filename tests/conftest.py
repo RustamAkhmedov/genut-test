@@ -10,6 +10,8 @@ import pytest
 os.environ["GENUT_OHNE_AUFRAEUMEN"] = "1"
 # Kein Test (auch kein eigener Serverprozess) fragt GitHub nach neuen Versionen (Feature 015).
 os.environ["GENUT_RELEASE_QUELLE"] = ""
+# Alle Tests laufen auf Deutsch, auch auf einem englischen Rechner; Sprachtests stellen selbst um (Feature 017).
+os.environ["GENUT_SPRACHE"] = "de"
 
 from genut.schema import Dokument
 from starlette.testclient import TestClient

@@ -1,13 +1,14 @@
 // KI-Einrichtung (Feature 005b). Wird von ui/app.js als Modul geladen: export function start(hooks).
 // Zustände im KI-Schalter, Hinweis ohne bereite KI, Prüfung vor jedem Auftrag und der Dialog je KI.
+import { t, zahl as zahlText } from '../sprache.js?v=18';
 let H = null;
 const esc = (s) => H.esc(s);
 
 const WINDOWS = /^win/i.test(navigator.userAgentData?.platform || navigator.platform || '');
-const NAMEN = { claude_code: 'Claude', gemini: 'Gemini', ollama: 'Lokal' };
+const NAMEN = { claude_code: 'Claude', gemini: 'Gemini', ollama: t('Lokal') };
 const KLASSE = { bereit: 'ki-bereit', nicht_eingerichtet: 'ki-fehlt', problem: 'ki-problem' };
 const SYMBOL = { nicht_eingerichtet: '＋', problem: '⚠' };
-const WORT = { bereit: 'bereit', nicht_eingerichtet: 'nicht eingerichtet', problem: 'Problem' };
+const WORT = { bereit: t('bereit'), nicht_eingerichtet: t('nicht eingerichtet'), problem: t('Problem') };
 const OHNE_KI = ['pruefen_bauen']; // diese Aufträge brauchen keine KI
 
 /* ---------------- Zustände ---------------- */
@@ -51,9 +52,9 @@ function beschreibung(z) {
 }
 
 function titel(z) {
-  if (z.zustand === 'bereit') return `${NAMEN[z.name]} ist bereit`;
-  if (z.zustand === 'problem') return `${NAMEN[z.name]}: ${z.ursache || 'Problem'}`;
-  return z.ursache ? `${NAMEN[z.name]} ist nicht eingerichtet: ${z.ursache}` : `${NAMEN[z.name]} ist nicht eingerichtet. Zum Einrichten klicken.`;
+  if (z.zustand === 'bereit') return t('{name} ist bereit', { name: NAMEN[z.name] });
+  if (z.zustand === 'problem') return `${NAMEN[z.name]}: ${z.ursache || t('Problem')}`;
+  return z.ursache ? t('{name} ist nicht eingerichtet: {ursache}', { name: NAMEN[z.name], ursache: z.ursache }) : t('{name} ist nicht eingerichtet. Zum Einrichten klicken.', { name: NAMEN[z.name] });
 }
 
 /** Ändert nur Klasse, Inhalt und Attribute, damit der Fokus auf dem Knopf bleibt. */
@@ -62,10 +63,11 @@ function knopfZeichnen(name, knopf) {
   const z = zustandVon(name);
   knopf.classList.remove(...Object.values(KLASSE));
   const teile = [span('ki-name', NAMEN[name])];
+  if (z) teile.push(span('ki-wort', WORT[z.zustand]));
   if (z) {
     knopf.classList.add(KLASSE[z.zustand]);
     if (SYMBOL[z.zustand]) teile.unshift(span('ki-symbol', SYMBOL[z.zustand]));
-    const laeuft = z.auftrag ? 'Einrichtung läuft' : '';
+    const laeuft = z.auftrag ? t('Einrichtung läuft') : '';
     knopf.setAttribute('aria-label', [beschreibung(z), laeuft].filter(Boolean).join(', '));
     knopf.title = [titel(z), laeuft].filter(Boolean).join('. ');
   } else {
@@ -101,14 +103,9 @@ function hinweisZeichnen() {
   const box = document.createElement('div');
   box.className = 'ki-hinweis'; box.setAttribute('role', 'status');
   box.innerHTML = `<span class="ki-hinweis-symbol" aria-hidden="true">⚠</span>
-    <p><strong>Richte zuerst eine KI ein.</strong> Wähle oben im KI-Schalter eine KI mit ＋ oder ⚠. Bis dahin kann nichts erzeugt werden; Ansehen und Exportieren gehen weiter.</p>
-    <button type="button" class="btn klein">Zum KI-Schalter</button>`;
-  box.querySelector('button').onclick = () => {
-    const schalter = document.querySelector('.ki-schalter');
-    const ziel = schalter.hidden ? null : schalter.querySelector('[data-ki]');
-    if (ziel) ziel.focus();
-    else if (stand.zustaende.length) einrichtenDialog(stand.zustaende[0].name); // Schalter versteckt (nur eine KI)
-  };
+    <p>${t('<strong>Richte zuerst eine KI ein.</strong> Bis dahin kann nichts erzeugt werden; Ansehen und Exportieren gehen weiter.')}</p>
+    <button type="button" class="btn klein">${t('KI einrichten')}</button>`;
+  box.querySelector('button').onclick = kiWahl;
   hinweisEl.replaceChildren(box);
 }
 
@@ -119,7 +116,7 @@ let dlgKi = null; // KI des Dialogs „einrichten“: dorthin gehört der Fokus 
 let offen = 0; // zählt die gezeigten Inhalte; späte Antworten für ältere werden ignoriert
 
 /** Öffnet den Dialog (oder ersetzt seinen Inhalt). aktionen: [{text, klick, primaer}], „Schließen“ kommt dazu. */
-function dialogZeigen(ueberschrift, aktionen, schliessen = 'Schließen') {
+function dialogZeigen(ueberschrift, aktionen, schliessen = t('Schließen')) {
   if (!dlg) {
     dlg = document.createElement('dialog');
     dlg.className = 'ki-dlg'; dlg.setAttribute('aria-labelledby', 'kiDlgTitel');
@@ -128,7 +125,10 @@ function dialogZeigen(ueberschrift, aktionen, schliessen = 'Schließen') {
       offen++;
       // Wurde der Schalter bei offenem Dialog neu gezeichnet, gibt es den Ausgangsknopf nicht mehr.
       const f = document.activeElement; // ohne Ziel steht der Fokus hier noch im Dialog oder schon auf body
-      if (dlgKi && (!f || f === document.body || dlg.contains(f))) knoepfe[dlgKi]?.focus();
+      if (dlgKi && (!f || f === document.body || dlg.contains(f))) {
+        const k = knoepfe[dlgKi];
+        (k && k.offsetParent ? k : document.querySelector('.ki-wahl'))?.focus();   // Menü schon zu: zum Menüknopf
+      }
     });
     document.body.appendChild(dlg);
   }
@@ -150,6 +150,53 @@ function dialogZeigen(ueberschrift, aktionen, schliessen = 'Schließen') {
   return { inhalt: dlg.querySelector('.ki-dlg-inhalt'), leiste, marke: offen };
 }
 
+/* ---------------- Welche KI? (020) ---------------- */
+const WAHL_TEXT = {
+  claude_code: t('Mit deinem Claude-Abo. Fotos und Texte gehen an Anthropic. Ab 18 Jahren.'),
+  gemini: t('Mit einem kostenlosen Schlüssel von Google, der eine tägliche Grenze hat. Fotos und Texte gehen an Google. Ab 18 Jahren.'),
+  ollama: t('Läuft ganz auf deinem Rechner, nichts verlässt ihn. Braucht einen kräftigen Rechner und ein paar GB Platz.'),
+};
+
+/** Auswahl zwischen den KIs; die Einrichtung folgt im selben Dialog. Fertig, wenn er zugeht. */
+function kiWahl() {
+  const d = dialogZeigen(t('Welche KI soll genUt benutzen?'), [], t('Später'));
+  const liste = document.createElement('div');
+  liste.className = 'ki-karten';
+  for (const z of stand.zustaende) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.dataset.ki = z.name;
+    b.append(Object.assign(document.createElement('strong'), { textContent: NAMEN[z.name] }), span('', WAHL_TEXT[z.name]));
+    if (z.ursache) b.append(span('ki-karte-stand', z.ursache));
+    b.onclick = () => einrichtenDialog(z.name);
+    liste.append(b);
+  }
+  d.inhalt.append(liste, Object.assign(document.createElement('p'), { className: 'muted klein',
+    textContent: t('Du kannst später jederzeit wechseln. Andere Anbieter findest du in den Einstellungen.') }));
+  (liste.firstElementChild || d.leiste.firstElementChild).focus();
+  return new Promise((fertig) => dlg.addEventListener('close', () => fertig(), { once: true }));
+}
+
+/** Beim allerersten Öffnen: Ist schon eine KI bereit, wird sie die Standard-KI (die Vorlage nennt Gemini), sonst fragt genUt. */
+async function ersteWahl() {
+  if (!await laden() || !stand.zustaende.length) return;
+  if (stand.keine_bereit) { await kiWahl(); return; }
+  const { standard } = await H.api('GET', '/ki');
+  const z = zustandVon(standard), neu = stand.zustaende.find((x) => x.zustand === 'bereit');
+  if (!z || z.zustand === 'bereit' || !neu) return;
+  await H.api('PUT', '/ki', { standard: neu.name });
+  await H.kiGeaendert();
+}
+
+let standardKi = null; // zuletzt gesehene Standard-KI: der Server stellt sie nach einer Einrichtung vielleicht um
+async function standardMerken(melden) {
+  const { standard } = await H.api('GET', '/ki');
+  const anders = standardKi && standard !== standardKi;
+  standardKi = standard;
+  if (!anders || !melden) return;
+  H.toast(t('Neue Projekte nutzen ab jetzt {name}.', { name: NAMEN[standard] || standard }));
+  await H.kiGeaendert();
+}
+
 /* ---------------- Dialog „<KI> einrichten“ ---------------- */
 // Inhalt je KI für Zustände ungleich „bereit“: EINRICHTUNG[name](element, zustand, helfer).
 // `element` ist leer. helfer: pruefen() fragt mit neu=1 ab und zeichnet den Dialog neu; folgen(kennung) zeigt
@@ -157,18 +204,18 @@ function dialogZeigen(ueberschrift, aktionen, schliessen = 'Schließen') {
 // gescheiterten Auftrag ist helfer.gescheitert wahr; helfer.wahl ist der zuletzt abgeschickte Body.
 // Rückgabe true: der Inhalt hat eine eigene Hauptaktion („Erneut prüfen“ ist dann nachrangig).
 const SCHLUESSEL_SEITE = 'https://aistudio.google.com/apikey';
-const NOCHMAL = 'Nochmal versuchen'; // Hauptaktion nach einem gescheiterten Auftrag
+const NOCHMAL = t('Nochmal versuchen'); // Hauptaktion nach einem gescheiterten Auftrag
 const TAKT = 1000; // ms zwischen zwei Abfragen eines laufenden Auftrags
 
 function ursacheKasten(z) {
-  const text = z.ursache || (z.zustand === 'nicht_eingerichtet' ? `${NAMEN[z.name]} ist auf diesem Rechner noch nicht eingerichtet.` : 'Unbekannte Ursache');
+  const text = z.ursache || (z.zustand === 'nicht_eingerichtet' ? t('{name} ist auf diesem Rechner noch nicht eingerichtet.', { name: NAMEN[z.name] }) : t('Unbekannte Ursache'));
   return `<p class="ki-ursache ${KLASSE[z.zustand]}"><span aria-hidden="true">${SYMBOL[z.zustand]}</span>
-    <span><strong>${esc(z.zustand === 'problem' ? 'Problem' : 'Nicht eingerichtet')}:</strong> ${esc(text)}</span></p>`;
+    <span><strong>${esc(z.zustand === 'problem' ? t('Problem') : t('Nicht eingerichtet'))}:</strong> ${esc(text)}</span></p>`;
 }
 
 function ursacheZeichnen(element, z) {
   element.innerHTML = `${ursacheKasten(z)}
-    <p class="muted klein">Wenn du die Ursache behoben hast, wähle „Erneut prüfen“.</p>`;
+    <p class="muted klein">${t('Wenn du die Ursache behoben hast, wähle „Erneut prüfen“.')}</p>`;
 }
 
 /** Knopf während der Arbeit sperren, ohne dass er den Fokus verliert. */
@@ -181,14 +228,15 @@ const gesperrt = (knopf) => knopf.getAttribute('aria-disabled') === 'true';
 
 /* Gemini: Schlüssel eingeben, vom Server prüfen und speichern lassen. */
 function geminiZeichnen(element, z, helfer) {
-  element.innerHTML = `${z.neu ? '<p class="muted">Gemini ist bereit. Hier kannst du einen neuen Schlüssel eintragen; der alte wird ersetzt.</p>' : ursacheKasten(z)}
-    <p>Hol dir einen kostenlosen Schlüssel bei <a href="${SCHLUESSEL_SEITE}" target="_blank" rel="noopener noreferrer">Google AI Studio (öffnet ein neues Fenster)</a> und füge ihn hier ein.</p>
+  element.innerHTML = `${z.neu ? `<p class="muted">${t('Gemini ist bereit. Hier kannst du einen neuen Schlüssel eintragen; der alte wird ersetzt.')}</p>` : ursacheKasten(z)}
+    <p>${t('Hol dir einen kostenlosen Schlüssel bei <a>Google AI Studio (öffnet ein neues Fenster)</a> und füge ihn hier ein.')
+      .replace('<a>', `<a href="${SCHLUESSEL_SEITE}" target="_blank" rel="noopener noreferrer">`)}</p>
     <form class="ki-form" novalidate>
-      <label class="feld"><span class="feld-kopf">Gemini-Schlüssel<span data-hilfe="ki_einrichtung.feld.gemini_schluessel"></span></span>
+      <label class="feld"><span class="feld-kopf">${t('Gemini-Schlüssel')}<span data-hilfe="ki_einrichtung.feld.gemini_schluessel"></span></span>
         <input type="password" class="ki-eingabe" maxlength="200" autocomplete="off" spellcheck="false" aria-describedby="kiSchluesselHilfe" data-fokus></label>
-      <p class="muted klein" id="kiSchluesselHilfe">Er wird bei Google geprüft und nur bei Erfolg auf diesem Rechner in der Datei <code>.env</code> gespeichert.</p>
+      <p class="muted klein" id="kiSchluesselHilfe">${t('Er wird bei Google geprüft und nur bei Erfolg auf diesem Rechner in der Datei <code>.env</code> gespeichert.')}</p>
       <p class="ki-fehler" role="alert" hidden></p>
-      <div class="reihe ende"><button type="submit" class="btn primary">Speichern</button></div>
+      <div class="reihe ende"><button type="submit" class="btn primary">${t('Speichern')}</button></div>
     </form>`;
   H.hilfeEinsetzen(element);
   const form = element.querySelector('form'), feld = form.querySelector('input');
@@ -200,7 +248,7 @@ function geminiZeichnen(element, z, helfer) {
   };
   form.onsubmit = (ev) => {
     ev.preventDefault();
-    helfer.senden(knopf, '/ki/gemini/schluessel', { schluessel: feld.value }, melden, 'Prüfe …');
+    helfer.senden(knopf, '/ki/gemini/schluessel', { schluessel: feld.value }, melden, t('Prüfe …'));
   };
   return true;
 }
@@ -209,31 +257,64 @@ function geminiZeichnen(element, z, helfer) {
 function claudeZeichnen(element, z, helfer) {
   if (z.zustand === 'nicht_eingerichtet') {
     element.innerHTML = `${ursacheKasten(z)}
-      <p>genut kann Claude Code mit dem offiziellen Installer von claude.ai einrichten, ohne Administratorrechte. Du brauchst dafür ein Claude-Abo oder ein Anthropic-Konto.</p>
+      <p>${t('genut kann Claude Code mit dem offiziellen Installer von claude.ai einrichten, ohne Administratorrechte. Du brauchst dafür ein Claude-Abo oder ein Anthropic-Konto.')}</p>
       <p class="ki-fehler" role="alert" hidden></p>
-      <div class="reihe ende"><button type="button" class="btn primary" data-fokus>${helfer.gescheitert ? NOCHMAL : 'Claude installieren'}</button></div>`;
+      <div class="reihe ende"><button type="button" class="btn primary" data-fokus>${helfer.gescheitert ? NOCHMAL : t('Claude installieren')}</button></div>`;
     const knopf = element.querySelector('button'), fehler = element.querySelector('.ki-fehler');
     knopf.onclick = () => helfer.senden(knopf, '/ki/claude/installieren', undefined,
-      (text) => { fehler.textContent = text; fehler.hidden = !text; }, 'Starte …');
+      (text) => { fehler.textContent = text; fehler.hidden = !text; }, t('Starte …'));
     return true;
   }
   if (z.aktion !== 'anmelden') { ursacheZeichnen(element, z); return false; }
   element.innerHTML = `${ursacheKasten(z)}
-    <p class="ki-anleitung">Öffne ${WINDOWS ? 'die PowerShell' : 'ein Terminal'}, gib <code>${esc(z.anmelden_mit || 'claude auth login')}</code> ein und melde dich im Browser an.</p>
-    <p class="muted klein">Komm danach hierher zurück und wähle „Erneut prüfen“.</p>`;
-  return false;
+    <p>${t('Zum Anmelden öffnet sich dein Browser. Du brauchst ein Claude-Abo (Pro oder höher).')}</p>
+    <p class="ki-fehler" role="alert" hidden></p>
+    <div class="reihe ende"><button type="button" class="btn primary" data-fokus>${helfer.gescheitert ? NOCHMAL : t('Anmelden')}</button></div>
+    <details class="klein"><summary>${t('Lieber im Terminal anmelden?')}</summary>
+      <p class="ki-anleitung">${WINDOWS
+        ? t('Öffne die PowerShell, gib <code>{befehl}</code> ein und melde dich im Browser an. Wähle danach hier „Erneut prüfen“.', { befehl: esc(z.anmelden_mit || 'claude auth login') })
+        : t('Öffne ein Terminal, gib <code>{befehl}</code> ein und melde dich im Browser an. Wähle danach hier „Erneut prüfen“.', { befehl: esc(z.anmelden_mit || 'claude auth login') })}</p>
+    </details>`;
+  const knopf = element.querySelector('button'), fehler = element.querySelector('.ki-fehler');
+  knopf.onclick = () => helfer.senden(knopf, '/ki/claude/anmelden', undefined,
+    (text) => { fehler.textContent = text; fehler.hidden = !text; }, t('Starte …'));
+  return true;
+}
+
+/** Während der Anmeldung: Link, falls kein Browser aufging, und Feld für den Code. Liefert, was mit jedem Stand zu tun ist. */
+function anmeldungZeichnen(element) {
+  element.innerHTML = `<p>${t('<strong>Melde dich im Browser bei Claude an.</strong> Hier geht es dann von selbst weiter.')}</p>
+    <p class="ki-link" hidden><a target="_blank" rel="noopener noreferrer">${t('Kein Browser aufgegangen? Anmeldeseite öffnen')}</a></p>
+    <details class="klein"><summary>${t('Die Seite zeigt einen Code?')}</summary>
+      <form class="ki-form"><label class="feld"><span class="feld-kopf">${t('Code')}</span>
+        <input type="text" class="ki-eingabe" maxlength="4096" autocomplete="off" spellcheck="false"></label>
+        <p class="ki-fehler" role="alert" hidden></p>
+        <div class="reihe ende"><button type="submit" class="btn">${t('Senden')}</button></div></form></details>
+    <div class="reihe ende"><button type="button" class="btn" data-abbruch>${t('Anmeldung abbrechen')}</button></div>`;
+  const form = element.querySelector('form'), feld = form.querySelector('input'), fehler = form.querySelector('.ki-fehler');
+  form.onsubmit = async (ev) => {
+    ev.preventDefault();
+    fehler.hidden = true;
+    try { await H.api('POST', '/ki/claude/code', { code: feld.value }); feld.value = ''; } catch (e) { fehler.textContent = e.message; fehler.hidden = false; }
+  };
+  element.querySelector('[data-abbruch]').onclick = () => H.api('POST', '/ki/claude/anmelden/abbrechen').catch(() => {});   // schon vorbei
+  return (a) => {
+    if (!/^https:\/\//.test(a.link || '')) return;
+    element.querySelector('a').href = a.link;
+    element.querySelector('.ki-link').hidden = false;
+  };
 }
 
 /* Lokal: Ollama fehlt → Setup-Befehl; läuft nicht → starten; läuft → Modell wählen. */
 function ollamaZeichnen(element, z, helfer) {
   if (z.aktion === 'starten') {
     element.innerHTML = `${ursacheKasten(z)}
-      <p>Ollama ist installiert, läuft aber gerade nicht.</p>
+      <p>${t('Ollama ist installiert, läuft aber gerade nicht.')}</p>
       <p class="ki-fehler" role="alert" hidden></p>
-      <div class="reihe ende"><button type="button" class="btn primary" data-fokus>${helfer.gescheitert ? NOCHMAL : 'Ollama starten'}</button></div>`;
+      <div class="reihe ende"><button type="button" class="btn primary" data-fokus>${helfer.gescheitert ? NOCHMAL : t('Ollama starten')}</button></div>`;
     const knopf = element.querySelector('button'), fehler = element.querySelector('.ki-fehler');
     knopf.onclick = () => helfer.senden(knopf, '/ki/ollama/starten', undefined,
-      (text) => { fehler.textContent = text; fehler.hidden = !text; }, 'Starte …');
+      (text) => { fehler.textContent = text; fehler.hidden = !text; }, t('Starte …'));
     return true;
   }
   if (z.zustand !== 'nicht_eingerichtet') { ursacheZeichnen(element, z); return false; }
@@ -245,28 +326,39 @@ function ollamaZeichnen(element, z, helfer) {
 
 function ollamaFehlt(element, z) {
   // Server und Browser laufen auf demselben Rechner, also gilt das System des Browsers.
-  const befehl = WINDOWS ? '.\\setup.bat -Nur lokal' : './setup.sh --nur lokal';
+  if (WINDOWS || /^mac/i.test(navigator.userAgentData?.platform || navigator.platform || '')) {
+    element.innerHTML = `${ursacheKasten(z)}
+      <p>${t('Für die lokale KI brauchst du das kostenlose Programm Ollama.')}</p>
+      <ol class="ki-liste">
+        <li>${t('Lade es bei <a>ollama.com (öffnet ein neues Fenster)</a> und installiere es.')
+          .replace('<a>', '<a href="https://ollama.com/download" target="_blank" rel="noopener noreferrer">')}</li>
+        <li>${t('Wähle hier „Erneut prüfen“. Danach suchst du dir ein Modell aus.')}</li>
+      </ol>
+      <p class="muted klein">${t('Lokal braucht einen kräftigen Rechner.')}</p>`;
+    return;
+  }
+  const befehl = './setup.sh --nur lokal';
   element.innerHTML = `${ursacheKasten(z)}
-    <p>Für die lokale KI brauchst du das Programm Ollama. Das Setup von genUt richtet es ein:</p>
+    <p>${t('Für die lokale KI brauchst du das Programm Ollama. Das Setup von genUt richtet es ein:')}</p>
     <ol class="ki-liste">
-      <li>Öffne ${WINDOWS ? 'die PowerShell' : 'ein Terminal'} im genUt-Ordner.</li>
-      <li>Führe diesen Befehl aus und beantworte die Fragen:</li>
+      <li>${t('Öffne ein Terminal im genUt-Ordner.')}</li>
+      <li>${t('Führe diesen Befehl aus und beantworte die Fragen:')}</li>
     </ol>
-    <div class="ki-befehl"><code>${esc(befehl)}</code><button type="button" class="btn klein">Kopieren</button></div>
-    <p class="muted klein">Wenn das Setup fertig ist, wähle „Erneut prüfen“. Lokal braucht einen kräftigen Rechner.</p>`;
+    <div class="ki-befehl"><code>${esc(befehl)}</code><button type="button" class="btn klein">${t('Kopieren')}</button></div>
+    <p class="muted klein">${t('Wenn das Setup fertig ist, wähle „Erneut prüfen“. Lokal braucht einen kräftigen Rechner.')}</p>`;
   element.querySelector('button').onclick = async () => {
     try {
       await navigator.clipboard.writeText(befehl);
-      H.toast('Befehl kopiert');
+      H.toast(t('Befehl kopiert'));
     } catch (e) { // ohne Zwischenablage: Text markieren, dann reicht Strg+C
       getSelection().selectAllChildren(element.querySelector('.ki-befehl code'));
-      H.toast('Befehl ist markiert. Kopiere ihn mit Strg+C.', true);
+      H.toast(t('Befehl ist markiert. Kopiere ihn mit Strg+C.'), true);
     }
   };
 }
 
-const URTEIL = { gut: ['läuft gut', 'ok'], langsam: ['läuft langsam', 'warn'], zu_gross: ['zu groß', 'err'] };
-const zahl = (n) => Number(n).toLocaleString('de-DE', { maximumFractionDigits: 1 });
+const URTEIL = { gut: [t('läuft gut'), 'ok'], langsam: [t('läuft langsam'), 'warn'], zu_gross: [t('zu groß'), 'err'] };
+const zahl = (n) => zahlText(n, { maximumFractionDigits: 1 });
 
 function modellZeile({ name, gewaehlt, marken, texte }) {
   return `<label class="ki-modell"><input type="radio" name="kiModell" value="${esc(name)}"${gewaehlt ? ' checked' : ''}>
@@ -274,35 +366,36 @@ function modellZeile({ name, gewaehlt, marken, texte }) {
 }
 
 async function modellWahl(element, z, helfer) {
-  element.innerHTML = `${ursacheKasten(z)}<p class="muted">Rechner und Modelle werden geprüft …</p>`;
+  element.innerHTML = `${ursacheKasten(z)}<p class="muted">${t('Rechner und Modelle werden geprüft …')}</p>`;
   let v;
   try { v = await H.api('GET', '/ki/ollama/vorschlaege'); } catch (e) {
-    if (element.isConnected) element.lastElementChild.outerHTML = `<p class="ki-fehler" role="alert">${esc(e.message)}. Wähle „Erneut prüfen“.</p>`;
+    if (element.isConnected) element.lastElementChild.outerHTML = `<p class="ki-fehler" role="alert">${t('{grund}. Wähle „Erneut prüfen“.', { grund: esc(e.message) })}</p>`;
     return;
   }
   if (!element.isConnected) return; // Dialog inzwischen geschlossen oder neu gezeichnet
   const p = v.profil;
-  const rechner = [`${zahl(p.ram_gb)} GB Arbeitsspeicher`,
-    p.grafik === 'keine' ? 'keine passende Grafikkarte' : `${zahl(p.grafik_gb)} GB ${p.grafik === 'apple' ? 'gemeinsamer Speicher' : 'Grafikspeicher'}`,
-    p.frei_gb == null ? '' : `${zahl(p.frei_gb)} GB frei`].filter(Boolean).join(', ');
+  const rechner = [t('{gb} GB Arbeitsspeicher', { gb: zahl(p.ram_gb) }),
+    p.grafik === 'keine' ? t('keine passende Grafikkarte')
+      : p.grafik === 'apple' ? t('{gb} GB gemeinsamer Speicher', { gb: zahl(p.grafik_gb) }) : t('{gb} GB Grafikspeicher', { gb: zahl(p.grafik_gb) }),
+    p.frei_gb == null ? '' : t('{gb} GB frei', { gb: zahl(p.frei_gb) })].filter(Boolean).join(', ');
   const vorschlaege = v.vorschlaege.map((m) => modellZeile({
     name: m.name, gewaehlt: m.vorgewaehlt,
-    marken: `<span class="chip ${URTEIL[m.urteil][1]}">${URTEIL[m.urteil][0]}</span>${m.vorhanden ? '<span class="chip">schon geladen</span>' : ''}`,
-    texte: `<span class="klein">${esc(m.stufe)}, ${zahl(m.download_gb)} GB Download</span><span class="muted klein">${esc(m.begruendung)}</span>
-      ${m.platz_warnung && !m.vorhanden ? '<span class="ki-platz klein"><span aria-hidden="true">⚠ </span>Wenig freier Speicherplatz: der Download passt vielleicht nicht.</span>' : ''}`,
+    marken: `<span class="chip ${URTEIL[m.urteil][1]}">${URTEIL[m.urteil][0]}</span>${m.vorhanden ? `<span class="chip">${t('schon geladen')}</span>` : ''}`,
+    texte: `<span class="klein">${t('{stufe}, {gb} GB Download', { stufe: esc(m.stufe), gb: zahl(m.download_gb) })}</span><span class="muted klein">${esc(m.begruendung)}</span>
+      ${m.platz_warnung && !m.vorhanden ? `<span class="ki-platz klein"><span aria-hidden="true">⚠ </span>${t('Wenig freier Speicherplatz: der Download passt vielleicht nicht.')}</span>` : ''}`,
   })).join('');
   const vorhanden = v.vorhanden.map((m) => modellZeile({
-    name: m.name, gewaehlt: false, marken: '<span class="chip">schon geladen</span>',
-    texte: `<span class="klein">${zahl(m.groesse_gb)} GB, versteht Bilder</span>`,
+    name: m.name, gewaehlt: false, marken: `<span class="chip">${t('schon geladen')}</span>`,
+    texte: `<span class="klein">${t('{gb} GB, versteht Bilder', { gb: zahl(m.groesse_gb) })}</span>`,
   })).join('');
   element.innerHTML = `${ursacheKasten(z)}
-    <p class="muted klein">Dein Rechner: ${esc(rechner)}.</p>
-    ${v.keins_gut ? '<p class="ki-warnung" role="status">Eine lokale KI läuft auf diesem Rechner nicht gut – Gemini empfohlen (ab 18).</p>' : ''}
+    <p class="muted klein">${t('Dein Rechner: {rechner}.', { rechner: esc(rechner) })}</p>
+    ${v.keins_gut ? `<p class="ki-warnung" role="status">${t('Eine lokale KI läuft auf diesem Rechner nicht gut – Gemini empfohlen (ab 18).')}</p>` : ''}
     <form class="ki-form">
-      <fieldset class="ki-modelle"><legend>Vorschläge</legend>${vorschlaege}</fieldset>
-      ${vorhanden ? `<fieldset class="ki-modelle"><legend>Schon auf diesem Rechner</legend>${vorhanden}</fieldset>` : ''}
+      <fieldset class="ki-modelle"><legend>${t('Vorschläge')}</legend>${vorschlaege}</fieldset>
+      ${vorhanden ? `<fieldset class="ki-modelle"><legend>${t('Schon auf diesem Rechner')}</legend>${vorhanden}</fieldset>` : ''}
       <p class="ki-fehler" role="alert" hidden></p>
-      <div class="reihe ende"><button type="submit" class="btn primary">Laden</button></div>
+      <div class="reihe ende"><button type="submit" class="btn primary">${t('Laden')}</button></div>
     </form>`;
   const form = element.querySelector('form'), knopf = form.querySelector('button[type="submit"]'), fehler = form.querySelector('.ki-fehler');
   const geladen = new Set([...v.vorschlaege.filter((m) => m.vorhanden), ...v.vorhanden].map((m) => m.name));
@@ -312,14 +405,14 @@ async function modellWahl(element, z, helfer) {
   const radio = [...form.querySelectorAll('input[name="kiModell"]')].find((r) => r.value === zuletzt);
   if (radio) radio.checked = true;
   const beschriften = () => {
-    knopf.textContent = radio && wahl() === zuletzt ? NOCHMAL : geladen.has(wahl()) ? 'Verwenden' : 'Laden';
+    knopf.textContent = radio && wahl() === zuletzt ? NOCHMAL : geladen.has(wahl()) ? t('Verwenden') : t('Laden');
   };
   form.onchange = beschriften;
   beschriften();
   form.onsubmit = (ev) => {
     ev.preventDefault();
     helfer.senden(knopf, '/ki/ollama/modell', { name: wahl() },
-      (text) => { fehler.textContent = text; fehler.hidden = !text; }, 'Starte …');
+      (text) => { fehler.textContent = text; fehler.hidden = !text; }, t('Starte …'));
   };
 }
 
@@ -328,30 +421,33 @@ const EINRICHTUNG = { claude_code: claudeZeichnen, gemini: geminiZeichnen, ollam
 /** Zeigt einen Einrichtungsauftrag und fragt ihn jede Sekunde ab, solange lebt() wahr ist.
  *  ende(auftrag) bekommt den beendeten Auftrag (null: der Server kennt ihn nicht mehr). */
 async function auftragZeigen(element, name, kennung, lebt, ende) {
-  element.innerHTML = `<p><strong>Einrichtung von ${esc(NAMEN[name])} läuft …</strong></p>
-    <div class="fortschritt ki-balken unbestimmt" role="progressbar" aria-label="Fortschritt der Einrichtung" aria-valuemin="0" aria-valuemax="100"><span></span></div>
+  element.innerHTML = `<p><strong>${t('Einrichtung von {name} läuft …', { name: esc(NAMEN[name]) })}</strong></p>
+    <div class="fortschritt ki-balken unbestimmt" role="progressbar" aria-label="${t('Fortschritt der Einrichtung')}" aria-valuemin="0" aria-valuemax="100"><span></span></div>
     <p class="ki-prozent klein" aria-live="off" hidden></p>
-    <div class="log ki-ausgabe" role="log" aria-live="off" aria-label="Ausgabe" tabindex="0" hidden></div>
-    <p class="muted klein">Du kannst den Dialog schließen. Die Einrichtung läuft weiter, und beim nächsten Öffnen siehst du den Stand.</p>`;
+    <div class="log ki-ausgabe" role="log" aria-live="off" aria-label="${t('Ausgabe')}" tabindex="0" hidden></div>
+    <p class="muted klein">${t('Du kannst den Dialog schließen. Die Einrichtung läuft weiter, und beim nächsten Öffnen siehst du den Stand.')}</p>`;
   const balken = element.querySelector('.ki-balken'), prozent = element.querySelector('.ki-prozent');
   const ausgabe = element.querySelector('.ki-ausgabe');
-  let letzte = '';
+  let letzte = '', anmeldung = null;
   while (lebt()) {
     let a = null;
     try { a = await H.api('GET', `/ki/auftraege/${encodeURIComponent(kennung)}`); } catch (e) {
-      if (e.detail === 'Auftrag nicht gefunden') { if (lebt()) ende(null); return; }
+      if (e.status === 404) { if (lebt()) ende(null); return; }
       // Server kurz nicht erreichbar: weiter versuchen
     }
     if (!lebt()) return;
     if (a) {
       if (a.status !== 'laeuft') { ende(a); return; }
-      if (a.fortschritt != null) {
+      if (a.schritt === 'anmelden') {
+        if (!anmeldung) { anmeldung = anmeldungZeichnen(element); element.querySelector('[data-abbruch]').focus(); }
+        anmeldung(a);
+      } else if (a.fortschritt != null) {
         balken.classList.remove('unbestimmt');
         balken.setAttribute('aria-valuenow', a.fortschritt);
         balken.firstElementChild.style.width = `${a.fortschritt}%`;
         prozent.textContent = `${a.fortschritt} %`; prozent.hidden = false;
       }
-      if (a.meldung && a.meldung !== letzte) {
+      if (!anmeldung && a.meldung && a.meldung !== letzte) {
         letzte = a.meldung;
         // Beim Installieren die Ausgabe sammeln; beim Download und Start zählt nur der neueste Stand.
         if (a.schritt !== 'installieren') ausgabe.replaceChildren();
@@ -375,7 +471,7 @@ function einrichtenDialog(name, neu = false) {
   const beendet = new Set();    // ein veralteter Zustand darf keinen beendeten Auftrag neu zeigen
   const pruefen = async (knopf) => {
     if (knopf && gesperrt(knopf)) return;
-    const frei = knopf && beschaeftigt(knopf, 'Prüfe …');
+    const frei = knopf && beschaeftigt(knopf, t('Prüfe …'));
     if (knopf) fehlschlag = '';
     try {
       await laden(true, true);
@@ -383,7 +479,7 @@ function einrichtenDialog(name, neu = false) {
     } catch (e) { H.toast(e.message, true); }
     finally { if (frei) frei(); }
   };
-  const d = dialogZeigen(`${NAMEN[name]} einrichten`, [{ text: 'Erneut prüfen', klick: pruefen, primaer: true }]);
+  const d = dialogZeigen(t('{name} einrichten', { name: NAMEN[name] }), [{ text: t('Erneut prüfen'), klick: pruefen, primaer: true }]);
   dlgKi = name;
   const lebt = () => d.marke === offen && dlg.open;
   const nochmal = d.leiste.lastElementChild;
@@ -399,8 +495,9 @@ function einrichtenDialog(name, neu = false) {
   };
   const auftragEnde = async (kennung, a) => {
     beendet.add(kennung); auftrag = null;
-    fehlschlag = a && a.status === 'fehler' ? a.meldung || 'Die Einrichtung ist gescheitert' : '';
+    fehlschlag = a && a.status === 'fehler' ? a.meldung || t('Die Einrichtung ist gescheitert') : '';
     await laden(true);
+    if (!fehlschlag) standardMerken(true).catch(() => {});
     if (!lebt()) return;
     zeichnen(true);
     // Während des Auftrags liegt der Fokus ersatzweise auf „Schließen“; nach einem Fehler zur Hauptaktion.
@@ -416,6 +513,7 @@ function einrichtenDialog(name, neu = false) {
       if (antwort.name) { // sofort erledigt: die Antwort ist der neue KiZustand
         fehlschlag = ''; neu = false;
         await laden(true);
+        standardMerken(true).catch(() => {});
         if (lebt()) zeichnen(true);
       } else {
         if (lebt()) folgen(antwort.auftrag);
@@ -443,15 +541,15 @@ function einrichtenDialog(name, neu = false) {
     if (auftrag) {
       const meine = auftrag;
       if (z && z.zustand === 'bereit') {
-        d.inhalt.insertAdjacentHTML('afterbegin', `<p class="ki-ursache ki-bereit"><span aria-hidden="true">✓</span><span><strong>${esc(NAMEN[name])} ist bereit</strong> und du kannst sie schon nutzen.</span></p>`);
+        d.inhalt.insertAdjacentHTML('afterbegin', `<p class="ki-ursache ki-bereit"><span aria-hidden="true">✓</span><span>${t('<strong>{name} ist bereit</strong> und du kannst sie schon nutzen.', { name: esc(NAMEN[name]) })}</span></p>`);
       }
       auftragZeigen(element, name, meine, () => lebt() && element.isConnected, (a) => auftragEnde(meine, a));
     } else if (!z) {
-      element.innerHTML = '<p class="muted">Zustand wird geprüft …</p>';
+      element.innerHTML = `<p class="muted">${t('Zustand wird geprüft …')}</p>`;
     } else if (z.zustand === 'bereit' && neu && name === 'gemini') {
       eigeneAktion = geminiZeichnen(element, { ...z, neu: true }, { senden });
     } else if (z.zustand === 'bereit') {
-      element.innerHTML = `<p class="ki-ursache ki-bereit"><span aria-hidden="true">✓</span><span><strong>${esc(NAMEN[name])} ist bereit.</strong> Du kannst sie jetzt im KI-Schalter wählen.</span></p>`;
+      element.innerHTML = `<p class="ki-ursache ki-bereit"><span aria-hidden="true">✓</span><span>${t('<strong>{name} ist bereit.</strong> Du kannst sie jetzt in der KI-Auswahl wählen.', { name: esc(NAMEN[name]) })}</span></p>`;
     } else {
       eigeneAktion = (EINRICHTUNG[name] || ursacheZeichnen)(element, z, {
         pruefen: () => pruefen(), folgen, senden, gescheitert: Boolean(fehlschlag), wahl: letzterBody });
@@ -464,6 +562,7 @@ function einrichtenDialog(name, neu = false) {
     nochmal.classList.toggle('primary', !eigeneAktion);
     fokusSichern();
   };
+  if (!standardKi) standardMerken(false).catch(() => {});
   zeichnen(true);
   d.inhalt.querySelector('[data-fokus]')?.focus(); // direkt ins Feld bzw. auf die Hauptaktion
   laden().then(() => { if (lebt()) zeichnen(false); });
@@ -475,7 +574,7 @@ async function wechseln(slug, name, knopf) {
   try {
     await H.api('PATCH', `/projekte/${encodeURIComponent(slug)}`, { modell: name });
     dlg.close();
-    H.toast(`KI dieses Projekts: ${NAMEN[name]}. Starte den Auftrag noch einmal.`);
+    H.toast(t('KI dieses Projekts: {name}. Starte den Auftrag noch einmal.', { name: NAMEN[name] }));
     window.dispatchEvent(new HashChangeEvent('hashchange')); // Seite und Schalter neu zeichnen
   } catch (e) { knopf.disabled = false; H.toast(e.message, true); }
 }
@@ -487,8 +586,8 @@ async function vorAuftrag({ art, slug, modell }) {
   if (!s) return true; // Zustände unbekannt: wie ohne dieses Modul
   const einrichten = (name) => ({ text: `${NAMEN[name]} einrichten`, klick: () => einrichtenDialog(name) });
   if (s.keine_bereit) {
-    const d = dialogZeigen('Richte zuerst eine KI ein', s.zustaende.map((z) => einrichten(z.name)));
-    d.inhalt.replaceChildren(H.leer({ titel: 'Keine KI bereit', text: 'Der Auftrag wurde nicht gestartet, weil noch keine KI bereit ist.' }));
+    const d = dialogZeigen(t('Richte zuerst eine KI ein'), s.zustaende.map((z) => einrichten(z.name)));
+    d.inhalt.replaceChildren(H.leer({ titel: t('Keine KI bereit'), text: t('Der Auftrag wurde nicht gestartet, weil noch keine KI bereit ist.') }));
     d.inhalt.insertAdjacentHTML('beforeend', `<ul class="ki-liste">${s.zustaende.map((z) => `<li>${esc(beschreibung(z))}</li>`).join('')}</ul>`);
     return false;
   }
@@ -496,12 +595,12 @@ async function vorAuftrag({ art, slug, modell }) {
   const z = zustandVon(modell);
   if (z && z.zustand === 'bereit') return true;
   const aktionen = s.zustaende.filter((x) => x.zustand === 'bereit' && x.name !== modell)
-    .map((x, i) => ({ text: `Zu ${NAMEN[x.name]} wechseln`, primaer: i === 0, klick: (b) => wechseln(slug, x.name, b) }));
+    .map((x, i) => ({ text: t('Zu {name} wechseln', { name: NAMEN[x.name] }), primaer: i === 0, klick: (b) => wechseln(slug, x.name, b) }));
   if (z) aktionen.unshift(einrichten(modell));
-  const d = dialogZeigen(`${NAMEN[modell]} ist nicht bereit`, aktionen, 'Abbrechen');
-  const grund = !z ? 'sie ist in der Konfiguration nicht ausgewählt' : (z.ursache || WORT[z.zustand]);
-  d.inhalt.innerHTML = `<p>Der Auftrag wurde nicht gestartet. Dieses Projekt nutzt <strong>${esc(NAMEN[modell])}</strong> (${esc(grund)}).</p>
-    <p class="muted klein">Wechsle die KI dieses Projekts${z ? ` oder richte ${esc(NAMEN[modell])} ein` : ''}.</p>`;
+  const d = dialogZeigen(t('{modell} ist nicht bereit', { modell: NAMEN[modell] }), aktionen, t('Abbrechen'));
+  const grund = !z ? t('sie ist in der Konfiguration nicht ausgewählt') : (z.ursache || WORT[z.zustand]);
+  d.inhalt.innerHTML = `<p>${t('Der Auftrag wurde nicht gestartet. Dieses Projekt nutzt <strong>{modell}</strong> ({grund}).', { modell: esc(NAMEN[modell]), grund: esc(grund) })}</p>
+    <p class="muted klein">${z ? t('Wechsle die KI dieses Projekts oder richte {modell} ein.', { modell: esc(NAMEN[modell]) }) : t('Wechsle die KI dieses Projekts.')}</p>`;
   return false;
 }
 
@@ -515,8 +614,8 @@ async function einstellungenKarten(_element, daten) {
     if (z.zustand === 'bereit' && name !== 'gemini') continue;   // Claude und Lokal gibt es neu einzurichten nicht
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'btn klein'; b.dataset.aktion = 'einrichten';
-    b.textContent = z.zustand === 'bereit' ? 'Neu einrichten' : 'Einrichten';
-    b.setAttribute('aria-label', `${NAMEN[name]} ${b.textContent.toLowerCase()}`);
+    b.textContent = z.zustand === 'bereit' ? t('Neu einrichten') : t('Einrichten');
+    b.setAttribute('aria-label', z.zustand === 'bereit' ? t('{name} neu einrichten', { name: NAMEN[name] }) : t('{name} einrichten', { name: NAMEN[name] }));
     b.addEventListener('click', () => {
       einrichtenDialog(name, z.zustand === 'bereit');
       // nach dem Schließen die Karte (Zustand, Knopf) und den KI-Schalter neu zeichnen
@@ -529,7 +628,7 @@ async function einstellungenKarten(_element, daten) {
 /* ---------------- Start des Moduls ---------------- */
 export function start(hooks) {
   H = hooks;
-  H.hilfe({ 'ki_einrichtung.feld.gemini_schluessel': 'Der Schlüssel ist wie ein Passwort für Gemini. Du bekommst ihn kostenlos bei Google. Er bleibt nur auf diesem Rechner gespeichert.' });
+  H.hilfe({ 'ki_einrichtung.feld.gemini_schluessel': t('Der Schlüssel ist wie ein Passwort für Gemini. Du bekommst ihn kostenlos bei Google. Er bleibt nur auf diesem Rechner gespeichert.') });
   if (!document.querySelector('link[data-ki-einrichtung]')) {
     const l = document.createElement('link');
     l.rel = 'stylesheet'; l.href = '/ui/funktionen/ki_einrichtung.css'; l.dataset.kiEinrichtung = '1';
@@ -539,6 +638,7 @@ export function start(hooks) {
   H.vorAuftrag(vorAuftrag);
   H.bereich('kopf-hinweis', (element) => { hinweisEl = element; hinweisZeichnen(); });
   H.bereich('einstellungen-ki', einstellungenKarten);
+  H.bereich('erste-ki', ersteWahl);
   // „Öffnen“ des Schalters: Fokus hinein oder Zeiger darüber. Der Server speichert Ergebnisse kurz.
   const schalter = document.querySelector('.ki-schalter');
   schalter.addEventListener('focusin', (ev) => { if (!schalter.contains(ev.relatedTarget)) laden(); });

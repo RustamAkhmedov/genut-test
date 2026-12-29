@@ -20,6 +20,8 @@ from typing import Callable
 import httpx
 
 from ... import config
+from ... import sprache
+from ...sprache import tx
 
 MAX_BYTES = 150 * 1024 * 1024
 STUECK = 256 * 1024
@@ -92,10 +94,10 @@ def _auspacken(archiv: Path, ziel: Path) -> None:
         with tarfile.open(fileobj=io.BytesIO(archiv.read_bytes()), mode="r:gz") as t:
             eintrag = t.getmember("cloudflared")
             if not eintrag.isreg() or eintrag.size > MAX_BYTES:
-                raise ProgrammFehler("pruefsumme", "unerwartetes Archiv")
+                raise ProgrammFehler("pruefsumme", tx("unerwartetes Archiv"))
             daten = t.extractfile(eintrag).read()
     except (KeyError, tarfile.TarError, EOFError) as e:
-        raise ProgrammFehler("pruefsumme", f"unerwartetes Archiv: {e}") from None
+        raise ProgrammFehler("pruefsumme", tx("unerwartetes Archiv: {grund}", grund=sprache.roh(e))) from None
     if _summe(ziel) != hashlib.sha256(daten).hexdigest():
         _schreiben(ziel, daten)
 
@@ -135,7 +137,7 @@ def laden(fortschritt: Callable[[float], None] = lambda _: None, abbruch: thread
                     raise Abgebrochen
                 geladen += len(stueck)
                 if geladen > MAX_BYTES:
-                    raise ProgrammFehler("pruefsumme", "unerwartet groß")
+                    raise ProgrammFehler("pruefsumme", tx("unerwartet groß"))
                 summe.update(stueck)
                 f.write(stueck)
                 if gesamt:
@@ -157,4 +159,4 @@ def laden(fortschritt: Callable[[float], None] = lambda _: None, abbruch: thread
         _auspacken(ordner() / d.name, _programm_pfad(d))
     if pfad := vorhanden():
         return pfad
-    raise ProgrammFehler("gesperrt", "Die Datei ist nach dem Laden verschwunden")
+    raise ProgrammFehler("gesperrt", tx("Die Datei ist nach dem Laden verschwunden"))

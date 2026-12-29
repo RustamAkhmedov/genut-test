@@ -1,0 +1,30 @@
+# Was der Komplett-Installer mitbringt (020 T003). Neue Version: Nummer, Adresse und Prüfsumme gemeinsam ändern.
+# Python: https://github.com/astral-sh/python-build-standalone/releases, Node.js: https://nodejs.org/dist/<version>/SHASUMS256.txt
+# Pakete: installer/pakete.txt, erzeugt mit `python installer/laufzeit.py --pakete-neu`
+
+python = "3.12.16"
+node = "24.24.0"
+
+[windows]
+arch = "x64"
+plattform = "x86_64-pc-windows-msvc"
+python_url = "https://github.com/astral-sh/python-build-standalone/releases/download/20261215/cpython-3.12.16%2B20261215-x86_64-pc-windows-msvc-install_only_stripped.tar.gz"
+python_sha256 = "51ce1061f62891598a63d3adefd55d4e6381ac82f2d2dbc7fe352511789831da"
+node_url = "https://nodejs.org/dist/v24.24.0/node-v24.24.0-win-x64.zip"
+node_sha256 = "97cde0e6f2bfc44422cdb37ea507ca06f257b8bd70852ee532d44684e46561fc"
+
+[macos]
+arch = "arm64"
+plattform = "aarch64-apple-darwin"
+python_url = "https://github.com/astral-sh/python-build-standalone/releases/download/20261215/cpython-3.12.16%2B20261215-aarch64-apple-darwin-install_only_stripped.tar.gz"
+python_sha256 = "608715a9847420a9928bdf8d2fb8138b85fdd688880a5f957c25513160597255"
+node_url = "https://nodejs.org/dist/v24.24.0/node-v24.24.0-darwin-arm64.tar.gz"
+node_sha256 = "a729e07b7a04780eaf657544ab0a6d6c25a64a06f835cbc4caf50d9fe4126e14"
+
+[linux]
+arch = "x64"
+plattform = "x86_64-manylinux_2_28"
+python_url = "https://github.com/astral-sh/python-build-standalone/releases/download/20261215/cpython-3.12.16%2B20261215-x86_64-unknown-linux-gnu-install_only_stripped.tar.gz"
+python_sha256 = "482ab7e324d42b0701f9ae88a8a86e9591b84a9a89d69e91d760796474609aad"
+node_url = "https://nodejs.org/dist/v24.24.0/node-v24.24.0-linux-x64.tar.xz"
+node_sha256 = "e18f625c59096773a08eabc889e41a9b44a265478ca3ad36441b66f8216dde17"

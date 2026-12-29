@@ -17,6 +17,8 @@ import httpx
 from ..config import WURZEL, daten_ordner
 from . import lauf, netz
 from .base import ModellFehler, anhang_hinweis, b64, bild_hinweis_einsetzen, json_aus_text, schema_im_prompt
+from .. import sprache
+from ..sprache import tx
 
 TIMEOUT = 600
 BASIS = "https://generativelanguage.googleapis.com/v1beta"
@@ -70,8 +72,8 @@ class Gemini:
     def _key(self) -> str:
         key = schluessel()
         if not key:
-            raise ModellFehler("Kein Gemini-Schlüssel: GEMINI_API_KEY in .env oder als Umgebungsvariable setzen "
-                               "(gratis unter https://aistudio.google.com/apikey)", art="schluessel_fehlt")
+            raise ModellFehler(tx("Kein Gemini-Schlüssel: GEMINI_API_KEY in .env oder als Umgebungsvariable setzen "
+                                  "(gratis unter https://aistudio.google.com/apikey)"), art="schluessel_fehlt")
         return key
 
     def _kandidaten(self) -> list[str]:
@@ -87,15 +89,15 @@ class Gemini:
         except httpx.HTTPStatusError as e:
             code = e.response.status_code
             art = "schluessel_ungueltig" if code in (401, 403) else "ueberlastet" if code >= 500 else None
-            raise ModellFehler(f"Gemini-Modellliste nicht abrufbar: {e}", art=art) from e
+            raise ModellFehler(tx("Gemini-Modellliste nicht abrufbar: {grund}", grund=sprache.roh(e)), art=art) from e
         except httpx.HTTPError as e:
-            raise ModellFehler(f"Gemini-Modellliste nicht abrufbar: {e}", art=_netzart(e)) from e
+            raise ModellFehler(tx("Gemini-Modellliste nicht abrufbar: {grund}", grund=sprache.roh(e)), art=_netzart(e)) from e
         namen = [m["name"].split("/")[-1] for m in r.json().get("models", [])
                  if "generateContent" in m.get("supportedGenerationMethods", [])
                  and re.search(r"gemini-[\d.]+-flash(-preview|-lite)?$", m["name"])
                  and not re.search(r"gemini-2\.", m["name"])]   # 2.x ist für neue Nutzer abgeschaltet
         if not namen:
-            raise ModellFehler("Kein passendes Gemini-Flash-Modell gefunden – in config.toml [gemini] modell eintragen",
+            raise ModellFehler(tx("Kein passendes Gemini-Flash-Modell gefunden – in config.toml [gemini] modell eintragen"),
                                art="modell_fehlt")
         # erst alle normalen Flash-Modelle (neueste zuerst), dann die schwächeren „lite“ als letzte Reserve
         self._liste = sorted(namen, key=lambda n: ("lite" not in n, _version(n), "preview" not in n), reverse=True)
@@ -132,8 +134,8 @@ class Gemini:
                 r = netz.post(url, json=body, headers={"x-goog-api-key": self._key()}, timeout=TIMEOUT)
             except httpx.HTTPError as e:
                 if versuch == VERSUCHE * 2 - 1:
-                    raise ModellFehler(f"Gemini nicht erreichbar: {e}", art=_netzart(e)) from e
-                aktuell.warten(warten, f"Gemini-Verbindung unterbrochen, neuer Versuch in {warten:.0f} s")
+                    raise ModellFehler(tx("Gemini nicht erreichbar: {grund}", grund=sprache.roh(e)), art=_netzart(e)) from e
+                aktuell.warten(warten, tx("Gemini-Verbindung unterbrochen, neuer Versuch in {sekunden} s", sekunden=f"{warten:.0f}"))
                 warten = min(warten * 2, 120)
                 continue
             if r.status_code >= 400:
@@ -142,44 +144,44 @@ class Gemini:
                 ueberlastet += 1
                 if not gewarnt:
                     gewarnt = True
-                    aktuell.hinweis("Gemini ist gerade überlastet, das kann viele Minuten dauern. Du kannst warten oder "
-                                    "abbrechen und es später oder mit einer anderen KI versuchen.")
+                    aktuell.hinweis(tx("Gemini ist gerade überlastet, das kann viele Minuten dauern. Du kannst warten oder "
+                                       "abbrechen und es später oder mit einer anderen KI versuchen."))
                 # überlastet: nach 2 Versuchen aufs nächstältere Flash-Modell ausweichen (falls vorhanden)
                 if ueberlastet >= 2 and getattr(self, "_nr", 0) + 1 < len(self._kandidaten()):
                     alt = self._modell()
                     self._nr = getattr(self, "_nr", 0) + 1
-                    aktuell.hinweis(f"{alt} ist überlastet, nehme {self._modell()}")
+                    aktuell.hinweis(tx("{alt} ist überlastet, nehme {modell}", alt=alt, modell=self._modell()))
                     ueberlastet = 0
                     continue
                 if versuch < VERSUCHE * 2 - 1:
-                    aktuell.warten(5, "Gemini ist ausgelastet, neuer Versuch in 5 s")
+                    aktuell.warten(5, tx("Gemini ist ausgelastet, neuer Versuch in 5 s"))
                     continue
             if r.status_code == 404 and getattr(self, "_nr", 0) + 1 < len(self._kandidaten()):
                 alt = self._modell()
                 self._nr = getattr(self, "_nr", 0) + 1   # Modell für neue Nutzer abgeschaltet → nächstes
-                aktuell.hinweis(f"{alt} ist nicht verfügbar, nehme {self._modell()}")
+                aktuell.hinweis(tx("{alt} ist nicht verfügbar, nehme {modell}", alt=alt, modell=self._modell()))
                 continue
             if r.status_code == 429 and "PerDay" in r.text and getattr(self, "_nr", 0) + 1 < len(self._kandidaten()):
                 alt = self._modell()
                 self._nr = getattr(self, "_nr", 0) + 1   # Tageslimit dieses Modells erreicht → nächstes Modell
-                aktuell.hinweis(f"Tageslimit von {alt} erreicht, nehme {self._modell()}")
+                aktuell.hinweis(tx("Tageslimit von {alt} erreicht, nehme {modell}", alt=alt, modell=self._modell()))
                 continue
             if r.status_code == 429 and versuch < VERSUCHE * 2 - 1:
                 m = re.search(r'"retryDelay":\s*"(\d+)', r.text)
                 sekunden = max(warten, float(m.group(1)) + 1) if m else warten
-                aktuell.warten(sekunden, f"Zu viele Anfragen an Gemini, neuer Versuch in {sekunden:.0f} s")
+                aktuell.warten(sekunden, tx("Zu viele Anfragen an {anzeige}, neuer Versuch in {sekunden} s", anzeige="Gemini", sekunden=f"{sekunden:.0f}"))
                 warten = min(warten * 2, 120)
                 continue
             break
         if r.status_code == 429 and "PerDay" in r.text:
-            raise ModellFehler("Gemini: Tageslimit des Gratis-Kontingents bei allen Flash-Modellen erreicht – "
-                               "morgen wieder oder in der Kopfzeile auf Claude umschalten", art="tageslimit")
+            raise ModellFehler(tx("Gemini: Tageslimit des Gratis-Kontingents bei allen Flash-Modellen erreicht – "
+                                  "morgen wieder oder in der Kopfzeile auf Claude umschalten"), art="tageslimit")
         if r.status_code == 429:
-            raise ModellFehler("Gemini: zu viele Anfragen in kurzer Zeit – in ein paar Minuten nochmal versuchen. "
-                               f"HTTP 429", art="zu_viele_anfragen")
+            raise ModellFehler(tx("Gemini: zu viele Anfragen in kurzer Zeit – in ein paar Minuten nochmal versuchen. "
+                                  "HTTP 429"), art="zu_viele_anfragen")
         if r.status_code >= 500:
-            raise ModellFehler("Gemini ist gerade überlastet (alle Flash-Modelle) – in ein paar Minuten nochmal "
-                               f"versuchen oder auf Claude umschalten. HTTP {r.status_code}", art="ueberlastet")
+            raise ModellFehler(tx("Gemini ist gerade überlastet (alle Flash-Modelle) – in ein paar Minuten nochmal "
+                                  "versuchen oder auf Claude umschalten. HTTP {status}", status=r.status_code), art="ueberlastet")
         if r.status_code >= 400:
             if r.status_code in (401, 403) or "API_KEY_INVALID" in r.text:
                 art = "schluessel_ungueltig"
@@ -187,7 +189,8 @@ class Gemini:
                 art = "modell_fehlt"
             else:
                 art = None
-            raise ModellFehler(f"Gemini HTTP {r.status_code} (Modelle: {self.gruende}): {r.text[:600]}", art=art)
+            raise ModellFehler(tx("Gemini HTTP {status} (Modelle: {modelle}): {text}",
+                                  status=r.status_code, modelle=self.gruende, text=r.text[:600]), art=art)
         daten = r.json()
         meta = daten.get("usageMetadata") or {}
         aktuell.verbrauch(meta.get("promptTokenCount"), meta.get("candidatesTokenCount"))
@@ -196,10 +199,11 @@ class Gemini:
             text = "".join(t.get("text", "") for t in kandidat["content"]["parts"] if not t.get("thought"))
         except (KeyError, IndexError) as e:
             grund = daten.get("promptFeedback") or daten.get("candidates", [{}])[0].get("finishReason")
-            raise ModellFehler(f"Gemini lieferte keinen Text ({grund}): {json.dumps(daten)[:400]}",
+            raise ModellFehler(tx("Gemini lieferte keinen Text ({grund}): {antwort}",
+                                  grund=grund, antwort=json.dumps(daten)[:400]),
                               art="antwort_ungueltig") from e
         if kandidat.get("finishReason") == "MAX_TOKENS":
-            raise ModellFehler("Gemini-Antwort abgeschnitten (MAX_TOKENS) – weniger Themen auf einmal generieren",
+            raise ModellFehler(tx("Gemini-Antwort abgeschnitten (MAX_TOKENS) – weniger Themen auf einmal generieren"),
                               art="abgeschnitten")
         return text
 

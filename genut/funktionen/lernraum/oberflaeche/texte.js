@@ -1,5 +1,6 @@
-// Alle sichtbaren Texte der Raumseite an einer Stelle, damit Feature 017 sie übersetzen kann (FR-027).
-export const T = {
+// Alle sichtbaren Texte der Raumseite, je Sprache mit denselben Schlüsseln (FR-012). Die Seite folgt dem Gerät:
+// Deutsch auf deutschen Geräten, sonst Englisch. Solange `EN` leer ist (bis 017 T035), sehen alle Deutsch.
+const DE = {
   laden: 'Einen Moment …',
   beitrittTitel: 'Komm in den Lernraum',
   beitrittText: 'Du brauchst kein Konto. Gib nur deinen Namen ein.',
@@ -74,5 +75,13 @@ export const T = {
     sonst: (code) => `Das hat nicht geklappt. Versuch es noch einmal oder nimm einen anderen Browser. (Fehler ${code})`,
   },
   groesse: (bytes) => (bytes < 1048576 ? `${Math.max(1, Math.round(bytes / 1024))} KB`
-    : `${(bytes / 1048576).toLocaleString('de-AT', { maximumFractionDigits: 1 })} MB`),
+    : `${(bytes / 1048576).toLocaleString(LOKAL, { maximumFractionDigits: 1 })} MB`),
 };
+
+const EN = {};
+
+const DEUTSCH = /^de\b/i.test(navigator.languages?.[0] || navigator.language || 'de') || !Object.keys(EN).length;
+export const SPRACHE = DEUTSCH ? 'de' : 'en';
+/** Für Datum, Uhrzeit und Zahl. */
+export const LOKAL = DEUTSCH ? 'de-AT' : 'en-GB';
+export const T = DEUTSCH ? DE : EN;

@@ -20,11 +20,12 @@ from . import faecher
 from .config import projekte_ordner
 from .faecher import ALLGEMEIN, EIGENE, KURZ_MAX, NAME_MAX, PROFILE, Fach
 from .projekt import Projekt, atomar_schreiben
+from .sprache import tx
 
 # Die Fächer vor 014, ohne „Allgemein“ (das ist immer aktiv)
 STANDARD = ("mathe", "physik", "chemie", "pos", "wmc", "dsai", "dbi", "nscs", "englisch", "deutsch", "geographie", "syp")
-BESCHAEDIGT = ("Deine Fächerwahl (faecher.json im Projektordner) ist nicht lesbar. Bis du etwas änderst, gelten die "
-               "zuletzt gültigen Fächer.")
+BESCHAEDIGT = (tx("Deine Fächerwahl (faecher.json im Projektordner) ist nicht lesbar. Bis du etwas änderst, gelten die "
+                  "zuletzt gültigen Fächer."))
 _EIGEN = re.compile(r"eigen-[a-z0-9]{4}")
 _ZEICHEN = string.ascii_lowercase + string.digits
 
@@ -157,14 +158,14 @@ def setzen(schulform: str | None, fachrichtung: str | None, aktiv: list[str]) ->
     """Wahl aus dem Dialog; `WahlFehler` nennt den unbekannten Wert. „Allgemein“ wird ignoriert."""
     formen = faecher.laden().schulformen
     if schulform is not None and schulform not in formen:
-        raise WahlFehler(f"Unbekannte Schulform „{schulform}“.")
+        raise WahlFehler(tx("Unbekannte Schulform „{schulform}“.", schulform=schulform))
     if fachrichtung is not None and (schulform is None or fachrichtung not in dict(formen[schulform].fachrichtungen)):
-        raise WahlFehler(f"Unbekannte Fachrichtung „{fachrichtung}“.")
+        raise WahlFehler(tx("Unbekannte Fachrichtung „{fachrichtung}“.", fachrichtung=fachrichtung))
     with _sperre:
         w = laden()
         eigene = {e.key for e in w.eigene}
         if fremd := [k for k in aktiv if k not in faecher.FAECHER and k not in eigene]:
-            raise WahlFehler(f"Unbekanntes Fach „{fremd[0]}“.")
+            raise WahlFehler(tx("Unbekanntes Fach „{fremd}“.", fremd=fremd[0]))
         return speichern(replace(w, gesehen=True, schulform=schulform, fachrichtung=fachrichtung,
                                  aktiv=_bereinigt(aktiv, eigene)))
 
@@ -227,12 +228,12 @@ def _sauber(text: str) -> str:
 def _name_pruefen(name: str, wahl: Wahl, eigener_key: str | None = None) -> str:
     name = _sauber(name)
     if not name:
-        raise WahlFehler("Gib dem Fach einen Namen.")
+        raise WahlFehler(tx("Gib dem Fach einen Namen."))
     if len(name) > NAME_MAX:
-        raise WahlFehler(f"Der Name darf höchstens {NAME_MAX} Zeichen haben.")
+        raise WahlFehler(tx("Der Name darf höchstens {max} Zeichen haben.", max=NAME_MAX))
     vergeben = [f.name for f in faecher.FAECHER.values()] + [e.name for e in wahl.eigene if e.key != eigener_key]
     if name.casefold() in {v.casefold() for v in vergeben}:
-        raise WahlFehler(f"Ein Fach mit dem Namen „{name}“ gibt es schon.")
+        raise WahlFehler(tx("Ein Fach mit dem Namen „{name}“ gibt es schon.", name=name))
     return name
 
 
@@ -240,7 +241,7 @@ def _kurz_pruefen(kurz: str, name: str) -> str:
     """Kurzname; leer → Anfangsbuchstaben der Wörter bzw. bei einem Wort die ersten 4 Zeichen."""
     kurz = _sauber(kurz)
     if len(kurz) > KURZ_MAX:
-        raise WahlFehler(f"Der Kurzname darf höchstens {KURZ_MAX} Zeichen haben.")
+        raise WahlFehler(tx("Der Kurzname darf höchstens {max} Zeichen haben.", max=KURZ_MAX))
     if kurz:
         return kurz
     woerter = [w for w in name.split() if w[0].isalnum()]
@@ -249,7 +250,7 @@ def _kurz_pruefen(kurz: str, name: str) -> str:
 
 def _profil_pruefen(profil: str) -> str:
     if profil not in PROFILE:
-        raise WahlFehler(f"Unbekanntes Profil „{profil}“.")
+        raise WahlFehler(tx("Unbekanntes Profil „{profil}“.", profil=profil))
     return profil
 
 

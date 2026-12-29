@@ -20,6 +20,7 @@ from pathlib import Path
 from . import lauf, prozess
 from .base import ModellFehler, anhang_hinweis, bild_hinweis_einsetzen, json_aus_text, schema_im_prompt
 from .cli_vorlagen import UMGEBUNG_ENTFERNEN, CliVorlage
+from ..sprache import tx
 
 ZEITLIMIT: int | None = None        # Tests: überschreibt das Zeitlimit der Vorlage (Sekunden)
 ANMELDUNG_ZEITLIMIT = 20            # Statusbefehl (lokal)
@@ -28,8 +29,8 @@ AUSZUG = 800                        # so viele Zeichen einer Fehlermeldung zeigt
 
 # Argument-Fehler (clap und Co.) nach einem Update des Programms: Exit 2 und eines dieser Muster
 ARGUMENT_FEHLER = ("unexpected argument", "cannot be used with", "unrecognized", "unknown")
-ARGUMENT_FEHLER_TEXT = ("Das Programm hat genuts Aufruf nicht verstanden (vielleicht eine neue Version). "
-                        "Bitte melde das.")
+ARGUMENT_FEHLER_TEXT = (tx("Das Programm hat genuts Aufruf nicht verstanden (vielleicht eine neue Version). "
+                           "Bitte melde das."))
 # Ziel von `antwort_flag` im Arbeitsordner, je Ausgabeformat
 ANTWORT_ZIEL = {"codex_jsonl": "antwort.txt", "vibe_json": "export"}
 INSPECT_LISTEN = ("projectInstructions", "hooks", "mcpServers")
@@ -76,7 +77,7 @@ def anmeldung(vorlage: CliVorlage, befehl_pfad: str | None) -> str:
         try:
             stdout, stderr, code = prozess.ausfuehren(
                 [befehl_pfad, *vorlage.anmeldung_befehl], "", None, umgebung(vorlage), ANMELDUNG_ZEITLIMIT,
-                f"{programmname(vorlage)} prüft die Anmeldung", programmname(vorlage))
+                tx("{programmname} prüft die Anmeldung", programmname=programmname(vorlage)), programmname(vorlage))
         except ModellFehler:
             return "unbekannt"
         text = (stdout + "\n" + stderr).lower()
@@ -242,15 +243,19 @@ class CliProgramm:
         v = self.vorlage
         gefunden = befehl(v)
         if not gefunden:
-            raise ModellFehler(f"Das Programm {self.programm} wurde nicht gefunden ({v.befehl}).", art="programm_fehlt")
+            raise ModellFehler(tx("Das Programm {programm} wurde nicht gefunden ({befehl}).",
+                                  programm=self.programm, befehl=v.befehl), art="programm_fehlt")
         pfad = shutil.which(gefunden) or gefunden   # Windows: `codex` → `codex.cmd`
         if self.modell.startswith("-") or any(z.isspace() for z in self.modell):
-            raise ModellFehler(f"Der Modellname für {self.programm} ist ungültig: {self.modell[:60]}")
+            raise ModellFehler(tx("Der Modellname für {programm} ist ungültig: {modell}",
+                                  programm=self.programm, modell=self.modell[:60]))
         home = home_ordner(v)
         if any((home / name).exists() for name in v.sperrdateien):
-            raise ModellFehler(v.sperrhinweis or f"genUt kann die Einstellungen von {self.programm} nicht abschalten.")
+            raise ModellFehler(v.sperrhinweis or tx("genUt kann die Einstellungen von {programm} nicht abschalten.",
+                                                    programm=self.programm))
         if anmeldung(v, pfad) == "nein":
-            raise ModellFehler(f"{self.programm} ist nicht angemeldet. Melde dich im Terminal mit „{v.anmelden}“ an.",
+            raise ModellFehler(tx("{programm} ist nicht angemeldet. Melde dich im Terminal mit „{anmelden}“ an.",
+                                  programm=self.programm, anmelden=v.anmelden),
                                art="nicht_angemeldet")
         features: list[str] = []
         if v.features_aus:
@@ -267,9 +272,9 @@ class CliProgramm:
         fehlen = [f for f in self.vorlage.features_aus if f not in namen]
         if code != 0 or fehlen:
             grund = (f"diese Version kennt {', '.join(f'„{f}“' for f in fehlen)} nicht" if fehlen and code == 0
-                     else "die Liste der Einstellungen ließ sich nicht lesen")
-            raise ModellFehler(f"genUt kann die Einstellungen von {self.programm} nicht abschalten: {grund} "
-                               "(vielleicht eine neue Version). Bitte melde das.")
+                     else tx("die Liste der Einstellungen ließ sich nicht lesen"))
+            raise ModellFehler(tx("genUt kann die Einstellungen von {programm} nicht abschalten: {grund} (vielleicht "
+                                  "eine neue Version). Bitte melde das.", programm=self.programm, grund=grund))
         return [*self.vorlage.features_aus, *(f for f in self.vorlage.features_aus_wenn_da if f in namen)]
 
     def _inspect_pruefen(self, pfad: str) -> None:
@@ -293,10 +298,11 @@ class CliProgramm:
                     aktiv.append(liste)
             grund = f"aktiv bleiben: {', '.join(aktiv)}" if aktiv else ""
         except ValueError:
-            grund = "die Prüfung ließ sich nicht lesen"
+            grund = tx("die Prüfung ließ sich nicht lesen")
         if grund:
-            raise ModellFehler(f"genUt kann die Einstellungen deines {self.programm}-Programms nicht abschalten "
-                               f"({grund}). Vielleicht hat eine neue Version die Schalter geändert. Bitte melde das.")
+            raise ModellFehler(tx("genUt kann die Einstellungen deines {programm}-Programms nicht abschalten "
+                                  "({grund}). Vielleicht hat eine neue Version die Schalter geändert. Bitte melde "
+                                  "das.", programm=self.programm, grund=grund))
 
     # ------------------------------------------------------------ ein Aufruf
 
@@ -365,7 +371,8 @@ class CliProgramm:
             zeitlimit = ZEITLIMIT if ZEITLIMIT is not None else v.zeitlimit
             stdout, stderr, code = prozess.ausfuehren(
                 cmd, eingabe, ordner, umgebung(v), zeitlimit, f"{self.anzeige} arbeitet", self.programm,
-                fehlt_text=f"Das Programm {self.programm} wurde nicht gefunden ({v.befehl}).")
+                fehlt_text=tx("Das Programm {programm} wurde nicht gefunden ({befehl}).",
+                              programm=self.programm, befehl=v.befehl))
             return self._auswerten(stdout, stderr, code, ordner, mit_flag)
         finally:
             _ordner_loeschen(ordner)
@@ -379,14 +386,14 @@ class CliProgramm:
             klein = "\n".join(t for t in (erg.fehler, stderr, stdout) if t).lower()
             auszug = self._auszug(erg.fehler or stderr or stdout, ordner) or f"Exit {code}"
             if mit_flag and any(m in klein for m in v.schema_ablehnung):
-                raise _SchemaAbgelehnt(f"{self.anzeige} meldet Fehler: {auszug}")
+                raise _SchemaAbgelehnt(tx("{anzeige} meldet Fehler: {auszug}", anzeige=self.anzeige, auszug=auszug))
             art = next((a for muster, a in v.fehlermuster if muster in klein), None)
             if art is None and code == 2 and any(m in klein for m in ARGUMENT_FEHLER):
                 raise ModellFehler(ARGUMENT_FEHLER_TEXT)
-            raise ModellFehler(f"{self.anzeige} meldet Fehler: {auszug}", art=art)
+            raise ModellFehler(tx("{anzeige} meldet Fehler: {auszug}", anzeige=self.anzeige, auszug=auszug), art=art)
         antwort = (erg.antwort or "").strip()
         if not antwort:
-            raise ModellFehler(f"{self.anzeige} hat keine Antwort geliefert.", art="antwort_ungueltig")
+            raise ModellFehler(tx("{anzeige} hat keine Antwort geliefert.", anzeige=self.anzeige), art="antwort_ungueltig")
         return antwort
 
     def _aufruf(self, prompt: str, bilder: list[Path], schema: dict | None) -> str:
@@ -405,5 +412,5 @@ class CliProgramm:
     def json(self, prompt: str, schema: dict, bilder: list[Path]) -> dict:
         daten = json_aus_text(self._aufruf(prompt, bilder, schema))
         if not isinstance(daten, dict):
-            raise ModellFehler(f"Die Antwort von {self.anzeige} ist kein JSON-Objekt.")
+            raise ModellFehler(tx("Die Antwort von {anzeige} ist kein JSON-Objekt.", anzeige=self.anzeige))
         return daten

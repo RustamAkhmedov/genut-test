@@ -15,9 +15,9 @@
 <meta property="og:locale" content="de_AT">
 <script>(function(d){d.className='js';try{var m=localStorage.getItem('genut-modus');if(m==='hell'||m==='dunkel')d.dataset.modus=m}catch(e){}})(document.documentElement)</script>
 <link rel="preload" href="assets/schriften/newsreader.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/site.css?v=a7c52ff7">
+<link rel="stylesheet" href="assets/site.css?v=94e136ab">
 <link rel="icon" href="assets/symbol.svg" type="image/svg+xml">
-<script src="assets/site.js?v=3a97c634" defer></script>
+<script src="assets/site.js?v=f6f2e615" defer></script>
 </head>
 <body class="seite-download">
 <a class="sprung" href="#inhalt">Zum Inhalt</a>
@@ -51,35 +51,39 @@
 <div class="breit"><div class="systeme">
   <div class="system" data-system="windows">
     <h3>Windows<span class="dein">dein System</span></h3>
-    <p class="datei">genUt-Installer-windows-x64.exe · 8,6 MB · Windows 10 und 11, 64 Bit</p>
-    <a class="knopf voll" href="https://github.com/RustamAkhmedov/genut-test/releases/latest/download/genUt-Installer-windows-x64.exe" rel="noopener">Für Windows laden</a>
+    <p class="datei">genUt-Installer-komplett-windows-x64.exe · 118,0 MB · Windows 10 und 11, 64 Bit</p>
+    <p class="datei">Wenig Datenvolumen? <a href="https://github.com/RustamAkhmedov/genut-test/releases/latest/download/genUt-Installer-windows-x64.exe" rel="noopener">Kleine Fassung</a> (8,5 MB), sie lädt nach, was fehlt.</p>
+    <a class="knopf voll" href="https://github.com/RustamAkhmedov/genut-test/releases/latest/download/genUt-Installer-komplett-windows-x64.exe" rel="noopener">Für Windows laden</a>
   </div>
   <div class="system" data-system="macos">
     <h3>macOS<span class="dein">dein System</span></h3>
-    <p class="datei">genUt-Installer-macos.zip · 7,0 MB · Apple Chip und Intel</p>
-    <a class="knopf voll" href="https://github.com/RustamAkhmedov/genut-test/releases/latest/download/genUt-Installer-macos.zip" rel="noopener">Für macOS laden</a>
+    <p class="datei">genUt-Installer-komplett-macos-apple-chip.zip · 119,8 MB · für Macs mit Apple-Chip</p>
+    <p class="datei">Intel-Mac oder wenig Datenvolumen? <a href="https://github.com/RustamAkhmedov/genut-test/releases/latest/download/genUt-Installer-macos.zip" rel="noopener">Kleine Fassung</a> (6,9 MB), sie lädt nach, was fehlt.</p>
+    <a class="knopf voll" href="https://github.com/RustamAkhmedov/genut-test/releases/latest/download/genUt-Installer-komplett-macos-apple-chip.zip" rel="noopener">Für macOS laden</a>
   </div>
   <div class="system" data-system="linux">
     <h3>Linux<span class="dein">dein System</span></h3>
-    <p class="datei">genUt-Installer-linux-x64.tar.gz · 3,5 MB · 64 Bit (x86)</p>
-    <a class="knopf voll" href="https://github.com/RustamAkhmedov/genut-test/releases/latest/download/genUt-Installer-linux-x64.tar.gz" rel="noopener">Für Linux laden</a>
+    <p class="datei">genUt-Installer-komplett-linux-x64.tar.gz · 140,9 MB · 64 Bit (x86)</p>
+    <p class="datei">Wenig Datenvolumen? <a href="https://github.com/RustamAkhmedov/genut-test/releases/latest/download/genUt-Installer-linux-x64.tar.gz" rel="noopener">Kleine Fassung</a> (3,5 MB), sie lädt nach, was fehlt.</p>
+    <a class="knopf voll" href="https://github.com/RustamAkhmedov/genut-test/releases/latest/download/genUt-Installer-komplett-linux-x64.tar.gz" rel="noopener">Für Linux laden</a>
   </div>
 </div>
 </div>
-<p>Version 0.4.12 vom 28.12.2026.</p>
+<p>Version 0.4.13 vom 29.12.2026.</p>
 <h2 id="voraussetzungen">Was du brauchst</h2>
 <ul>
-  <li>Internet und rund 1,5 GB freien Speicher. Willst du ein lokales Modell, brauchst du dazu mindestens 4 GB für Ollama und 3 bis 17 GB für das Modell.</li>
+  <li>Rund 1 GB freien Speicher. Willst du ein lokales Modell, brauchst du dazu mindestens 4 GB für Ollama und 3 bis 17 GB für das Modell.</li>
   <li>Am besten Google Chrome oder Microsoft Edge. Damit läuft genUt in einem eigenen Fenster. Ohne die beiden öffnet es sich als Tab in deinem Browser.</li>
+  <li>Internet für die KI, außer bei einem lokalen Modell. Zum Installieren brauchst du nach dem Laden keines, nur bei der kleinen Fassung.</li>
   <li>Kein Administrator-Passwort. Alles landet in deinem Benutzerordner.</li>
 </ul>
 <h2 id="schritte">So installierst du</h2>
 <ol class="schritte">
   <li><p>Lade die Datei für dein System und öffne sie. Bei macOS ist es ein Zip, bei Linux ein tar.gz: zuerst entpacken.</p></li>
   <li><p>Warnt dein Computer, lies <a href="#warnungen">weiter unten</a>, was zu tun ist.</p></li>
-  <li><p>Klicke auf <strong>Installieren</strong>. Python und Node.js holt sich der Installer selbst, falls sie fehlen.</p>
-  <figure class="bild " style="--b:760px"><img src="bilder/installer/willkommen.webp" alt="Erstes Fenster des Installers mit dem Knopf Installieren" width="760" height="456" decoding="async"></figure></li>
-  <li><p>Der Installer will standardmäßig <strong>Claude</strong> einrichten und fragt dich vorher. Mit <strong>Nein</strong> überspringst du das. Andere KIs wie Gemini oder Ollama richtest du danach in genUt ein, der Installer fasst sie nicht an.</p></li>
+  <li><p>Klicke auf <strong>Installieren</strong>. Python, Node.js und alles andere ist schon dabei.</p>
+  <figure class="bild " style="--b:760px"><img src="bilder/installer/willkommen.webp" alt="Erstes Fenster des Installers mit dem Knopf Installieren" width="760" height="468" decoding="async"></figure></li>
+  <li><p>Klicke auf <strong>genUt öffnen</strong>. genUt fragt dich dann, welche KI es benutzen soll.</p></li>
 </ol>
 <p>Ausführlich mit Bildern: <a href="tutorials/installieren-windows.html">Windows</a>, <a href="tutorials/installieren-macos.html">macOS</a>, <a href="tutorials/installieren-linux.html">Linux</a>.</p>
 <h2 id="warnungen">Warnungen beim Öffnen</h2>
@@ -109,32 +113,35 @@
 <h2 id="pruefsummen">Prüfsummen</h2>
 <p>Eine Prüfsumme ist der Fingerabdruck einer Datei. Stimmt sie überein, hat unterwegs niemand etwas verändert.</p>
 <dl class="kurz breit">
-  <div><dt>Windows</dt><dd class="summe"><code>e93de86206a4debc9bccc4f071412ba04fbdd7ff44d96fe887d74cbfaa139317</code><button type="button" class="kopieren" data-kopieren="e93de86206a4debc9bccc4f071412ba04fbdd7ff44d96fe887d74cbfaa139317">Kopieren</button></dd></div>
-  <div><dt>macOS</dt><dd class="summe"><code>9b398d28d2ace7b0ef4799b111e729039b222318e245f2c83cd9f07571aa09b9</code><button type="button" class="kopieren" data-kopieren="9b398d28d2ace7b0ef4799b111e729039b222318e245f2c83cd9f07571aa09b9">Kopieren</button></dd></div>
-  <div><dt>Linux</dt><dd class="summe"><code>c90503f9f3aeb7875e31e11a04df5ce9138413a6f154a4bff061b6338413c219</code><button type="button" class="kopieren" data-kopieren="c90503f9f3aeb7875e31e11a04df5ce9138413a6f154a4bff061b6338413c219">Kopieren</button></dd></div>
-  <div><dt>Zip</dt><dd class="summe"><code>a591f1592b10923711aed3729f062356678afd336aee85b8f17068e9425d04f4</code><button type="button" class="kopieren" data-kopieren="a591f1592b10923711aed3729f062356678afd336aee85b8f17068e9425d04f4">Kopieren</button></dd></div>
+  <div><dt>Windows</dt><dd class="summe"><code>a13c747df7e106cee760923a9911aa186d7d46eb8788beb300e79569daa247e9</code><button type="button" class="kopieren" data-kopieren="a13c747df7e106cee760923a9911aa186d7d46eb8788beb300e79569daa247e9">Kopieren</button></dd></div>
+  <div><dt>Windows, kleine Fassung</dt><dd class="summe"><code>702b517a5b8ff97e4c696df30a73a2b6a75305c0d6b879a18a159da4481914a9</code><button type="button" class="kopieren" data-kopieren="702b517a5b8ff97e4c696df30a73a2b6a75305c0d6b879a18a159da4481914a9">Kopieren</button></dd></div>
+  <div><dt>macOS</dt><dd class="summe"><code>1c24db6743026bc56b8bc02ae82e9a7cc0795292aeee60a1f26325d091c2c6c8</code><button type="button" class="kopieren" data-kopieren="1c24db6743026bc56b8bc02ae82e9a7cc0795292aeee60a1f26325d091c2c6c8">Kopieren</button></dd></div>
+  <div><dt>macOS, kleine Fassung</dt><dd class="summe"><code>ee4022b3de8a36051626a1ca1515ae74b2f39a5e43005db869bf8e18cfbc3ee9</code><button type="button" class="kopieren" data-kopieren="ee4022b3de8a36051626a1ca1515ae74b2f39a5e43005db869bf8e18cfbc3ee9">Kopieren</button></dd></div>
+  <div><dt>Linux</dt><dd class="summe"><code>6b4a4a32742af0fa4d8069c291d37a4285b91f01d543e99640316ae1533aa2c5</code><button type="button" class="kopieren" data-kopieren="6b4a4a32742af0fa4d8069c291d37a4285b91f01d543e99640316ae1533aa2c5">Kopieren</button></dd></div>
+  <div><dt>Linux, kleine Fassung</dt><dd class="summe"><code>56fd73c56df2a5ce1ed6f8b2a53fe5f6b1e0acf1816e2a68b35fa118452639b9</code><button type="button" class="kopieren" data-kopieren="56fd73c56df2a5ce1ed6f8b2a53fe5f6b1e0acf1816e2a68b35fa118452639b9">Kopieren</button></dd></div>
+  <div><dt>Zip</dt><dd class="summe"><code>7cbc17727964b924ccd39124a20674dc0b4f4ede0e23e2019a57bb484faf580c</code><button type="button" class="kopieren" data-kopieren="7cbc17727964b924ccd39124a20674dc0b4f4ede0e23e2019a57bb484faf580c">Kopieren</button></dd></div>
 </dl>
 <p>So rechnest du sie auf deinem Computer aus:</p>
-<div class="befehl"><span class="befehl-name">Windows, Eingabeaufforderung im Download-Ordner</span><pre tabindex="0"><code>certutil -hashfile genUt-Installer-windows-x64.exe SHA256</code></pre><button type="button" class="kopieren" data-kopieren="certutil -hashfile genUt-Installer-windows-x64.exe SHA256">Kopieren</button></div>
-<div class="befehl"><span class="befehl-name">macOS, Terminal im Download-Ordner</span><pre tabindex="0"><code>shasum -a 256 genUt-Installer-macos.zip</code></pre><button type="button" class="kopieren" data-kopieren="shasum -a 256 genUt-Installer-macos.zip">Kopieren</button></div>
-<div class="befehl"><span class="befehl-name">Linux, Terminal im Download-Ordner</span><pre tabindex="0"><code>sha256sum genUt-Installer-linux-x64.tar.gz</code></pre><button type="button" class="kopieren" data-kopieren="sha256sum genUt-Installer-linux-x64.tar.gz">Kopieren</button></div>
+<div class="befehl"><span class="befehl-name">Windows, Eingabeaufforderung im Download-Ordner</span><pre tabindex="0"><code>certutil -hashfile genUt-Installer-komplett-windows-x64.exe SHA256</code></pre><button type="button" class="kopieren" data-kopieren="certutil -hashfile genUt-Installer-komplett-windows-x64.exe SHA256">Kopieren</button></div>
+<div class="befehl"><span class="befehl-name">macOS, Terminal im Download-Ordner</span><pre tabindex="0"><code>shasum -a 256 genUt-Installer-komplett-macos-apple-chip.zip</code></pre><button type="button" class="kopieren" data-kopieren="shasum -a 256 genUt-Installer-komplett-macos-apple-chip.zip">Kopieren</button></div>
+<div class="befehl"><span class="befehl-name">Linux, Terminal im Download-Ordner</span><pre tabindex="0"><code>sha256sum genUt-Installer-komplett-linux-x64.tar.gz</code></pre><button type="button" class="kopieren" data-kopieren="sha256sum genUt-Installer-komplett-linux-x64.tar.gz">Kopieren</button></div>
 <h2 id="ohne-installer">Ohne Installer</h2>
 <p>Der Installer macht nichts, was du nicht auch von Hand machen könntest:</p>
 <ol>
-  <li>Lade <a href="https://github.com/RustamAkhmedov/genut-test/releases/latest/download/genut-v0.4.12.zip" rel="noopener">genut-v0.4.12.zip</a> (5,6 MB) und entpacke es in einen Ordner, in dem genUt bleiben soll.</li>
+  <li>Lade <a href="https://github.com/RustamAkhmedov/genut-test/releases/latest/download/genut-v0.4.13.zip" rel="noopener">genut-v0.4.13.zip</a> (8,9 MB) und entpacke es in einen Ordner, in dem genUt bleiben soll.</li>
   <li>Windows: Doppelklicke <code>setup.bat</code>. macOS und Linux: Öffne in diesem Ordner ein Terminal und gib den Befehl unten ein.</li>
-  <li>Das Setup fragt dasselbe wie der Installer, nur als Text.</li>
+  <li>Das Setup lädt nach, was fehlt, und fragt gleich, ob du Claude einrichten willst.</li>
 </ol>
 <div class="befehl"><span class="befehl-name">macOS und Linux</span><pre tabindex="0"><code>./setup.sh</code></pre><button type="button" class="kopieren" data-kopieren="./setup.sh">Kopieren</button></div>
 <h2 id="aktualisieren">Aktualisieren und entfernen</h2>
-<p>Gibt es eine neue Version, zeigt genUt oben eine Leiste. Lade dann den neuen Installer und starte ihn. Projekte, Schlüssel und Einstellungen bleiben. Meist geht das viel schneller als beim ersten Mal, weil der Installer die großen Pakete nur neu holt, wenn sie sich geändert haben. Wie du genUt wieder entfernst, steht in der <a href="hilfe.html#entfernen">Hilfe</a>.</p>
+<p>Gibt es eine neue Version, zeigt genUt oben eine Leiste. Lade dann den neuen Installer und starte ihn. Projekte, Schlüssel und Einstellungen bleiben. Wie du genUt wieder entfernst, steht in der <a href="hilfe.html#entfernen">Hilfe</a>.</p>
     <p class="weiter"><span>Weiter mit</span> <a href="tutorials/index.html#welche">Welche KI passt zu mir?</a></p>
   </div>
 </article>
 </main>
 <footer class="fuss">
 <div class="breite">
-  <p><span class="marke">genUt</span> Version 0.4.12. Kostenlos, quelloffen, MIT-Lizenz.</p>
+  <p><span class="marke">genUt</span> Version 0.4.13. Kostenlos, quelloffen, MIT-Lizenz.</p>
   <ul>
     <li><a href="datenschutz.html">Datenschutz</a></li>
     <li><a href="offenlegung.html">Offenlegung</a></li>

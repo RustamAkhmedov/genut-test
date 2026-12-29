@@ -16,11 +16,13 @@ from jinja2 import Environment, FileSystemLoader, select_autoescape
 from markdown_it import MarkdownIt
 from markupsafe import Markup
 
-from .. import faecher, farbschemata
+from .. import faecher, farbschemata, sprache
 from ..bilder import ausschnitt_base64
 from ..config import PAKET, WURZEL, laden, node_befehl
 from ..prozess import ohne_fenster
 from ..schema import Dokument, FormelBlock, Frage, GraphBlock, SqlErgebnis
+from ..sprache import t
+from .nachweis import nachweis
 
 HIER = Path(__file__).resolve().parent
 ASSETS = HIER / "assets"
@@ -77,15 +79,17 @@ def luecken(text: str | None) -> Markup:
         i = int(m.group(1))
         breite = max(4, max(len(x) for x in loes[i]) + 1)
         return (f'<input class="lk" type="text" size="{breite}" autocomplete="off" autocapitalize="off" '
-                f'spellcheck="false" aria-label="Lücke {i + 1}" data-loesung="{html.escape(json.dumps(loes[i], ensure_ascii=False))}">')
+                f'spellcheck="false" aria-label="{html.escape(t("Lücke {nr}", nr=i + 1))}" data-loesung="{html.escape(json.dumps(loes[i], ensure_ascii=False))}">')
 
     return Markup(re.sub(r"GENUTLUECKE(\d+)X", ein, out))
 
 
 def betrag(wert: str, block) -> str:
     """Hat ein Betrag im Buchungssatz Cent, bekommen auch die glatten „,00“ (sonst steht 600 neben 600,00)."""
-    if any(re.search(r",\d\d$", x.betrag.strip()) for x in [*block.soll, *block.haben]) and re.fullmatch(r"\d[\d.]*", wert.strip()):
-        return wert.strip() + ",00"
+    komma, tausender = (".", ",") if sprache.aktuell() == "en" else (",", ".")
+    if (any(re.search(rf"\{komma}\d\d$", x.betrag.strip()) for x in [*block.soll, *block.haben])
+            and re.fullmatch(rf"\d[\d\{tausender}]*", wert.strip())):
+        return wert.strip() + komma + "00"
     return wert
 
 
@@ -93,7 +97,8 @@ MONATE = ["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"]
 
 
 def _zahl(v: float) -> str:
-    return (f"{v:.1f}".rstrip("0").rstrip(".") if v % 1 else f"{v:.0f}").replace(".", ",")
+    text = f"{v:.1f}".rstrip("0").rstrip(".") if v % 1 else f"{v:.0f}"
+    return text if sprache.aktuell() == "en" else text.replace(".", ",")
 
 
 def klima(b) -> dict:
@@ -109,15 +114,15 @@ def klima(b) -> dict:
     Y = lambda t: O + (tmax - t) / (tmax - tmin) * ih  # noqa: E731
     X = lambda i: XL + (i + 0.5) * (XR - XL) / 12      # noqa: E731
     T_FARBE, N_FARBE = "var(--err)", "var(--plot-2)"
-    teile = [f'<svg width="100%" height="{H}" role="img" aria-label="Klimadiagramm {html.escape(b.ort)}: '
-             f'Temperatur und Niederschlag je Monat" style="font-family:var(--sans);font-size:12px">']
-    for t in range(tmin, int(tmax) + 1, 10):
-        y = Y(t)
+    teile = [f'<svg width="100%" height="{H}" role="img" aria-label="'
+             f'{html.escape(t("Klimadiagramm {ort}: Temperatur und Niederschlag je Monat", ort=b.ort))}" style="font-family:var(--sans);font-size:12px">']
+    for grad in range(tmin, int(tmax) + 1, 10):
+        y = Y(grad)
         teile.append(f'<line x1="{XL}%" x2="{XR}%" y1="{y:.1f}" y2="{y:.1f}" style="stroke:var(--plot-grid)" '
-                     f'stroke-width="{1.5 if t == 0 else 1}"/>')
-        teile.append(f'<text x="{XL - 1.5}%" y="{y + 4:.1f}" text-anchor="end" style="fill:{T_FARBE}">{t}</text>')
-        if t >= 0:
-            teile.append(f'<text x="{XR + 1.5}%" y="{y + 4:.1f}" style="fill:{N_FARBE}">{2 * t}</text>')
+                     f'stroke-width="{1.5 if grad == 0 else 1}"/>')
+        teile.append(f'<text x="{XL - 1.5}%" y="{y + 4:.1f}" text-anchor="end" style="fill:{T_FARBE}">{grad}</text>')
+        if grad >= 0:
+            teile.append(f'<text x="{XR + 1.5}%" y="{y + 4:.1f}" style="fill:{N_FARBE}">{2 * grad}</text>')
     teile.append(f'<text x="{XL - 1.5}%" y="11" text-anchor="end" font-weight="600" style="fill:{T_FARBE}">°C</text>')
     teile.append(f'<text x="{XR + 1.5}%" y="11" font-weight="600" style="fill:{N_FARBE}">mm</text>')
     bw = (XR - XL) / 12 * 0.62
@@ -128,22 +133,23 @@ def klima(b) -> dict:
     for i in range(11):
         teile.append(f'<line x1="{X(i):.2f}%" y1="{Y(T[i]):.1f}" x2="{X(i + 1):.2f}%" y2="{Y(T[i + 1]):.1f}" '
                      f'stroke-width="2.5" stroke-linecap="round" style="stroke:{T_FARBE}"/>')
-    for i, t in enumerate(T):
-        teile.append(f'<circle cx="{X(i):.2f}%" cy="{Y(t):.1f}" r="3.5" style="fill:{T_FARBE}"><title>{MONATE[i]}: {_zahl(t)} °C</title></circle>')
+    for i, grad in enumerate(T):
+        teile.append(f'<circle cx="{X(i):.2f}%" cy="{Y(grad):.1f}" r="3.5" style="fill:{T_FARBE}"><title>{MONATE[i]}: {_zahl(grad)} °C</title></circle>')
     for i, m in enumerate(MONATE):
         teile.append(f'<text x="{X(i):.2f}%" y="{H - 7}" text-anchor="middle" style="fill:var(--muted)">{m}</text>')
     teile.append("</svg>")
     return {"svg": Markup("".join(teile)), "mittel": _zahl(round(sum(T) / 12, 1)), "summe": _zahl(round(sum(N))),
-            "monate": ["Jän", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"], "fmt": _zahl}
+            "monate": [t("Jän"), t("Feb"), t("Mär"), t("Apr"), t("Mai", "kurz"), t("Jun"), t("Jul"), t("Aug"), t("Sep"),
+                       t("Okt"), t("Nov"), t("Dez")], "fmt": _zahl}
 
 
 def sql_tabelle(e: SqlErgebnis | None) -> Markup:
     if e is None:
         return Markup("")
     if e.fehler:
-        return Markup(f'<div class="sql-err">{html.escape(e.fehler)}</div>')
+        return Markup(f'<div class="sql-err">{html.escape(t(sprache.gespeichert(e.fehler)))}</div>')
     if not e.spalten:
-        return Markup('<p class="sql-status">Anweisung ausgeführt (kein Ergebnis).</p>')
+        return Markup(f'<p class="sql-status">{html.escape(t("Anweisung ausgeführt (kein Ergebnis)."))}</p>')
     kopf = "".join(f"<th>{html.escape(str(s))}</th>" for s in e.spalten)
     zeilen = "".join("<tr>" + "".join(f"<td>{'NULL' if v is None else html.escape(str(v))}</td>" for v in z) + "</tr>"
                      for z in e.zeilen)
@@ -174,8 +180,10 @@ def _env() -> Environment:
     env.filters["tex"] = lambda t: Markup(html.escape(t or "", quote=False))  # Markup: sonst escaped Jinja ein 2. Mal
     env.filters["luecken"] = luecken
     env.filters["betrag"] = betrag
+    env.filters["meldung"] = lambda m: t(sprache.gespeichert(m))   # gespeichert wird deutsch
+    env.filters["anzeige"] = sprache.uebersetzt                   # nur `Text`, also nichts vom Nutzer
     from .struktur import struktur
-    env.globals.update(klima=klima, sql_tabelle=sql_tabelle, struktur=struktur)
+    env.globals.update(klima=klima, sql_tabelle=sql_tabelle, struktur=struktur, nachweis=nachweis, t=t)
     env.tests["match"] = lambda wert, muster: re.match(muster, wert or "") is not None
     return env
 
@@ -210,7 +218,7 @@ def _font_css() -> str:
 
 def _sqljs() -> str:
     """sql.js (SQLite als WebAssembly) für das SQL-Übungsfeld; nur eingebettet, wenn die Seite SQL-Blöcke hat."""
-    d = WURZEL / "node_modules" / "sql.js" / "dist"
+    d = WURZEL / "node" / "paket"
     js, wasm = d / "sql-wasm.js", d / "sql-wasm.wasm"
     if not js.exists() or not wasm.exists():
         return ""
@@ -235,10 +243,26 @@ def quiz_brauchbar(q: Frage) -> bool:
     return q.wahr is not None
 
 
+_JS_TEXT = re.compile(r"\bt\('((?:[^'\\]|\\.)*)'")
+
+
+def _seitentexte(js: str) -> Markup | None:
+    """Übersetzungen für `seite.js`: genau die Texte, die es benutzt. Auf Deutsch steht nichts in der Seite."""
+    if sprache.aktuell() == "de":
+        return None
+    texte = {text: neu for text in sorted({x.replace("\\'", "'") for x in _JS_TEXT.findall(js)}) if (neu := t(text)) != text}
+    return Markup(json.dumps(texte, ensure_ascii=False).replace("<", "\\u003c"))
+
+
 def html_bauen(doc: Dokument, fotos: Path | None, slug: str, diagramme: Path | None = None,
                schema: str | None = "standard") -> str:
-    """Rendert das HTML mit TeX-Quelltext (noch ohne MathJax)."""
-    themen = {t.id: t for t in doc.themen}
+    """Rendert das HTML mit TeX-Quelltext (noch ohne MathJax), in der Sprache des Dokuments und nicht der App (017)."""
+    with sprache.mit_sprache(sprache.von_projekt(doc.projekt.sprache)):
+        return _html_bauen(doc, fotos, slug, diagramme, schema)
+
+
+def medien(fotos: Path | None, diagramme: Path | None):
+    """`bild(block)` und `diagramm(block)` für `bloecke.html.j2`: Ausschnitt als data-URL, gezeichnete SVGs."""
     bilder = {}
 
     def diagramm(b) -> dict:
@@ -251,7 +275,7 @@ def html_bauen(doc: Dokument, fotos: Path | None, slug: str, diagramme: Path | N
                     # Farben als var(--…, #alt): das Diagramm folgt dem Schema der Seite (010 R4b); die Datei im Projekt bleibt unverändert
                     out[art] = Markup(farbschemata.svg_variablen(_svg_mindestbreite(f.read_text(encoding="utf-8"))))
             if (diagramme / f"{h}.fehler").exists():
-                out["fehler"] = (diagramme / f"{h}.fehler").read_text(encoding="utf-8")
+                out["fehler"] = sprache.gespeichert((diagramme / f"{h}.fehler").read_text(encoding="utf-8"))
         return out
 
     def bild(b):
@@ -260,6 +284,12 @@ def html_bauen(doc: Dokument, fotos: Path | None, slug: str, diagramme: Path | N
             bilder[b.id] = ausschnitt_base64(pfad, b.bbox) if pfad and pfad.exists() else ""
         return bilder[b.id]
 
+    return bild, diagramm
+
+
+def _html_bauen(doc: Dokument, fotos: Path | None, slug: str, diagramme: Path | None, schema: str | None) -> str:
+    themen = {t.id: t for t in doc.themen}
+    bild, diagramm = medien(fotos, diagramme)
     spick = [(t, [b for b in t.bloecke if b.spick]) for t in doc.themen]
     spick = [(t, bl) for t, bl in spick if bl]
     graphen = _graphen(doc)
@@ -280,14 +310,16 @@ def html_bauen(doc: Dokument, fotos: Path | None, slug: str, diagramme: Path | N
     daten["quiz"] = [q.id for q in quiz]
     # Ohne jedes "<": Sonst könnte Text wie "<!--<script>" den Rest der Seite verschlucken
     daten_json = json.dumps(daten, ensure_ascii=False).replace("<", "\\u003c")
+    js = (ASSETS / "seite.js").read_text(encoding="utf-8")
     return _env().get_template("seite.html.j2").render(
+        sprache="en" if sprache.aktuell() == "en" else "de", texte=_seitentexte(js),
         doc=doc, p=doc.projekt, themen=doc.themen, thema=themen, aufgaben=doc.aufgaben, karten=doc.karten,
         spick=spick, graphen=graphen, bild=bild, daten_json=Markup(daten_json), quiz=quiz, vokabeln=vokabeln,
-        fach=fach, diagramm=diagramm, sqljs=Markup(_sqljs()) if hat_sql else "",
+        fach=fach, diagramm=diagramm, nachweise={nachweis(b) for t in doc.themen for b in t.bloecke}, sqljs=Markup(_sqljs()) if hat_sql else "",
         css=Markup((ASSETS / "seite.css").read_text(encoding="utf-8")), font_css=Markup(_font_css()),
         schema=startschema(schema), schemata_css=Markup(farbschemata.css()),
-        schemata=[(k, farbschemata.name(k)) for k in farbschemata.KENNUNGEN],
-        js=Markup((ASSETS / "seite.js").read_text(encoding="utf-8")),
+        schemata=[(k, sprache.uebersetzt(farbschemata.name(k))) for k in farbschemata.KENNUNGEN],
+        js=Markup(js),
     )
 
 
@@ -295,9 +327,9 @@ def html_bauen(doc: Dokument, fotos: Path | None, slug: str, diagramme: Path | N
 def vorlagen_stand() -> str:
     """Prüfsumme über alles, was das Aussehen einer Lernseite bestimmt. Ändert sie sich (Update), sind Seiten veraltet."""
     h = hashlib.sha256()
-    for pfad in [*sorted(HIER.rglob("*")), PAKET / "farbschemata.py", PAKET / "daten" / "faecher.toml",
+    for pfad in [*sorted(HIER.rglob("*")), PAKET / "farbschemata.py", PAKET / "daten" / "faecher.toml", sprache.TEXTE_PFAD,
                  WURZEL / "node" / "prerender.js"]:
-        if pfad.is_file() and pfad.suffix in (".py", ".j2", ".css", ".js", ".toml"):
+        if pfad.is_file() and pfad.suffix in (".py", ".j2", ".css", ".js", ".toml", ".json"):
             h.update(pfad.name.encode() + b"\0" + pfad.read_bytes().replace(b"\r\n", b"\n") + b"\0")
     return h.hexdigest()[:16]
 
@@ -312,8 +344,26 @@ def _formeln_setzen(ein: Path, aus: Path) -> str:
     return r.stdout.strip()
 
 
+_CODE = re.compile(r"<code\b.*?</code>", re.S)
+
+
+def stueck(text: str, inline: bool = False) -> str:
+    """Markdown → HTML für `stuecke_rendern`. In Code bleibt TeX stehen: Ein halbes Formelzeichen darin darf sich keine
+    Ergänzung im nächsten Stück suchen."""
+    return _CODE.sub(lambda m: m.group(0).replace("\\", "&#92;"), str(md(text, inline)))
+
+
+def formeln_setzen(roh: str) -> str:
+    """Eine ganze Seite mit Markierungen (`MATH-START` …) umwandeln, ohne eine Datei zu hinterlassen."""
+    with tempfile.TemporaryDirectory() as tmp:
+        ein, aus = Path(tmp) / "ein.html", Path(tmp) / "aus.html"
+        ein.write_text(roh, encoding="utf-8", newline="")
+        _formeln_setzen(ein, aus)
+        return aus.read_text(encoding="utf-8")
+
+
 def stuecke_rendern(stuecke: list[str]) -> tuple[list[str], str]:
-    """Einzelne HTML-Stücke (aus `md`) mit TeX in **einem** Lauf umwandeln: (fertige Stücke, gemeinsamer Zeichenvorrat).
+    """Einzelne HTML-Stücke (aus `stueck`) mit TeX in **einem** Lauf umwandeln: (fertige Stücke, gemeinsamer Zeichenvorrat).
     Die Formeln verweisen nur auf den Vorrat, er muss auf derselben Seite stehen (Feature 016, research R9)."""
     marke = f"<!--{secrets.token_hex(12)}-->"   # zufällig: Kein Inhalt kann sie nachahmen
     with tempfile.TemporaryDirectory() as tmp:

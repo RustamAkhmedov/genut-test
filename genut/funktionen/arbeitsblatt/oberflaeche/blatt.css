@@ -1,0 +1,50 @@
+/* Arbeitsblatt (017, US8): Schwarz auf Weiß, am Bildschirm als Blätter, im Druck A4. Klassen der Blöcke: bloecke.html.j2 */
+:root{--ink:#111;--text:#111;--muted:#555;--border:#bbb;--surface:#fff;--accent:#333;--ok:#111;--err:#b3261e;--warn:#555;
+  --plot-1:#1f5fa8;--plot-2:#7a9cc6;--plot-3:#555;--plot-4:#999;--plot-grid:#ddd;--sans:system-ui,"Segoe UI",Roboto,"Noto Sans",sans-serif;
+  --serif:"Source Serif 4",Georgia,serif;--mono:ui-monospace,Consolas,"DejaVu Sans Mono",monospace;color-scheme:light}
+@page{size:A4;margin:16mm 17mm 18mm}
+*{box-sizing:border-box}
+body{margin:0;padding:16px 12px 32px;background:#e8e6e2;color:var(--text);font:11pt/1.45 var(--sans)}
+.leiste{max-width:210mm;margin:0 auto 12px;text-align:right}
+.leiste button{min-height:44px;padding:0 20px;border:0;border-radius:99px;background:#222;color:#fff;font:inherit;cursor:pointer}
+.leiste button:focus-visible{outline:3px solid #222;outline-offset:2px}
+.blatt{max-width:210mm;min-height:250mm;margin:0 auto 16px;padding:clamp(16px,5vw,16mm) clamp(14px,5vw,17mm);background:#fff;border:1px solid #cfccc6}
+.nichts{max-width:34rem;margin:15vh auto;padding:0 16px;text-align:center}
+h1,h2,h3{font-family:var(--serif);line-height:1.25;overflow-wrap:anywhere}
+h1{margin:0;font-size:18pt}h2{margin:7mm 0 3mm;font-size:13pt;border-bottom:1px solid var(--ink);padding-bottom:1mm;break-after:avoid}
+h3{margin:0 0 1.5mm;font-size:11.5pt;break-after:avoid}h4{margin:0 0 .5mm;font-size:9.5pt;color:var(--muted);break-after:avoid}
+header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:5mm 10mm}
+.gruppe{margin:.5mm 0 0;font-weight:600}
+.felder{display:flex;flex:1 1 90mm;gap:6mm;min-width:0}
+.feld{display:flex;flex:2 1 0;align-items:flex-end;gap:2mm;min-width:0;font-size:10pt}.feld.kurz{flex-grow:1}
+.feld i{flex:1;min-width:0;height:7mm;border-bottom:1px solid var(--ink)}
+.stueck{margin:0 0 5mm;break-inside:avoid}
+.weg{margin:0 0 7mm}.schritt,.ergebnis{margin:0 0 2.5mm;break-inside:avoid}
+.ergebnis{padding:2mm 3mm;border:1px solid var(--ink)}
+.platz-1{height:22mm}.platz-2{height:32mm}.platz-3{height:45mm}
+.frage{display:flex;gap:2mm;align-items:baseline;min-width:0}.frage .nr,.richtig{flex:none}.nr{font-weight:700}
+.optionen{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(68mm,100%),1fr));gap:1.5mm 6mm;margin:2mm 0 0 6mm;padding:0;list-style:none}
+.optionen li{display:flex;gap:2mm;align-items:baseline;min-width:0}.optionen.wf{display:flex}
+.kasten{flex:none;align-self:flex-start;margin-top:.8mm;width:3.6mm;height:3.6mm;border:1px solid var(--ink)}
+.erklaerung{margin:.5mm 0 0 6mm;font-size:10pt;color:#333}
+.unsicher{margin:0 0 1.5mm;font-size:9.5pt;font-weight:600}
+.prose{min-width:0;overflow-wrap:anywhere}.prose>:first-child{margin-top:0}.prose>:last-child{margin-bottom:0}.prose p{margin:.35em 0}
+.prose ul,.prose ol{margin:.35em 0;padding-left:1.4em}
+code{font-family:var(--mono);font-size:.9em}
+pre{margin:1.5mm 0;padding:2mm 3mm;border:1px solid var(--border);white-space:pre-wrap;overflow-wrap:anywhere;font:9pt/1.45 var(--mono)}
+table{border-collapse:collapse;margin:1.5mm 0;max-width:100%}th,td{padding:.8mm 2.5mm;border:1px solid var(--border);text-align:left}
+.tbl-wrap{overflow-x:auto}
+figure{margin:1.5mm 0;break-inside:avoid}img,svg{max-width:100%}.bild img{max-height:70mm}figcaption{font-size:9.5pt}
+.blk{margin:0 0 1.5mm}.box{padding-left:3mm;border-left:2px solid var(--ink)}.box-t{font-size:11pt}.def-t{margin:0;font-weight:700}
+.box-k{font-size:9pt;color:var(--muted)}.vars{margin:1mm 0}.vars div{display:flex;gap:2mm}.vars dd{margin:0}
+.vok-w{font-weight:700;margin-right:3mm}.bs-wrap{display:flex;gap:4mm}.bs-liste{margin:0;padding:0;list-style:none}.bs-liste li{display:flex;gap:4mm}
+.struktur-bilder{display:flex;flex-wrap:wrap;gap:4mm}.code-erkl{padding-left:1.4em}
+/* Bedienung der Lernseite und ihre Kennzeichen gehören nicht aufs Papier (Unsicheres steht als Satz bei der Lösung) */
+.badge,.btn,.btn-mini,.sliders,.plot-fehlt,.dg-dunkel,details:not(.fehlerbox){display:none}
+mjx-container[display="true"]{margin:1.5mm 0!important;max-width:100%}
+@media screen{mjx-container[display="true"],mjx-container[breit]{max-width:100%;overflow-x:auto;overflow-y:hidden}mjx-container[breit]{display:inline-block;vertical-align:middle}}
+@media print{
+  body{padding:0;background:#fff}.leiste{display:none}
+  .blatt{max-width:none;min-height:0;margin:0;padding:0;border:0;break-before:page}.leiste+.blatt{break-before:auto}
+  .optionen,.kasten,.ergebnis{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+}

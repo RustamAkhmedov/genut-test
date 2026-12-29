@@ -20,9 +20,10 @@ from datetime import datetime
 from pathlib import Path
 from typing import Callable
 
-from ... import config, funktionen, installation
+from ... import config, funktionen, installation, sprache
 from ...prozess import CREATE_NEW_PROCESS_GROUP, CREATE_NO_WINDOW, ohne_fenster
 from . import sicherung
+from ...sprache import tx
 
 CREATE_BREAKAWAY_FROM_JOB = 0x01000000   # als Zahl: `subprocess` kennt den Namen nur unter Windows
 
@@ -49,8 +50,8 @@ def _temp_ordner() -> Path:
 
 
 def _fehler(grund: str) -> StartFehler:
-    return StartFehler(f"Die Deinstallation konnte nicht gestartet werden: {grund}. "
-                       "genUt bleibt installiert. Du kannst das Deinstallationsskript im genUt-Ordner selbst starten.")
+    return StartFehler(tx("Die Deinstallation konnte nicht gestartet werden: {grund}. genUt bleibt installiert. Du "
+                          "kannst das Deinstallationsskript im genUt-Ordner selbst starten.", grund=grund))
 
 
 def _protokoll():
@@ -67,7 +68,7 @@ def _laeuft(prozess: subprocess.Popen) -> None:
         code = prozess.wait(timeout=PROBE_S)
     except subprocess.TimeoutExpired:
         return
-    raise _fehler(f"das Skript hat sich sofort wieder beendet (Code {code})")
+    raise _fehler(tx("das Skript hat sich sofort wieder beendet (Code {code})", code=code))
 
 
 def _schalter_unix(projekte: str, zip_pfad: str | None, bericht: str, pid: int) -> list[str]:
@@ -80,19 +81,24 @@ def _schalter_windows(projekte: str, zip_pfad: str | None, bericht: str, pid: in
     return ["-Ja", "-Projekte", projekte, "-WarteAuf", str(pid), "-Bericht", str(bericht), *zip_teil, "-OhnePause"]
 
 
+def _umgebung() -> dict[str, str]:
+    """Skript und Sicherung melden sich in der Sprache der App (017); ihre Kennwörter auf stdout bleiben deutsch."""
+    return {**os.environ, "GENUT_SPRACHE": sprache.aktuell()}
+
+
 def _starten_unix(wurzel: Path, schalter: list[str]) -> None:
     skript = wurzel / "deinstallieren.sh"
     if not skript.is_file():
-        raise _fehler(f"deinstallieren.sh fehlt im genUt-Ordner ({wurzel})")
+        raise _fehler(tx("deinstallieren.sh fehlt im genUt-Ordner ({wurzel})", wurzel=wurzel))
     try:
         with _protokoll() as aus:
             prozess = _popen(["bash", str(skript), *schalter], cwd=str(Path.home()), start_new_session=True,
-                             stdin=subprocess.DEVNULL, stdout=aus, stderr=subprocess.STDOUT, env=os.environ,
+                             stdin=subprocess.DEVNULL, stdout=aus, stderr=subprocess.STDOUT, env=_umgebung(),
                              **ohne_fenster())
     except FileNotFoundError:
-        raise _fehler("das Programm bash wurde nicht gefunden") from None
+        raise _fehler(tx("das Programm bash wurde nicht gefunden")) from None
     except OSError as e:
-        raise _fehler(f"bash ließ sich nicht starten ({e.strerror or type(e).__name__})") from None
+        raise _fehler(tx("bash ließ sich nicht starten ({grund})", grund=e.strerror or type(e).__name__)) from None
     _laeuft(prozess)
 
 
@@ -102,24 +108,25 @@ def _starten_windows(wurzel: Path, schalter: list[str]) -> None:
     try:
         shutil.copy2(wurzel / "deinstallieren.ps1", kopie)
     except OSError as e:
-        raise _fehler(f"deinstallieren.ps1 ließ sich nicht in den Temp-Ordner kopieren "
-                      f"({e.strerror or type(e).__name__})") from None
+        raise _fehler(tx("deinstallieren.ps1 ließ sich nicht in den Temp-Ordner kopieren ({grund})",
+                         grund=e.strerror or type(e).__name__)) from None
     cmd = ["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden",
            "-File", str(kopie), "-Wurzel", str(wurzel), *schalter]
     # Nie DETACHED_PROCESS: PowerShell bekommt damit gar keine Konsole und endet, ohne das Skript auszuführen
     # (Rustams Windows-Probe, 2026-12-23). CREATE_NO_WINDOW gibt ihm eine unsichtbare; es überlebt genUt auch so.
     flags = CREATE_NO_WINDOW | CREATE_NEW_PROCESS_GROUP | CREATE_BREAKAWAY_FROM_JOB
     with _protokoll() as aus:
-        kw = dict(cwd=str(temp), close_fds=True, stdin=subprocess.DEVNULL, stdout=aus, stderr=subprocess.STDOUT)
+        kw = dict(cwd=str(temp), close_fds=True, stdin=subprocess.DEVNULL, stdout=aus, stderr=subprocess.STDOUT,
+                  env=_umgebung())
         try:
             prozess = _popen(cmd, creationflags=flags, **kw)
         except OSError:  # auch PermissionError: der Job verbietet das Ausbrechen → ohne BREAKAWAY nochmal
             try:
                 prozess = _popen(cmd, creationflags=flags & ~CREATE_BREAKAWAY_FROM_JOB, **kw)
             except FileNotFoundError:
-                raise _fehler("das Programm powershell.exe wurde nicht gefunden") from None
+                raise _fehler(tx("das Programm powershell.exe wurde nicht gefunden")) from None
             except OSError as e:
-                raise _fehler(f"PowerShell ließ sich nicht starten ({e.strerror or type(e).__name__})") from None
+                raise _fehler(tx("PowerShell ließ sich nicht starten ({grund})", grund=e.strerror or type(e).__name__)) from None
     _laeuft(prozess)
 
 

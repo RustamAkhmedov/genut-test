@@ -17,6 +17,7 @@ from pathlib import Path
 
 from . import lauf, prozess
 from .base import ModellFehler, bild_hinweis_einsetzen, json_aus_text, schema_im_prompt
+from ..sprache import tx
 
 TIMEOUT = 900
 
@@ -151,20 +152,21 @@ class ClaudeCode:
             daten = json.loads(stdout)
         except json.JSONDecodeError as e:
             ausgabe = stderr or stdout
-            raise ModellFehler(f"Claude Code (Exit {returncode}): {ausgabe[-800:]}", art=_fehlerart(ausgabe)) from e
+            raise ModellFehler(tx("Claude Code (Exit {returncode}): {ausgabe}",
+                                  returncode=returncode, ausgabe=ausgabe[-800:]), art=_fehlerart(ausgabe)) from e
         if not isinstance(daten, dict):
-            raise ModellFehler(f"Claude Code (Exit {returncode}): {stdout[-800:]}")
+            raise ModellFehler(tx("Claude Code (Exit {returncode}): {stdout}", returncode=returncode, stdout=stdout[-800:]))
         _verbrauch_melden(daten)
         if returncode != 0 or daten.get("is_error"):
             meldung = str(daten.get("result") or stderr)
-            raise ModellFehler(f"Claude Code meldet Fehler: {meldung[-800:]}",
+            raise ModellFehler(tx("Claude Code meldet Fehler: {meldung}", meldung=meldung[-800:]),
                                art=_fehlerart(meldung + "\n" + (stderr or "")))
         return daten
 
     def _ausfuehren(self, cmd: list[str], prompt: str, cwd: Path | None) -> tuple[str, str, int]:
         """Startet die CLI über das gemeinsame Prozessmodul (Prompt über stdin, Abbruch, Zeitgrenze, Lebenszeichen)."""
         return prozess.ausfuehren(cmd, prompt, cwd, umgebung(self.befehl), TIMEOUT, "Claude arbeitet", "Claude Code",
-                                  fehlt_text=f"Claude-Code-CLI nicht gefunden ({self.befehl})")
+                                  fehlt_text=tx("Claude-Code-CLI nicht gefunden ({befehl})", befehl=self.befehl))
 
     def text(self, prompt: str, bilder: list[Path]) -> str:
         return (self._aufruf(prompt, bilder, None).get("result") or "").strip()

@@ -1,0 +1,32 @@
+/* „Heute fällig“ (Feature 017, US5). Vom Modul ui/funktionen/wiederholung.js selbst geladen, Farben nur aus ui/app.css. */
+.wh-buehne{display:flex;flex-direction:column;gap:14px;max-width:44rem;margin:0 auto;min-width:0}
+.wh-stand{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;font:.8125rem/1.3 var(--mono);color:var(--leise)}
+.wh-balken{flex:1 1 8rem;height:4px;border-radius:99px;background:var(--surface-2);overflow:hidden}
+.wh-balken span{display:block;height:100%;border-radius:99px;background:var(--accent);transition:width .16s}
+.wh-karte{display:flex;flex-direction:column;gap:12px;min-height:14rem;outline:none}
+.wh-karte-kopf{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 12px;font-size:.8125rem;color:var(--leise)}
+.wh-name{min-width:0;overflow-wrap:anywhere}
+.wh-vorne{margin:auto 0;color:var(--ink);font:600 1.25rem/1.45 var(--serif)}
+.wh-hinten{margin:0;border-radius:0;padding-top:14px;border-top:1px solid var(--border);outline:none}
+.wh-beispiel{color:var(--leise);font-style:italic}
+.wh-knoepfe{display:flex;gap:10px;justify-content:flex-end}
+.wh-knoepfe .btn{min-height:44px;min-width:9rem}
+@media (max-width:480px){.wh-knoepfe .btn{flex:1 1 0;min-width:0}}
+.wh-tasten{margin:0}
+@media (hover:none){.wh-tasten{display:none}}
+
+.wh-prosa{min-width:0;overflow-wrap:anywhere}
+.wh-prosa>:first-child{margin-top:0}.wh-prosa>:last-child{margin-bottom:0}.wh-prosa p{margin:.4em 0}
+.wh-prosa code{font-family:var(--mono);font-size:.88em}
+.wh-prosa pre{margin:.5em 0;padding:10px 14px;border-radius:10px;background:var(--surface-2);overflow-x:auto;font:.875rem/1.5 var(--mono)}
+.wh-prosa table{display:block;overflow-x:auto;border-collapse:collapse}.wh-prosa th,.wh-prosa td{padding:4px 10px;border:1px solid var(--border)}
+.wh-prosa mjx-container[display="true"],.wh-prosa mjx-container[breit]{max-width:100%;overflow-x:auto;overflow-y:hidden}
+.wh-prosa mjx-container[breit]{display:inline-block;vertical-align:middle}
+
+.wh-projekte{max-width:44rem;margin:32px auto 0;padding-top:8px;border-top:1px solid var(--border)}
+.wh-projekte summary{min-height:44px;align-content:center;cursor:pointer;font:.875rem/1.3 var(--mono);color:var(--leise)}
+.wh-projekt{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}
+.wh-projekt input{flex:none;width:20px;height:20px;accent-color:var(--accent)}
+.wh-projekt .klein{margin-left:auto;white-space:nowrap}
+.wh-zahl{padding:2px 7px;border-radius:99px;background:var(--accent-soft);color:var(--accent);font:.75rem/1.3 var(--mono)}
+@media (prefers-reduced-motion:reduce){.wh-balken span{transition:none}}

@@ -6,6 +6,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tarfile
 import threading
 import time
 from pathlib import Path
@@ -19,7 +20,6 @@ from tests import shot  # noqa: E402
 
 WURZEL = Path(__file__).resolve().parents[1]
 GO = shutil.which("go") or next((str(p) for p in [Path.home() / ".local/share/go-sdk/go/bin/go"] if p.exists()), None)
-SCHLUESSEL = "marker-schluessel-0815"
 pytestmark = pytest.mark.skipif(GO is None or sys.platform == "win32", reason="Go fehlt oder Windows")
 
 _spec = importlib.util.spec_from_file_location("mini_release", WURZEL / "installer" / "testdaten" / "server.py")
@@ -32,6 +32,22 @@ def programm(tmp_path_factory):
     ziel = tmp_path_factory.mktemp("bau") / "genut-installer"
     subprocess.run([GO, "build", "-ldflags", "-X main.version=9.9.9", "-o", str(ziel), "."], cwd=WURZEL / "installer", check=True, timeout=300)
     return ziel
+
+
+def komplett_bauen(tmp: Path, version: str = "0.5.0") -> Path:
+    """Der Komplett-Installer mit dem Mini-Release statt des echten Pakets (auch für werkzeuge/screenshots.py)."""
+    (tmp / "paket.zip").write_bytes(mini_release.mini_zip(version, {".werkzeuge/mitgebracht/umgebung/marke.txt": "mitgebracht"}))
+    subprocess.run([sys.executable, "installer/bauen.py", "linux", "--version", version, "--aus", str(tmp), "--komplett", str(tmp / "paket.zip"),
+                    "--go", GO], cwd=WURZEL, check=True, timeout=300)
+    assert not (WURZEL / "installer/internal/mitgebracht/paket.zip").exists()
+    with tarfile.open(tmp / "genUt-Installer-komplett-linux-x64.tar.gz") as t:
+        t.extractall(tmp, filter="data")
+    return tmp / "genUt-Installer" / "genut-installer"
+
+
+@pytest.fixture(scope="module")
+def komplett(tmp_path_factory):
+    return komplett_bauen(tmp_path_factory.mktemp("komplett"))
 
 
 @pytest.fixture(scope="module")
@@ -97,7 +113,7 @@ class Installer:
 def bauen(programm, browser, tmp_path):
     laufende: list[Installer] = []
 
-    def neu(**mehr) -> Installer:
+    def neu(programm=programm, **mehr) -> Installer:
         tmp = tmp_path / str(len(laufende))
         tmp.mkdir()
         laufende.append(Installer(programm, browser, tmp, **mehr))
@@ -124,57 +140,60 @@ def test_neuinstallation(bauen):
     i.titel("genUt installieren")
     assert "t=" not in s.url, "Token bleibt nicht in der Adresszeile"
     expect(s.locator("#pfad")).to_have_text(str(i.ziel))
+    expect(s.get_by_text("auch Python und Node.js, falls sie fehlen")).to_be_visible()
+    expect(s.get_by_text("braucht kein Internet")).to_be_hidden()
     bild(i, "1-willkommen")
     i.knopf("Installieren").click()
 
     dialog = s.get_by_role("dialog")
-    expect(dialog).to_contain_text("Claude einrichten")
-    expect(dialog).to_contain_text("Mindestalter 18")
-    expect(i.knopf("Ja")).to_be_focused()   # Standard des Setups
+    expect(dialog).to_contain_text("genUt braucht Chrome oder Edge.")
+    expect(dialog).to_contain_text("Download-Seite jetzt öffnen?")
+    expect(i.knopf("Nein")).to_be_focused()   # Standard des Setups
     s.keyboard.press("Escape")
     expect(dialog).to_be_visible()
     bild(i, "2-frage")
-    s.keyboard.press("Enter")
-
-    expect(dialog).to_contain_text("Melde dich im Browser bei Claude an.")
-    i.knopf("Kein Browser aufgegangen? Anmeldeseite öffnen").click()
-    bild(i, "3-warten")
-    i.knopf("Überspringen").click()
-
-    feld = dialog.locator("input[type=password]")
-    expect(feld).to_be_focused()
-    i.knopf("Google AI Studio öffnen").click()
-    s.wait_for_timeout(300)
-    assert i.geoeffnet()[1:] == ["https://claude.ai/oauth/authorize?mini", "https://aistudio.google.com/apikey"]
-    i.knopf("Weiter").click()
-    expect(dialog).to_contain_text("Das Feld ist leer.")
-    bild(i, "4-schluessel")
-    feld.fill(SCHLUESSEL)
-    s.keyboard.press("Enter")
-
-    expect(dialog).to_contain_text("Welche KI soll neue Projekte erzeugen?")
-    assert SCHLUESSEL not in s.content() and s.evaluate("[...document.querySelectorAll('input')].every(e => !e.value.includes('marker'))")
-    bild(i, "5-wahl")
-    s.get_by_label("Gemini", exact=True).check()
-    i.knopf("Übernehmen").click()
+    i.knopf("Ja").click()
 
     i.titel("genUt ist eingerichtet")
-    expect(s.locator("#ergebnis")).to_contain_text("Bereit: Gemini")
+    assert i.geoeffnet()[1:] == ["https://www.google.com/chrome/"]
+    expect(s.locator("#ergebnis")).to_contain_text("Welche KI genUt benutzt, wählst du beim ersten Öffnen.")
     bild(i, "6-fertig")
-    assert i.lesen(".env").strip() == f"GEMINI_API_KEY={SCHLUESSEL}"
-    assert i.lesen("antworten.txt").split() == ["py_holen=j", "claude=j", "standard=2", "starten=n"]
+    assert i.lesen("antworten.txt").split() == ["py_holen=j", "browser=j", "starten=n"]
     s.locator("#technik summary").click()
-    expect(s.locator("#protokoll")).to_contain_text("ein Programm verplappert sich: •••")
+    expect(s.locator("#protokoll")).to_contain_text("Antwort browser_laden: j")
     i.knopf("Technische Details kopieren").click()
     s.wait_for_timeout(200)
-    kopie = s.evaluate("navigator.clipboard.readText()")
-    assert "genUt-Installer 9.9.9" in kopie and SCHLUESSEL not in kopie + i.lesen(".werkzeuge/installer.log")
+    assert "genUt-Installer 9.9.9" in s.evaluate("navigator.clipboard.readText()")
 
     i.knopf("genUt öffnen").click()
     i.titel("genUt öffnet sich")
     assert i.prozess.wait(10) == 0
     assert i.lesen("gestartet.txt").strip() == f"{i.ziel} -m genut fenster"
     assert not i.konsole
+
+
+def test_komplett_braucht_kein_netz(bauen, komplett):
+    i = bauen(programm=komplett)
+    i.release.fehler = "weg"
+    i.titel("genUt installieren")
+    expect(i.s.get_by_text("braucht kein Internet")).to_be_visible()
+    expect(i.s.get_by_text("falls sie fehlen")).to_be_hidden()
+    bild(i, "1-komplett")
+    i.knopf("Installieren").click()
+    expect(i.s.get_by_role("dialog")).to_be_visible()
+    assert i.s.locator("#schritte li").evaluate_all("l => l.filter(e => !e.hidden).map(e => e.textContent)") == ["Entpacken", "Einrichten"]
+    i.knopf("Nein").click()
+    i.titel("genUt ist eingerichtet")
+    assert i.lesen(".venv/marke.txt") == "mitgebracht" and not i.konsole
+
+
+def test_alle_texte_sind_uebersetzbar(bauen):
+    """Feste Texte im Fenster laufen über denselben Weg wie in genUt: deutscher Satz als Schlüssel (017 T042)."""
+    i = bauen()
+    i.titel("genUt installieren")
+    ohne = i.s.evaluate("""[...document.querySelectorAll('main *, dialog *')].filter(e => !e.closest('noscript') && !e.matches('[data-t]')
+        && [...e.childNodes].some(k => k.nodeType === 3 && /[A-Za-zÄÖÜäöü]{3}/.test(k.data))).map(e => e.id || e.textContent.trim())""")
+    assert set(ohne) <= {"arbeit-titel", "pfad", "genUt ist eingerichtet", "Installieren", "protokoll"}, ohne
 
 
 def test_fehler_und_nochmal(bauen):
@@ -187,7 +206,7 @@ def test_fehler_und_nochmal(bauen):
     bild(i, "7-fehler")
     i.fehler.unlink()
     i.knopf("Nochmal versuchen").click()
-    expect(i.s.get_by_role("dialog")).to_contain_text("Claude einrichten")
+    expect(i.s.get_by_role("dialog")).to_contain_text("Download-Seite")
     expect(i.s.locator("#arbeit-titel")).to_have_text("genUt wird installiert")
 
 
@@ -199,7 +218,7 @@ def test_abgeschossen_und_weitermachen(bauen):
     expect(i.s.locator("#dialog")).to_be_visible()
     i.prozess.kill()
     i.prozess.wait(10)
-    assert "FRAGE claude_installieren" in i.lesen(".werkzeuge/installer.log")
+    assert "FRAGE browser_laden" in i.lesen(".werkzeuge/installer.log")
 
     n = bauen(ziel=i.ziel)
     n.titel("Installation fortsetzen")
@@ -207,12 +226,10 @@ def test_abgeschossen_und_weitermachen(bauen):
     n.knopf("Weitermachen").click()
     expect(n.s.locator("#arbeit-titel")).to_have_text("genUt wird installiert")
     dialog = n.s.locator("#dialog")
-    expect(dialog).to_contain_text("Claude einrichten")
+    expect(dialog).to_contain_text("Download-Seite")
     n.knopf("Nein").click()
-    n.knopf("Überspringen").click()
-    n.knopf("Übernehmen").click()
     n.titel("genUt ist eingerichtet")
-    assert "FRAGE claude_installieren" in n.lesen(".werkzeuge/installer-vorher.log")
+    assert "FRAGE browser_laden" in n.lesen(".werkzeuge/installer-vorher.log")
     fertig = bauen(ziel=i.ziel)
     fertig.titel("genUt reparieren")
 
@@ -240,13 +257,11 @@ def test_abbrechen_raeumt_auf(bauen):
     i.titel("Der Installer ist beendet")
 
 
-def test_update_fragt_nicht_nach_der_ki(bauen, tmp_path):
+def test_update(bauen, tmp_path):
     i = bauen()
     i.titel("genUt installieren")
     i.knopf("Installieren").click()
     i.knopf("Nein").click()
-    i.knopf("Überspringen").click()
-    i.knopf("Übernehmen").click()
     i.titel("genUt ist eingerichtet")
     (i.ziel / "projekte" / "mathe").mkdir(parents=True)
     (i.ziel / "projekte" / "mathe" / "dokument.json").write_text("{}")
@@ -258,8 +273,10 @@ def test_update_fragt_nicht_nach_der_ki(bauen, tmp_path):
     n.s.evaluate("""window.titel = []; new MutationObserver(() => titel.push(document.querySelector('#arbeit-titel').textContent))
         .observe(document.querySelector('#arbeit-titel'), {childList: true})""")
     n.knopf("Aktualisieren").click()
+    n.knopf("Nein").click()
     n.titel("genUt ist aktualisiert")
     assert n.s.evaluate("titel.at(-1)") == "genUt wird aktualisiert"
+    expect(n.s.locator("#ergebnis")).not_to_contain_text("wählst du beim ersten Öffnen")
     assert "0.6.0" in n.lesen("pyproject.toml") and n.lesen("projekte/mathe/dokument.json") == "{}"
 
 

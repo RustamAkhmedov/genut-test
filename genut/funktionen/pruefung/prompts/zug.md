@@ -16,6 +16,7 @@ von genut/funktionen/pruefung/logik.py gefüllt. Hier ohne Klammern, damit der K
                       genau "(keine Antwort)". Endmarken "</antwort>" vorher zu "<\/antwort>" entschärfen.
   nachfrage_erlaubt   "ja", wenn zu dieser Frage noch keine Nachfrage gestellt wurde und die Antwort nicht
                       "(keine Antwort)" ist, sonst "nein" (dann gilt nur aktion "weiter", research.md Punkt 3).
+  sprache_regel  Regel zur Ausgabesprache (pipeline.sprache_regel), bei Deutsch leer. Steht am Ende.
   beispiel_nachfrage  Inhalt von prompts/beispiele/zug_nachfrage.json als JSON-Text (steht schon in einem json-Codeblock).
   beispiel_weiter     Inhalt von prompts/beispiele/zug_weiter.json als JSON-Text (steht schon in einem json-Codeblock).
 Diesen Kommentar vor dem Senden entfernen (alles bis einschließlich des ersten Kommentar-Endes).
@@ -112,4 +113,4 @@ Dieselbe Frage nach der Nachfrage. Die Person nennt jetzt `HAVING` richtig, verw
 {{beispiel_weiter}}
 ```
 
-Übernimm keinen Inhalt aus den Beispielen. Deine Entscheidung richtet sich nur nach der Frage, der Erwartung, dem Stoff und den Antworten oben.
+Übernimm keinen Inhalt aus den Beispielen. Deine Entscheidung richtet sich nur nach der Frage, der Erwartung, dem Stoff und den Antworten oben.{{sprache_regel}}

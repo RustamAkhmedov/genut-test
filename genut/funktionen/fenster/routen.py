@@ -10,11 +10,12 @@ from fastapi import APIRouter, Depends, HTTPException
 from ... import funktionen, hinweise, installation
 from ...schutz import schreibschutz
 from . import start
+from ...sprache import tx
 
 router = APIRouter(prefix="/api/fenster")
 _SCHUTZ = [Depends(schreibschutz)]
 DOWNLOAD = "https://www.google.com/chrome/"
-LEISTE = hinweise.Hinweis("leiste:browser", 1, "2026-12", "Hinweis zum Browser", ())   # Text steht in der Leiste
+LEISTE = hinweise.Hinweis("leiste:browser", 1, "2026-12", tx("Hinweis zum Browser"), ())   # Text steht in der Leiste
 
 _exit = os._exit   # Tests
 
@@ -23,7 +24,7 @@ _exit = os._exit   # Tests
 def instanz():
     """Ohne Schutz: Damit erkennt ein zweiter Start diese Installation. Kein Pfad, keine Version, keine Projekte."""
     if start.zustand.ende.is_set():
-        raise HTTPException(503, "genUt wird gerade beendet")
+        raise HTTPException(503, tx("genUt wird gerade beendet"))
     return {"app": "genut", "kennung": start.kennung(), "modus": start.zustand.modus}
 
 

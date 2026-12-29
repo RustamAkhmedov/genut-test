@@ -76,7 +76,7 @@ func TestSchutz(t *testing.T) {
 	for _, f := range []struct {
 		pfad, koerper string
 		code          int
-	}{{"/api/oeffnen", "{}", 409}, {"/api/antwort", `{"id":"x","wert":"j"}`, 409}, {"/api/link", `{"adresse":"https://boese.at"}`, 409},
+	}{{"/api/oeffnen", "{}", 409}, {"/api/antwort", `{"id":"x","wert":"j"}`, 409}, {"/api/link", "{}", 405},
 		{"/api/terminal", "{}", 409}, {"/api/ordner", "{}", 409}, {"/api/start", `{"modus":"loeschen"}`, 409}, {"/api/puls", "kein json", 400}, {"/api/nichts", "{}", 405}} {
 		if code, _ := fragen(t, k, "POST", basis+f.pfad, f.koerper, eigener); code != f.code {
 			t.Error(f.pfad, code)

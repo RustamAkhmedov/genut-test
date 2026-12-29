@@ -12,10 +12,12 @@ from ...schutz import schreibschutz
 from .anlegen import alle_herkuenfte, importieren
 from .einlesen import Abgelehnt, pruefen
 from .paket import importierbar
+from ... import sprache
+from ...sprache import tx
 
 MAX_DATEI = 30 * 1024 * 1024
-ZU_GROSS = "Die Datei ist größer als 30 MB."
-KEINE_DATEI = "Keine Datei übergeben."
+ZU_GROSS = tx("Die Datei ist größer als 30 MB.")
+KEINE_DATEI = tx("Keine Datei übergeben.")
 
 router = APIRouter(prefix="/api/austausch")
 
@@ -31,7 +33,7 @@ async def import_(request: Request):
     except Abgelehnt as e:
         raise HTTPException(400, e.meldung) from None
     except RuntimeError as e:
-        raise HTTPException(500, str(e)) from None
+        raise HTTPException(500, sprache.roh(e)) from None
 
 
 @router.get("/herkunft")
@@ -44,9 +46,9 @@ def download(slug: str):
     try:
         p = Projekt.laden(slug)
     except FileNotFoundError:
-        raise HTTPException(404, "Projekt nicht gefunden")
+        raise HTTPException(404, tx("Projekt nicht gefunden"))
     if not p.ausgabe.exists():
-        raise HTTPException(404, "Noch keine Seite gebaut")
+        raise HTTPException(404, tx("Noch keine Seite gebaut"))
     seite_auffrischen(p)
     return Response(importierbar(p), media_type="text/html; charset=utf-8",
                     headers={"Content-Disposition": f'attachment; filename="{p.dateiname}"'})

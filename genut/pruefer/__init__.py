@@ -17,6 +17,8 @@ from ..schema import (Aufgabe, BildBlock, CheckBuchung, CheckEinheit, CheckGleic
 from ..faecher import profil
 from . import tex as texmod
 from .sandbox import ARBEITER, Zeitueberschreitung
+from .. import sprache
+from ..sprache import roh, tx
 
 # Felder mit Markdown/TeX je Blocktyp (Einzeltexte bzw. Listen von Texten)
 MD_FELDER = ["md", "erklaerung_md", "titel", "beschriftung", "aufgabe_md", "anweisung_md", "text", "zweck_md",
@@ -91,7 +93,7 @@ def _dollar(el) -> list[str]:
     roh = el.model_dump_json(exclude={"pruefung"})
     roh = re.sub(r"```.*?```", "", roh, flags=re.S)  # Codeblöcke in Markdown
     roh = re.sub(r"`[^`]*`", "", roh)                  # Inline-Code
-    return ["TeX mit $ geschrieben – bitte \\( … \\) bzw. \\[ … \\] verwenden"] if "$" in roh else []
+    return [tx("TeX mit $ geschrieben – bitte \\( … \\) bzw. \\[ … \\] verwenden")] if "$" in roh else []
 
 
 def _graphen(el) -> list:
@@ -122,9 +124,9 @@ def _check(c) -> tuple[bool | None, str]:
         if isinstance(c, CheckSubnetz):
             return ARBEITER.ausfuehren("check_subnetz", c.netz, c.erwartet.model_dump(exclude_none=True))
     except Zeitueberschreitung:
-        return None, "Zeitüberschreitung beim Nachrechnen (10 s)"
+        return None, tx("Zeitüberschreitung beim Nachrechnen (10 s)")
     except RuntimeError as e:
-        return False, f"check nicht auswertbar: {e}"
+        return False, tx("check nicht auswertbar: {grund}", grund=roh(e))
     return None, "unbekannte Check-Art"
 
 
@@ -132,17 +134,17 @@ def _frage_pruefen(q: Frage) -> list[str]:
     if q.art == "mc":
         f = []
         if len(q.optionen) != 4:
-            f.append(f"Quizfrage (mc) braucht genau 4 optionen, hat {len(q.optionen)}")
+            f.append(tx("Quizfrage (mc) braucht genau 4 optionen, hat {temperatur}", temperatur=len(q.optionen)))
         if q.richtig is None or not 0 <= q.richtig < max(1, len(q.optionen)):
-            f.append("Quizfrage (mc): richtig muss der Index (0–3) der richtigen Option sein")
+            f.append(tx("Quizfrage (mc): richtig muss der Index (0–3) der richtigen Option sein"))
         if len({o.strip() for o in q.optionen}) != len(q.optionen):
-            f.append("Quizfrage (mc): optionen sind nicht verschieden")
+            f.append(tx("Quizfrage (mc): optionen sind nicht verschieden"))
         return f
     f = []
     if q.wahr is None:
-        f.append("Quizfrage (wahrfalsch): wahr muss true oder false sein")
+        f.append(tx("Quizfrage (wahrfalsch): wahr muss true oder false sein"))
     if q.optionen:
-        f.append("Quizfrage (wahrfalsch): optionen muss leer sein")
+        f.append(tx("Quizfrage (wahrfalsch): optionen muss leer sein"))
     return f
 
 
@@ -154,55 +156,62 @@ def _block_pruefen(b) -> tuple[list[str], bool]:
         return ([] if ok else [m]), bool(ok)
     if t == "buchungssatz":
         ok, m = _check(CheckBuchung(art="buchung", soll=b.soll, haben=b.haben))
-        return ([] if ok else [f"Buchungssatz: {m}"]), bool(ok)
+        return ([] if ok else [tx("Buchungssatz: {meldung}", meldung=m)]), bool(ok)
     if t == "struktur":
         try:
             ok, m = ARBEITER.ausfuehren("check_struktur", b.smiles, b.summenformel, b.halbstruktur)
         except Zeitueberschreitung:
-            return ["Strukturformel: Zeitüberschreitung beim Prüfen"], False
+            return [tx("Strukturformel: Zeitüberschreitung beim Prüfen")], False
         except RuntimeError as e:
-            return [f"Strukturformel: {e}"], False
+            return [tx("Strukturformel: {grund}", grund=roh(e))], False
         return ([] if ok else [m]), bool(ok)
     if t == "sql":
         try:
             r = ARBEITER.ausfuehren("sql_ausfuehren", b.schema_sql, b.abfrage)
         except Zeitueberschreitung:
-            r = {"spalten": [], "zeilen": [], "fehler": "Zeitüberschreitung (10 s) beim Ausführen"}
+            r = {"spalten": [], "zeilen": [], "fehler": tx("Zeitüberschreitung (10 s) beim Ausführen")}
         b.ergebnis = SqlErgebnis(**r)
-        return ([f"SQL-Block: {r['fehler']}"] if r["fehler"] else []), not r["fehler"]
+        return ([tx("SQL-Block: {fehler}", fehler=r["fehler"])] if r["fehler"] else []), not r["fehler"]
     if t == "subnetzrechner":
         try:
             ipaddress.ip_interface(b.start.strip())
         except ValueError:
-            return [f"subnetzrechner: start {b.start!r} ist keine Adresse mit Präfix (z. B. 192.168.1.10/24)"], False
+            return [tx("subnetzrechner: start {start} ist keine Adresse mit Präfix (z. B. 192.168.1.10/24)",
+                       start=repr(b.start))], False
     if t == "lueckentext":
         luecken = LUECKE.findall(b.text)
         if not luecken:
-            return ["Lückentext ohne Lücken – jede Lücke als [[Lösung]] schreiben"], False
+            return [tx("Lückentext ohne Lücken – jede Lücke als [[Lösung]] schreiben")], False
         if any(not x.strip() or not all(a.strip() for a in x.split("|")) for x in luecken):
-            return ["Lückentext: leere Lücke oder leere Alternative in [[…]]"], False
+            return [tx("Lückentext: leere Lücke oder leere Alternative in [[…]]")], False
     if t == "klimadiagramm":
         f = []
         if len(b.temperatur) != 12 or len(b.niederschlag) != 12:
-            f.append(f"Klimadiagramm {b.ort}: je 12 Monatswerte nötig "
-                     f"(Temperatur {len(b.temperatur)}, Niederschlag {len(b.niederschlag)})")
+            f.append(tx("Klimadiagramm {ort}: je 12 Monatswerte nötig (Temperatur {temperatur}, Niederschlag {niederschlag})",
+                        ort=b.ort, temperatur=len(b.temperatur), niederschlag=len(b.niederschlag)))
         if any(not -70 <= x <= 50 for x in b.temperatur):
-            f.append(f"Klimadiagramm {b.ort}: Temperatur außerhalb −70…50 °C")
+            f.append(tx("Klimadiagramm {ort}: Temperatur außerhalb −70…50 °C", ort=b.ort))
         if any(not 0 <= x <= 3000 for x in b.niederschlag):
-            f.append(f"Klimadiagramm {b.ort}: Niederschlag außerhalb 0…3000 mm")
+            f.append(tx("Klimadiagramm {ort}: Niederschlag außerhalb 0…3000 mm", ort=b.ort))
         return f, False
     if t == "zeitleiste" and len(b.eintraege) < 2:
-        return ["Zeitleiste braucht mindestens 2 Einträge"], False
+        return [tx("Zeitleiste braucht mindestens 2 Einträge")], False
     if t == "textsorte" and not b.aufbau:
-        return [f"Textsorte {b.name}: aufbau fehlt"], False
+        return [tx("Textsorte {name}: aufbau fehlt", name=b.name)], False
     if t == "diagramm":
         art = (b.mermaid.strip().split() or [""])[0]
         if art not in MERMAID_ARTEN:
-            return [f"Diagramm: unbekannte Mermaid-Diagrammart {art!r} (erlaubt: {', '.join(sorted(MERMAID_ARTEN))})"], False
+            return [tx("Diagramm: unbekannte Mermaid-Diagrammart {art} (erlaubt: {arten})", art=repr(art), arten=", ".join(sorted(MERMAID_ARTEN)))], False
     return [], False
 
 
 def pruefe(doc: Dokument, ids: set[str], fotos: Path | None = None, runde: int = 0) -> dict[str, Pruefung]:
+    """Zahlen in den Meldungen stehen in der Sprache der Lernseite; die Sätze bleiben deutsch und übersetzbar (017)."""
+    with sprache.mit_sprache(sprache.von_projekt(doc.projekt.sprache)):
+        return _pruefe(doc, ids, fotos, runde)
+
+
+def _pruefe(doc: Dokument, ids: set[str], fotos: Path | None, runde: int) -> dict[str, Pruefung]:
     alle = elemente(doc)
     ziel = {i: alle[i] for i in ids if i in alle}
     zeit = datetime.now().isoformat(timespec="seconds")
@@ -222,7 +231,7 @@ def pruefe(doc: Dokument, ids: set[str], fotos: Path | None = None, runde: int =
             try:
                 gf, js = ARBEITER.ausfuehren("graph_pruefen", g.model_dump())
             except Zeitueberschreitung:
-                gf, js = ["Graph: Zeitüberschreitung beim Auswerten"], [None] * len(g.funktionen)
+                gf, js = [tx("Graph: Zeitüberschreitung beim Auswerten")], [None] * len(g.funktionen)
             for f, j in zip(g.funktionen, js):
                 f.ausdruck_js = j
             fehler += gf
@@ -235,9 +244,9 @@ def pruefe(doc: Dokument, ids: set[str], fotos: Path | None = None, runde: int =
             if isinstance(b, BildBlock):
                 x, y, w, h = (b.bbox + [0, 0, 0, 0])[:4]
                 if len(b.bbox) != 4 or x < 0 or y < 0 or x + w > 1.0001 or y + h > 1.0001 or w < 0.03 or h < 0.03:
-                    fehler.append(f"bbox {b.bbox} ungültig (4 Werte, 0–1, Breite/Höhe ≥ 0.03)")
+                    fehler.append(tx("bbox {bbox} ungültig (4 Werte, 0–1, Breite/Höhe ≥ 0.03)", bbox=b.bbox))
                 if fotos is not None and not (fotos / b.foto).exists():
-                    fehler.append(f"Foto {b.foto} existiert nicht")
+                    fehler.append(tx("Foto {foto} existiert nicht", foto=b.foto))
 
         if isinstance(el, Frage):
             fehler += _frage_pruefen(el)
@@ -248,13 +257,13 @@ def pruefe(doc: Dokument, ids: set[str], fotos: Path | None = None, runde: int =
                 elif ok:
                     geprueft = True
                 else:
-                    fehler.append(f"Rechenfrage: {meldung}")
+                    fehler.append(tx("Rechenfrage: {meldung}", meldung=meldung))
 
         if isinstance(el, Aufgabe):
             c = el.ergebnis.check
             if c is None:
                 if pruefbar and el.rechenaufgabe:  # nur Rechenaufgaben in Fächern mit Prüfarten brauchen einen check
-                    offen.append("kein check angegeben – Ergebnis nicht maschinell geprüft")
+                    offen.append(tx("kein check angegeben – Ergebnis nicht maschinell geprüft"))
             else:
                 ok, meldung = _check(c)
                 if ok is None:
@@ -262,7 +271,7 @@ def pruefe(doc: Dokument, ids: set[str], fotos: Path | None = None, runde: int =
                 elif ok:
                     geprueft = True
                 else:
-                    fehler.append(f"Ergebnis falsch: {meldung}")
+                    fehler.append(tx("Ergebnis falsch: {meldung}", meldung=meldung))
 
         if fehler:
             status = "fehler"

@@ -6,7 +6,7 @@ import re
 from pathlib import Path
 
 UI = Path(__file__).resolve().parent.parent / "ui"
-EINTRAG = re.compile(r"""^\s*'(?P<k>[\w.]+)':\s*'(?P<t>(?:[^'\\]|\\.)*)'\s*,?\s*$""", re.M)
+EINTRAG = re.compile(r"""^\s*'(?P<k>[\w.]+)':\s*t\('(?P<t>(?:[^'\\]|\\.)*)'\),?\s*$""", re.M)
 
 
 def _texte() -> dict[str, str]:

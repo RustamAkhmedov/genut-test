@@ -15,15 +15,17 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Literal
 
+from ..sprache import tx
+
 SYSTEME = ("linux", "macos", "windows")
 
 # Die beiden Sätze, die der Dialog bei jedem Abo-Programm zeigt (eine Quelle, auch für den KI-Hinweis in 010).
-SICHERHEIT = ("genUt startet das Programm nur in einem leeren Ordner mit Kopien deiner Fotos und erlaubt ihm "
-              "nur das Lesen. Deine eigenen Einstellungen (Hooks, MCP-Server) und genuts Schlüssel bleiben draußen.")
-VERBRAUCH = ("Abo-Programme brauchen pro Anfrage viele Tokens für ihre eigenen Anweisungen (schon bei einer "
-             "Mini-Frage 12.000 bis 23.000) und verbrauchen dein Kontingent schneller als eine API. "
-             "genUt zeigt nur Tokens, nie Kosten.")
-KEINE_PERSONENDATEN = "Fotografiere keine Namen oder Personendaten mit."
+SICHERHEIT = (tx("genUt startet das Programm nur in einem leeren Ordner mit Kopien deiner Fotos und erlaubt ihm "
+                 "nur das Lesen. Deine eigenen Einstellungen (Hooks, MCP-Server) und genuts Schlüssel bleiben draußen."))
+VERBRAUCH = (tx("Abo-Programme brauchen pro Anfrage viele Tokens für ihre eigenen Anweisungen (schon bei einer "
+                "Mini-Frage 12.000 bis 23.000) und verbrauchen dein Kontingent schneller als eine API. "
+                "genUt zeigt nur Tokens, nie Kosten."))
+KEINE_PERSONENDATEN = tx("Fotografiere keine Namen oder Personendaten mit.")
 
 # Für alle gleich: Umgebungsvariablen, die das Programm nie sehen soll (genuts Schlüssel und die API-Schlüssel der
 # Anbieter, damit das Abo genutzt wird und kein API-Guthaben). Präfix `GENUT_` fliegt immer raus.
@@ -108,15 +110,15 @@ VORLAGEN: dict[str, CliVorlage] = {v.kennung: v for v in (
         ),
         installieren={"linux": "npm install -g @openai/codex", "macos": "npm install -g @openai/codex",
                       "windows": "npm install -g @openai/codex"},
-        installieren_hinweis="Braucht Node.js (https://nodejs.org). Auf dem Mac geht auch: brew install --cask codex",
+        installieren_hinweis=tx("Braucht Node.js (https://nodejs.org). Auf dem Mac geht auch: brew install --cask codex"),
         anmelden="codex login",
         agb=("dokumentiert", "https://learn.chatgpt.com/docs/non-interactive-mode",
-             "OpenAI beschreibt den Einsatz in Skripten („nicht interaktiver Modus“) ausdrücklich. genUt ruft das "
-             "unveränderte Programm mit deinem eigenen Konto auf."),
-        alter=("OpenAI: ab 13 Jahren (in Österreich ab 14), unter 18 nur mit Erlaubnis der Eltern.",
+             tx("OpenAI beschreibt den Einsatz in Skripten („nicht interaktiver Modus“) ausdrücklich. genUt ruft das "
+                "unveränderte Programm mit deinem eigenen Konto auf.")),
+        alter=(tx("OpenAI: ab 13 Jahren (in Österreich ab 14), unter 18 nur mit Erlaubnis der Eltern."),
                "https://openai.com/policies/eu-terms-of-use/"),
-        training=("Deine Eingaben können zum Training verwendet werden. Das lässt sich in den ChatGPT-Einstellungen "
-                  "abschalten.", "https://help.openai.com/en/articles/11369540"),
+        training=(tx("Deine Eingaben können zum Training verwendet werden. Das lässt sich in den ChatGPT-Einstellungen "
+                     "abschalten."), "https://help.openai.com/en/articles/11369540"),
         # T033 (codex features list, 0.178.0; Mock-Server-Test mit den Schaltern): diese müssen vorhanden sein
         features_aus=("shell_tool", "unified_exec", "hooks", "plugins", "apps", "browser_use", "computer_use",
                       "image_generation", "view_image"),
@@ -129,8 +131,8 @@ VORLAGEN: dict[str, CliVorlage] = {v.kennung: v for v in (
         # Codex lädt die globale Anweisungsdatei immer (auch mit --ignore-user-config): Text, kein Werkzeug.
         # Entscheidung Rustam 2026-12-17: zulassen, im Dialog darauf hinweisen (Constitution 3.2.1).
         warndateien=("AGENTS.md", "AGENTS.override.md"),
-        warnhinweis=("Codex lädt deine globale Datei ~/.codex/AGENTS.md immer mit. Ihre Anweisungen fließen in die "
-                     "Antworten ein. Werkzeuge, Hooks und MCP-Server von dir bleiben aus."),
+        warnhinweis=(tx("Codex lädt deine globale Datei ~/.codex/AGENTS.md immer mit. Ihre Anweisungen fließen in die "
+                        "Antworten ein. Werkzeuge, Hooks und MCP-Server von dir bleiben aus.")),
     ),
     CliVorlage(
         kennung="grok", name="Grok Build (SuperGrok)", befehl="grok",
@@ -169,12 +171,12 @@ VORLAGEN: dict[str, CliVorlage] = {v.kennung: v for v in (
                       "windows": "irm https://x.ai/cli/unified/install.ps1 | iex"},
         anmelden="grok login",
         agb=("dokumentiert", "https://docs.grok.com/build/overview",
-             "xAI beschreibt Grok Build als Programm für die Einbindung in andere Anwendungen und für Skripte. "
-             "genUt ruft das unveränderte Programm mit deinem eigenen Konto auf."),
+             tx("xAI beschreibt Grok Build als Programm für die Einbindung in andere Anwendungen und für Skripte. "
+                "genUt ruft das unveränderte Programm mit deinem eigenen Konto auf.")),
         # Die Verbraucher-AGB von xAI ließen sich nicht lesen: Alterssatz neutral (TODO.md).
-        alter=("Alter: siehe die Bedingungen von xAI.", "https://docs.grok.com/build/overview"),
-        training=("Deine Eingaben können zum Training verwendet werden. Schau in den Einstellungen deines xAI-Kontos, "
-                  "ob du das abschalten kannst.", "https://docs.grok.com/build/overview"),
+        alter=(tx("Alter: siehe die Bedingungen von xAI."), "https://docs.grok.com/build/overview"),
+        training=(tx("Deine Eingaben können zum Training verwendet werden. Schau in den Einstellungen deines xAI-Kontos, "
+                     "ob du das abschalten kannst."), "https://docs.grok.com/build/overview"),
     ),
     CliVorlage(
         kennung="vibe", name="Mistral Vibe", befehl="vibe",
@@ -200,8 +202,8 @@ VORLAGEN: dict[str, CliVorlage] = {v.kennung: v for v in (
                   "VIBE_ENABLED_SKILLS": '["genut-keine-skills"]'},
         # Hooks (hooks.toml) lassen sich nicht abschalten: gibt es die Datei, läuft Vibe nicht.
         sperrdateien=("hooks.toml",),
-        sperrhinweis=("Vibe führt die Hooks aus ~/.vibe/hooks.toml immer aus, genUt kann sie nicht abschalten. "
-                      "Benenne die Datei um, solange du Vibe über genUt nutzt."),
+        sperrhinweis=(tx("Vibe führt die Hooks aus ~/.vibe/hooks.toml immer aus, genUt kann sie nicht abschalten. "
+                         "Benenne die Datei um, solange du Vibe über genUt nutzt.")),
         fehlermuster=(
             ("vibe --setup", "nicht_angemeldet"),
             ("missing mistral_api_key", "nicht_angemeldet"),   # echt gesehen ohne Login (Workflow „CLI-Programme“ 2026-12-18)
@@ -219,13 +221,13 @@ VORLAGEN: dict[str, CliVorlage] = {v.kennung: v for v in (
         installieren_hinweis="Windows: braucht zuerst uv (https://docs.astral.sh/uv/).",
         anmelden="vibe --setup",
         agb=("unklar", "https://legal.mistral.ai/terms/eu-consumers-terms-of-service",
-             "Die Verbraucher-AGB von Mistral verbieten, die Produkte mit Angeboten für Dritte zu kombinieren. genUt "
-             "versteht die Nutzung als persönliche Nutzung mit deinem eigenen Konto. Das ist kein Rechtsrat, "
-             "entscheide selbst."),
-        alter=("Mistral: ab 13 Jahren, als Minderjährige/r mit Erlaubnis der Eltern.",
+             tx("Die Verbraucher-AGB von Mistral verbieten, die Produkte mit Angeboten für Dritte zu kombinieren. genUt "
+                "versteht die Nutzung als persönliche Nutzung mit deinem eigenen Konto. Das ist kein Rechtsrat, "
+                "entscheide selbst.")),
+        alter=(tx("Mistral: ab 13 Jahren, als Minderjährige/r mit Erlaubnis der Eltern."),
                "https://help.mistral.ai/en/articles/347631"),
-        training=("Deine Eingaben können zum Training verwendet werden. Das lässt sich in deinem Mistral-Konto "
-                  "abschalten.", "https://help.mistral.ai/en/articles/455207"),
+        training=(tx("Deine Eingaben können zum Training verwendet werden. Das lässt sich in deinem Mistral-Konto "
+                     "abschalten."), "https://help.mistral.ai/en/articles/455207"),
     ),
 )}
 

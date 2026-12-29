@@ -1,5 +1,5 @@
-// genUt-Installer: lädt das neueste genUt von GitHub, prüft es, packt es aus und führt dessen Setup-Skript in einem Fenster
-// aus (Feature 015, specs/015-website-installer/contracts/installer.md). Nur Standardbibliothek.
+// genUt-Installer: lädt das neueste genUt von GitHub oder bringt es mit (Build-Tag „komplett“), packt es aus und führt dessen
+// Setup-Skript in einem Fenster aus (Features 015 und 020, specs/015-website-installer/contracts/installer.md). Nur Standardbibliothek.
 package main
 
 import (
@@ -12,16 +12,16 @@ import (
 	"os"
 	"os/signal"
 	"runtime"
-	"strings"
-	"sync"
 	"syscall"
 	"time"
 
 	"genut/installer/internal/ablauf"
 	"genut/installer/internal/fenster"
+	"genut/installer/internal/mitgebracht"
 	"genut/installer/internal/release"
 	"genut/installer/internal/server"
 	"genut/installer/internal/system"
+	"genut/installer/internal/texte"
 )
 
 //go:embed ui
@@ -33,18 +33,16 @@ var version = "entwicklung"
 func main() { os.Exit(laufen(os.Args[1:], os.Stdout, os.Stderr)) }
 
 type schalter struct {
-	ziel, quelle, antworten  string
-	ohneFenster, kiAus, vers bool
+	ziel, quelle      string
+	ohneFenster, vers bool
 }
 
 const hilfe = `genUt-Installer
 
-  genut-installer [--ziel <ordner>] [--ohne-fenster] [--antworten <datei>] [--ki-aus] [--version] [--hilfe]
+  genut-installer [--ziel <ordner>] [--ohne-fenster] [--version] [--hilfe]
 
   --ziel <ordner>       Zielordner (sonst der Standard des Systems)
-  --ohne-fenster        Fortschritt als Text; Fragen beantworten --antworten oder der Standard
-  --antworten <datei>   eine Antwort je Zeile, der Reihe nach
-  --ki-aus              KI-Schritte überspringen
+  --ohne-fenster        Fortschritt als Text, Fragen beantwortet der Standard
   --quelle <adresse>    Testquelle statt GitHub, nur mit GENUT_INSTALLER_TEST=1
 `
 
@@ -54,9 +52,7 @@ func laufen(args []string, aus, fehlaus io.Writer) int {
 	f.SetOutput(io.Discard)
 	f.StringVar(&s.ziel, "ziel", "", "")
 	f.StringVar(&s.quelle, "quelle", "", "")
-	f.StringVar(&s.antworten, "antworten", "", "")
 	f.BoolVar(&s.ohneFenster, "ohne-fenster", false, "")
-	f.BoolVar(&s.kiAus, "ki-aus", false, "")
 	f.BoolVar(&s.vers, "version", false, "")
 	zeigeHilfe := f.Bool("hilfe", false, "")
 	if err := f.Parse(args); err != nil || f.NArg() > 0 {
@@ -75,7 +71,11 @@ func laufen(args []string, aus, fehlaus io.Writer) int {
 		return 0
 	}
 	if s.vers {
-		fmt.Fprintln(aus, "genUt-Installer "+version)
+		art := ""
+		if p, _ := mitgebracht.Eingebettet(); p != nil {
+			art = " komplett"
+		}
+		fmt.Fprintln(aus, "genUt-Installer "+version+art)
 		return 0
 	}
 	quelle := release.GitHub()
@@ -90,15 +90,12 @@ func laufen(args []string, aus, fehlaus io.Writer) int {
 			return 2
 		}
 	}
-	e := ablauf.Einstellungen{Version: version, Ziel: s.ziel, Quelle: quelle, KIAus: s.kiAus}
-	if s.ohneFenster {
-		automatik, err := antworten(s.antworten)
-		if err != nil {
-			fmt.Fprintln(fehlaus, err)
-			return 2
-		}
-		e.Automatik = automatik
+	paket, err := mitgebracht.Eingebettet()
+	if err != nil {
+		system.Melden("genUt-Installer", texte.T("Dieser Installer ist beschädigt. Lade ihn bitte neu herunter."))
+		return 1
 	}
+	e := ablauf.Einstellungen{Version: version, Ziel: s.ziel, Quelle: quelle, Paket: paket, Automatik: s.ohneFenster}
 	a, err := ablauf.Neu(e)
 	if err != nil {
 		system.Melden("genUt-Installer", err.Error())
@@ -110,35 +107,6 @@ func laufen(args []string, aus, fehlaus io.Writer) int {
 		return ohneFenster(a, signale, aus)
 	}
 	return mitFenster(a, signale)
-}
-
-// antworten liest die Datei; sind alle Zeilen verbraucht, gilt der Standard. Eine Anmeldung bei Claude braucht ein Fenster.
-func antworten(datei string) (func(ablauf.Frage) (string, bool), error) {
-	var zeilen []string
-	if datei != "" {
-		text, err := os.ReadFile(datei)
-		if err != nil {
-			return nil, err
-		}
-		zeilen = strings.Split(strings.TrimRight(strings.ReplaceAll(string(text), "\r", ""), "\n"), "\n")
-	}
-	var mu sync.Mutex
-	return func(f ablauf.Frage) (string, bool) {
-		mu.Lock()
-		defer mu.Unlock()
-		if f.Art == "warten" {
-			return "", false
-		}
-		if len(zeilen) > 0 {
-			w := zeilen[0]
-			zeilen = zeilen[1:]
-			return w, true
-		}
-		if f.ID == "claude_anmelden" {
-			return "n", true
-		}
-		return "", true
-	}, nil
 }
 
 func ohneFenster(a *ablauf.Ablauf, signale chan os.Signal, aus io.Writer) int {
@@ -207,7 +175,7 @@ func mitFenster(a *ablauf.Ablauf, signale chan os.Signal) int {
 	if adresse := fenster.Laufender(); adresse != "" { // schon offen: nur das Fenster nochmal zeigen
 		f, err := fenster.Oeffnen(adresse)
 		if err != nil {
-			system.Melden("genUt-Installer", "Der Installer läuft schon, sein Fenster ließ sich aber nicht öffnen.")
+			system.Melden("genUt-Installer", texte.T("Der Installer läuft schon, sein Fenster ließ sich aber nicht öffnen."))
 			return 1
 		}
 		if f.App {
@@ -222,7 +190,7 @@ func mitFenster(a *ablauf.Ablauf, signale chan os.Signal) int {
 	}
 	s, err := server.Starten(a, seiten)
 	if err != nil {
-		system.Melden("genUt-Installer", "Der Installer konnte sein Fenster nicht vorbereiten: "+err.Error())
+		system.Melden("genUt-Installer", texte.T("Der Installer konnte sein Fenster nicht vorbereiten: %s", err))
 		return 1
 	}
 	defer s.Schliessen()
@@ -234,7 +202,7 @@ func mitFenster(a *ablauf.Ablauf, signale chan os.Signal) int {
 	_ = a.Pruefen("")
 	f, err := fenster.Oeffnen(s.Adresse)
 	if err != nil {
-		system.Melden("genUt-Installer", "Es ließ sich kein Browser öffnen. Öffne diese Adresse selbst:\n"+s.Adresse)
+		system.Melden("genUt-Installer", texte.T("Es ließ sich kein Browser öffnen. Öffne diese Adresse selbst:\n%s", s.Adresse))
 	}
 	defer f.Schliessen()
 	warten(a, s, f, signale)
@@ -272,7 +240,7 @@ func warten(a *ablauf.Ablauf, s *server.Server, f *fenster.Fenster, signale chan
 			a.Verlauf.Zeile("Das App-Fenster ließ sich nicht öffnen, nehme den Standardbrowser")
 			frist = 10 * time.Minute
 			if err := system.AdresseOeffnen(s.Adresse); err != nil {
-				system.Melden("genUt-Installer", "Es ließ sich kein Browser öffnen. Öffne diese Adresse selbst:\n"+s.Adresse)
+				system.Melden("genUt-Installer", texte.T("Es ließ sich kein Browser öffnen. Öffne diese Adresse selbst:\n%s", s.Adresse))
 			}
 		case <-takt.C:
 			gesehen, verbunden, seit := s.Leben()

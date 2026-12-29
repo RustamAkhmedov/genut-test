@@ -1,7 +1,7 @@
 {% import 'bloecke.html.j2' as B with context %}
 {% set icon_chev %}<svg class="chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>{% endset %}
 <!doctype html>
-<html lang="{{ p.sprache }}" data-profil="{{ fach.profil }}" data-schema="{{ schema }}">
+<html lang="{{ sprache }}" data-profil="{{ fach.profil }}" data-schema="{{ schema }}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -16,22 +16,22 @@
 <!--MATH-STYLE-->
 </head>
 <body>
-<a class="skip" href="#main">Zum Inhalt springen</a>
+<a class="skip" href="#main">{{ t('Zum Inhalt springen') }}</a>
 <header class="topbar">
   <div class="topbar-in">
     <a class="brand" href="#start"><span class="brand-t">{{ p.titel }}</span>{% if p.untertitel %}<span class="brand-s">{{ p.untertitel }}</span>{% endif %}</a>
-    <nav class="topnav" aria-label="Bereiche">
-      <a href="#start" data-tab="start">Start</a>
-      <a href="#lernen" data-tab="lernen">Lernen</a>
-      <a href="#aufgaben" data-tab="aufgaben">Aufgaben</a>
-      <a href="#karten" data-tab="karten">Karten</a>
-      <a href="#quiz" data-tab="quiz">Quiz</a>
-      <a href="#spick" data-tab="spick">Spickzettel</a>
+    <nav class="topnav" aria-label="{{ t('Bereiche') }}">
+      <a href="#start" data-tab="start">{{ t('Start') }}</a>
+      <a href="#lernen" data-tab="lernen">{{ t('Lernen') }}</a>
+      <a href="#aufgaben" data-tab="aufgaben">{{ t('Aufgaben') }}</a>
+      <a href="#karten" data-tab="karten">{{ t('Karten') }}</a>
+      <a href="#quiz" data-tab="quiz">{{ t('Quiz') }}</a>
+      <a href="#spick" data-tab="spick">{{ t('Spickzettel') }}</a>
     </nav>
-    <label class="iconbtn schema-l"><span class="schema-pkt" aria-hidden="true"></span><span class="sr">Farben</span><select id="schemaWahl" aria-label="Farben der Seite">{% for k, n in schemata %}<option value="{{ k }}"{% if k == schema %} selected{% endif %}>{{ n }}</option>{% endfor %}</select></label>
-    <button type="button" class="iconbtn" id="themeBtn" aria-label="Farbschema: automatisch" title="Farbschema wechseln">
+    <label class="iconbtn schema-l"><span class="schema-pkt" aria-hidden="true"></span><span class="sr">{{ t('Farben') }}</span><select id="schemaWahl" aria-label="{{ t('Farben der Seite') }}">{% for k, n in schemata %}<option value="{{ k }}"{% if k == schema %} selected{% endif %}>{{ n }}</option>{% endfor %}</select></label>
+    <button type="button" class="iconbtn" id="themeBtn" aria-label="{{ t('Farbschema: automatisch') }}" title="{{ t('Farbschema wechseln') }}">
       <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg>
-      <span class="theme-l" id="themeLabel">Auto</span>
+      <span class="theme-l" id="themeLabel">{{ t('Auto') }}</span>
     </button>
   </div>
 </header>
@@ -42,57 +42,57 @@
 <!-- ===================== START ===================== -->
 <section class="view" id="v-start" data-view="start">
   <div class="hero">
-    <div class="eyebrow">{{ fach.name }}</div>
+    <div class="eyebrow">{{ fach.name | anzeige }}</div>
     <h1>{{ p.titel }}</h1>
     {% if p.untertitel %}<p class="lead">{{ p.untertitel }}</p>{% endif %}
   </div>
 
   <div class="card progress-card">
-    <div class="pc-top"><span class="eyebrow">Dein Fortschritt</span><span class="pc-num" id="progressText">0 %</span></div>
+    <div class="pc-top"><span class="eyebrow">{{ t('Dein Fortschritt') }}</span><span class="pc-num" id="progressText">0 %</span></div>
     <div class="bar" aria-hidden="true"><span id="progressBar"></span></div>
-    <p class="pc-sub" id="progressSub">Noch nichts erledigt – fang mit dem ersten Thema an.</p>
+    <p class="pc-sub" id="progressSub">{{ t('Noch nichts erledigt – fang mit dem ersten Thema an.') }}</p>
   </div>
 
-  <h2 class="sec-h">Themen</h2>
+  <h2 class="sec-h">{{ t('Themen') }}</h2>
   <div class="tiles">
-    {% for t in themen %}
-    <a class="tile" href="#thema-{{ t.id }}" data-thema-tile="{{ t.id }}">
+    {% for th in themen %}
+    <a class="tile" href="#thema-{{ th.id }}" data-thema-tile="{{ th.id }}">
       <span class="tile-n">{{ loop.index }}</span>
-      <span class="tile-b"><b>{{ t.titel | mdi }}</b>{% if t.kurz %}<span>{{ t.kurz | mdi }}</span>{% endif %}</span>
-      <span class="tile-s" data-state="{{ t.id }}">offen</span>
+      <span class="tile-b"><b>{{ th.titel | mdi }}</b>{% if th.kurz %}<span>{{ th.kurz | mdi }}</span>{% endif %}</span>
+      <span class="tile-s" data-state="{{ th.id }}">{{ t('offen') }}</span>
     </a>
     {% else %}
-    <p class="leer">Noch keine Themen.</p>
+    <p class="leer">{{ t('Noch keine Themen.') }}</p>
     {% endfor %}
   </div>
 
-  <h2 class="sec-h">Üben</h2>
+  <h2 class="sec-h">{{ t('Üben') }}</h2>
   <div class="tiles tiles-3">
-    <a class="tile tile-ueben" href="#aufgaben"><span class="tile-b"><b>Aufgaben</b><span>{{ aufgaben | length }} mit Lösungsweg</span></span>{{ icon_chev }}</a>
-    <a class="tile tile-ueben" href="#karten"><span class="tile-b"><b>Karteikarten</b><span>{{ (karten | length) + (vokabeln | length) }} Karten</span></span>{{ icon_chev }}</a>
-    <a class="tile tile-ueben" href="#quiz"><span class="tile-b"><b>Quiz</b><span>{{ quiz | length }} Fragen</span></span>{{ icon_chev }}</a>
-    <a class="tile tile-ueben" href="#spick"><span class="tile-b"><b>Spickzettel</b><span>Alles Wichtige auf einer Seite</span></span>{{ icon_chev }}</a>
+    <a class="tile tile-ueben" href="#aufgaben"><span class="tile-b"><b>{{ t('Aufgaben') }}</b><span>{{ t('{anzahl} mit Lösungsweg', anzahl=aufgaben | length) }}</span></span>{{ icon_chev }}</a>
+    <a class="tile tile-ueben" href="#karten"><span class="tile-b"><b>{{ t('Karteikarten') }}</b><span>{{ t('{anzahl} Karten', anzahl=(karten | length) + (vokabeln | length)) }}</span></span>{{ icon_chev }}</a>
+    <a class="tile tile-ueben" href="#quiz"><span class="tile-b"><b>{{ t('Quiz') }}</b><span>{{ t('{anzahl} Fragen', anzahl=quiz | length) }}</span></span>{{ icon_chev }}</a>
+    <a class="tile tile-ueben" href="#spick"><span class="tile-b"><b>{{ t('Spickzettel') }}</b><span>{{ t('Alles Wichtige auf einer Seite') }}</span></span>{{ icon_chev }}</a>
   </div>
 
-  <p class="legende"><span class="badge ki">KI</span> von der KI ergänzt · <span class="badge ok">✓ geprüft</span> maschinell nachgerechnet · <span class="badge warn">⚠ ungeprüft</span> selbst kontrollieren</p>
+  <p class="legende"><span class="badge ki">{{ t('KI') }}</span> {{ t('von der KI ergänzt') }} · <span class="badge ok">✓ {{ t('geprüft') }}</span> {{ t('maschinell nachgerechnet') }} · {% if 'graph' in nachweise %}<span class="badge teil">{{ t('Graph geprüft') }}</span> {{ t('lässt sich zeichnen, Formel selbst kontrollieren') }} · {% endif %}{% if 'sql' in nachweise %}<span class="badge teil">{{ t('SQL ausgeführt') }}</span> {{ t('läuft ohne Fehler') }} · {% endif %}<span class="badge warn">⚠ {{ t('ungeprüft') }}</span> {{ t('selbst kontrollieren') }}</p>
 </section>
 
 <!-- ===================== THEMEN ===================== -->
-{% for t in themen %}
-{% set nA = aufgaben | selectattr('thema_id', 'equalto', t.id) | list | length %}
-<section class="view" id="v-thema-{{ t.id }}" data-view="thema-{{ t.id }}" data-thema="{{ t.id }}" hidden>
+{% for th in themen %}
+{% set nA = aufgaben | selectattr('thema_id', 'equalto', th.id) | list | length %}
+<section class="view" id="v-thema-{{ th.id }}" data-view="thema-{{ th.id }}" data-thema="{{ th.id }}" hidden>
   <div class="hero">
-    <div class="eyebrow">Thema {{ loop.index }} von {{ themen | length }}{% if t.quelle == 'ki' %} · <span class="badge ki">KI</span>{% endif %}</div>
-    <h1>{{ t.titel | mdi }}</h1>
-    {% if t.kurz %}<p class="lead">{{ t.kurz | mdi }}</p>{% endif %}
+    <div class="eyebrow">{{ t('Thema {nr} von {anzahl}', nr=loop.index, anzahl=themen | length) }}{% if th.quelle == 'ki' %} · <span class="badge ki">{{ t('KI') }}</span>{% endif %}</div>
+    <h1>{{ th.titel | mdi }}</h1>
+    {% if th.kurz %}<p class="lead">{{ th.kurz | mdi }}</p>{% endif %}
   </div>
   <div class="stack">
-    {% for b in t.bloecke %}{{ B.block(b) }}{% endfor %}
+    {% for b in th.bloecke %}{{ B.block(b) }}{% endfor %}
   </div>
   <div class="thema-ende">
-    <button type="button" class="btn primary" data-gelesen="{{ t.id }}">Als gelesen markieren</button>
-    {% if nA %}<a class="btn" href="#aufgaben/{{ t.id }}">{{ nA }} Aufgabe{{ 'n' if nA != 1 }} dazu üben</a>{% endif %}
-    {% if not loop.last %}<a class="btn ghost" href="#thema-{{ themen[loop.index].id }}">Nächstes Thema: {{ themen[loop.index].titel | mdi }}</a>{% endif %}
+    <button type="button" class="btn primary" data-gelesen="{{ th.id }}">{{ t('Als gelesen markieren') }}</button>
+    {% if nA %}<a class="btn" href="#aufgaben/{{ th.id }}">{{ t('1 Aufgabe dazu üben') if nA == 1 else t('{anzahl} Aufgaben dazu üben', anzahl=nA) }}</a>{% endif %}
+    {% if not loop.last %}<a class="btn ghost" href="#thema-{{ themen[loop.index].id }}">{{ t('Nächstes Thema:') }} {{ themen[loop.index].titel | mdi }}</a>{% endif %}
   </div>
 </section>
 {% endfor %}
@@ -100,18 +100,18 @@
 <!-- ===================== AUFGABEN ===================== -->
 <section class="view" id="v-aufgaben" data-view="aufgaben" hidden>
   <div class="hero">
-    <div class="eyebrow">Üben</div>
-    <h1>Aufgaben mit Lösungsweg</h1>
-    <p class="lead">Erst selbst auf Papier rechnen, dann Schritt für Schritt aufdecken.</p>
+    <div class="eyebrow">{{ t('Üben') }}</div>
+    <h1>{{ t('Aufgaben mit Lösungsweg') }}</h1>
+    <p class="lead">{{ t('Erst selbst auf Papier rechnen, dann Schritt für Schritt aufdecken.') }}</p>
   </div>
-  <div class="filter" role="group" aria-label="Aufgaben filtern">
-    <label class="sel"><span class="sr">Thema</span>
-      <select id="aufgThema"><option value="">Alle Themen</option>{% for t in themen %}<option value="{{ t.id }}">{{ t.titel | striptags }}</option>{% endfor %}</select>
+  <div class="filter" role="group" aria-label="{{ t('Aufgaben filtern') }}">
+    <label class="sel"><span class="sr">{{ t('Thema') }}</span>
+      <select id="aufgThema"><option value="">{{ t('Alle Themen') }}</option>{% for th in themen %}<option value="{{ th.id }}">{{ th.titel | striptags }}</option>{% endfor %}</select>
     </label>
     <div class="chips">
-      <button type="button" class="chip" data-art="" aria-pressed="true">Alle</button>
-      <button type="button" class="chip" data-art="foto" aria-pressed="false">Vom Foto</button>
-      <button type="button" class="chip" data-art="probe" aria-pressed="false">Probe</button>
+      <button type="button" class="chip" data-art="" aria-pressed="true">{{ t('Alle') }}</button>
+      <button type="button" class="chip" data-art="foto" aria-pressed="false">{{ t('Vom Foto') }}</button>
+      <button type="button" class="chip" data-art="probe" aria-pressed="false">{{ t('Probe') }}</button>
     </div>
   </div>
   <div class="stack" id="aufgListe">
@@ -120,7 +120,7 @@
       <summary>
         <span class="no">{{ loop.index }}</span>
         <span class="ttl"><b>{{ a.titel | mdi }}</b>
-          <span class="meta">{{ (thema[a.thema_id].titel if a.thema_id in thema else '') | striptags }} · {{ 'vom Foto' if a.art == 'foto' else 'Probeaufgabe' }} · <span class="diff" aria-label="Schwierigkeit {{ a.schwierigkeit }} von 3">{% for i in range(3) %}<i class="{{ 'on' if i < a.schwierigkeit }}"></i>{% endfor %}</span></span>
+          <span class="meta">{{ (thema[a.thema_id].titel if a.thema_id in thema else '') | striptags }} · {{ t('vom Foto') if a.art == 'foto' else t('Probeaufgabe') }} · <span class="diff" aria-label="{{ t('Schwierigkeit {stufe} von 3', stufe=a.schwierigkeit) }}">{% for i in range(3) %}<i class="{{ 'on' if i < a.schwierigkeit }}"></i>{% endfor %}</span></span>
         </span>
         <span class="task-badges">{{ B.badges(a) }}{% if a.pruefung and a.pruefung.status == 'fehler' %}<span class="badge err">⚠</span>{% endif %}</span>
         <span class="done-mark" aria-hidden="true">✓</span>
@@ -128,49 +128,49 @@
       </summary>
       <div class="body">
         {{ B.fehlerbox(a) }}
-        <div class="given"><div class="eyebrow">Angabe</div><div class="prose">{{ a.angabe_md | md }}</div></div>
+        <div class="given"><div class="eyebrow">{{ t('Angabe') }}</div><div class="prose">{{ a.angabe_md | md }}</div></div>
         <div class="steps" data-reveal>
           {% for s in a.schritte %}
-          <div class="step"><div class="eyebrow">Schritt {{ loop.index }} · {{ s.titel | mdi }}{% if s.quelle == 'ki' and a.quelle == 'foto' %} <span class="badge ki">KI</span>{% endif %}</div>
+          <div class="step"><div class="eyebrow">{{ t('Schritt {nr}', nr=loop.index) }} · {{ s.titel | mdi }}{% if s.quelle == 'ki' and a.quelle == 'foto' %} <span class="badge ki">{{ t('KI') }}</span>{% endif %}</div>
             {% for b in s.bloecke %}{{ B.block(b) }}{% endfor %}
           </div>
           {% endfor %}
-          <div class="step step-erg"><div class="eyebrow">Ergebnis {{ B.badges({'quelle': 'foto', 'pruefung': a.pruefung}, true) }}</div><div class="prose">{{ a.ergebnis.md | md }}</div></div>
+          <div class="step step-erg"><div class="eyebrow">{{ t('Ergebnis') }} {{ B.badges(a, true, herkunft=false) }}</div><div class="prose">{{ a.ergebnis.md | md }}</div></div>
         </div>
-        <div class="task-foot"><button type="button" class="btn" data-geloest="{{ a.id }}">Selbst gelöst</button></div>
+        <div class="task-foot"><button type="button" class="btn" data-geloest="{{ a.id }}">{{ t('Selbst gelöst') }}</button></div>
       </div>
     </details>
     {% else %}
-    <p class="leer">Noch keine Aufgaben.</p>
+    <p class="leer">{{ t('Noch keine Aufgaben.') }}</p>
     {% endfor %}
-    <p class="leer" id="aufgLeer" hidden>Keine Aufgaben für diesen Filter.</p>
+    <p class="leer" id="aufgLeer" hidden>{{ t('Keine Aufgaben für diesen Filter.') }}</p>
   </div>
 </section>
 
 <!-- ===================== KARTEN ===================== -->
 <section class="view" id="v-karten" data-view="karten" hidden>
   <div class="hero">
-    <div class="eyebrow">Wiederholen</div>
-    <h1>Karteikarten</h1>
-    <p class="lead">Tippen zum Umdrehen. „Nochmal“ legt die Karte ein Stück weiter nach hinten.</p>
+    <div class="eyebrow">{{ t('Wiederholen') }}</div>
+    <h1>{{ t('Karteikarten') }}</h1>
+    <p class="lead">{{ t('Tippen zum Umdrehen. „Nochmal“ legt die Karte ein Stück weiter nach hinten.') }}</p>
   </div>
   {% if karten or vokabeln %}
   <div class="filter">
-    <label class="sel"><span class="sr">Thema</span>
-      <select id="kartThema"><option value="">Alle Themen</option>{% for t in themen %}<option value="{{ t.id }}">{{ t.titel | striptags }}</option>{% endfor %}</select>
+    <label class="sel"><span class="sr">{{ t('Thema') }}</span>
+      <select id="kartThema"><option value="">{{ t('Alle Themen') }}</option>{% for th in themen %}<option value="{{ th.id }}">{{ th.titel | striptags }}</option>{% endfor %}</select>
     </label>
-    <span class="kmeta"><span id="cardPos">1 / 1</span> · <span id="cardKnown">0 gewusst</span></span>
+    <span class="kmeta"><span id="cardPos">1 / 1</span> · <span id="cardKnown">{{ t('{anzahl} gewusst', anzahl=0) }}</span></span>
   </div>
-  <div class="flash" id="flash" tabindex="0" role="button" aria-label="Karte umdrehen">
+  <div class="flash" id="flash" tabindex="0" role="button" aria-label="{{ t('Karte umdrehen') }}">
     <div class="inner">
-      <div class="face front"><span class="eyebrow" id="cardTopic"></span><div class="fq" id="cardFront"></div><span class="hint">Tippen zum Umdrehen</span></div>
-      <div class="face back"><span class="eyebrow">Antwort</span><div class="fa" id="cardBack"></div></div>
+      <div class="face front"><span class="eyebrow" id="cardTopic"></span><div class="fq" id="cardFront"></div><span class="hint">{{ t('Tippen zum Umdrehen') }}</span></div>
+      <div class="face back"><span class="eyebrow">{{ t('Antwort') }}</span><div class="fa" id="cardBack"></div></div>
     </div>
   </div>
   <div class="btn-row">
-    <button class="btn" type="button" id="cardAgain">Nochmal</button>
-    <button class="btn primary" type="button" id="cardOk">Gewusst</button>
-    <button class="btn ghost" type="button" id="cardShuffle">Mischen</button>
+    <button class="btn" type="button" id="cardAgain">{{ t('Nochmal') }}</button>
+    <button class="btn primary" type="button" id="cardOk">{{ t('Gewusst') }}</button>
+    <button class="btn ghost" type="button" id="cardShuffle">{{ t('Mischen') }}</button>
   </div>
   <div id="cardBank" hidden>
     {% for k in karten %}
@@ -179,29 +179,29 @@
       <div class="b">{{ k.hinten_md | md }}</div>
     </div>
     {% endfor %}
-    {% for t, b in vokabeln %}
-    <div class="fc" data-k="v-{{ b.id }}" data-thema="{{ t.id }}" data-thema-titel="{{ t.titel | striptags }} · Vokabel">
+    {% for th, b in vokabeln %}
+    <div class="fc" data-k="v-{{ b.id }}" data-thema="{{ th.id }}" data-thema-titel="{{ th.titel | striptags }} · {{ t('Vokabel') }}">
       <div class="f"><p><b>{{ b.wort }}</b></p></div>
       <div class="b"><p>{{ b.uebersetzung }}</p>{% if b.beispiel %}<p class="vok-b">{{ b.beispiel | mdi }}</p>{% endif %}</div>
     </div>
     {% endfor %}
   </div>
   {% else %}
-  <p class="leer">Noch keine Karteikarten.</p>
+  <p class="leer">{{ t('Noch keine Karteikarten.') }}</p>
   {% endif %}
 </section>
 
 <!-- ===================== QUIZ ===================== -->
 <section class="view" id="v-quiz" data-view="quiz" hidden>
   <div class="hero">
-    <div class="eyebrow">Üben</div>
-    <h1>Quiz</h1>
-    <p class="lead">Falsch beantwortete Fragen kommen am Ende nochmal.</p>
+    <div class="eyebrow">{{ t('Üben') }}</div>
+    <h1>{{ t('Quiz') }}</h1>
+    <p class="lead">{{ t('Falsch beantwortete Fragen kommen am Ende nochmal.') }}</p>
   </div>
   {% if quiz %}
   <div class="filter">
-    <label class="sel"><span class="sr">Thema</span>
-      <select id="quizThema"><option value="">Alle Themen</option>{% for t in themen %}<option value="{{ t.id }}">{{ t.titel | striptags }}</option>{% endfor %}</select>
+    <label class="sel"><span class="sr">{{ t('Thema') }}</span>
+      <select id="quizThema"><option value="">{{ t('Alle Themen') }}</option>{% for th in themen %}<option value="{{ th.id }}">{{ th.titel | striptags }}</option>{% endfor %}</select>
     </label>
     <span class="kmeta" id="quizStand"></span>
   </div>
@@ -219,26 +219,26 @@
     {% endfor %}
   </div>
   {% else %}
-  <p class="leer">Noch keine Quizfragen.</p>
+  <p class="leer">{{ t('Noch keine Quizfragen.') }}</p>
   {% endif %}
 </section>
 
 <!-- ===================== SPICK ===================== -->
 <section class="view view-wide" id="v-spick" data-view="spick" hidden>
   <div class="hero">
-    <div class="eyebrow">Zum Wiederholen</div>
-    <h1>Spickzettel</h1>
-    <p class="lead">Die wichtigsten Formeln, Definitionen und Regeln auf einer Seite.</p>
-    <button type="button" class="btn ghost no-print" id="printBtn">Drucken</button>
+    <div class="eyebrow">{{ t('Zum Wiederholen') }}</div>
+    <h1>{{ t('Spickzettel') }}</h1>
+    <p class="lead">{{ t('Die wichtigsten Formeln, Definitionen und Regeln auf einer Seite.') }}</p>
+    <button type="button" class="btn ghost no-print" id="printBtn">{{ t('Drucken') }}</button>
   </div>
   <div class="spick">
-    {% for t, bl in spick %}
+    {% for th, bl in spick %}
     <section class="spick-t">
-      <h2>{{ t.titel | mdi }}</h2>
+      <h2>{{ th.titel | mdi }}</h2>
       {% for b in bl %}{{ B.block(b, false) }}{% endfor %}
     </section>
     {% else %}
-    <p class="leer">Noch nichts für den Spickzettel markiert.</p>
+    <p class="leer">{{ t('Noch nichts für den Spickzettel markiert.') }}</p>
     {% endfor %}
   </div>
 </section>
@@ -246,17 +246,19 @@
 <!--MATH-END-->
 </main>
 
-<nav class="tabbar" aria-label="Bereiche">
-  <a href="#start" data-tab="start"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-6 8 6v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></svg><span>Start</span></a>
-  <a href="#lernen" data-tab="lernen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h6a2 2 0 0 1 2 2v12a2 2 0 0 0-2-2H4zM20 5h-6a2 2 0 0 0-2 2v12a2 2 0 0 1 2-2h6z"/></svg><span>Lernen</span></a>
-  <a href="#aufgaben" data-tab="aufgaben"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8M6 8h12v12H6zM9 13l2 2 4-4"/></svg><span>Aufgaben</span></a>
-  <a href="#karten" data-tab="karten"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h11a1 1 0 0 1 1 1v13M4 7h11a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z"/></svg><span>Karten</span></a>
-  <a href="#quiz" data-tab="quiz"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17.2v.1"/></svg><span>Quiz</span></a>
-  <a href="#spick" data-tab="spick" aria-label="Spickzettel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM14 3v5h5M9 12h7M9 16h7"/></svg><span>Spick</span></a>
+<nav class="tabbar" aria-label="{{ t('Bereiche') }}">
+  <a href="#start" data-tab="start"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-6 8 6v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></svg><span>{{ t('Start') }}</span></a>
+  <a href="#lernen" data-tab="lernen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h6a2 2 0 0 1 2 2v12a2 2 0 0 0-2-2H4zM20 5h-6a2 2 0 0 0-2 2v12a2 2 0 0 1 2-2h6z"/></svg><span>{{ t('Lernen') }}</span></a>
+  <a href="#aufgaben" data-tab="aufgaben"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8M6 8h12v12H6zM9 13l2 2 4-4"/></svg><span>{{ t('Aufgaben') }}</span></a>
+  <a href="#karten" data-tab="karten"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h11a1 1 0 0 1 1 1v13M4 7h11a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z"/></svg><span>{{ t('Karten') }}</span></a>
+  <a href="#quiz" data-tab="quiz"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17.2v.1"/></svg><span>{{ t('Quiz') }}</span></a>
+  <a href="#spick" data-tab="spick" aria-label="{{ t('Spickzettel') }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM14 3v5h5M9 12h7M9 16h7"/></svg><span>{{ t('Spick') }}</span></a>
 </nav>
 
 <script type="application/json" id="genutDaten">{{ daten_json }}</script>
 {% if sqljs %}<script>{{ sqljs }}</script>{% endif %}
+{% if texte is not none %}<script>window.GENUT_TEXTE = {{ texte }};</script>
+{% endif %}
 <script>{{ js }}</script>
 </body>
 </html>

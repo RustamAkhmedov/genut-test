@@ -7,8 +7,6 @@ genUt – Einrichtung (Linux)
 
 == Node.js ==
 ✓ Node.js v22.0.0
-▸ Installiere die Node-Pakete (MathJax, Mermaid, sql.js, PDFKit) …
-✓ Node-Pakete installiert
 
 == Konfiguration ==
 ✓ config.toml angelegt (Vorlage: versionen/genut.toml)
@@ -28,7 +26,7 @@ genUt – Einrichtung (Linux)
 
 ! bereit: keine
 ▸ nicht eingerichtet: Claude, Gemini, Lokal
-▸ Fehlende KIs kannst du später im Tool einrichten: oben im KI-Schalter auf die KI klicken.
+▸ Fehlende KIs kannst du später im Tool einrichten: oben in der KI-Auswahl auf die KI klicken.
 
 Fertig! genUt ist eingerichtet.
 Starten:  genUt in der App-Suche – öffnet ein eigenes Fenster, Fenster zu = genUt beendet.

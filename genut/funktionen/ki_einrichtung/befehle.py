@@ -11,19 +11,20 @@ import sys
 
 from ...config import auswahl_ergaenzen, laden, wert_setzen
 from . import daten, env, erkennung, modellwahl, rechner
+from ...sprache import roh, t, tx, uebersetzt
 
 REIHENFOLGE = erkennung.GEPRUEFT  # Claude → Gemini → Lokal
 SETZBAR = ("modell.standard", "ollama.modell", "ollama.url", "claude_code.befehl")
-_TITEL = {"claude_code": "Claude", "gemini": "Gemini", "ollama": "Lokal"}
-_ZUSTAND = {"bereit": "bereit", "nicht_eingerichtet": "nicht eingerichtet", "problem": "Problem"}
+_TITEL = {"claude_code": "Claude", "gemini": "Gemini", "ollama": tx("Lokal")}
+_ZUSTAND = {"bereit": tx("bereit"), "nicht_eingerichtet": tx("nicht eingerichtet"), "problem": tx("Problem")}
 
 
 def _ausgeben(objekt: dict) -> None:
-    print(json.dumps(objekt))
+    print(json.dumps(uebersetzt(objekt)))
 
 
 def _zeile(z: daten.KiZustand) -> str:
-    return f"{_TITEL[z.name]}: {_ZUSTAND[z.zustand]}" + (f" ({z.ursache})" if z.ursache else "")
+    return f"{t(_TITEL[z.name])}: {t(_ZUSTAND[z.zustand])}" + (f" ({t(z.ursache)})" if z.ursache else "")
 
 
 def _zustand(args) -> None:
@@ -65,12 +66,12 @@ def _modelle(args) -> None:
                    "keins_gut": keins_gut})
         return
     for v in liste:
-        zusatz = "".join((" [Vorwahl]" if v.vorgewaehlt else "", " [schon geladen]" if v.vorhanden else ""))
-        print(f"{v.name} ({v.download_gb:g} GB){zusatz}: {v.begruendung}")
+        zusatz = "".join((f" [{t('Vorwahl')}]" if v.vorgewaehlt else "", f" [{t('schon geladen')}]" if v.vorhanden else ""))
+        print(f"{v.name} ({v.download_gb:g} GB){zusatz}: {t(v.begruendung)}")
         if v.platz_warnung and not v.vorhanden:
-            print("  Achtung: Der freie Speicherplatz reicht vielleicht nicht.")
+            print("  " + t("Achtung: Der freie Speicherplatz reicht vielleicht nicht."))
     if keins_gut:
-        print("Kein lokales Modell läuft auf diesem Rechner gut, Gemini wird empfohlen (ab 18).")
+        print(t("Kein lokales Modell läuft auf diesem Rechner gut, Gemini wird empfohlen (ab 18)."))
 
 
 def _stdin_lesen() -> str:
@@ -87,38 +88,38 @@ def _gemini_pruefen(args) -> None:
         ergebnis = erkennung.gemini_schluessel_pruefen(schluessel, laden().get("gemini", {}).get("basis_url"))
     if ergebnis == "ok":
         env.schluessel_speichern(schluessel)
-        print("Schlüssel funktioniert und ist in .env gespeichert (nur auf diesem Computer).")
+        print(t("Schlüssel funktioniert und ist in .env gespeichert (nur auf diesem Computer)."))
     elif ergebnis == "abgelehnt":
-        print("Schlüssel wird nicht akzeptiert. Nichts gespeichert.")
+        print(t("Schlüssel wird nicht akzeptiert. Nichts gespeichert."))
         sys.exit(1)
     else:
-        print("Keine Verbindung zu Google. Nichts gespeichert.")
+        print(t("Keine Verbindung zu Google. Nichts gespeichert."))
         sys.exit(3)
 
 
 def _abbruch(meldung: str, code: int) -> None:
-    print(meldung, file=sys.stderr)
+    print(t(meldung), file=sys.stderr)
     sys.exit(code)
 
 
 def _setzen(args) -> None:
     if args.schluessel not in SETZBAR:
-        _abbruch(f"Unbekannter Schlüssel. Erlaubt: {', '.join(SETZBAR)}", 2)
+        _abbruch(tx("Unbekannter Schlüssel. Erlaubt: {setzbar}", setzbar=', '.join(SETZBAR)), 2)
     if args.schluessel == "modell.standard" and args.wert not in REIHENFOLGE:
-        _abbruch(f"modell.standard muss eines davon sein: {', '.join(REIHENFOLGE)}", 2)
+        _abbruch(tx("modell.standard muss eines davon sein: {werte}", werte=", ".join(REIHENFOLGE)), 2)
     try:
         wert_setzen(*args.schluessel.split("."), args.wert)
     except ValueError as e:
-        _abbruch(str(e), 1)
-    print(f"{args.schluessel} gesetzt.")
+        _abbruch(roh(e), 1)
+    print(t("{schluessel} gesetzt.", schluessel=args.schluessel))
 
 
 def _auswahl_ergaenzen(args) -> None:
     try:
         ergaenzt = auswahl_ergaenzen()
     except ValueError as e:
-        _abbruch(str(e), 1)
-    print(f"Auswahl ergänzt: {', '.join(ergaenzt)}" if ergaenzt else "Auswahl ist vollständig.")
+        _abbruch(roh(e), 1)
+    print(t("Auswahl ergänzt: {namen}", namen=", ".join(ergaenzt)) if ergaenzt else t("Auswahl ist vollständig."))
 
 
 def _standard_vorschlag(args) -> None:
@@ -129,7 +130,7 @@ def _standard_vorschlag(args) -> None:
     elif standard:
         print(standard)  # nur der Name, damit Skripte ihn direkt übernehmen können
     else:
-        print("Keine KI ist bereit.", file=sys.stderr)
+        print(t("Keine KI ist bereit."), file=sys.stderr)
     if not standard:
         sys.exit(1)
 
@@ -142,11 +143,11 @@ def _hinweis(args) -> None:
     schluessel = hinweise.ki_schluessel(args.name)
     h = hinweise.alle().get(schluessel) if schluessel else None
     if h is None or not h.kurz:
-        _abbruch(f"Zu {args.name} gibt es keinen Hinweis.", 1)
+        _abbruch(tx("Zu {name} gibt es keinen Hinweis.", name=args.name), 1)
     if args.json:
         _ausgeben({"ki": args.name, "kurz": h.kurz})   # ASCII-JSON: Windows-Pipes verfälschen keine Umlaute
     else:
-        print(h.kurz)
+        print(t(h.kurz))
 
 
 def eintragen(subparsers) -> None:

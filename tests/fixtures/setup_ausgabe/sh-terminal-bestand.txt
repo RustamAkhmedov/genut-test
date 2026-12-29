@@ -7,8 +7,6 @@
 
 [1m== Node.js ==[0m
 [32m✓[0m Node.js v22.0.0
-[36m▸[0m Installiere die Node-Pakete (MathJax, Mermaid, sql.js, PDFKit) …
-[32m✓[0m Node-Pakete installiert
 
 [1m== Konfiguration ==[0m
 [32m✓[0m Auswahl ergänzt: ollama (Sicherung: config.toml.bak)
@@ -32,7 +30,7 @@ Es gibt schon einen Eintrag „genUt“ (<HOME>/.local/share/applications/genut-
 [33m![0m bereit: keine
 [36m▸[0m nicht eingerichtet: Gemini, Lokal
 [33m![0m Problem: Claude – nicht angemeldet
-[36m▸[0m Fehlende KIs kannst du später im Tool einrichten: oben im KI-Schalter auf die KI klicken.
+[36m▸[0m Fehlende KIs kannst du später im Tool einrichten: oben in der KI-Auswahl auf die KI klicken.
 
 [32m[1mFertig![0m genUt ist eingerichtet.
 Starten:  ./start.sh   – dann öffnet sich genUt im Browser.

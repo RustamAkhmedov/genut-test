@@ -5,11 +5,16 @@ from __future__ import annotations
 import tomllib
 from datetime import datetime
 from pathlib import Path
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, PlainSerializer, SkipValidation, model_validator
+
+from ...sprache import uebersetzt
 
 MODELLE_TOML = Path(__file__).with_name("modelle.toml")
+
+# genuts eigener Satz: bleibt im Modell ein `sprache.Text` und geht übersetzt hinaus (017). Nie für Eingaben.
+Anzeigetext = Annotated[str, SkipValidation, PlainSerializer(uebersetzt, return_type=str, when_used="json")]
 
 KiName = Literal["claude_code", "gemini", "ollama"]
 
@@ -17,7 +22,7 @@ KiName = Literal["claude_code", "gemini", "ollama"]
 class KiZustand(BaseModel):
     name: KiName
     zustand: Literal["bereit", "nicht_eingerichtet", "problem"]
-    ursache: str = ""  # leer bei „bereit“, sonst kurz, ohne Pfade und Schlüssel
+    ursache: Anzeigetext = ""  # leer bei „bereit“, sonst kurz, ohne Pfade und Schlüssel
     aktion: Literal["", "einrichten", "anmelden", "starten", "schluessel"] = ""
     anmelden_mit: str = ""  # nur Claude, nur bei „anmelden“: Befehl fürs Terminal
     geprueft: datetime
@@ -39,7 +44,7 @@ class Modellvorschlag(BaseModel):
     download_gb: float
     bedarf_gb: float
     urteil: Literal["gut", "langsam", "zu_gross"]
-    begruendung: str
+    begruendung: Anzeigetext
     vorgewaehlt: bool = False
     platz_warnung: bool = False
     vorhanden: bool = False
@@ -48,10 +53,11 @@ class Modellvorschlag(BaseModel):
 class Einrichtungsauftrag(BaseModel):
     id: str = Field(pattern=r"^ke-[0-9a-f]{8}$")
     ki: KiName
-    schritt: Literal["installieren", "herunterladen", "starten"]
+    schritt: Literal["installieren", "anmelden", "herunterladen", "starten"]
     status: Literal["laeuft", "fertig", "fehler"]
     fortschritt: int | None = Field(default=None, ge=0, le=100)  # None = unbekannt
-    meldung: str = ""  # ohne Schlüssel
+    meldung: Anzeigetext = ""  # ohne Schlüssel
+    link: str = ""     # nur beim Anmelden: Seite von Claude, falls kein Browser aufging
     gestartet: datetime
     beendet: datetime | None = None
 

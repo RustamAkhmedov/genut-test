@@ -181,6 +181,8 @@ def _schalter_fertig(pg):
 
 
 def _knopf(pg, name):
+    if pg.locator(".ki-feld").is_hidden() and pg.locator("dialog[open]").count() == 0:
+        pg.click(".ki-wahl")
     return pg.locator(f'.ki-schalter [data-ki="{name}"]')
 
 
@@ -254,7 +256,7 @@ def test_echte_route_mit_fake_zustaenden(server, oeffnen):
         pg.wait_for_selector(".ki-dlg[open]", state="detached")
     assert mitschnitt["put"] == []
     _knopf(pg, "claude_code").click()
-    pg.wait_for_selector('.ki-schalter [data-ki="claude_code"][aria-checked="true"]')
+    pg.wait_for_selector('.ki-schalter [data-ki="claude_code"][aria-checked="true"]', state="attached")
     assert mitschnitt["put"] == ["claude_code"]
     assert pg.locator(HINWEIS).count() == 0
 
@@ -273,9 +275,13 @@ def test_keine_ki_bereit_hinweis_und_kein_auftrag(server, projekt, oeffnen, tab,
     pg.goto(f"{url}/ui/#/p/{projekt.slug}/{tab}")
     pg.wait_for_selector(HINWEIS)
     assert "Richte zuerst eine KI ein" in pg.inner_text(HINWEIS)
-    # Verweis auf den Schalter: Fokus landet auf dem ersten Knopf
+    # Der Knopf fragt, welche KI es sein soll; die Einrichtung folgt im selben Dialog
     pg.click(f"{HINWEIS} button")
+    pg.wait_for_selector(".ki-dlg[open] .ki-karten")
     assert pg.evaluate("document.activeElement.dataset.ki") == "claude_code"
+    pg.click('.ki-karten [data-ki="gemini"]')
+    assert pg.inner_text(".ki-dlg h2") == "Gemini einrichten"
+    pg.click('.ki-dlg button:text-is("Schließen")')
     _auftrag_klicken(pg, url, projekt.slug, tab, knopf)
     pg.wait_for_selector(".ki-dlg[open]")
     assert pg.inner_text(".ki-dlg h2") == "Richte zuerst eine KI ein"
@@ -321,7 +327,7 @@ def test_projekt_mit_nicht_bereiter_ki_dialog_statt_auftrag(server, projekt, oef
     pg.click("#gen")
     pg.click('.ki-dlg button:text-is("Zu Claude wechseln")')
     pg.wait_for_selector('#toast:has-text("KI dieses Projekts: Claude")')
-    pg.wait_for_selector('.ki-schalter [data-ki="claude_code"][aria-checked="true"]')
+    pg.wait_for_selector('.ki-schalter [data-ki="claude_code"][aria-checked="true"]', state="attached")
     assert projekt.meta().modell == "claude_code"
     assert mitschnitt["jobs"] == []  # der Wechsel startet nichts von selbst
     pg.wait_for_selector("#gen:not([disabled])")
@@ -371,7 +377,9 @@ def test_360px_hell_dunkel(server, projekt, oeffnen, schema, zustaende):
             pg.wait_for_selector(HINWEIS)
             _passt_in_die_breite(pg, f"{HINWEIS}, {HINWEIS} button")
             assert pg.evaluate(KONTRAST_JS, f"{HINWEIS} p") >= 4.5
-        _passt_in_die_breite(pg, ".ki-schalter [data-ki]")
+        _knopf(pg, "gemini")   # Menü auf
+        _passt_in_die_breite(pg, ".ki-feld, .ki-feld [data-ki]")
+        pg.keyboard.press("Escape")
     assert pg.evaluate("matchMedia('(prefers-color-scheme: dark)').matches") == (schema == "dark")
     pg.wait_for_selector("#gen:not([disabled])")
     pg.click("#gen")  # Dialog vor dem Auftrag
@@ -414,7 +422,8 @@ def test_fokus_bleibt_beim_neuzeichnen_des_schalters(server, oeffnen):
     pg.evaluate("window.__alt = document.activeElement; window.dispatchEvent(new HashChangeEvent('hashchange'))")
     pg.wait_for_function("!window.__alt.isConnected")
     _schalter_fertig(pg)
-    assert pg.evaluate("document.activeElement.dataset.ki") == "gemini"
+    # Beim Seitenwechsel klappt das Menü zu, der Fokus bleibt in der KI-Auswahl
+    assert pg.locator(".ki-feld").is_hidden() and pg.evaluate("document.activeElement.className") == "ki-wahl"
 
 
 # ---------------------------------------------------------------- Einrichten (T019)
@@ -445,7 +454,7 @@ def _dialog_schliessen(pg):
 
 def _bereit_sichtbar(pg, name, seit: float, frist: float = FRIST):
     rest = max(1, (seit + frist - time.monotonic()) * 1000)
-    pg.wait_for_selector(f'.ki-schalter [data-ki="{name}"].ki-bereit', timeout=rest)
+    pg.wait_for_selector(f'.ki-schalter [data-ki="{name}"].ki-bereit', timeout=rest, state="attached")
     assert time.monotonic() - seit <= frist
     assert pg.evaluate("window.__ohneNeustart") is True  # ohne Neuladen
 
@@ -491,7 +500,7 @@ def test_gemini_abgelehnt_offline_dann_gueltig_ist_bereit(fake, oeffnen):
     pg.wait_for_selector(HINWEIS, state="detached")
     _dialog_schliessen(pg)
     _knopf(pg, "gemini").click()  # jetzt umschaltbar
-    pg.wait_for_selector('.ki-schalter [data-ki="gemini"][aria-checked="true"]')
+    pg.wait_for_selector('.ki-schalter [data-ki="gemini"][aria-checked="true"]', state="attached")
 
 
 def test_lokal_vorschlaege_fortschritt_schliessen_und_oeffnen(fake, oeffnen):
@@ -639,31 +648,68 @@ def test_fehler_nochmal_versuchen_startet_neuen_auftrag(fake, oeffnen, ki, stand
     pg.wait_for_selector(f'.ki-dlg button:text-is("{aktion}")')
 
 
-def test_claude_installieren_dann_anmelde_hinweis(fake, oeffnen):
+def test_claude_installieren_und_anmelden(fake, oeffnen):
     url = fake("", dauer=2)
     pg, _ = oeffnen()
     _starten(pg, url)
     _dialog_oeffnen(pg, "claude_code")
     pg.click('.ki-dlg button:text-is("Claude installieren")')
     pg.wait_for_selector('.ki-dlg .ki-ausgabe:has-text("Lade Claude Code")')
-    pg.wait_for_selector(".ki-dlg .ki-anleitung")
-    assert "gib claude auth login ein" in pg.inner_text(".ki-dlg .ki-anleitung")
-    assert pg.locator(".ki-dlg button").all_inner_texts() == ["Schließen", "Erneut prüfen"]
-    assert pg.locator(".ki-dlg [role=alert]").count() == 0
-    pg.wait_for_selector('.ki-schalter [data-ki="claude_code"].ki-problem')
+    pg.click('.ki-dlg button:text-is("Anmelden")')
+    link = pg.locator(".ki-dlg .ki-link a")
+    link.wait_for()
+    assert link.get_attribute("href") == "https://claude.com/cai/oauth/authorize?simuliert" and link.get_attribute("target") == "_blank"
+    assert pg.evaluate("document.activeElement.textContent") == "Anmeldung abbrechen"
+    pg.click('.ki-dlg summary:has-text("Code")')
+    pg.fill(".ki-dlg .ki-eingabe", "mit leerzeichen und ö")
+    pg.keyboard.press("Enter")
+    pg.wait_for_selector('.ki-dlg .ki-fehler:has-text("Dieser Code ist ungültig")')
+    pg.fill(".ki-dlg .ki-eingabe", "abc#def")
+    pg.keyboard.press("Enter")
+    pg.wait_for_selector('.ki-dlg .ki-bereit:has-text("Claude ist bereit")')
+    pg.wait_for_selector('#toast:has-text("Neue Projekte nutzen ab jetzt Claude.")')
+    assert _api(url, "/ki")["standard"] == "claude_code"
 
 
-def test_claude_nicht_angemeldet_zeigt_nur_den_hinweis(fake, oeffnen):
+def test_claude_anmeldung_abbrechen(fake, oeffnen):
     url = fake("claude_code:problem")
     pg, _ = oeffnen()
-    posts = _posts(pg, "/api/ki/claude/installieren")
+    installiert = _posts(pg, "/api/ki/claude/installieren")
     _starten(pg, url)
     _dialog_oeffnen(pg, "claude_code")
-    pg.wait_for_selector(".ki-dlg .ki-anleitung")
-    assert pg.locator(".ki-dlg button").all_inner_texts() == ["Schließen", "Erneut prüfen"]
-    pg.click('.ki-dlg button:text-is("Erneut prüfen")')
-    pg.wait_for_selector('.ki-dlg button:text-is("Erneut prüfen"):not([aria-disabled])')
-    assert pg.locator(".ki-dlg .ki-anleitung").count() == 1 and posts == []
+    pg.click('.ki-dlg summary:has-text("Terminal")')
+    assert "gib claude auth login ein" in pg.inner_text(".ki-dlg .ki-anleitung")
+    pg.click('.ki-dlg button:text-is("Anmelden")')
+    pg.click('.ki-dlg button:text-is("Anmeldung abbrechen")')
+    pg.wait_for_selector('.ki-dlg [role=alert]:has-text("Die Anmeldung wurde abgebrochen")')
+    assert pg.locator('.ki-dlg button:text-is("Nochmal versuchen")').count() == 1 and installiert == []
+    assert _api(url, "/ki")["standard"] == "gemini"
+
+
+@pytest.mark.parametrize("ki,frage", [("", True), ("claude_code:bereit", False)])
+def test_erster_start_waehlt_eine_ki(fake, oeffnen, tmp_path, ki, frage):
+    """Das Setup im Fenster fragt nicht mehr nach der KI (020): beim ersten Öffnen fragt genUt, außer eine ist schon bereit."""
+    url = fake(ki)
+    (tmp_path / "projekte" / "zustand.json").unlink()
+    pg, _ = oeffnen(360)
+    pg.goto(url + "/ui/")
+    pg.click('#hinweis [data-aktion="verstanden"]')
+    for dialog in (".lr-rolle[open]", "#schuleDlg[open]"):
+        try:
+            pg.wait_for_selector(dialog, timeout=3000)
+            pg.keyboard.press("Escape")
+        except Exception:  # noqa: BLE001  (Modul fehlt oder Schule ist schon gewählt)
+            pass
+    if frage:
+        pg.wait_for_selector(".ki-dlg[open] .ki-karten")
+        assert pg.locator(".ki-karten button").count() == 3 and pg.locator(".driver-popover").count() == 0
+        assert pg.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+        if ordner := os.environ.get("GENUT_BILDER"):
+            pg.screenshot(path=f"{ordner}/app-erste-ki.png")
+        pg.click('.ki-dlg button:text-is("Später")')
+    pg.wait_for_selector(".driver-popover")   # danach die Tour
+    assert _api(url, "/ki")["standard"] == ("gemini" if frage else "claude_code")
+    assert pg.locator(".ki-dlg[open]").count() == 0
 
 
 def _fokus(pg, bedingung: str) -> bool:
@@ -738,6 +784,7 @@ def test_einrichten_bei_360px(fake, oeffnen, schema):
     _dialog_schliessen(pg)
 
     _dialog_oeffnen(pg, "claude_code")
+    pg.click(".ki-dlg summary")
     pg.wait_for_selector(".ki-dlg .ki-anleitung")
     passt(f"{alles}, .ki-dlg .ki-anleitung")
     _dialog_schliessen(pg)

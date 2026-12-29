@@ -17,7 +17,7 @@ import (
 	"genut/installer/internal/fehler"
 )
 
-// Grenzen: genUt hat rund 1000 Dateien und 20 MB; mehr als das Vielfache ist kein genUt.
+// Grenzen: genUt hat rund 1000 Dateien und 20 MB, mit Python, Node.js und Paketen 6000 und 410 MB.
 var (
 	MaxDateien = 20000
 	MaxBytes   = int64(500 << 20)
@@ -64,6 +64,11 @@ func Entpacken(ctx context.Context, datei, ziel string, melden func(prozent int)
 		return fehler.Neu("E_ZIP", err)
 	}
 	defer z.Close()
+	return Auspacken(ctx, &z.Reader, ziel, melden)
+}
+
+// Auspacken wie Entpacken, aus einem schon geöffneten Zip (dem des Komplett-Installers).
+func Auspacken(ctx context.Context, z *zip.Reader, ziel string, melden func(prozent int)) error {
 	if len(z.File) == 0 || len(z.File) > MaxDateien {
 		return fehler.Neu("E_ZIP", fmt.Errorf("%d Einträge", len(z.File)))
 	}

@@ -1,7 +1,7 @@
 """Einstellungs-Register (Feature 010, research R1): Werte prüfen, ändern (alles oder nichts), Sichtbarkeit, Standards."""
 import pytest
 
-from genut import config, einstellungen, funktionen, vorgang
+from genut import config, einstellungen, funktionen, sprache, vorgang
 from genut.einstellungen import EinstellungFehler, Konflikt
 
 VORLAGE = """\
@@ -33,7 +33,8 @@ GUELTIG = {
     "standards.max_korrekturrunden": 5,
     "standards.farbschema": "wald",
     "app.rolle": "unterrichten",
-    "funktionen.lernplan": False,
+    "app.sprache": "en",
+    "funktionen.lernplan": False, "funktionen.wiederholung": False, "funktionen.arbeitsblatt": False,
     "funktionen.austausch": False,
     "funktionen.pruefung": False,
     "vorgaenge.geduld": "doppelt",
@@ -58,6 +59,7 @@ def cfg(tmp_path, monkeypatch):
 @pytest.fixture
 def privat(monkeypatch):
     monkeypatch.setattr(vorgang, "ausgabe", lambda: "privat")
+    monkeypatch.setattr(sprache, "ENGLISCH_FERTIG", True)   # sonst fehlt „Sprache“ (Feature 017, R4)
 
 
 def test_register_und_testwerte_decken_sich(privat):
@@ -121,7 +123,7 @@ def test_wahlwerte_und_pruefung_drei_zustaende():
 
 
 def test_auswahl_nicht_leer_nur_bekannte(cfg):
-    with pytest.raises(EinstellungFehler, match="Mindestens eine KI muss im Schalter bleiben."):
+    with pytest.raises(EinstellungFehler, match="Mindestens eine KI muss in der KI-Auswahl bleiben."):
         einstellungen.pruefen("modell.auswahl", [])
     with pytest.raises(EinstellungFehler):
         einstellungen.pruefen("modell.auswahl", ["claude_code", "unbekannt"])
@@ -303,7 +305,7 @@ def test_patch_aendert_und_meldet_port_neustart(client, cfg):
 @pytest.mark.parametrize("patch,status,text", [
     ({"gibt.es.nicht": 1}, 400, "Diese Einstellung gibt es nicht: gibt.es.nicht"),
     ({"standards.quiz_pro_thema": 11}, 400, "Quizfragen je Thema: erlaubt sind 0 bis 10."),
-    ({"modell.auswahl": []}, 400, "Mindestens eine KI muss im Schalter bleiben."),
+    ({"modell.auswahl": []}, 400, "Mindestens eine KI muss in der KI-Auswahl bleiben."),
     ({}, 400, "1 bis 20"),
 ])
 def test_patch_fehlertabelle(client, cfg, patch, status, text):

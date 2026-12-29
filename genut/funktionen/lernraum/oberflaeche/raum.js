@@ -1,7 +1,7 @@
 // Raumseite für Schüler (specs/016-lernraum/contracts/raum.md). Fragt regelmäßig ab (R6), hält nichts außer dem Browser.
 // Fremdes (Namen, Titel) kommt nur über textContent in die Seite. Einzige Ausnahme: die Fragen, die der Laptop aus
 // Markdown und TeX fertig rendert (genut/funktionen/lernraum/fragen.py, HTML darin ist schon Text).
-import { T } from './texte.js';
+import { LOKAL, SPRACHE, T } from './texte.js';
 
 const TAKT = 2000, TAKT_VERBORGEN = 10000, TAKT_HOECHSTENS = 15000, VERMUTLICH_ENDE = 60000, STAND_HOECHSTENS = 200000,
   NACHRICHTEN = 300, ZEICHEN = 500;
@@ -51,6 +51,7 @@ let wecker = null, fragt = false, fehlschlaege = 0, wegSeit = 0;
 
 try { ich = JSON.parse(lies(RAUM)); } catch (e) { ich = null; }
 
+document.documentElement.lang = SPRACHE;
 document.querySelectorAll('[data-t]').forEach((e) => { e.textContent = T[e.dataset.t]; });
 
 function zeigen(name) {
@@ -336,7 +337,7 @@ $('zuFragen').addEventListener('click', () => { blattZu(); $('fragen').scrollInt
 
 /* ---------------- Chat ----------------
    Alles Fremde nur als Text. Ob eine Nachricht von der Lehrperson ist, sagt nur `von`, nie der Name (FR-023). */
-const uhrzeit = (s) => new Date(s * 1000).toLocaleTimeString('de-AT', { hour: '2-digit', minute: '2-digit' });
+const uhrzeit = (s) => new Date(s * 1000).toLocaleTimeString(LOKAL, { hour: '2-digit', minute: '2-digit' });
 
 function nachricht(n) {
   const li = el('li', n.von === 'lehrperson' ? 'von-lehrperson' : n.von === ich.id ? 'von-mir' : '');

@@ -77,7 +77,7 @@
       setTimeout(() => { if (alt) e.replaceChildren(...alt); e.classList.remove('roll', 'zeilen', 'da'); e.style.removeProperty('--i'); }, 1500 + i * 70);
     };
     const auge = new IntersectionObserver((es) => es.filter((x) => x.isIntersecting).forEach((x, i) => zeigen(x.target, Math.min(i, 7))), { rootMargin: '0px 0px -8% 0px' });
-    const unten = $$('.abschnitt h2,.rand,.paare>div,.ablauf li,.faecher p,.system,.liste li,.fragen .frage,.stapel tbody tr,.abschnitt .mehr,.vermerk').filter((e) => e.getBoundingClientRect().top > innerHeight);
+    const unten = $$('.abschnitt h2,.rand,.paare>div,.ablauf li,.kreis li,.faecher p,.system,.liste li,.fragen .frage,.stapel tbody tr,.abschnitt .mehr,.vermerk').filter((e) => e.getBoundingClientRect().top > innerHeight);
     for (const e of unten) { wartet.add(e); e.classList.add('roll'); auge.observe(e); }
     const alles = () => [...wartet].forEach((e) => zeigen(e, 0));
     addEventListener('beforeprint', alles);

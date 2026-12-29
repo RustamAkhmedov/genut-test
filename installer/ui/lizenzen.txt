@@ -1,6 +1,9 @@
 genUt-Installer
 https://github.com/RustamAkhmedov/genut-test
 
+Die Komplett-Fassung enthält außerdem Python, Node.js und Python-Pakete. Ihre Lizenzen liegen nach dem Installieren im
+genUt-Ordner: .venv/LIZENZEN.txt, .werkzeuge/node/LICENSE und node/paket/LIZENZEN.txt.
+
 MIT License
 
 Copyright (c) 2026 Rustam Akhmedov

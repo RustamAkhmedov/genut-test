@@ -134,7 +134,7 @@ class Projekt:
     def inhalt(self) -> Dokument:
         if not self.inhalt_pfad.exists():
             m = self.meta()
-            return Dokument(projekt=ProjektKopf(titel=m.name, fach=m.fach))
+            return Dokument(projekt=ProjektKopf(titel=m.name, fach=m.fach, sprache=m.einstellungen.sprache))
         return Dokument.model_validate_json(self.inhalt_pfad.read_text(encoding="utf-8"))
 
     def _in_den_verlauf(self) -> None:

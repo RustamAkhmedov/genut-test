@@ -2,7 +2,7 @@
 
 Thema: aus Mitschriften werden Lernseiten. Zielgruppe: Schüler. Hauptaufgabe: den nächsten Schritt sofort sehen.
 Referenz: die eigene Website (Linien statt Schatten, große Serifenschrift, Festbreite für Bedienung), aber ruhiger:
-keine Schlaufen, kein Auftritt beim Scrollen, und **runde Formen statt eckiger** (Rustam, 2026-12-22). Die Lernseiten behalten ihr eigenes Aussehen („warm & ruhig“, `seite.css`). **Die Farben der Website gelten hier nicht**, die App behält ihre Farbschemata.
+keine Schlaufen im Hintergrund, kein Karopapier, kein Auftritt beim Scrollen, und **runde Formen statt eckiger** (Rustam, 2026-12-22). Die Lernseiten behalten ihr eigenes Aussehen („warm & ruhig“, `seite.css`). **Die Farben der Website gelten hier nicht**, die App behält ihre Farbschemata.
 Hingucker (genau einer): die Schrittleiste, eine durchgehende Linie, die sich bis zum aktuellen Schritt mit der Akzentfarbe füllt.
 Textton: du, kurz, konkret. „Kontrolliere den Text.“ „Als Nächstes: Fotos hochladen“
 
@@ -20,6 +20,7 @@ Textton: du, kurz, konkret. „Kontrolliere den Text.“ „Als Nächstes: Fotos
 ## Aufbau
 
 - Zusammengehöriges liegt in einem gemeinsamen Feld (`.block`, Fläche `--flaeche`), Karten und Eingaben darin heller. Höchstens zwei Ebenen
-- Kopfzeile: drei Felder (angepinnte KIs, weitere Anbieter, Menü mit aktueller Seite). Reicht der Platz nicht, stehen die KIs in einer zweiten Zeile
+- Kopfzeile: ein Knopf für die KI-Auswahl (Name und Zustand, dahinter ein Feld mit allen KIs) und das Menü mit der aktuellen Seite. Ab 900 px immer einzeilig
+- Textmarker (`--marker`) nur am Titel des aktuellen Schritts, Handzeichnungen (`ui/zeichnungen.js`) nur auf leeren Ansichten: runder Strich, zwei Stärken, Akzent sparsam, ohne Text
 - Jeder Schritt beginnt gleich: links Titel und ein Satz, rechts die Knöpfe; der wichtigste steht immer ganz rechts
 - Projektkarte: Fach, Name, was drin ist, vier Striche für den Stand, darunter der nächste Schritt

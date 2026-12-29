@@ -37,15 +37,16 @@ from ...modelle.base import ModellFehler
 from ...modelle.lauf import Abgebrochen, Lauf, mit_lauf
 from ...modelle.openai_kompatibel import OpenAIKompatibel
 from .fehler import Fehler  # noqa: F401  (gemeinsame Ausnahme der Modul-Logik)
+from ...sprache import roh, tx
 
 PUNKT_LIMIT_S = 120.0   # s je Prüfpunkt
 CLI_LIMIT_S = 300.0     # s je Prüfpunkt bei Abo-Programmen (sie brauchen länger)
 VERFALL_S = 600.0       # s nach dem Ende, dann ist der Auftrag weg
 
-GRUND_BILD = ("Dieses Modell kann keine Bilder lesen. genUt braucht das, um deine Fotos abzuschreiben. "
-              "Wähle ein anderes Modell.")
-GRUND_JSON = "Dieses Modell liefert die Inhalte nicht im nötigen Format. Wähle ein anderes Modell."
-GRUND_ZEIT = "Das Modell hat zu lange gebraucht. Wähle ein anderes Modell."
+GRUND_BILD = (tx("Dieses Modell kann keine Bilder lesen. genUt braucht das, um deine Fotos abzuschreiben. "
+                 "Wähle ein anderes Modell."))
+GRUND_JSON = tx("Dieses Modell liefert die Inhalte nicht im nötigen Format. Wähle ein anderes Modell.")
+GRUND_ZEIT = tx("Das Modell hat zu lange gebraucht. Wähle ein anderes Modell.")
 
 PROMPT_TEXT = "Antworte nur mit dem Wort OK."
 PROMPT_BILD = "Welche Zahl steht auf dem Bild? Antworte nur mit der Zahl."
@@ -208,7 +209,7 @@ def starten(vorlage: str, url: str, modell: str, schluessel: str | None, ziel: s
     with _sperre:
         _aufraeumen()
         if any(t.zustand == "laeuft" for t in _tests.values()):
-            raise Fehler(409, "Es läuft schon ein Verbindungstest")
+            raise Fehler(409, tx("Es läuft schon ein Verbindungstest"))
         kennung = "at-" + secrets.token_hex(8)
         t = _Test(id=kennung, vorlage=v.kennung, url=url.rstrip("/"), modell=modell, schluessel=neu, ziel=ziel,
                   vorschlag_name=f"{anbieter} {modell}", anbieter=anbieter, test_schluessel=benutzt)
@@ -232,7 +233,7 @@ def starten_cli(vorlage: str, modell: str, ziel: str | None = None) -> str:
     with _sperre:
         _aufraeumen()
         if any(t.zustand == "laeuft" for t in _tests.values()):
-            raise Fehler(409, "Es läuft schon ein Verbindungstest")
+            raise Fehler(409, tx("Es läuft schon ein Verbindungstest"))
         kennung = "at-" + secrets.token_hex(8)
         t = _Test(id=kennung, vorlage=v.kennung, url="", modell=modell, schluessel=None, ziel=ziel,
                   vorschlag_name=f"{anbieter} {modell}".strip(), anbieter=anbieter, art="cli",
@@ -322,7 +323,7 @@ def _pruefe_programm(adapter: cli_programm.CliProgramm) -> None:
         adapter.vorab()
     except ModellFehler as e:
         if e.art is None:   # genuts eigener Text zur Abschottung (nennt nie einen Pfad oder einen Schlüssel)
-            raise _PunktFehler(str(e)[:400]) from None
+            raise _PunktFehler(roh(e)) from None
         raise
 
 
@@ -380,7 +381,7 @@ def _titel(t: _Test, exc: BaseException) -> str:
 def _pruefe_text(adapter: OpenAIKompatibel) -> None:
     antwort = adapter.text(PROMPT_TEXT, [])
     if "ok" not in antwort.lower():
-        raise ModellFehler("Antwort ohne OK", art="antwort_ungueltig")
+        raise ModellFehler(tx("Antwort ohne OK"), art="antwort_ungueltig")
 
 
 def _pruefe_bild(adapter: OpenAIKompatibel) -> None:

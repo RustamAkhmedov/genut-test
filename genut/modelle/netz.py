@@ -16,6 +16,7 @@ from typing import Any
 import httpx
 
 from . import lauf
+from ..sprache import tx
 
 PRUEF_ABSTAND = 0.5
 
@@ -71,7 +72,7 @@ async def _anfrage(methode: str, url: str, timeout: float, kw: dict[str, Any]) -
                 except BaseException:   # CancelledError oder ein Fehler, der gleichzeitig kam: Abbruch zählt
                     pass
                 raise
-            l.lebenszeichen(f"wartet auf Antwort von {host}")
+            l.lebenszeichen(tx("wartet auf Antwort von {host}", host=host))
 
 
 def _ausfuehren(methode: str, url: str, timeout: float, kw: dict[str, Any]) -> httpx.Response:

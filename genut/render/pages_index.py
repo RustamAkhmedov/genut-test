@@ -6,6 +6,7 @@ from pathlib import Path
 
 from .. import faecher, farbschemata
 from ..config import laden
+from ..sprache import aktuell, t, uebersetzt
 
 ASSETS = Path(__file__).resolve().parent / "assets"
 
@@ -13,7 +14,7 @@ ASSETS = Path(__file__).resolve().parent / "assets"
 def _fachname(key: str) -> str:
     """Name aus dem Katalog oder den eigenen Fächern; ohne (bekanntes) Fach „Lernseite“."""
     key = faecher.ALTE_FAECHER.get(key, key)
-    return faecher.fach(key).name if faecher.gibt_es(key) else "Lernseite"
+    return uebersetzt(faecher.fach(key).name) if faecher.gibt_es(key) else t("Lernseite")
 
 
 def index_html(seiten: list[dict]) -> str:
@@ -29,14 +30,14 @@ def index_html(seiten: list[dict]) -> str:
         kacheln.append(
             f'<a class="tile" href="{e(s["slug"])}/"><span class="tile-b"><b>{e(s.get("titel", s["slug"]))}</b>'
             f'<span>{e(_fachname(s.get("fach", "")))}'
-            f'{" · " + e(s["untertitel"]) if s.get("untertitel") else ""} · aktualisiert {e(datum)}</span></span></a>')
-    liste = "\n".join(kacheln) or '<p class="leer">Noch keine Seiten.</p>'
+            f'{" · " + e(s["untertitel"]) if s.get("untertitel") else ""} · {e(t("aktualisiert {datum}", datum=datum))}</span></span></a>')
+    liste = "\n".join(kacheln) or f'<p class="leer">{t("Noch keine Seiten.")}</p>'
     return f"""<!doctype html>
-<html lang="de" data-schema="{html.escape(schema)}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Lernseiten</title><style>{css}</style></head>
+<html lang="{"en" if aktuell() == "en" else "de"}" data-schema="{html.escape(schema)}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{t("Lernseiten")}</title><style>{css}</style></head>
 <body style="padding-bottom:40px"><main>
-<div class="hero"><div class="eyebrow">Übersicht</div><h1>Lernseiten</h1>
-<p class="lead">Aus Heftfotos gebaut – zum Lernen am Handy oder Laptop.</p></div>
+<div class="hero"><div class="eyebrow">{t("Übersicht")}</div><h1>{t("Lernseiten")}</h1>
+<p class="lead">{t("Aus Heftfotos gebaut – zum Lernen am Handy oder Laptop.")}</p></div>
 <div class="tiles">{liste}</div>
 </main></body></html>
 """

@@ -23,6 +23,12 @@ def befehle(subparsers) -> None:
     _befehle_eintragen(subparsers)
 
 
+def beenden() -> None:
+    from . import einrichten
+
+    einrichten.beenden()
+
+
 def einhaengen(app) -> None:
     from . import daten, erkennung
     from .routen import router

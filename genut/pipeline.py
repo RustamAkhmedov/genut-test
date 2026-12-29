@@ -20,11 +20,13 @@ from .modelle.base import Modell, ModellFehler, waehlen
 from .patch import ersetzen, finden, patch_anwenden, patch_fehler
 from .projekt import Projekt, atomar_schreiben
 from .pruefer import elemente, pruefe
+from .render.nachweis import belegt
 from .render.renderer import rendern, vorlagen_stand
 from .schema import (Aufgabe, Dokument, FotoEintrag, Karte, Korrektur, NeuAufgabe, NeuBlock, NeuFrage,
                      NeuKarte, Patch, ki_schema)
 
 from . import faecher
+from .sprache import roh, tx, von_projekt
 
 Log = Callable[..., None]
 
@@ -36,9 +38,20 @@ def prompt_laden(name: str, **werte) -> str:
     return text
 
 
-NICHTS_UEBRIG = ("Bei allen kontrollierten Fotos ist „Nur Markiertes“ an, aber alle Markierungen sind abgewählt – "
-                 "daraus würde nichts entstehen. Schalte „Nur Markiertes“ aus oder wähle die Abschnitte mit den "
-                 "Markierungen in der Themenauswahl wieder an.")
+def sprache_regel(code: str | None, fach: str) -> str:
+    """Letzter Abschnitt jedes Auftrags: die Ausgabesprache. Auf Deutsch leer, so bleiben die deutschen Aufträge Zeichen für
+    Zeichen gleich (017 R6). Die Anweisungen selbst sind immer deutsch."""
+    if von_projekt(code) == "de":
+        return ""
+    regel = prompt_laden("sprache_en").strip()
+    if faecher.fach(fach).profil == "sprachen":
+        regel += "\n" + prompt_laden("sprache_en_sprachfach").strip()
+    return "\n\n" + regel
+
+
+NICHTS_UEBRIG = (tx("Bei allen kontrollierten Fotos ist „Nur Markiertes“ an, aber alle Markierungen sind abgewählt – "
+                    "daraus würde nichts entstehen. Schalte „Nur Markiertes“ aus oder wähle die Abschnitte mit den "
+                    "Markierungen in der Themenauswahl wieder an."))
 ERGAENZEN_AUSNAHME = ("Ausnahme zu „Nur Markiertes“: Verlangt der Schüler oben ausdrücklich etwas, das in einem "
                       "Transkript mit `nur_markiert=\"ja\"` nur außerhalb der Markierungen steht, darfst du es von dort "
                       "übernehmen (`quelle: \"foto\"`).")
@@ -94,7 +107,7 @@ def fotos_hinzufuegen(p: Projekt, dateien: list[tuple[str, bytes]]) -> list[Foto
             try:
                 e = einlesen(name, daten)
             except EinleseFehler as ex:
-                raise ValueError(f"{name}: {ex}") from ex
+                raise ValueError(tx("{name}: {grund}", name=name, grund=roh(ex))) from ex
             if e.md.strip():
                 nr += 1
                 (p.fotos / "original").mkdir(parents=True, exist_ok=True)
@@ -113,8 +126,8 @@ def fotos_hinzufuegen(p: Projekt, dateien: list[tuple[str, bytes]]) -> list[Foto
                 neu.append(eintrag)
             continue
         if endung not in bildmod.ENDUNGEN:
-            raise ValueError(f"Dateityp {endung or '?'} wird nicht unterstützt ({name}). Möglich: Fotos (jpg, png, "
-                             f"heic, webp) und Dateien (pdf, docx, pptx, html, md, txt)")
+            raise ValueError(tx("Dateityp {endung} wird nicht unterstützt ({name}). Möglich: Fotos (jpg, png, heic, "
+                                "webp) und Dateien (pdf, docx, pptx, html, md, txt)", endung=endung or '?', name=name))
         nr += 1
         orig = p.fotos / "original" / f"{nr:03d}{endung}"
         orig.parent.mkdir(parents=True, exist_ok=True)
@@ -124,7 +137,7 @@ def fotos_hinzufuegen(p: Projekt, dateien: list[tuple[str, bytes]]) -> list[Foto
             bildmod.vorbereiten(orig, ziel)
         except Exception as e:
             orig.unlink(missing_ok=True)
-            raise ValueError(f"„{name}“ lässt sich nicht als Bild öffnen. Vielleicht ist die Datei beschädigt.") from e
+            raise ValueError(tx("„{name}“ lässt sich nicht als Bild öffnen. Vielleicht ist die Datei beschädigt.", name=name)) from e
         eintrag = FotoEintrag(datei=ziel.name, original=name)
         meta.fotos.append(eintrag)
         neu.append(eintrag)
@@ -293,7 +306,7 @@ class Pipeline:
             self.log(f"{schritt}: Antwort ungültig ({fehler[:200]}) – neuer Versuch" if versuch == 1 else
                      f"{schritt}: Antwort wieder ungültig")
             if versuch == 1:
-                self._detail("Antwort unvollständig, neuer Versuch", "warnung")
+                self._detail(tx("Antwort unvollständig, neuer Versuch"), "warnung")
             p = (prompt + "\n\n## Deine letzte Antwort war ungültig\n\n" + fehler[:4000] +
                  "\n\nGib eine vollständige, korrigierte Antwort nach dem Schema.")
         raise ModellFehler(f"{schritt}: keine gültige Antwort nach 2 Versuchen: {fehler[:500]}")
@@ -370,7 +383,7 @@ class Pipeline:
         meta = self.p.meta()
         neue = [f for f in meta.fotos if f.status == "kontrolliert" or (neu and f.status == "verarbeitet")]
         if not neue:
-            raise ValueError("Keine kontrollierten Fotos oder Dateien zum Verarbeiten")
+            raise ValueError(tx("Keine kontrollierten Fotos oder Dateien zum Verarbeiten"))
         if all(self._zustand(f) == "nichts" for f in neue):   # nichts geändert, kein KI-Aufruf (FR-019)
             raise ValueError(NICHTS_UEBRIG)
         if neu:
@@ -385,9 +398,9 @@ class Pipeline:
         meta = self.p.meta()
         quellen = [f for f in meta.fotos if f.status in ("verarbeitet", "kontrolliert")]
         if not quellen:
-            raise ValueError("Es gibt noch keine verarbeiteten Fotos oder Dateien")
+            raise ValueError(tx("Es gibt noch keine verarbeiteten Fotos oder Dateien"))
         if not hinweis.strip():
-            raise ValueError("Bitte beschreiben, was fehlt")
+            raise ValueError(tx("Bitte beschreiben, was fehlt"))
         zustaende = [self._zustand(f) for f in quellen]
         quellen = [f for f, z in zip(quellen, zustaende) if z != "nichts"]
         if not quellen:
@@ -409,7 +422,8 @@ class Pipeline:
             bestand=self._bestand(doc), probeaufgaben_pro_thema=e.probeaufgaben_pro_thema,
             quiz_pro_thema=e.quiz_pro_thema, zusatz=zusatz,
             beispiel=beispiel_text(faecher.profil_von(meta.fach)) if getattr(self.modell, "beispiele", False) else "",
-            karten="auto" if e.karten == "auto" else f"{e.karten} je Thema", erklaerstil=e.erklaerstil)
+            karten="auto" if e.karten == "auto" else f"{e.karten} je Thema", erklaerstil=e.erklaerstil,
+            sprache_regel=sprache_regel(doc.projekt.sprache, meta.fach))
 
     def _anreichern(self, eintraege, zusatz: str, titel: str) -> dict:
         meta = self.p.meta()
@@ -449,7 +463,7 @@ class Pipeline:
         themen = {t.id: t for t in doc.themen}
         text = "; ".join(f"{themen[tid].titel}: {', '.join(z)}" for tid, z in fehlt.items())
         self.log(f"Es fehlen noch Inhalte, fordere einmal nach ({text[:300]})")
-        self._detail("Fehlende Inhalte nachfordern")
+        self._detail(tx("Fehlende Inhalte nachfordern"))
         zeilen = []
         for tid, z in fehlt.items():
             zeilen.append(f"- Thema `{tid}` ({themen[tid].titel}): es fehlen {', '.join(z)}")
@@ -469,7 +483,7 @@ class Pipeline:
                                   Patch, mit_graph, extra=lambda pt: patch_fehler(doc, pt))
         except ModellFehler as ex:
             self.log(f"Nachfordern fehlgeschlagen, die Seite bleibt ohne die fehlenden Inhalte: {ex}")
-            self._detail("Nachfordern fehlgeschlagen, die Seite bleibt ohne diese Inhalte", "warnung")
+            self._detail(tx("Nachfordern fehlgeschlagen, die Seite bleibt ohne diese Inhalte"), "warnung")
             return set()
         if patch.neue_themen:   # nicht verlangt: neue Themen samt ihren Elementen verwerfen
             refs = {t.ref for t in patch.neue_themen}
@@ -498,12 +512,12 @@ class Pipeline:
             runde += 1
             lauf.aktuell().pruefen()
             self.log(f"Korrekturrunde {runde}: {len(fehlerhaft)} Element(e)")
-            self._detail(f"Korrekturrunde {runde}: {len(fehlerhaft)} Elemente")
+            self._detail(tx("Korrekturrunde {runde}: {anzahl} Elemente", runde=runde, anzahl=len(fehlerhaft)))
             try:
                 k = self._korrektur(doc, fehlerhaft)
             except ModellFehler as e:
                 self.log(f"Korrektur fehlgeschlagen: {e}")
-                self._detail("Korrektur fehlgeschlagen", "warnung")
+                self._detail(tx("Korrektur fehlgeschlagen"), "warnung")
                 break
             ersetzt = set()
             for liste, feld in ((k.bloecke, "block"), (k.aufgaben, "aufgabe"), (k.karten, "karte"), (k.fragen, "frage")):
@@ -525,7 +539,7 @@ class Pipeline:
         zaehl: dict[str, int] = {}
         for pr in ergebnis.values():
             zaehl[pr.status] = zaehl.get(pr.status, 0) + 1
-        return {"status": zaehl, "runden": runde}
+        return {"status": zaehl, "belegt": belegt(doc, ergebnis), "runden": runde}
 
     def _pruef_log(self, ergebnis):
         for i, pr in sorted(ergebnis.items()):
@@ -543,7 +557,8 @@ class Pipeline:
                          "\n\nMeldungen:\n" + "\n".join(f"- {m}" for m in el.pruefung.meldungen) +
                          f"\n\nAktuell:\n```json\n{js}\n```")
         meta = self.p.meta()
-        prompt = prompt_laden("korrigieren", **fach_werte(meta.fach), fehler="\n\n".join(teile))
+        prompt = prompt_laden("korrigieren", **fach_werte(meta.fach), fehler="\n\n".join(teile),
+                              sprache_regel=sprache_regel(doc.projekt.sprache, meta.fach))
         return self._ki_json("korrigieren", prompt, Korrektur, [])
 
     # ---------------------------------------------------------------- Einzelnes Element neu
@@ -551,7 +566,7 @@ class Pipeline:
         doc = self.p.inhalt()
         art, el, _, thema = finden(doc, id_)
         if art == "thema":
-            raise ValueError("Themen können nicht neu generiert werden")
+            raise ValueError(tx("Themen können nicht neu generiert werden"))
         th = thema or {t.id: t for t in doc.themen}.get(getattr(el, "thema_id", ""))
         kontext = f"Thema: {th.titel} – {th.kurz}" if th else "(kein Thema)"
         if th and art == "block":
@@ -561,7 +576,8 @@ class Pipeline:
         self._plan("element_neu")
         self._schritt(0)
         prompt = prompt_laden("block_neu", **fach_werte(meta.fach), element=js,
-                              kontext=kontext, hinweis=hinweis or "(kein besonderer Wunsch – einfach besser machen)")
+                              kontext=kontext, hinweis=hinweis or "(kein besonderer Wunsch – einfach besser machen)",
+                              sprache_regel=sprache_regel(doc.projekt.sprache, meta.fach))
         cls, feld = {"block": (NeuBlock, "block"), "aufgabe": (NeuAufgabe, "aufgabe"), "karte": (NeuKarte, "karte"),
                      "frage": (NeuFrage, "frage")}[art]
         extra = (lambda o: [] if o.block.typ == el.typ else [f"typ muss {el.typ} bleiben"]) if art == "block" else None
@@ -595,7 +611,7 @@ class Pipeline:
         zaehl: dict[str, int] = {}
         for pr in ergebnis.values():
             zaehl[pr.status] = zaehl.get(pr.status, 0) + 1
-        return {"status": zaehl}
+        return {"status": zaehl, "belegt": belegt(doc, ergebnis)}
 
     def bauen(self, doc: Dokument | None = None) -> dict:
         doc = doc or self.p.inhalt()

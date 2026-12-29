@@ -10,6 +10,8 @@ import multiprocessing as mp
 import re
 import threading
 
+from ..sprache import tx
+
 FUNKTIONEN = {
     "sin", "cos", "tan", "asin", "acos", "atan", "sinh", "cosh", "tanh", "exp", "log", "ln",
     "sqrt", "Abs", "floor", "ceiling", "Piecewise", "Min", "Max", "pi", "E",
@@ -32,9 +34,9 @@ def bezeichner_pruefen(text: str, erlaubt: set[str], variablen: set[str] | None 
     variablen=None: jede kurze Variable (a, x, k_1) und griechische Namen sind erlaubt.
     """
     if len(text) > 500:
-        raise Unsicher("Ausdruck länger als 500 Zeichen")
+        raise Unsicher(tx("Ausdruck länger als 500 Zeichen"))
     if _VERBOTEN.search(text):
-        raise Unsicher(f"unzulässige Zeichen in {text!r}")
+        raise Unsicher(tx("unzulässige Zeichen in {text}", text=repr(text)))
     for name in _BEZ.findall(text):
         if name in erlaubt:
             continue
@@ -43,7 +45,7 @@ def bezeichner_pruefen(text: str, erlaubt: set[str], variablen: set[str] | None 
                 continue
         elif name in variablen:
             continue
-        raise Unsicher(f"unbekannter Name {name!r} in {text!r}")
+        raise Unsicher(tx("unbekannter Name {name} in {text}", name=repr(name), text=repr(text)))
 
 
 def parsen(text: str, erlaubt: set[str], variablen: set[str] | None = None):

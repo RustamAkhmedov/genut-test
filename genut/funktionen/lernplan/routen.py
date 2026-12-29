@@ -5,6 +5,7 @@ from __future__ import annotations
 from fastapi import APIRouter, HTTPException
 
 from . import logik
+from ...sprache import roh, tx
 
 router = APIRouter(prefix="/api/lernplaene")
 
@@ -21,7 +22,7 @@ def _zusammenfassung(a: dict, namen: dict[str, str]) -> dict:
 
 
 @router.get("")
-def liste() -> dict:
+def liste():
     out: dict[str, list] = {"aktuell": [], "archiv": []}
     jetzt = logik.heute()
     for plan in logik.alle():
@@ -33,66 +34,66 @@ def liste() -> dict:
 
 
 @router.post("")
-def anlegen(daten: dict) -> dict:
+def anlegen(daten: dict):
     try:
         plan = logik.anlegen(daten)
     except ValueError as e:
-        raise HTTPException(400, str(e))
+        raise HTTPException(400, roh(e))
     return _antwort(plan)
 
 
 @router.get("/{id}")
-def holen(id: str) -> dict:
+def holen(id: str):
     plan = logik.laden(id)
     if plan is None:
-        raise HTTPException(404, "Plan nicht gefunden")
+        raise HTTPException(404, tx("Plan nicht gefunden"))
     return _antwort(plan)
 
 
 @router.patch("/{id}")
-def aendern(id: str, daten: dict) -> dict:
+def aendern(id: str, daten: dict):
     try:
         plan = logik.aendern(id, daten)
     except ValueError as e:
-        raise HTTPException(400, str(e))
+        raise HTTPException(400, roh(e))
     if plan is None:
-        raise HTTPException(404, "Plan nicht gefunden")
+        raise HTTPException(404, tx("Plan nicht gefunden"))
     return _antwort(plan)
 
 
 @router.delete("/{id}")
-def loeschen(id: str) -> dict:
+def loeschen(id: str):
     if not logik.loeschen(id):
-        raise HTTPException(404, "Plan nicht gefunden")
+        raise HTTPException(404, tx("Plan nicht gefunden"))
     return {"ok": True}
 
 
 @router.put("/{id}/erledigt")
-def erledigt(id: str, daten: dict) -> dict:
+def erledigt(id: str, daten: dict):
     plan = logik.laden(id)
     if plan is None:
-        raise HTTPException(404, "Plan nicht gefunden")
+        raise HTTPException(404, tx("Plan nicht gefunden"))
     wert = daten.get("erledigt")
     if not isinstance(wert, bool):
-        raise HTTPException(400, "„erledigt“ muss wahr oder falsch sein.")
+        raise HTTPException(400, tx("„erledigt“ muss wahr oder falsch sein."))
     ziel = {k: v for k, v in daten.items() if k != "erledigt"}
     try:
         plan = logik.erledigt_setzen(plan, ziel, wert)
     except ValueError as e:
-        raise HTTPException(400, str(e))
+        raise HTTPException(400, roh(e))
     logik.speichern(plan)
     return _antwort(plan)
 
 
 @router.post("/{id}/neu_verteilen")
-def neu_verteilen(id: str) -> dict:
+def neu_verteilen(id: str):
     plan = logik.laden(id)
     if plan is None:
-        raise HTTPException(404, "Plan nicht gefunden")
+        raise HTTPException(404, tx("Plan nicht gefunden"))
     lasten = logik.lasten_der_projekte(plan.projekte, plan.ausgenommen)
     try:
         plan = logik.neu_verteilen(plan, lasten, logik.heute())
     except logik.KeinLerntag as e:
-        raise HTTPException(400, str(e))
+        raise HTTPException(400, roh(e))
     logik.speichern(plan)
     return _antwort(plan)

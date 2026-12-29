@@ -24,7 +24,7 @@ if PRIVAT:
 _spec = importlib.util.spec_from_file_location("installer_bauen", WURZEL / "installer" / "bauen.py")
 bauen = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(bauen)
-NAMEN = list(bauen.DATEIEN.values())
+NAMEN = [*bauen.DATEIEN.values(), *bauen.KOMPLETT.values()]
 
 
 # ---------------------------------------------------------------- Pakete (T019)
@@ -122,7 +122,8 @@ def test_version_json(tmp_path, artefakte):
     d = json.loads(ziel.read_text(encoding="utf-8"))
     assert (d["version"], d["datum"]) == ("1.2.3", "2027-02-01") and d["pfad"].startswith("https://github.com/RustamAkhmedov/genut-test/")
     assert {s: e["name"] for s, e in d["dateien"].items()} == bauen.DATEIEN and d["zip"]["name"] == "genut-v1.2.3.zip"
-    for e in [*d["dateien"].values(), d["zip"]]:
+    assert {s: e["name"] for s, e in d["komplett"].items()} == bauen.KOMPLETT
+    for e in [*d["dateien"].values(), *d["komplett"].values(), d["zip"]]:
         assert re.fullmatch("[0-9a-f]{64}", e["sha256"]) and e["bytes"] == (ordner / e["name"]).stat().st_size
     (ordner / NAMEN[2]).write_bytes(b"anders")
     ziel.unlink()
@@ -147,4 +148,4 @@ def test_verfolgte_dateien_des_installers_sind_vollstaendig():
     """`.gitignore` hat schon einmal eine Datei des Mini-Release verschluckt."""
     ignoriert = subprocess.run(["git", "ls-files", "--others", "--ignored", "--exclude-standard", "installer"], cwd=WURZEL,
                                capture_output=True, text=True, check=True).stdout.split()
-    assert not [f for f in ignoriert if "__pycache__" not in f]
+    assert not [f for f in ignoriert if "__pycache__" not in f and not f.endswith("/paket.zip")]   # paket.zip: nur während des Bauens

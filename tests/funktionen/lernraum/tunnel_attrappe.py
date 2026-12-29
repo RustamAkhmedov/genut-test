@@ -2,13 +2,15 @@
 
 Die „Adresse“ ist `http://127.0.0.1:<port>`; endet die Attrappe, ist sie tot wie beim echten Tunnel. Verhalten über
 `GENUT_ATTRAPPE`: `gut` (Standard), `nur_http2`, `nie`, `endet`, `faellt_um` (endet kurz nach dem Verbinden),
-`trennt` (verliert die Verbindung und kommt wieder).
+`trennt` (verliert die Verbindung und kommt wieder), `limit` (Cloudflare lehnt mit 429 ab, zu viele Tunnel aus diesem Netz).
+`GENUT_ATTRAPPE_DATEI`: steht dort etwas, gilt das. So ändern Tests das Verhalten eines laufenden Servers.
 """
 import os
 import socket
 import sys
 import threading
 import time
+from pathlib import Path
 
 
 def sag(text: str) -> None:
@@ -46,6 +48,12 @@ def main() -> None:
     assert arg[0] == "tunnel" and "--no-autoupdate" in arg and "--config" in arg
     art, ziel = arg[arg.index("--protocol") + 1], int(arg[arg.index("--url") + 1].rsplit(":", 1)[1])
     verhalten = os.environ.get("GENUT_ATTRAPPE", "gut")
+    if (datei := os.environ.get("GENUT_ATTRAPPE_DATEI")) and Path(datei).exists():
+        verhalten = Path(datei).read_text(encoding="utf-8").strip()
+    if verhalten == "limit":   # wörtlich von cloudflared 2026.12.2, 2026-12-28
+        sag("Requesting new quick Tunnel on trycloudflare.com...")
+        print("quick tunnel provisioning failed with status 429", file=sys.stderr, flush=True)
+        sys.exit(1)
     if verhalten == "endet":
         sag('failed to request quick Tunnel: Post "https://api.trycloudflare.com/tunnel"')
         sys.exit(1)

@@ -13,6 +13,7 @@ from datetime import datetime, timedelta
 import httpx
 
 from ... import config, hinweise, installation
+from ...sprache import tx
 
 NAME = "aktualisierung"
 TAKT = timedelta(hours=24)
@@ -90,6 +91,6 @@ def stand() -> dict:
 def spaeter(version: str) -> None:
     """„Später“: diese Version nicht mehr melden, die nächste schon."""
     if _teile(version) is None:
-        raise ValueError("Keine Version")
+        raise ValueError(tx("Keine Version"))
     with _sperre:
         hinweise.modul_zustand_setzen(NAME, weggeklickt=version)

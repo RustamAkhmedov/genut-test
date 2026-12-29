@@ -12,6 +12,8 @@ from decimal import Decimal
 from fractions import Fraction
 
 from .sandbox import FUNKTIONEN, Unsicher, bezeichner_pruefen
+from .. import sprache
+from ..sprache import roh, tx
 
 # ---------------------------------------------------------------- Einheiten (Physik)
 
@@ -57,16 +59,17 @@ def check_einheit(ausdruck: str, erwartet: str, toleranz: float = 0.001):
     sa, sb = _si(a), _si(b)
     verh = sympy.simplify(sa / sb)
     if verh.atoms(Quantity) or verh.free_symbols:
-        return False, (f"Einheit passt nicht: {ausdruck} ergibt {sympy.sstr(sa)} (SI), "
-                       f"angegeben {erwartet} = {sympy.sstr(sb)} (SI)")
+        return False, (tx("Einheit passt nicht: {ausdruck} ergibt {ergebnis} (SI), angegeben {erwartet} = {angabe} (SI)",
+                          ausdruck=ausdruck, ergebnis=sympy.sstr(sa), erwartet=erwartet, angabe=sympy.sstr(sb)))
     try:
         r = float(sympy.N(verh))
     except (TypeError, ValueError):
-        return None, f"nicht auswertbar: {sympy.sstr(verh)}"
+        return None, tx("nicht auswertbar: {ausdruck}", ausdruck=sympy.sstr(verh))
     if abs(r - 1) <= max(toleranz, 1e-9):
         return True, ""
-    return False, (f"angegeben {erwartet}, berechnet {sympy.sstr(sympy.N(sa, 6))} (in SI-Basiseinheiten) "
-                   f"für {ausdruck} – Abweichung {abs(r - 1) * 100:.2g} %")
+    return False, (tx("angegeben {erwartet}, berechnet {ergebnis} (in SI-Basiseinheiten) für {ausdruck} – Abweichung "
+                      "{prozent} %",
+                      erwartet=erwartet, ergebnis=sympy.sstr(sympy.N(sa, 6)), ausdruck=ausdruck, prozent=f"{abs(r - 1) * 100:.2g}"))
 
 
 # ---------------------------------------------------------------- Reaktionsgleichungen (Chemie)
@@ -94,7 +97,7 @@ def _formel_atome(f: str) -> Counter:
         rest = m.group(2) if m else teil
         atome, pos = _gruppe(rest, 0)
         if pos != len(rest):
-            raise ValueError(f"Formel nicht lesbar: {f!r} (bei {rest[pos:]!r})")
+            raise ValueError(tx("Formel nicht lesbar: {formel} (bei {stelle})", formel=repr(f), stelle=repr(rest[pos:])))
         for k, v in atome.items():
             gesamt[k] += v * faktor
     return gesamt
@@ -107,7 +110,7 @@ def _gruppe(s: str, i: int) -> tuple[Counter, int]:
         if ch in "([":
             inner, i = _gruppe(s, i + 1)
             if i >= len(s) or s[i] not in ")]":
-                raise ValueError(f"Klammer nicht geschlossen in {s!r}")
+                raise ValueError(tx("Klammer nicht geschlossen in {formel}", formel=repr(s)))
             i += 1
             m = re.match(r"\d+", s[i:])
             n = int(m.group(0)) if m else 1
@@ -119,10 +122,10 @@ def _gruppe(s: str, i: int) -> tuple[Counter, int]:
         else:
             m = re.match(r"([A-Z][a-z]?)(\d*)", s[i:])
             if not m:
-                raise ValueError(f"unerwartetes Zeichen {ch!r} in {s!r}")
+                raise ValueError(tx("unerwartetes Zeichen {zeichen} in {formel}", zeichen=repr(ch), formel=repr(s)))
             el = m.group(1)
             if el not in ELEMENTE:
-                raise ValueError(f"unbekanntes Element {el!r}")
+                raise ValueError(tx("unbekanntes Element {el}", el=repr(el)))
             c[el] += int(m.group(2) or 1)
             i += len(m.group(0))
     return c, i
@@ -166,20 +169,21 @@ def check_reaktion(gleichung: str):
         g = g[4:-1]
     teile = _PFEIL.split(g, maxsplit=1)
     if len(teile) != 2:
-        return False, f"kein Reaktionspfeil (->, <=>) in {gleichung!r}"
+        return False, tx("kein Reaktionspfeil (->, <=>) in {gleichung}", gleichung=repr(gleichung))
     try:
         la, lq = _seite(teile[0])
         ra, rq = _seite(teile[1])
     except ValueError as e:
-        return False, f"Reaktionsgleichung {gleichung!r}: {e}"
+        return False, tx("Reaktionsgleichung {gleichung}: {grund}", gleichung=repr(gleichung), grund=roh(e))
     probleme = []
     for el in sorted(set(la) | set(ra)):
         if la[el] != ra[el]:
-            probleme.append(f"{el}: links {la[el]}, rechts {ra[el]}")
+            probleme.append(tx("{element}: links {links}, rechts {rechts}", element=el, links=la[el], rechts=ra[el]))
     if lq != rq:
-        probleme.append(f"Ladung: links {lq}, rechts {rq}")
+        probleme.append(tx("Ladung: links {links}, rechts {rechts}", links=lq, rechts=rq))
     if probleme:
-        return False, f"Gleichung {gleichung!r} nicht ausgeglichen – " + "; ".join(probleme)
+        return False, tx("Gleichung {gleichung} nicht ausgeglichen – {probleme}",
+                         gleichung=repr(gleichung), probleme="; ".join(probleme))
     return True, ""
 
 
@@ -199,21 +203,22 @@ def check_struktur(smiles: str, summenformel: str, halbstruktur: str | None = No
     try:
         ist = atome(smiles)
     except StrukturFehler as e:
-        return False, str(e)
+        return False, roh(e)
     probleme = []
     for art, formel in (("Summenformel", summenformel), ("Halbstrukturformel", halbstruktur)):
         if not formel:
             continue
-        roh = _ohne_ladung(formel)
-        roh = re.sub(r"[-=#≡–—]", "", roh)  # Bindungsstriche der Kurzschreibweise
+        text = _ohne_ladung(formel)
+        text = re.sub(r"[-=#≡–—]", "", text)  # Bindungsstriche der Kurzschreibweise
         try:
-            soll = _formel_atome(roh)
+            soll = _formel_atome(text)
         except ValueError as e:
-            probleme.append(f"{art} {formel!r}: {e}")
+            probleme.append(tx("{art} {formel}: {grund}", art=art, formel=repr(formel), grund=roh(e)))
             continue
         if soll != ist:
-            diff = "; ".join(f"{el}: {soll[el]} statt {ist[el]}" for el in sorted(set(soll) | set(ist)) if soll[el] != ist[el])
-            probleme.append(f"{art} {formel!r} passt nicht zum SMILES {smiles!r} – {diff}")
+            diff = "; ".join(tx("{element}: {soll} statt {ist}", element=el, soll=soll[el], ist=ist[el]) for el in sorted(set(soll) | set(ist)) if soll[el] != ist[el])
+            probleme.append(tx("{art} {formel} passt nicht zum SMILES {smiles} – {diff}",
+                               art=art, formel=repr(formel), smiles=repr(smiles), diff=diff))
     if probleme:
         return False, " · ".join(probleme)
     return True, ""
@@ -242,7 +247,8 @@ def sql_ausfuehren(schema_sql: str, abfrage: str) -> dict:
         try:
             con.executescript(schema_sql)
         except sqlite3.Error as e:
-            return {"spalten": [], "zeilen": [], "fehler": f"Fehler in den Beispieldaten (schema_sql): {e}"}
+            return {"spalten": [], "zeilen": [], "fehler": tx("Fehler in den Beispieldaten (schema_sql): {grund}",
+                                                              grund=sprache.roh(e))}
         try:
             stmts = [x for x in _sql_anweisungen(abfrage)]
             cur = None
@@ -254,7 +260,7 @@ def sql_ausfuehren(schema_sql: str, abfrage: str) -> dict:
             zeilen = [list(z) for z in cur.fetchmany(MAX_ZEILEN)]
             return {"spalten": spalten, "zeilen": zeilen, "fehler": None}
         except sqlite3.Error as e:
-            return {"spalten": [], "zeilen": [], "fehler": f"Fehler in der Abfrage: {e}"}
+            return {"spalten": [], "zeilen": [], "fehler": tx("Fehler in der Abfrage: {grund}", grund=sprache.roh(e))}
     finally:
         con.close()
 
@@ -305,12 +311,13 @@ def check_sql(schema_sql: str, abfrage: str, erwartet: list[list[str]], reihenfo
     ist = [[_sql_wert(v) for v in z] for z in r["zeilen"]]
     soll = [[str(v) for v in z] for z in erwartet]
     if len(ist) != len(soll):
-        return False, f"Abfrage liefert {len(ist)} Zeilen, erwartet {len(soll)}. Erste Zeilen: {ist[:5]}"
+        return False, tx("Abfrage liefert {ist} Zeilen, erwartet {soll}. Erste Zeilen: {zeilen}", ist=len(ist), soll=len(soll), zeilen=ist[:5])
     if not reihenfolge:
         ist, soll = sorted(ist), sorted(soll)
     for zi, zs in zip(ist, soll):
         if len(zi) != len(zs) or not all(_zelle_gleich(a, b) for a, b in zip(zi, zs)):
-            return False, f"Ergebnis weicht ab: Abfrage liefert {zi}, erwartet {zs} (alle Zeilen: {ist[:8]})"
+            return False, tx("Ergebnis weicht ab: Abfrage liefert {zi}, erwartet {zs} (alle Zeilen: {ist})",
+                             zi=zi, zs=zs, ist=ist[:8])
     return True, ""
 
 
@@ -350,20 +357,20 @@ def check_subnetz(netz: str, erwartet: dict):
     try:
         w = subnetz_werte(netz)
     except ValueError as e:
-        return False, f"{netz!r} ist keine gültige Adresse mit Präfix ({e})"
+        return False, tx("{netz} ist keine gültige Adresse mit Präfix ({grund})", netz=repr(netz), grund=sprache.roh(e))
     probleme = []
     for k, soll in erwartet.items():
         if soll is None:
             continue
         if k not in w:
-            probleme.append(f"{k} gibt es bei IPv{ipaddress.ip_interface(netz).version} nicht")
+            probleme.append(tx("{feld} gibt es bei IPv{version} nicht", feld=k, version=ipaddress.ip_interface(netz).version))
             continue
         ist = w[k]
         ok = (int(soll) == ist) if k in ("hosts", "praefix") else _ip_gleich(str(soll), str(ist))
         if not ok:
-            probleme.append(f"{k}: angegeben {soll}, richtig {ist}")
+            probleme.append(tx("{feld}: angegeben {soll}, richtig {ist}", feld=k, soll=soll, ist=ist))
     if probleme:
-        return False, f"Subnetz {netz}: " + "; ".join(probleme)
+        return False, tx("Subnetz {netz}: {probleme}", netz=netz, probleme="; ".join(probleme))
     return True, ""
 
 
@@ -377,16 +384,17 @@ _BETRAG = re.compile(r"[0-9]{1,12}(?:[.,][0-9]{1,2})?")
 def _betrag(text: str, wo: str) -> Decimal:
     t = str(text).strip()
     if not _BETRAG.fullmatch(t):
-        raise ValueError(f"{wo}: Betrag {t[:30]!r} ist keine Dezimalzahl mit höchstens 2 Nachkommastellen "
-                         "(ohne Tausenderpunkt und ohne Währung, z. B. 1200,00)")
+        raise ValueError(tx("{stelle}: Betrag {betrag} ist keine Dezimalzahl mit höchstens 2 Nachkommastellen (ohne "
+                            "Tausenderpunkt und ohne Währung, z. B. 1200,00)", stelle=wo, betrag=repr(t[:30])))
     b = Decimal(t.replace(",", "."))
     if b <= 0:
-        raise ValueError(f"{wo}: Betrag {t!r} muss größer als 0 sein")
+        raise ValueError(tx("{stelle}: Betrag {betrag} muss größer als 0 sein", stelle=wo, betrag=repr(t)))
     return b
 
 
 def _fmt_betrag(b: Decimal) -> str:
-    return f"{b:,.2f}".replace(",", " ").replace(".", ",").replace(" ", ".")
+    text = f"{b:,.2f}"
+    return text if sprache.aktuell() == "en" else text.replace(",", " ").replace(".", ",").replace(" ", ".")
 
 
 def check_buchung(soll: list[dict], haben: list[dict]):
@@ -396,19 +404,19 @@ def check_buchung(soll: list[dict], haben: list[dict]):
     try:
         for name, posten in seiten.items():
             if not posten:
-                raise ValueError(f"{name}: kein Posten")
+                raise ValueError(tx("{seite}: kein Posten", seite=name))
             summe = Decimal(0)
             for i, p in enumerate(posten, 1):
                 if not str(p.get("konto", "")).strip():
-                    raise ValueError(f"{name}, Posten {i}: Konto fehlt")
-                summe += _betrag(p.get("betrag", ""), f"{name}, Posten {i}")
+                    raise ValueError(tx("{seite}, Posten {nr}: Konto fehlt", seite=name, nr=i))
+                summe += _betrag(p.get("betrag", ""), tx("{seite}, Posten {nr}", seite=name, nr=i))
             summen[name] = summe
     except ValueError as e:
-        return False, str(e)
+        return False, roh(e)
     if summen["Soll"] != summen["Haben"]:
         diff = abs(summen["Soll"] - summen["Haben"])
-        return False, (f"Summe Soll {_fmt_betrag(summen['Soll'])} ≠ Summe Haben {_fmt_betrag(summen['Haben'])} "
-                       f"(Differenz {_fmt_betrag(diff)})")
+        return False, (tx("Summe Soll {soll} ≠ Summe Haben {haben} (Differenz {differenz})",
+                          soll=_fmt_betrag(summen['Soll']), haben=_fmt_betrag(summen['Haben']), differenz=_fmt_betrag(diff)))
     return True, ""
 
 

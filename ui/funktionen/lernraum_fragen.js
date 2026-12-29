@@ -2,6 +2,7 @@
 // Fragen kommen fertig gerendert vom Server (genut/funktionen/lernraum/fragen.py, HTML darin ist schon Text), alles andere
 // geht über textContent.
 import { T } from './lernraum_texte.js';
+import { datum, vergleiche } from '../sprache.js?v=18';
 
 const MAX_FRAGEN = 30;
 let H, el, knopf, raum;   // raum: { laeuft(), auffrischen() } aus lernraum.js
@@ -198,7 +199,7 @@ function auswahlBauen() {
   const los = knopf(T.fragenWaehlen, () => waehlen(wahl.value));
   los.disabled = true;
   H.api('GET', '/projekte').then((alle) => {
-    const mit = alle.filter((p) => p.zahlen?.quiz).sort((a, b) => a.name.localeCompare(b.name, 'de'));
+    const mit = alle.filter((p) => p.zahlen?.quiz).sort((a, b) => vergleiche(a.name, b.name));
     if (!mit.length) return;
     wahl.replaceChildren(...mit.map((p) => { const o = el('option', null, p.name); o.value = p.slug; return o; }));
     wahl.disabled = los.disabled = false;
@@ -292,7 +293,7 @@ async function neueErklaerung(datei, paket, frage) {
 }
 
 /* ---------------- Gespeicherte Auswertungen ---------------- */
-const datumText = (iso) => new Date(`${iso}T12:00`).toLocaleDateString('de-AT', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+const datumText = (iso) => datum(iso, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 
 /** Liste auf der Startseite des Unterrichts; ohne Auswertung bleibt sie leer. */
 export async function fruehere(ort) {

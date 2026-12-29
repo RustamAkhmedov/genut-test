@@ -31,6 +31,7 @@ from pathlib import Path
 from ... import config, installation
 from ...prozess import ohne_fenster
 from ...schutz import KOPFZEILE
+from ...sprache import tx
 from . import browser, meldung, version
 
 OK, PORT_FREMD, STARTET_NICHT, HOST_FALSCH = 0, 2, 3, 4   # Exit-Codes (contracts/cli.md)
@@ -276,7 +277,7 @@ def _tab_oeffnen(url: str) -> None:
     except (webbrowser.Error, OSError):
         offen = False
     if not offen:
-        meldung.zeigen(meldung.TITEL, meldung.KEIN_BROWSER.format(url=url))
+        meldung.zeigen(meldung.TITEL, tx(meldung.KEIN_BROWSER, url=url))
 
 
 def _auf_fenster_warten(proc: subprocess.Popen) -> bool:
@@ -329,7 +330,7 @@ def starten() -> int:
             raise ValueError(f"[server] port = {port}")
     except Exception:  # noqa: BLE001  kaputte config.toml in jeder Form
         _log.exception("config.toml ist nicht lesbar")
-        meldung.zeigen(meldung.TITEL, meldung.STARTET_NICHT.format(log=log_datei()))
+        meldung.zeigen(meldung.TITEL, tx(meldung.STARTET_NICHT, log=log_datei()))
         return STARTET_NICHT
     if host not in ("127.0.0.1", "localhost", "::1"):
         meldung.zeigen(meldung.TITEL, meldung.HOST_NICHT_LOKAL)
@@ -339,7 +340,7 @@ def starten() -> int:
 
     lage = _port_uebernehmen(adresse, port)
     if lage == "fremd":
-        meldung.zeigen(meldung.TITEL, meldung.PORT_BELEGT.format(port=port))
+        meldung.zeigen(meldung.TITEL, tx(meldung.PORT_BELEGT, port=port))
         return PORT_FREMD
     fund = browser.finden()
     if lage == "eigen":
@@ -362,7 +363,7 @@ def starten() -> int:
                 return OK
             zustand.ende.set()
             server.beenden()
-            meldung.zeigen(meldung.TITEL, meldung.STARTET_NICHT.format(log=log_datei()))
+            meldung.zeigen(meldung.TITEL, tx(meldung.STARTET_NICHT, log=log_datei()))
             return STARTET_NICHT
         proc = _fenster_oeffnen(fund, url) if fund else None
         if proc is None:

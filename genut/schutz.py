@@ -11,8 +11,10 @@ from __future__ import annotations
 from fastapi import HTTPException, Request
 from fastapi.responses import JSONResponse
 
+from .sprache import t, tx
+
 KOPFZEILE = "X-Genut"
-ABGELEHNT = "Anfrage abgelehnt: Sie kommt nicht aus der genUt-Oberfläche"
+ABGELEHNT = tx("Anfrage abgelehnt: Sie kommt nicht aus der genUt-Oberfläche")
 _HOSTS = ("127.0.0.1", "localhost", "[::1]")
 _LESEND = ("GET", "HEAD", "OPTIONS")
 
@@ -55,6 +57,6 @@ class NurEigeneOberflaeche:
         if scope["type"] == "http":
             request = Request(scope)
             if not (_eigener_host(request) if scope["method"] in _LESEND else _darf_schreiben(request)):
-                await JSONResponse({"detail": ABGELEHNT}, status_code=403)(scope, receive, send)
+                await JSONResponse({"detail": t(ABGELEHNT)}, status_code=403)(scope, receive, send)
                 return
         await self.app(scope, receive, send)

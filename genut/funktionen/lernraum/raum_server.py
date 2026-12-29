@@ -15,6 +15,7 @@ import uvicorn
 
 from .raum_app import raum_app
 from .zustand import Raum
+from ...sprache import tx
 
 _PRIVAT = [ipaddress.ip_network(n) for n in ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16")]
 FADEN = "lernraum"
@@ -30,15 +31,18 @@ class KeinWlan(Exception):
     """Der Laptop hat gerade keine private IPv4-Adresse."""
 
 
-def _eigene_adressen() -> list[str]:
-    """Zuerst die Adresse, über die der Rechner ins Netz geht (connect bei UDP schickt nichts), dann alle anderen."""
-    adressen = []
+def netz_adresse() -> str | None:
+    """Die Adresse, über die der Rechner ins Netz geht (connect bei UDP schickt nichts); `None`: gerade kein Netz."""
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
         try:
             s.connect(("192.0.2.1", 9))
-            adressen.append(s.getsockname()[0])
+            return s.getsockname()[0]
         except OSError:
-            pass
+            return None
+
+
+def _eigene_adressen() -> list[str]:
+    adressen = [a] if (a := netz_adresse()) else []
     try:
         adressen += [a[4][0] for a in socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET)]
     except OSError:
@@ -87,7 +91,7 @@ class RaumServer:
         while not self.uvicorn.started:
             if not self.faden.is_alive() or time.monotonic() > ende:
                 self.beenden()
-                raise OSError("Der Raum startet nicht")
+                raise OSError(tx("Der Raum startet nicht"))
             time.sleep(0.02)
 
     def beenden(self) -> None:

@@ -12,13 +12,14 @@ import subprocess
 import sys
 
 from ...prozess import ohne_fenster
+from ...sprache import t, tx
 
 TITEL = "genUt"
-PORT_BELEGT = ("genUt kann nicht starten: Port {port} wird von einem anderen Programm benutzt. Schließe es oder ändere "
-               "den Port in config.toml.")
-STARTET_NICHT = "genUt kann nicht starten. Details: {log}"
-HOST_NICHT_LOKAL = "genUt kann nicht starten: In config.toml muss bei [server] host = \"127.0.0.1\" stehen."
-KEIN_BROWSER = "genUt läuft, aber es ließ sich kein Browser öffnen. Öffne diese Adresse selbst: {url}"
+PORT_BELEGT = (tx("genUt kann nicht starten: Port {port} wird von einem anderen Programm benutzt. Schließe es oder ändere "
+                  "den Port in config.toml."))
+STARTET_NICHT = tx("genUt kann nicht starten. Details: {log}")
+HOST_NICHT_LOKAL = tx("genUt kann nicht starten: In config.toml muss bei [server] host = \"127.0.0.1\" stehen.")
+KEIN_BROWSER = tx("genUt läuft, aber es ließ sich kein Browser öffnen. Öffne diese Adresse selbst: {url}")
 
 _log = logging.getLogger("genut.fenster")
 _system = sys.platform
@@ -28,6 +29,7 @@ _run = subprocess.run
 def zeigen(titel: str, text: str) -> None:
     """Zeigt eine Meldung (und schreibt sie ins Log). Scheitert die Anzeige, bleibt das Log; es wirft nie."""
     _log.error("%s: %s", titel, text)
+    text = t(text)
     try:
         if ziel := os.environ.get("GENUT_MELDUNG_DATEI"):   # Tests
             with open(ziel, "a", encoding="utf-8") as f:

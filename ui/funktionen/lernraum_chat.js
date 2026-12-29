@@ -1,6 +1,7 @@
 // Klassenchat auf der Seite der Lehrperson (Feature 016): schreiben, löschen, pausieren. Stummschalten steht bei den Teilnehmern.
 // Nachrichten und Namen sind fremd: nur textContent. Von der Lehrperson ist nur, was der Server so kennzeichnet (FR-023).
 import { T } from './lernraum_texte.js';
+import { zeit } from '../sprache.js?v=18';
 
 const NACHRICHTEN = 300, ZEICHEN = 500;
 let H, el, knopf, raum;       // raum: { auffrischen() } aus lernraum.js
@@ -64,7 +65,7 @@ function zeile(n) {
   li.dataset.id = n.id;
   if (lehrperson) li.className = 'von-lehrperson';
   kopf.append(el('strong', lehrperson ? 'chip' : null, ''),
-    el('time', null, new Date(n.zeit * 1000).toLocaleTimeString('de-AT', { hour: '2-digit', minute: '2-digit' })));
+    el('time', null, zeit(n.zeit * 1000)));
   const weg = knopf(T.nachrichtLoeschen, async () => { await H.api('DELETE', `/lernraum/chat/${n.id}`); await raum.auffrischen(); }, 'klein leise gefahr');
   const text = el('div', 'lr-name');
   text.append(kopf, el('p', 'lr-nachricht', n.text));

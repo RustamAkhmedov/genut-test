@@ -1,7 +1,7 @@
 """Attrappen für ganze Läufe von `setup.sh` (Feature 015 T003/T006): nichts wird installiert, nichts geht ins Netz.
 
 `Lauf` baut in `tmp_path` eine kleine Installation (Skripte, Paket genut, Symbole) mit eigenem HOME. Vorne im PATH stehen
-Attrappen für python3 (legt eine `.venv` an, deren python `pip` nur protokolliert), uv, node, npm, claude, ollama, curl und
+Attrappen für python3 (legt eine `.venv` an, deren python `pip` nur protokolliert), uv, node, claude, ollama, curl und
 xdg-open. Google und Ollama sind ein lokaler Server. Der Rechner hat für die Modellvorschläge immer dieselben Werte.
 
 `terminal()` spielt eine Person am Terminal (eigenes Pseudoterminal), `gui()` den Installer (Protokoll über stdin/stdout),
@@ -10,6 +10,7 @@ xdg-open. Google und Ollama sind ein lokaler Server. Der Rechner hat für die Mo
 from __future__ import annotations
 
 import contextlib
+import hashlib
 import json
 import os
 import re
@@ -23,6 +24,8 @@ import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+
+from genut import pakete_stand
 
 WURZEL = Path(__file__).resolve().parents[2]
 AUSGABEN = Path(__file__).resolve().parent / "setup_ausgabe"
@@ -120,7 +123,9 @@ fi
 PYTHONPATH="$(cd "$(dirname "$0")/../.." && pwd)" exec {py} "$@"''')
         self.programm(v / "venv.sh", f"mkdir -p .venv/bin && cp {shlex.quote(str(v / 'python'))} .venv/bin/python")
         self.programm(v / "uv", f'''
+echo "$*" >> {z}/uv.log
 if [ "$1" = venv ]; then echo "uv: lege Umgebung an" >&2; exec {shlex.quote(str(v / 'venv.sh'))}; fi
+if [ -e {z}/uv-kaputt ] && [ "$2" = install ]; then echo "error: uv-Attrappe kaputt" >&2; exit 2; fi
 exit 0''')
         passend = f'''
 case "$1" in
@@ -132,7 +137,6 @@ esac''' if python else "exit 1"
             self.programm(self.att / name, passend)
         self.programm(self.att / "node", 'case "$1" in --version) echo v22.0.0 ;; esac\nexit 0' if node else
                       'case "$1" in --version) echo v16.0.0 ;; -e) exit 1 ;; esac')
-        self.programm(self.att / "npm", "mkdir -p node_modules; echo 'added 90 packages'")
         self.programm(v / "claude", f'''
 echo "claude $*" >> {z}/claude.log
 case "$1 $2" in
@@ -180,6 +184,17 @@ case "$1" in
   pull)
     printf "pulling manifest\\npulling abc:  35%%\\rpulling abc: 100%%\\nsuccess\\n"; echo "$2" >> {z}/ollama-modelle ;;
 esac''')
+
+    def mitbringen(self, **stand: str) -> Path:
+        """Was der Komplett-Installer nach .werkzeuge/mitgebracht legt (installer/laufzeit.py), mit Attrappen."""
+        mit = self.wurzel / ".werkzeuge" / "mitgebracht"
+        shutil.copytree(self.tmp / "vorlagen", mit / "umgebung" / "bin", ignore=lambda _, n: set(n) - {"python"})
+        (mit / "umgebung" / "neu").touch()
+        self.programm(mit / "node" / "bin" / "node", 'case "$1" in --version) echo v24.24.0 ;; esac\nexit 0')
+        system, arch = pakete_stand.rechner()
+        werte = {"system": system, "arch": arch, "pakete": hashlib.sha256("\0".join(sorted(pakete_stand._pakete(self.wurzel))).encode()).hexdigest()}
+        (mit / "stand.txt").write_text("".join(f"{k}={v}\n" for k, v in {**werte, **stand}.items()), encoding="utf-8")
+        return mit
 
     # ------------------------------------------------------------ Läufe
 
@@ -230,41 +245,28 @@ esac''')
 
     def gui(self, *argumente: str, antworten: dict[str, list[str]] | None = None, bei=None,
             **env: str) -> tuple[int, list[str]]:
-        """Spielt den Installer: antwortet auf jede Frage nach ihrer Kennung (ohne Eintrag leer = Standard), auf WARTEN_ENDE
-        mit `ok`. Die Antwort None schließt stdin (Fenster zu). `bei(felder, senden)` sieht jede Zeile und darf selbst
-        senden. Ohne steuerndes Terminal; Rückgabe: Exit-Code und alle Zeilen."""
-        offen = {k: list(v) for k, v in (antworten or {}).items()}
+        """Spielt den Installer: antwortet auf jede Frage nach ihrer Kennung (ohne Eintrag leer = Standard). Die Antwort None
+        schließt stdin (Fenster zu). `bei(felder)` sieht jede Zeile. Ohne steuerndes Terminal; Rückgabe: Exit-Code und alle
+        Zeilen."""
+        offen = {"jetzt_starten": ["n"], **{k: list(v) for k, v in (antworten or {}).items()}}   # genUt öffnet der Installer selbst
         p = subprocess.Popen(self._befehl(["--gui", *argumente]), env={**self.env, **env}, cwd=self.home,
                              stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, start_new_session=True)
         waechter = threading.Timer(90, p.kill)
         waechter.start()
-        abgebrochen: set[str] = set()
-        wartet = ""   # Kennung des laufenden WARTEN
-
-        def senden(text: str | None) -> None:
-            if text == "abbruch":   # auch aus `bei`: sonst landet ein „ok“ zu viel bei der nächsten Frage
-                abgebrochen.add(wartet)
-            if text is None:
-                p.stdin.close()
-            elif not p.stdin.closed:
-                p.stdin.write((text + "\n").encode("utf-8"))
-                p.stdin.flush()
-
         zeilen = []
         for roh in p.stdout:
             zeile = roh.decode("utf-8").removesuffix("\n")
             zeilen.append(zeile)
             f = zeile.split("\t")
-            if f[0] == "WARTEN":
-                wartet = f[1]
             if bei:
-                bei(f, senden)
-            if f[0] in ("FRAGE", "EINGABE", "WAHL"):
-                senden(offen[f[1]].pop(0) if offen.get(f[1]) else "")
-            elif f[0] == "WARTEN" and offen.get(f[1]):
-                senden(offen[f[1]].pop(0))
-            elif f[0] == "WARTEN_ENDE" and f[1] not in abgebrochen:
-                senden("ok")
+                bei(f)
+            if f[0] == "FRAGE":
+                antwort = offen[f[1]].pop(0) if offen.get(f[1]) else ""
+                if antwort is None:
+                    p.stdin.close()
+                else:
+                    p.stdin.write((antwort + "\n").encode("utf-8"))
+                    p.stdin.flush()
         code = p.wait(10)
         waechter.cancel()
         return code, self.normal("\n".join(zeilen)).split("\n")

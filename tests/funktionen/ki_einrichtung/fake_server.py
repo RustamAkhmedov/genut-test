@@ -11,7 +11,7 @@ Es wird weder eine CLI aufgerufen noch eine KI übers Netz angefragt; Aufträge,
 
 Einrichten wird nur simuliert (nie ein echter Installer, Download oder Prozess, nie die echte `.env`):
 - Gemini: ein Schlüssel mit „abgelehnt“ wird abgelehnt, mit „offline“ gibt es keine Verbindung, sonst ok.
-- Claude installieren: einige Ausgabezeilen, danach „problem“ (nicht angemeldet).
+- Claude installieren: einige Ausgabezeilen, danach „problem“ (nicht angemeldet). Anmelden: Link sofort, „bereit“ nach irgendeinem Code.
 - Lokal: Ollama starten → `ohne_modell`; Modell laden → Fortschritt bis 100, danach „bereit“. Geladen ist
   ein fremdes Modell `llava:7b` mit Bildverständnis (erscheint unter „vorhanden“). Auch das Wählen eines schon geladenen Modells macht Lokal „bereit“.
 - GENUT_FAKE_DAUER: Sekunden je Auftrag (Standard 2). GENUT_FAKE_EINRICHTEN=fehler: jeder Auftrag scheitert,
@@ -118,11 +118,29 @@ def einrichten_simulieren(gewuenscht: dict[str, str]) -> None:
     def claude_installieren(melden):
         schritte(melden, ["Lade Claude Code …", "Installiere nach ~/.local/bin …", "Fertig."], False)
         gewuenscht["claude_code"] = "problem"
-        return "Claude Code ist installiert. Melde dich jetzt im Terminal an."
+        return "Claude Code ist installiert. Jetzt fehlt nur noch die Anmeldung."
+
+    def claude_anmelden(befehl, melden):
+        import io
+        import threading
+        from types import SimpleNamespace
+
+        eingabe, abbruch = io.BytesIO(), threading.Event()
+        einrichten._anmeldung = einrichten._Anmeldung(SimpleNamespace(stdin=eingabe), abbruch)
+        melden(link="https://claude.com/cai/oauth/authorize?simuliert")
+        while not eingabe.getvalue() and not abbruch.wait(0.05):
+            pass
+        einrichten._anmeldung = None
+        if abbruch.is_set():
+            raise einrichten.AuftragFehler("Die Anmeldung wurde abgebrochen")
+        gewuenscht["claude_code"] = "bereit"
+        einrichten._standard_nachziehen("claude_code")
+        return "Claude ist angemeldet"
 
     def laden(url, name, melden):
         schritte(melden, [f"Lade {name} herunter …"] * 5, True)
         einrichten._modell_setzen(name)
+        einrichten._standard_nachziehen("ollama")
         return f"{name} ist geladen und eingestellt"
 
     def modell_setzen(name):  # wie echt: config schreiben; danach findet die Erkennung das Modell
@@ -159,6 +177,7 @@ def einrichten_simulieren(gewuenscht: dict[str, str]) -> None:
                                    system="linux", frei_gb=50)
 
     einrichten._claude_installieren = claude_installieren
+    einrichten._claude_anmelden = claude_anmelden
     einrichten._laden = laden
     einrichten._modell_setzen = modell_setzen
     einrichten._ollama_starten = ollama_starten

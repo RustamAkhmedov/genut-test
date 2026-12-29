@@ -11,6 +11,7 @@ import tempfile
 from pathlib import Path
 
 from . import config
+from .sprache import tx
 
 MAX_LAENGE = 300
 
@@ -68,7 +69,7 @@ def setzen(name: str, wert: str, datei: Path | None = None, *, maximum: int = MA
     `GOOGLE_API_KEY`); steht eine solche Zeile vor der ersten eigenen, kommt die neue davor. ValueError bei
     unbrauchbarer Form (die Meldung nennt den Wert nie)."""
     if not gueltig(wert, maximum):
-        raise ValueError("Der Wert hat eine unzulässige Form")
+        raise ValueError(tx("Der Wert hat eine unzulässige Form"))
     datei = (datei or pfad()).resolve()  # ein Symlink bleibt erhalten
     zeilen, ende = _lesen_zeilen(datei)
     namen = (name, *gleichrangig)

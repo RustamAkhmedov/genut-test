@@ -17,7 +17,7 @@ MINI = Path(__file__).resolve().parent / "mini"
 REPO = "RustamAkhmedov/genut-test"
 
 
-def mini_zip(version: str) -> bytes:
+def mini_zip(version: str, dazu: dict[str, str] | None = None) -> bytes:
     puffer = io.BytesIO()
     with zipfile.ZipFile(puffer, "w", zipfile.ZIP_DEFLATED) as z:
         for p in sorted(MINI.rglob("*")):
@@ -29,6 +29,8 @@ def mini_zip(version: str) -> bytes:
                 info.external_attr = (0o755 if p.suffix == ".sh" else 0o644) << 16
                 info.compress_type = zipfile.ZIP_DEFLATED
                 z.writestr(info, daten)
+        for name, text in (dazu or {}).items():
+            z.writestr(f"genut-v{version}/{name}", text)
     return puffer.getvalue()
 
 

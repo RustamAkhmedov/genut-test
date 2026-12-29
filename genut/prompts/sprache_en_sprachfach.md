@@ -1,0 +1,1 @@
+- **Sprachfach:** Der Lernstoff bleibt in der Sprache, die gelernt wird: das Wort und der Beispielsatz einer Vokabel, Beispiele zu Regeln, Lückentexte samt Lösungen, Formulierungen, Mustertexte und Zitate. Auf Englisch sind nur Erklärungen, Anweisungen und Titel. Übersetzungen von Vokabeln übernimmst du so, wie sie in den Unterlagen stehen; fehlt eine, schreib sie auf Englisch.
