@@ -59,7 +59,7 @@ def test_antwortformat(fake):
     antwort = TestClient(app).get("/api/ki/zustaende")
     assert antwort.status_code == 200
     daten = antwort.json()
-    assert set(daten) == {"zustaende", "keine_bereit"} and daten["keine_bereit"] is False
+    assert set(daten) == {"zustaende", "keine_bereit", "fakten"} and daten["keine_bereit"] is False
     assert [(z["name"], z["zustand"]) for z in daten["zustaende"]] == [
         ("claude_code", "bereit"), ("gemini", "problem"), ("ollama", "nicht_eingerichtet")]
     assert set(daten["zustaende"][0]) == {"name", "zustand", "ursache", "aktion", "anmelden_mit", "geprueft", "auftrag"}

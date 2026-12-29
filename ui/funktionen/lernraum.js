@@ -5,6 +5,7 @@ import { vergleiche } from '../sprache.js?v=18';
 import { fragenStart, fragenBlock, fragenFuellen, fruehere, auswertungSeite } from './lernraum_fragen.js';
 import { chatStart, chatAnwenden, chatBlock, chatFuellen, chatUngelesen } from './lernraum_chat.js';
 import { verbindenStart } from './lernraum_verbinden.js';
+import { eigenStart, eigenLaden, eigenAdresse } from './lernraum_eigen.js';
 
 const GROSS = 5 * 1024 * 1024;
 let H = null;
@@ -13,7 +14,7 @@ let nr = 0;
 let wecker = null, fragt = null;
 let ziel = null;             // Element der Seite, solange sie offen ist
 let ansicht = null;          // was gerade gezeichnet ist: start | laedt | startet | fehler | raum | ende
-let startNachLaden = false;  // Programm lädt, danach gleich starten
+let startNachLaden = null;   // Weg, der nach dem Laden des Programms startet
 let startFehler = null;      // Kennung eines abgelehnten Starts
 let endet = false;           // „Beenden“ läuft
 let leiste = null;           // Hinweis auf den anderen Seiten
@@ -34,6 +35,7 @@ const knopf = (text, klick, klasse = '') => {
   });
   return b;
 };
+const EIGENE_FEHLER = ['schluessel', 'eigen_dns', 'eigen_port', 'eigen_ziel', 'eigen_fehlt', 'port_belegt'];
 const laeuft = () => ['offen', 'abgesperrt'].includes(S.raum?.zustand);
 const anzahlDa = () => S.teilnehmer.filter((tn) => tn.da).length;
 
@@ -44,9 +46,9 @@ async function holen() {
   for (const k of ['raum', 'teilnehmer', 'freigaben', 'paket', 'summen', 'programm']) if (k in d) S[k] = d[k];
   if ('chat' in d) chatAnwenden(d.chat, location.hash.startsWith('#/unterricht'));
   if (startNachLaden && S.programm?.zustand !== 'laedt') {
-    const bereit = S.programm?.zustand === 'bereit';
-    startNachLaden = false;
-    if (bereit) { await starten('tunnel'); return; }
+    const bereit = S.programm?.zustand === 'bereit', weg = startNachLaden;
+    startNachLaden = null;
+    if (bereit) { await starten(weg); return; }
   }
   zeichnen(d);
 }
@@ -70,8 +72,8 @@ async function auffrischen() { if (fragt) await fragt; await abfragen(); }
 async function starten(weg) {
   startFehler = null;
   if (!await H.hinweisModul('lernraum')) return;
-  if (weg === 'tunnel' && S.programm?.zustand !== 'bereit') {
-    startNachLaden = true;
+  if (weg !== 'wlan' && S.programm?.zustand !== 'bereit') {
+    startNachLaden = weg;
     await H.api('POST', '/lernraum/programm');
   } else {
     try { await H.api('POST', '/lernraum/starten', { weg }); } catch (e) {
@@ -86,7 +88,7 @@ async function starten(weg) {
 
 async function beenden(ohneFrage = false) {
   if (!ohneFrage && !await H.frage(T.beendenFrage, `<p>${H.esc(T.beendenText)}</p>`, T.beenden, true)) return;
-  endet = true; startNachLaden = false; ansicht = null; zeichnen({});
+  endet = true; startNachLaden = null; ansicht = null; zeichnen({});
   try { await H.api('POST', '/lernraum/beenden'); } finally { endet = false; ansicht = null; startFehler = null; await auffrischen(); }
   if (!ohneFrage) H.toast(T.beendet);
 }
@@ -132,11 +134,19 @@ function kopf(titel, text, ...knoepfe) {
 }
 function wege(tunnelText) {
   const w = el('div', 'lr-wege');
-  const a = el('section', 'block'), b = el('section', 'block');
-  a.append(el('p', null, T.startenText), el('p', 'klein muted', T.startenFrueh), ...(S.programm?.zustand === 'bereit' ? [] : [el('p', 'klein muted', T.startenErstesMal)]),
-    knopf(tunnelText, () => starten('tunnel'), 'primary'));
+  const a = el('section', 'block'), b = el('section', 'block'), eigen = eigenAdresse();
+  const erstesMal = S.programm?.zustand === 'bereit' ? [] : [el('p', 'klein muted', T.startenErstesMal)];
+  if (eigen) {
+    const g = el('section', 'block');
+    a.append(el('p', null, T.startenText), el('p', 'klein muted', T.eigenText(eigen)), ...erstesMal, knopf(tunnelText, () => starten('eigen'), 'primary'));
+    g.append(el('p', null, T.gratisText), knopf(T.gratis, () => starten('tunnel')));
+    w.append(a, g);
+  } else {
+    a.append(el('p', null, T.startenText), el('p', 'klein muted', T.startenFrueh), ...erstesMal, knopf(tunnelText, () => starten('tunnel'), 'primary'));
+    w.append(a);
+  }
   b.append(el('p', null, T.wlanText), knopf(T.wlan, () => starten('wlan')));
-  w.append(a, b);
+  w.append(b);
   return w;
 }
 function warten(titel, text, balken) {
@@ -175,9 +185,10 @@ const ANSICHTEN = {
     const art = startFehler || S.raum?.fehler?.art || S.programm?.fehler || 'netz';
     const b = el('div', 'hinweis-box lr-fehler');
     b.setAttribute('role', 'alert');
+    const eigen = EIGENE_FEHLER.includes(art);
     b.append(el('p', null, T.fehler[art] || T.fehler.netz));
-    if (!startFehler) b.append(el('p', null, T.hotspot));
-    f.append(kopf(startFehler ? T.titel : T.klapptNicht), b, wege(T.nochmal));
+    if (eigen) b.append(el('p', null, T.eigenAusweg)); else if (!startFehler) b.append(el('p', null, T.hotspot));
+    f.append(kopf(eigen ? T.eigenKlapptNicht : startFehler ? T.titel : T.klapptNicht), b, wege(T.nochmal));
     return f;
   },
   raum: raumBauen,
@@ -228,7 +239,7 @@ function raumFuellen(d) {
     q('.lr-sperre').textContent = zu ? T.aufsperren : T.absperren;
     q('.lr-qr img').src = r.qr;
     q('.lr-link').value = r.link;
-    const texte = [r.getrennt && (r.fehler?.art === 'limit' ? T.getrenntLimit : T.getrennt), !r.getrennt && r.adresse_neu && T.adresseNeu, r.weg === 'wlan' && T.wlanHinweis].filter(Boolean);
+    const texte = [r.getrennt && (r.fehler?.art === 'limit' ? T.getrenntLimit : T.getrennt), r.getrennt && EIGENE_FEHLER.includes(r.fehler?.art) && T.fehler[r.fehler.art], !r.getrennt && r.adresse_neu && T.adresseNeu, r.weg === 'wlan' && T.wlanHinweis].filter(Boolean);
     q('.lr-meldungen').replaceChildren(...texte.map((text) => { const b = el('div', 'hinweis-box', text); b.setAttribute('role', 'status'); return b; }));
     const g = document.querySelector('.lr-gross');
     if (g) { g.querySelector('img').src = r.qr; g.querySelector('.lr-gross-link').textContent = r.link; }
@@ -355,7 +366,7 @@ async function rolleZeigen() {
   a.href = rolle === 'unterrichten' ? '#/unterricht' : '#/verbinden';
 }
 
-/** Nur beim allerersten Start. Escape zählt als „Lernen“, das ist auch der Standard. */
+/** Nur beim allerersten Start. „Später“ und Escape zählen als „Lernen“, das ist auch der Standard. */
 function rolleFragen() {
   return new Promise((fertig) => {
     const d = el('dialog', 'schule lr-rolle'), box = el('div', 'schule-inhalt'), h = el('h2', null, T.rolleFrage);
@@ -370,7 +381,9 @@ function rolleFragen() {
       b.append(el('strong', null, titel), el('span', null, text));
       wahl.append(b);
     }
-    box.append(h, wahl, el('p', 'klein muted', T.rolleSpaeter));
+    const fuss = el('div', 'reihe ende');
+    fuss.append(knopf(T.spaeter, () => d.close()));
+    box.append(h, wahl, el('p', 'klein muted', T.rolleSpaeter), fuss);
     d.append(box);
     d.addEventListener('close', () => { d.remove(); fertig(); });
     document.body.append(d);
@@ -387,6 +400,7 @@ export async function start(hooks) {
     document.head.appendChild(l);
   }
   verbindenStart({ H, el, knopf });
+  eigenStart({ H, el, knopf });
   fragenStart({ H, el, knopf, raum: { laeuft, auffrischen } });
   chatStart({ H, el, knopf, raum: { auffrischen } });
   H.route('unterricht', async (teile, app) => {
@@ -395,6 +409,7 @@ export async function start(hooks) {
     app.replaceChildren(ziel);
     ansicht = null;
     nr = 0;
+    await eigenLaden();
     await auffrischen();
   });
   H.bereich('projektliste-aktionen', async (e) => {

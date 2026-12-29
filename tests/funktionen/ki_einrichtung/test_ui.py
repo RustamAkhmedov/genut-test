@@ -20,6 +20,7 @@ from pathlib import Path
 
 import pytest
 
+from genut import hinweise
 from genut.funktionen.ki_einrichtung.daten import modelle_laden
 from genut.schema import Dokument
 
@@ -704,6 +705,11 @@ def test_erster_start_waehlt_eine_ki(fake, oeffnen, tmp_path, ki, frage):
         pg.wait_for_selector(".ki-dlg[open] .ki-karten")
         assert pg.locator(".ki-karten button").count() == 3 and pg.locator(".driver-popover").count() == 0
         assert pg.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+        # Kosten und Alter stehen bei jeder KI, aus der einen geprüften Stelle (genut/hinweise.py)
+        for name in KIS:
+            text = pg.inner_text(f'.ki-karten [data-ki="{name}"]')
+            assert hinweise.KI[f"ki:{name}"].kosten in text and hinweise.KI[f"ki:{name}"].alter[0] in text
+        assert "tutorials/alter-bestaetigen.html#unter-18" in pg.locator(".ki-dlg-inhalt a").get_attribute("href")
         if ordner := os.environ.get("GENUT_BILDER"):
             pg.screenshot(path=f"{ordner}/app-erste-ki.png")
         pg.click('.ki-dlg button:text-is("Später")')

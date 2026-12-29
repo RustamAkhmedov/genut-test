@@ -152,10 +152,12 @@ function dialogZeigen(ueberschrift, aktionen, schliessen = t('Schließen')) {
 
 /* ---------------- Welche KI? (020) ---------------- */
 const WAHL_TEXT = {
-  claude_code: t('Mit deinem Claude-Abo. Fotos und Texte gehen an Anthropic. Ab 18 Jahren.'),
-  gemini: t('Mit einem kostenlosen Schlüssel von Google, der eine tägliche Grenze hat. Fotos und Texte gehen an Google. Ab 18 Jahren.'),
+  claude_code: t('Fotos und Texte gehen an Anthropic.'),
+  gemini: t('Fotos und Texte gehen an Google.'),
   ollama: t('Läuft ganz auf deinem Rechner, nichts verlässt ihn. Braucht einen kräftigen Rechner und ein paar GB Platz.'),
 };
+
+const UNTER_18 = 'https://rustamakhmedov.github.io/genut-test/tutorials/alter-bestaetigen.html#unter-18';
 
 /** Auswahl zwischen den KIs; die Einrichtung folgt im selben Dialog. Fertig, wenn er zugeht. */
 function kiWahl() {
@@ -165,12 +167,19 @@ function kiWahl() {
   for (const z of stand.zustaende) {
     const b = document.createElement('button');
     b.type = 'button'; b.dataset.ki = z.name;
-    b.append(Object.assign(document.createElement('strong'), { textContent: NAMEN[z.name] }), span('', WAHL_TEXT[z.name]));
-    if (z.ursache) b.append(span('ki-karte-stand', z.ursache));
+    const zeile = (textContent, className = '') => Object.assign(document.createElement('span'), { textContent, className });
+    b.append(Object.assign(document.createElement('strong'), { textContent: NAMEN[z.name] }), zeile(WAHL_TEXT[z.name]));
+    const f = stand.fakten?.[z.name];   // Kosten und Alter stehen nur in genut/hinweise.py, dort mit Quelle
+    if (f) b.append(zeile(t('Kosten: {text}', { text: f.kosten })), zeile(t('Alter: {text}', { text: f.alter })));
+    if (z.ursache) b.append(zeile(z.ursache, 'ki-karte-stand'));
     b.onclick = () => einrichtenDialog(z.name);
     liste.append(b);
   }
-  d.inhalt.append(liste, Object.assign(document.createElement('p'), { className: 'muted klein',
+  const unter18 = document.createElement('p');
+  unter18.className = 'klein';
+  unter18.innerHTML = t('Du bist noch nicht 18? <a>Diese Wege gibt es (öffnet ein neues Fenster)</a>.')
+    .replace('<a>', `<a href="${UNTER_18}" target="_blank" rel="noopener noreferrer">`);
+  d.inhalt.append(liste, unter18, Object.assign(document.createElement('p'), { className: 'muted klein',
     textContent: t('Du kannst später jederzeit wechseln. Andere Anbieter findest du in den Einstellungen.') }));
   (liste.firstElementChild || d.leiste.firstElementChild).focus();
   return new Promise((fertig) => dlg.addEventListener('close', () => fertig(), { once: true }));

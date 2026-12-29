@@ -64,7 +64,7 @@ def browser():
 class Installer:
     """Ein laufender Installer; statt eines Fensters schreibt der „Öffner“ jede Adresse in eine Datei."""
 
-    def __init__(self, programm: Path, browser, tmp: Path, version: str = "0.5.0", ziel: Path | None = None):
+    def __init__(self, programm: Path, browser, tmp: Path, version: str = "0.5.0", ziel: Path | None = None, umgebung: dict | None = None):
         self.tmp, self.ziel = tmp, ziel or tmp / "Lea Müller" / "genUt"
         self.release = mini_release.MiniRelease(version=version)
         threading.Thread(target=self.release.serve_forever, daemon=True).start()
@@ -73,7 +73,7 @@ class Installer:
         oeffner.write_text(f'#!/bin/sh\necho "$1" >> "{self.offen}"\n')
         oeffner.chmod(0o755)
         env = {**os.environ, "GENUT_INSTALLER_TEST": "1", "GENUT_INSTALLER_BROWSER": "keiner", "GENUT_INSTALLER_OEFFNER": str(oeffner),
-               "GENUT_INSTALLER_SPERRE": str(tmp / "sperre"), "GENUT_MINI_FEHLER": str(self.fehler)}
+               "GENUT_INSTALLER_SPERRE": str(tmp / "sperre"), "GENUT_MINI_FEHLER": str(self.fehler), **(umgebung or {})}
         self.prozess = subprocess.Popen([str(programm), "--ziel", str(self.ziel), "--quelle", self.release.adresse], env=env)
         self.kontext = browser.new_context(viewport={"width": 760, "height": 780}, locale="de-AT", permissions=["clipboard-read", "clipboard-write"])
         self.s = self.kontext.new_page()
@@ -157,6 +157,7 @@ def test_neuinstallation(bauen):
     i.titel("genUt ist eingerichtet")
     assert i.geoeffnet()[1:] == ["https://www.google.com/chrome/"]
     expect(s.locator("#ergebnis")).to_contain_text("Welche KI genUt benutzt, wählst du beim ersten Öffnen.")
+    expect(s.locator("#wo")).to_contain_text("Du findest genUt ab jetzt in der App-Suche.")
     bild(i, "6-fertig")
     assert i.lesen("antworten.txt").split() == ["py_holen=j", "browser=j", "starten=n"]
     s.locator("#technik summary").click()
@@ -169,6 +170,21 @@ def test_neuinstallation(bauen):
     i.titel("genUt öffnet sich")
     assert i.prozess.wait(10) == 0
     assert i.lesen("gestartet.txt").strip() == f"{i.ziel} -m genut fenster"
+    assert not i.konsole
+
+
+def test_alter_eintrag_bleibt(bauen):
+    """Bot-Runde 4: Nach „Nein“ stand trotzdem „in der App-Suche“, dort startete aber das alte genUt."""
+    i = bauen(umgebung={"GENUT_MINI_FREMDER_EINTRAG": "1", "GENUT_MINI_OHNE_FRAGE": "1"})
+    i.titel("genUt installieren")
+    i.knopf("Installieren").click()
+    expect(i.s.get_by_role("dialog")).to_contain_text("Ersetzen?")
+    i.knopf("Nein").click()
+    i.titel("genUt ist eingerichtet")
+    expect(i.s.locator("#ergebnis")).to_contain_text("Eintrag nicht angelegt")
+    expect(i.s.locator("#wo")).to_contain_text("Zum Starten öffnest du start.sh im genUt-Ordner.")
+    expect(i.s.locator("#wo")).not_to_contain_text("App-Suche")
+    bild(i, "6-fertig-ohne-eintrag")
     assert not i.konsole
 
 

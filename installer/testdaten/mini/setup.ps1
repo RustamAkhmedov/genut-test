@@ -25,6 +25,7 @@ $v = [regex]::Match([IO.File]::ReadAllText((Join-Path $PSScriptRoot "pyproject.t
 if ($env:GENUT_MINI_FEHLER -and (Test-Path -LiteralPath $env:GENUT_MINI_FEHLER)) { P "LOG" "ERROR: kein Netz"; Ende 1 "pip install ist fehlgeschlagen." }
 P "OK" "Pakete installiert"
 P "SCHRITT" "verknuepfungen" "Verknüpfungen"
+P "OK" "Eingerichtet: genUt im Startmenü und auf dem Desktop"
 if (-not $env:GENUT_MINI_OHNE_FRAGE) {
     P "WARN" "genUt braucht Chrome oder Edge."
     P "FRAGE" "browser_laden" "n" "Download-Seite jetzt öffnen?"; Merken "browser=$(Lies)"

@@ -25,7 +25,7 @@ Claude jetzt zum Anmelden starten? [J/n] [33m![0m Claude ist noch nicht angeme
 [32m✓[0m start.sh angelegt
 
 [1m== Verknüpfungen ==[0m
-Es gibt schon einen Eintrag „genUt“ (<HOME>/.local/share/applications/genut-genut.desktop), der nicht von dieser Installation stammt. Ersetzen? [j/N] [33m![0m Eintrag nicht angelegt: <HOME>/.local/share/applications/genut-genut.desktop gibt es schon und stammt nicht von dieser Installation.
+Es gibt schon einen Eintrag „genUt“ (<HOME>/.local/share/applications/genut-genut.desktop), der nicht von dieser Installation stammt. Bei „Nein“ bleibt er, wie er ist, und dieses genUt startest du mit start.sh in seinem Ordner. Ersetzen? [j/N] [33m![0m Eintrag nicht angelegt: <HOME>/.local/share/applications/genut-genut.desktop gibt es schon und stammt nicht von dieser Installation.
 
 [33m![0m bereit: keine
 [36m▸[0m nicht eingerichtet: Gemini, Lokal

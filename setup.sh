@@ -358,7 +358,9 @@ eintrag_eigen() {  # eintrag_eigen <pfad>: im Manifest oder zeigt auf diesen gen
 eintrag_erlaubt() {  # eintrag_erlaubt <pfad> <name>
   if [ ! -e "$1" ] && [ ! -L "$1" ]; then return 0; fi
   if eintrag_eigen "$1"; then return 0; fi
-  if [ "$INTERAKTIV" = 1 ] && frage "Es gibt schon einen Eintrag „$2“ ($1), der nicht von dieser Installation stammt. Ersetzen?" n verknuepfungen_ersetzen; then return 0; fi
+  local start="start.sh"
+  if [ "$OS" = Darwin ]; then start="start.command"; fi
+  if [ "$INTERAKTIV" = 1 ] && frage "Es gibt schon einen Eintrag „$2“ ($1), der nicht von dieser Installation stammt. Bei „Nein“ bleibt er, wie er ist, und dieses genUt startest du mit ${start} in seinem Ordner. Ersetzen?" n verknuepfungen_ersetzen; then return 0; fi
   warn "Eintrag nicht angelegt: $1 gibt es schon und stammt nicht von dieser Installation."
   return 1
 }

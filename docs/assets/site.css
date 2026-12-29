@@ -444,3 +444,5 @@ td{min-width:7rem}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 @media print{*,*::before,*::after{animation:none!important}.leiste,.fuss,.verzeichnis,.nochmal{display:none}}
 .sucht h3{display:none}
+
+.text blockquote p+p{margin-top:.8rem}

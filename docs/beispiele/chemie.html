@@ -1561,9 +1561,14 @@ Q 105.2 101.4, 107.0 101.4
   /* ---------------- Hilfen ---------------- */
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+  /* Sprache der Seite (017): `GENUT_TEXTE` gibt es nur auf englischen Seiten. Texte immer als t('…') mit einfachen
+     Anführungszeichen, so findet sie renderer.py. */
+  const TEXTE = window.GENUT_TEXTE || {}, LOKAL = document.documentElement.lang === 'en' ? 'en-GB' : 'de-AT';
+  const t = (text, werte = {}) => (Object.hasOwn(TEXTE, text) ? TEXTE[text] : text)
+    .replace(/\{([a-z_]+)\}/g, (ganz, name) => (Object.hasOwn(werte, name) ? String(werte[name]) : ganz));
   const fmt = (v, d = 3) => {
     const r = Math.round(v * Math.pow(10, d)) / Math.pow(10, d);
-    return (Object.is(r, -0) ? 0 : r).toLocaleString('de-AT', { maximumFractionDigits: d, useGrouping: false });
+    return (Object.is(r, -0) ? 0 : r).toLocaleString(LOKAL, { maximumFractionDigits: d, useGrouping: false });
   };
   const shuffle = (a) => { const b = a.slice(); for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
   const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -1587,16 +1592,16 @@ Q 105.2 101.4, 107.0 101.4
 
   /* ---------------- Farbschema ---------------- */
   const THEMES = ['auto', 'light', 'dark'];
-  const THEME_L = { auto: 'Auto', light: 'Hell', dark: 'Dunkel' };
+  const THEME_L = { auto: t('Auto'), light: t('Hell'), dark: t('Dunkel') };
   // Die Wahl gilt auch für die anderen Lernseiten dieser Adresse (und auf der Website für die Website selbst)
   const MODUS = 'genut-modus', MODUS_W = { auto: 'auto', light: 'hell', dark: 'dunkel' };
-  try { const m = localStorage.getItem(MODUS); for (const t in MODUS_W) if (MODUS_W[t] === m) store.theme = t; } catch (e) { /* nicht verfügbar */ }
+  try { const m = localStorage.getItem(MODUS); for (const modus in MODUS_W) if (MODUS_W[modus] === m) store.theme = modus; } catch (e) { /* nicht verfügbar */ }
   function applyTheme() {
-    const t = store.theme || 'auto';
-    if (t === 'auto') document.documentElement.removeAttribute('data-theme');
-    else document.documentElement.setAttribute('data-theme', t);
-    const l = $('#themeLabel'); if (l) l.textContent = THEME_L[t];
-    const b = $('#themeBtn'); if (b) b.setAttribute('aria-label', 'Farbschema: ' + THEME_L[t]);
+    const modus = store.theme || 'auto';
+    if (modus === 'auto') document.documentElement.removeAttribute('data-theme');
+    else document.documentElement.setAttribute('data-theme', modus);
+    const l = $('#themeLabel'); if (l) l.textContent = THEME_L[modus];
+    const b = $('#themeBtn'); if (b) b.setAttribute('aria-label', t('Farbschema: {name}', { name: THEME_L[modus] }));
   }
   applyTheme();
   $('#themeBtn').addEventListener('click', () => {
@@ -1629,23 +1634,24 @@ Q 105.2 101.4, 107.0 101.4
   /* ---------------- Fortschritt ---------------- */
   function renderProgress() {
     const nT = DATEN.themen.length, nA = DATEN.aufgaben.length, nK = DATEN.karten.length, nQ = DATEN.quiz.length;
-    const g = DATEN.themen.filter(t => store.gelesen[t]).length;
-    const a = DATEN.aufgaben.filter(t => store.geloest[t]).length;
-    const k = DATEN.karten.filter(t => store.gewusst[t]).length;
-    const q = DATEN.quiz.filter(t => store.quiz[t]).length;
+    const g = DATEN.themen.filter(id => store.gelesen[id]).length;
+    const a = DATEN.aufgaben.filter(id => store.geloest[id]).length;
+    const k = DATEN.karten.filter(id => store.gewusst[id]).length;
+    const q = DATEN.quiz.filter(id => store.quiz[id]).length;
     const total = nT + nA + nK + nQ;
     const pct = total ? Math.round((g + a + k + q) / total * 100) : 0;
     $('#progressText').textContent = pct + ' %';
     $('#progressBar').style.width = pct + '%';
     $('#progressSub').textContent = (g + a + k + q) === 0
-      ? 'Noch nichts erledigt – fang mit dem ersten Thema an.'
-      : `${g}/${nT} Themen gelesen · ${a}/${nA} Aufgaben gelöst · ${k}/${nK} Karten gewusst` + (nQ ? ` · ${q}/${nQ} Quizfragen richtig` : '');
-    $$('[data-state]').forEach(el => { const ok = !!store.gelesen[el.dataset.state]; el.textContent = ok ? 'gelesen ✓' : 'offen'; el.classList.toggle('ok', ok); });
-    $$('[data-gelesen]').forEach(b => { const ok = !!store.gelesen[b.dataset.gelesen]; b.setAttribute('aria-pressed', String(ok)); b.textContent = ok ? 'Gelesen ✓' : 'Als gelesen markieren'; });
+      ? t('Noch nichts erledigt – fang mit dem ersten Thema an.')
+      : [t('{zahl}/{von} Themen gelesen', { zahl: g, von: nT }), t('{zahl}/{von} Aufgaben gelöst', { zahl: a, von: nA }),
+        t('{zahl}/{von} Karten gewusst', { zahl: k, von: nK }), nQ ? t('{zahl}/{von} Quizfragen richtig', { zahl: q, von: nQ }) : ''].filter(Boolean).join(' · ');
+    $$('[data-state]').forEach(el => { const ok = !!store.gelesen[el.dataset.state]; el.textContent = ok ? t('gelesen ✓') : t('offen'); el.classList.toggle('ok', ok); });
+    $$('[data-gelesen]').forEach(b => { const ok = !!store.gelesen[b.dataset.gelesen]; b.setAttribute('aria-pressed', String(ok)); b.textContent = ok ? t('Gelesen ✓') : t('Als gelesen markieren'); });
     $$('[data-geloest]').forEach(b => {
       const ok = !!store.geloest[b.dataset.geloest];
-      b.setAttribute('aria-pressed', String(ok)); b.textContent = ok ? 'Gelöst ✓' : 'Selbst gelöst';
-      const t = b.closest('.task'); if (t) t.classList.toggle('geloest', ok);
+      b.setAttribute('aria-pressed', String(ok)); b.textContent = ok ? t('Gelöst ✓') : t('Selbst gelöst');
+      const task = b.closest('.task'); if (task) task.classList.toggle('geloest', ok);
     });
   }
   document.addEventListener('click', (e) => {
@@ -1665,8 +1671,8 @@ Q 105.2 101.4, 107.0 101.4
     let param = null;
     if (h.startsWith('aufgaben/')) { param = h.slice(9); h = 'aufgaben'; }
     if (h === 'lernen') {
-      const t = store.letztesThema && views['thema-' + store.letztesThema] ? store.letztesThema : DATEN.themen[0];
-      h = t ? 'thema-' + t : 'start';
+      const ziel = store.letztesThema && views['thema-' + store.letztesThema] ? store.letztesThema : DATEN.themen[0];
+      h = ziel ? 'thema-' + ziel : 'start';
     }
     if (!views[h]) {
       // Anker auf ein Element (#el-…): zugehörige Ansicht öffnen
@@ -1700,17 +1706,17 @@ Q 105.2 101.4, 107.0 101.4
     items.forEach(el => { el.hidden = true; });
     const ctl = document.createElement('div'); ctl.className = 'steps-ctl';
     const next = document.createElement('button'); next.type = 'button'; next.className = 'btn primary';
-    const all = document.createElement('button'); all.type = 'button'; all.className = 'btn ghost'; all.textContent = 'Alle zeigen';
-    const reset = document.createElement('button'); reset.type = 'button'; reset.className = 'btn ghost'; reset.textContent = 'Wieder verdecken';
+    const all = document.createElement('button'); all.type = 'button'; all.className = 'btn ghost'; all.textContent = t('Alle zeigen');
+    const reset = document.createElement('button'); reset.type = 'button'; reset.className = 'btn ghost'; reset.textContent = t('Wieder verdecken');
     const count = document.createElement('span'); count.className = 'count';
     ctl.append(next, all, reset, count);
     st.after(ctl);
     const update = () => {
       const last = shown === items.length - 1;
-      next.textContent = shown === 0 ? 'Ersten Schritt zeigen' : last ? 'Ergebnis zeigen' : 'Nächster Schritt';
+      next.textContent = shown === 0 ? t('Ersten Schritt zeigen') : last ? t('Ergebnis zeigen') : t('Nächster Schritt');
       next.hidden = all.hidden = shown >= items.length;
       reset.hidden = shown === 0;
-      count.textContent = Math.min(shown, items.length - 1) + ' / ' + (items.length - 1) + ' Schritte';
+      count.textContent = t('{zahl} / {von} Schritte', { zahl: Math.min(shown, items.length - 1), von: items.length - 1 });
     };
     const reveal = (el) => { el.hidden = false; initPlotsIn(el); };
     next.addEventListener('click', () => {
@@ -1727,10 +1733,10 @@ Q 105.2 101.4, 107.0 101.4
   /* ---------------- Aufgaben-Filter ---------------- */
   let artFilter = '';
   function filterAufgaben() {
-    const t = $('#aufgThema') ? $('#aufgThema').value : '';
+    const thema = $('#aufgThema') ? $('#aufgThema').value : '';
     let n = 0;
     $$('#aufgListe .task').forEach(el => {
-      const ok = (!t || el.dataset.thema === t) && (!artFilter || el.dataset.art === artFilter);
+      const ok = (!thema || el.dataset.thema === thema) && (!artFilter || el.dataset.art === artFilter);
       el.hidden = !ok; if (ok) n++;
     });
     const leer = $('#aufgLeer'); if (leer) leer.hidden = n > 0 || !$$('#aufgListe .task').length;
@@ -1747,13 +1753,13 @@ Q 105.2 101.4, 107.0 101.4
     const b = e.target.closest('[data-copy]');
     if (!b) return;
     const pre = b.closest('.code, .cmd').querySelector('pre');
-    const done = (msg) => { b.textContent = msg; setTimeout(() => { b.textContent = 'Kopieren'; }, 1600); };
+    const done = (msg) => { b.textContent = msg; setTimeout(() => { b.textContent = t('Kopieren'); }, 1600); };
     const fallback = () => {
       try { const r = document.createRange(); r.selectNodeContents(pre); const s = window.getSelection(); s.removeAllRanges(); s.addRange(r); } catch (err) { /* ignorieren */ }
-      done('Markiert');
+      done(t('Markiert'));
     };
     try {
-      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(pre.textContent).then(() => done('Kopiert'), fallback);
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(pre.textContent).then(() => done(t('Kopiert')), fallback);
       else fallback();
     } catch (err) { fallback(); }
   });
@@ -1765,8 +1771,8 @@ Q 105.2 101.4, 107.0 101.4
   let deck = [], pos = 0, cardsReady = false, stapelFertig = false, runde = null;   // runde: gewusste Karten seit „Von vorn“
   const bank = $$('#cardBank .fc');
   function buildDeck() {
-    const t = $('#kartThema') ? $('#kartThema').value : '';
-    deck = bank.filter(c => !t || c.dataset.thema === t);
+    const thema = $('#kartThema') ? $('#kartThema').value : '';
+    deck = bank.filter(c => !thema || c.dataset.thema === thema);
     pos = 0; runde = null; stapelFertig = deck.length > 0 && deck.every(gewusst);   // alles gewusst: gleich der Abschluss mit „Von vorn“
     showCard();
   }
@@ -1776,10 +1782,10 @@ Q 105.2 101.4, 107.0 101.4
     if (!flash) return;
     flash.classList.remove('flipped');
     if (!deck.length) {
-      $('#cardFront').innerHTML = '<p>Keine Karten für dieses Thema.</p>'; $('#cardBack').innerHTML = '';
+      $('#cardFront').innerHTML = `<p>${t('Keine Karten für dieses Thema.')}</p>`; $('#cardBack').innerHTML = '';
       $('#cardTopic').textContent = ''; $('#cardPos').textContent = '0 / 0';
     } else if (stapelFertig) {
-      const html = `<p><b>Geschafft!</b></p><p>${deck.length === 1 ? 'Du hast die Karte gewusst.' : `Du hast alle ${deck.length} Karten gewusst.`}</p>`;
+      const html = `<p><b>${t('Geschafft!')}</b></p><p>${deck.length === 1 ? t('Du hast die Karte gewusst.') : t('Du hast alle {anzahl} Karten gewusst.', { anzahl: deck.length })}</p>`;
       $('#cardFront').innerHTML = html; $('#cardBack').innerHTML = html;
       $('#cardTopic').textContent = ''; $('#cardPos').textContent = deck.length + ' / ' + deck.length;
     } else {
@@ -1791,8 +1797,8 @@ Q 105.2 101.4, 107.0 101.4
     }
     flash.classList.toggle('fertig', stapelFertig);
     const known = deck.filter(gewusst).length;
-    if ($('#cardOk')) { $('#cardOk').hidden = stapelFertig; $('#cardAgain').textContent = stapelFertig ? 'Von vorn' : 'Nochmal'; }
-    $('#cardKnown').textContent = known + ' gewusst';
+    if ($('#cardOk')) { $('#cardOk').hidden = stapelFertig; $('#cardAgain').textContent = stapelFertig ? t('Von vorn') : t('Nochmal'); }
+    $('#cardKnown').textContent = t('{anzahl} gewusst', { anzahl: known });
   }
   function ensureCards() {
     if (cardsReady || !$('#flash')) return;
@@ -1993,8 +1999,8 @@ Q 105.2 101.4, 107.0 101.4
   const quizBank = $$('#quizBank .qz');
   let qQueue = [], qIdx = 0, qErste = {}, qRunde = [], quizReady = false;
   function quizStart(nurFalsche) {
-    const t = $('#quizThema') ? $('#quizThema').value : '';
-    let fragen = quizBank.filter(q => !t || q.dataset.thema === t);
+    const thema = $('#quizThema') ? $('#quizThema').value : '';
+    let fragen = quizBank.filter(q => !thema || q.dataset.thema === thema);
     if (nurFalsche) fragen = fragen.filter(q => qErste[q.dataset.q] === false);
     qErste = {}; qRunde = fragen; qQueue = shuffle(fragen); qIdx = 0;
     quizZeigen();
@@ -2002,19 +2008,19 @@ Q 105.2 101.4, 107.0 101.4
   function quizStand() {
     const n = qRunde.length, beantwortet = Object.keys(qErste).length;
     const richtig = Object.values(qErste).filter(Boolean).length;
-    $('#quizStand').textContent = n ? `${Math.min(beantwortet, n)} / ${n} · ${richtig} richtig` : '';
+    $('#quizStand').textContent = n ? `${Math.min(beantwortet, n)} / ${n} · ${t('{anzahl} richtig', { anzahl: richtig })}` : '';
     $('#quizBar').style.width = (n ? Math.round(beantwortet / n * 100) : 0) + '%';
   }
   function quizZeigen() {
     const box = $('#quizKarte');
     quizStand();
-    if (!qQueue.length && !qRunde.length) { box.innerHTML = '<p class="leer">Keine Fragen für dieses Thema.</p>'; return; }
+    if (!qQueue.length && !qRunde.length) { box.innerHTML = `<p class="leer">${t('Keine Fragen für dieses Thema.')}</p>`; return; }
     if (qIdx >= qQueue.length) {
       const n = qRunde.length, r = Object.values(qErste).filter(Boolean).length, falsch = n - r;
-      box.innerHTML = `<div class="qz-ende"><div class="eyebrow">Geschafft</div><div class="qz-score">${r} / ${n}</div>
-        <p>${r === n ? 'Alles beim ersten Versuch richtig – stark!' : 'beim ersten Versuch richtig'}</p>
-        <div class="btn-row"><button type="button" class="btn primary" id="qzNeu">Nochmal alle</button>
-        ${falsch ? `<button type="button" class="btn" id="qzFalsch">${falsch === 1 ? 'Nur die falsche' : `Nur die ${falsch} falschen`}</button>` : ''}</div></div>`;
+      box.innerHTML = `<div class="qz-ende"><div class="eyebrow">${t('Geschafft')}</div><div class="qz-score">${r} / ${n}</div>
+        <p>${r === n ? t('Alles beim ersten Versuch richtig – stark!') : t('beim ersten Versuch richtig')}</p>
+        <div class="btn-row"><button type="button" class="btn primary" id="qzNeu">${t('Nochmal alle')}</button>
+        ${falsch ? `<button type="button" class="btn" id="qzFalsch">${falsch === 1 ? t('Nur die falsche') : t('Nur die {anzahl} falschen', { anzahl: falsch })}</button>` : ''}</div></div>`;
       $('#qzNeu').addEventListener('click', () => quizStart(false));
       if ($('#qzFalsch')) $('#qzFalsch').addEventListener('click', () => quizStart(true));
       return;
@@ -2026,9 +2032,9 @@ Q 105.2 101.4, 107.0 101.4
       const o = $$('.qo', q).map((el, i) => ({ html: el.innerHTML, i }));
       opts = shuffle(o);
     } else {
-      opts = [{ html: '<p>Wahr</p>', i: 'true' }, { html: '<p>Falsch</p>', i: 'false' }];
+      opts = [{ html: `<p>${t('Wahr')}</p>`, i: 'true' }, { html: `<p>${t('Falsch')}</p>`, i: 'false' }];
     }
-    box.innerHTML = `<div class="qz-top"><span></span><span>${wiederholt ? `Wiederholung · noch ${qQueue.length - qIdx}` : `Frage ${qIdx + 1} von ${qRunde.length}`}</span></div>
+    box.innerHTML = `<div class="qz-top"><span></span><span>${wiederholt ? t('Wiederholung · noch {anzahl}', { anzahl: qQueue.length - qIdx }) : t('Frage {nr} von {anzahl}', { nr: qIdx + 1, anzahl: qRunde.length })}</span></div>
       <div class="qz-frage prose">${$('.qf', q).innerHTML}</div>
       <div class="qz-opts${mc ? '' : ' qz-wf'}">${opts.map((o, k) => `<button type="button" class="qz-opt" data-i="${o.i}">${mc ? `<span class="qz-l">${'ABCD'[k] || k + 1}</span>` : ''}<div class="prose">${o.html}</div></button>`).join('')}</div>
       <div class="qz-fb" hidden></div>`;
@@ -2044,8 +2050,8 @@ Q 105.2 101.4, 107.0 101.4
       else qQueue.push(q);  // falsch → am Ende nochmal
       const fb = $('.qz-fb', box);
       fb.hidden = false; fb.className = 'qz-fb ' + (ok ? 'ok' : 'nok');
-      fb.innerHTML = `<b>${ok ? 'Richtig!' : 'Leider falsch.'}</b><div class="prose">${$('.qe', q).innerHTML}</div>
-        <div class="btn-row" style="justify-content:flex-end"><button type="button" class="btn primary" id="qzWeiter">${qIdx + 1 < qQueue.length ? 'Weiter' : 'Auswertung'}</button></div>`;
+      fb.innerHTML = `<b>${ok ? t('Richtig!') : t('Leider falsch.')}</b><div class="prose">${$('.qe', q).innerHTML}</div>
+        <div class="btn-row" style="justify-content:flex-end"><button type="button" class="btn primary" id="qzWeiter">${qIdx + 1 < qQueue.length ? t('Weiter') : t('Auswertung')}</button></div>`;
       quizStand();
       const w = $('#qzWeiter'); w.addEventListener('click', () => { qIdx++; quizZeigen(); }); w.focus({ preventScroll: true });
     }));
@@ -2058,7 +2064,7 @@ Q 105.2 101.4, 107.0 101.4
   }
 
   /* ---------------- Lückentext ---------------- */
-  const norm = (t) => String(t).replace(/[’‘`´]/g, "'").replace(/[“”„]/g, '"').replace(/\s+/g, ' ').trim().toLowerCase();
+  const norm = (text) => String(text).replace(/[’‘`´]/g, "'").replace(/[“”„]/g, '"').replace(/\s+/g, ' ').trim().toLowerCase();
   $$('[data-lueckentext]').forEach(box => {
     const felder = $$('input.lk', box);
     const stand = $('.lt-stand', box);
@@ -2070,13 +2076,13 @@ Q 105.2 101.4, 107.0 101.4
         f.classList.toggle('richtig', ok); f.classList.toggle('falsch', !ok && f.value.trim() !== '');
         if (ok) r++;
       });
-      stand.textContent = `${r} von ${felder.length} richtig`;
+      stand.textContent = t('{zahl} von {von} richtig', { zahl: r, von: felder.length });
     });
     $('[data-lt-zeigen]', box).addEventListener('click', () => {
       felder.forEach(f => {
         if (!loes(f).some(l => norm(l) === norm(f.value))) { f.value = loes(f)[0] || ''; f.classList.remove('falsch'); f.classList.add('richtig'); }
       });
-      stand.textContent = 'Lösungen eingetragen';
+      stand.textContent = t('Lösungen eingetragen');
     });
     $('[data-lt-reset]', box).addEventListener('click', () => {
       felder.forEach(f => { f.value = ''; f.classList.remove('richtig', 'falsch'); });
@@ -2093,36 +2099,36 @@ Q 105.2 101.4, 107.0 101.4
     if (sqlInit) return sqlInit;
     sqlInit = new Promise((ok, fehler) => {
       try {
-        if (typeof window.initSqlJs !== 'function' || !window.GENUT_SQL_WASM) throw new Error('SQL-Laufzeit fehlt in dieser Datei');
+        if (typeof window.initSqlJs !== 'function' || !window.GENUT_SQL_WASM) throw new Error(t('SQL-Laufzeit fehlt in dieser Datei'));
         const bin = Uint8Array.from(atob(window.GENUT_SQL_WASM), c => c.charCodeAt(0));
         window.initSqlJs({ wasmBinary: bin }).then(ok, fehler);
       } catch (e) { fehler(e); }
     });
     return sqlInit;
   }
-  const esc = (t) => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const esc = (text) => String(text).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   $$('[data-sql]').forEach(box => {
     const ed = $('.sql-ed', box), out = $('[data-sql-out]', box), status = $('.sql-status', box);
     const schema = $('.sql-schema-code', box).textContent;
     const original = ed.value;
     const run = () => {
-      status.textContent = 'läuft …';
+      status.textContent = t('läuft …');
       sqlLaden().then(SQL => {
         const db = new SQL.Database();
         try {
           db.run(schema);
           const res = db.exec(ed.value);
-          if (!res.length) { out.innerHTML = '<p class="sql-status">Anweisung ausgeführt (kein Ergebnis).</p>'; }
+          if (!res.length) { out.innerHTML = `<p class="sql-status">${t('Anweisung ausgeführt (kein Ergebnis).')}</p>`; }
           else {
             const r = res[res.length - 1];
             out.innerHTML = `<div class="tbl-wrap" tabindex="0"><table><thead><tr>${r.columns.map(c => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>` +
               r.values.slice(0, 200).map(z => `<tr>${z.map(v => `<td>${v === null ? 'NULL' : esc(v)}</td>`).join('')}</tr>`).join('') + '</tbody></table></div>';
           }
-          status.textContent = res.length ? `${res[res.length - 1].values.length} Zeile(n)` : 'fertig';
+          status.textContent = res.length ? t('{anzahl} Zeile(n)', { anzahl: res[res.length - 1].values.length }) : t('fertig');
         } catch (e) {
-          out.innerHTML = `<div class="sql-err">${esc(e.message)}</div>`; status.textContent = 'Fehler';
+          out.innerHTML = `<div class="sql-err">${esc(e.message)}</div>`; status.textContent = t('Fehler');
         } finally { db.close(); }
-      }, e => { status.textContent = 'SQL nicht verfügbar: ' + e.message; });
+      }, e => { status.textContent = t('SQL nicht verfügbar: {grund}', { grund: e.message }); });
     };
     $('[data-sql-run]', box).addEventListener('click', run);
     ed.addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); run(); } });
@@ -2173,9 +2179,9 @@ Q 105.2 101.4, 107.0 101.4
         const anz = Math.pow(2, 32 - a.p), hosts = a.p <= 30 ? anz - 2 : anz;
         const erster = a.p <= 30 ? netz + 1 : netz, letzter = a.p <= 30 ? bc - 1 : bc;
         err.textContent = '';
-        tb.innerHTML = zeile('Netzadresse', v4s(netz), v4b(netz)) + zeile('Subnetzmaske', `${v4s(maske)} (/${a.p})`, v4b(maske)) +
-          zeile('Broadcast', v4s(bc), v4b(bc)) + zeile('Erster Host', v4s(erster)) + zeile('Letzter Host', v4s(letzter)) +
-          zeile('Nutzbare Hosts', hosts.toLocaleString('de-AT')) + zeile('Wildcard', v4s(~maske >>> 0));
+        tb.innerHTML = zeile(t('Netzadresse'), v4s(netz), v4b(netz)) + zeile(t('Subnetzmaske'), `${v4s(maske)} (/${a.p})`, v4b(maske)) +
+          zeile(t('Broadcast'), v4s(bc), v4b(bc)) + zeile(t('Erster Host'), v4s(erster)) + zeile(t('Letzter Host'), v4s(letzter)) +
+          zeile(t('Nutzbare Hosts'), hosts.toLocaleString(LOKAL)) + zeile(t('Wildcard'), v4s(~maske >>> 0));
         return;
       }
       const b = v6(inp.value);
@@ -2183,12 +2189,12 @@ Q 105.2 101.4, 107.0 101.4
         const alle = (1n << 128n) - 1n, maske = b.p === 0 ? 0n : (alle << BigInt(128 - b.p)) & alle;
         const netz = b.ip & maske, letzte = netz | (~maske & alle);
         err.textContent = '';
-        tb.innerHTML = zeile('Netzadresse', `${v6s(netz)}/${b.p}`) + zeile('Präfix', `/${b.p} (${128 - b.p} Bit Interface-Teil)`) +
-          zeile('Erste Adresse', v6s(b.p < 128 ? netz + 1n : netz)) + zeile('Letzte Adresse', v6s(letzte)) +
-          zeile('Adressen', b.p >= 64 ? (2n ** BigInt(128 - b.p)).toLocaleString('de-AT') : `2^${128 - b.p}`);
+        tb.innerHTML = zeile(t('Netzadresse'), `${v6s(netz)}/${b.p}`) + zeile(t('Präfix'), t('/{praefix} ({anzahl} Bit Interface-Teil)', { praefix: b.p, anzahl: 128 - b.p })) +
+          zeile(t('Erste Adresse'), v6s(b.p < 128 ? netz + 1n : netz)) + zeile(t('Letzte Adresse'), v6s(letzte)) +
+          zeile(t('Adressen'), b.p >= 64 ? (2n ** BigInt(128 - b.p)).toLocaleString(LOKAL) : `2^${128 - b.p}`);
         return;
       }
-      tb.innerHTML = ''; err.textContent = 'Bitte z. B. 192.168.1.10/24 oder 2001:db8::1/64 eingeben.';
+      tb.innerHTML = ''; err.textContent = t('Bitte z. B. 192.168.1.10/24 oder 2001:db8::1/64 eingeben.');
     };
     inp.addEventListener('input', rechnen);
     rechnen();

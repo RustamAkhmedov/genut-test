@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Eigene Adresse für den Unterricht · genUt</title>
+<meta name="description" content="Den Lernraum von genUt unter der eigenen Domain öffnen: Tunnel bei Cloudflare anlegen, Schlüssel eintragen, testen. Beta, noch nicht mit einer echten Domain getestet.">
+<meta name="robots" content="noindex, nofollow">
+<meta name="color-scheme" content="light dark">
+<meta property="og:title" content="Eigene Adresse für den Unterricht">
+<meta property="og:description" content="Den Lernraum von genUt unter der eigenen Domain öffnen: Tunnel bei Cloudflare anlegen, Schlüssel eintragen, testen. Beta, noch nicht mit einer echten Domain getestet.">
+<meta property="og:image" content="https://rustamakhmedov.github.io/genut-test/bilder/teilen.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="de_AT">
+<script>(function(d){d.className='js';try{var m=localStorage.getItem('genut-modus');if(m==='hell'||m==='dunkel')d.dataset.modus=m}catch(e){}})(document.documentElement)</script>
+<link rel="preload" href="../assets/schriften/newsreader.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../assets/site.css?v=f6969122">
+<link rel="icon" href="../assets/symbol.svg" type="image/svg+xml">
+<script src="../assets/site.js?v=f6f2e615" defer></script>
+</head>
+<body class="seite-tutorials">
+<a class="sprung" href="#inhalt">Zum Inhalt</a>
+<p style="margin:0;padding:.6rem 1rem;text-align:center;background:#7a1f1f;color:#fff">Testversion: nur zum Ausprobieren, nicht weitergeben.</p>
+<header class="leiste">
+<div class="breite">
+  <a class="marke" href="../index.html">genUt</a>
+  <button class="menue" type="button" aria-expanded="false" aria-controls="nav">Menü</button>
+  <nav id="nav" aria-label="Hauptmenü">
+    <ul>
+      <li><a href="../index.html">Start</a></li>
+      <li><a href="../download.html">Download</a></li>
+      <li><a href="../tutorials/index.html" aria-current="page">Tutorials<span class="strich"></span></a></li>
+      <li><a href="../beispiele/index.html">Beispiele</a></li>
+      <li><a href="../hilfe.html">Hilfe</a></li>
+    </ul>
+  </nav>
+  <button class="modus" type="button" aria-label="Dunkle Ansicht" title="Hell oder dunkel"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><circle cx="10" cy="10" r="7.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 2.75a7.25 7.25 0 0 1 0 14.5z" fill="currentColor"/></svg></button>
+  <a class="knopf voll laden" href="../download.html">Herunterladen</a>
+</div>
+</header>
+<main id="inhalt" tabindex="-1">
+<article class="breite artikel">
+  <header class="artikel-kopf">
+<p class="pfad"><a href="../tutorials/index.html">Tutorials</a></p>    <h1>Eigene Adresse für den Unterricht. <span>Beta, für Lehrende mit eigener Domain.</span></h1>
+  </header>
+  <nav class="verzeichnis" aria-label="Auf dieser Seite"><p>Auf dieser Seite</p><ol><li><a href="#wozu">Wozu eine eigene Adresse</a></li><li><a href="#voraussetzung">Was du brauchst</a></li><li><a href="#tunnel">Den Tunnel anlegen</a></li><li><a href="#route">Die Adresse eintragen</a></li><li><a href="#genut">In genUt einrichten</a></li><li><a href="#schluessel">Der Schlüssel</a></li><li><a href="#klasse">Deine Klasse informieren</a></li><li><a href="#quellen">Quellen</a></li></ol></nav>
+  <div class="text">
+<p class="einstieg"><strong>Beta, noch nicht mit einer echten Domain getestet.</strong> Wir haben diesen Weg nur nachgestellt. Probier ihn in Ruhe aus, bevor du ihn in einer Stunde brauchst. Klappt er nicht, startest du wie gewohnt mit dem Gratis-Tunnel oder im selben WLAN.</p>
+<h2 id="wozu">Wozu eine eigene Adresse</h2>
+<p>Normalerweise bekommt jeder Lernraum eine zufällige Adresse, und bis sie funktioniert, dauert es manchmal Minuten. Mit einer eigenen Domain bleibt die Adresse gleich, zum Beispiel <code>unterricht.meine-domain.at</code>.</p>
+<p><strong>Der Link ist trotzdem in jeder Stunde neu.</strong> Fest ist nur der vordere Teil. Der geheime Teil am Ende wechselt, damit niemand aus einer früheren Gruppe in eine fremde Stunde kommt. Schick deiner Klasse also jedes Mal den neuen Link.</p>
+<p>Für eine Stunde ab und zu lohnt sich der Aufwand nicht. Dann bleib beim Gratis-Tunnel.</p>
+<h2 id="voraussetzung">Was du brauchst</h2>
+<ul>
+  <li>Ein Konto bei Cloudflare. Den Tunnel gibt es laut Cloudflare in allen Tarifen.</li>
+  <li>Eine eigene Domain, die bei Cloudflare eingetragen ist. Sie kostet jedes Jahr etwas, der Preis hängt von der Endung ab. Hast du schon eine bei einer anderen Firma, stellst du dort die Nameserver auf Cloudflare um. Läuft unter der Domain schon eine Website oder E-Mail, hol dir dafür Hilfe.</li>
+</ul>
+<p>Den Vertrag hast du mit Cloudflare und der Firma, bei der du die Domain kaufst. genUt verdient daran nichts.</p>
+<h2 id="tunnel">Den Tunnel anlegen</h2>
+<p>Die Namen stehen hier so, wie Cloudflare sie in seiner Anleitung nennt. Sie können sich ändern.</p>
+<ol class="schritte">
+  <li><p>Öffne bei Cloudflare <strong>Networking → Tunnels</strong> und klicke auf <strong>Create a tunnel</strong>. Gib ihm einen Namen, zum Beispiel „genUt“.</p></li>
+  <li><p>Cloudflare zeigt einen Befehl zum Installieren. <strong>Führe ihn nicht aus.</strong> genUt bringt das Programm selbst mit und startet es nur während des Unterrichts. Aus dem Befehl brauchst du nur den Schlüssel, die lange Zeichenfolge ab <code>eyJ</code>. Du kannst auch den ganzen Befehl kopieren.</p></li>
+  <li><p>Wartet Cloudflare auf eine Verbindung, verlass die Seite. Den Schlüssel findest du später wieder: dein Tunnel, <strong>Overview</strong>, <strong>Tunnel token</strong>.</p></li>
+</ol>
+<h2 id="route">Die Adresse eintragen</h2>
+<ol class="schritte">
+  <li><p>Öffne deinen Tunnel und dort <strong>Routes → Add route → Published application</strong>.</p></li>
+  <li><p>Wähle deine Domain und gib davor einen Namen ein, zum Beispiel <code>unterricht</code>. Nimm nur eine Ebene: <code>unterricht.meine-domain.at</code> geht, für <code>klasse.unterricht.meine-domain.at</code> gilt das kostenlose Zertifikat nicht.</p></li>
+  <li><p>Trag als <strong>Service URL</strong> genau <code>http://localhost:18765</code> ein und speichere mit <strong>Add route</strong>.</p></li>
+</ol>
+<p>Stell keine Anmeldung (Cloudflare Access) davor, sonst kommt die Klasse nicht hinein.</p>
+<h2 id="genut">In genUt einrichten</h2>
+<ol class="schritte">
+  <li><p>Öffne <strong>Einstellungen → Daten, Module und Info</strong> und klicke auf <strong>Eigene Adresse einrichten</strong>.</p></li>
+  <li><p>Trag die Adresse ein und füge den Schlüssel oder den ganzen Befehl ein. Der Port bleibt 18765, außer du hast bei Cloudflare einen anderen eingetragen.</p></li>
+  <li><p>Lies den Hinweis, speichere und klicke auf <strong>Testen</strong>. genUt öffnet kurz einen leeren Raum und ruft ihn über deine Adresse auf. Geht etwas nicht, sagt genUt, wo es hakt. Mehr dazu in der <a href="../hilfe.html#unterricht">Hilfe</a>.</p></li>
+</ol>
+<p>Ab jetzt benutzt <strong>Unterricht starten</strong> deine Adresse. Gratis-Tunnel und WLAN stehen als Ersatz daneben. Unterrichtest du mehrere Gruppen, beende den Raum nach jeder und starte für die nächste einen neuen.</p>
+<h2 id="schluessel">Der Schlüssel</h2>
+<p>Er steht nur in der Datei <code>.env</code> auf deinem Computer. Wer ihn hat, kann unter deiner Adresse eigene Inhalte zeigen. Gib ihn also nicht weiter und zeig ihn nicht am Beamer. Ist er doch in falsche Hände geraten, klicke bei Cloudflare unter <strong>Tunnel token</strong> auf <strong>Rotate token</strong> und trag den neuen in genUt ein.</p>
+<p>Willst du die eigene Adresse nicht mehr, klicke in genUt auf <strong>Entfernen</strong> und lösche den Tunnel auch bei Cloudflare.</p>
+<h2 id="klasse">Deine Klasse informieren</h2>
+<p>Auch über deine eigene Adresse kann Cloudflare technisch mitlesen. Verantwortlich bist du oder deine Schule. Diese Vorlage kannst du anpassen und verschicken:</p>
+<blockquote>
+<p>Für unseren Unterricht benutze ich einen Lernraum mit dem Programm genUt. Er läuft auf meinem Laptop und ist nur während der Stunde offen. Ihr braucht kein Konto, nur einen Namen, den ihr selbst eintippt. Ein Spitzname reicht.</p>
+<p>Euren Namen und den Chat sehen alle im Raum. Eure Antworten auf Fragen sehe ich nur als Summe. Namen und Chat sind nach der Stunde gelöscht, ich behalte nur die Auswertung ohne Namen.</p>
+<p>Die Verbindung läuft über die Firma Cloudflare in den USA. Sie sieht eure IP-Adressen und könnte technisch mitlesen. Schreibt deshalb nichts Privates in den Chat. Fragen dazu beantworte ich gern: [Name, Kontakt]</p>
+</blockquote>
+<p>Das ist kein Rechtsrat. Frag in der Schule nach, ob das so genügt.</p>
+    <h2 id="quellen">Quellen</h2>
+    <p class="quelle">Stand Dezember 2026. Anbieter ändern Preise, Limits und Seiten oft. Stimmt etwas nicht mehr, <a href="https://github.com/RustamAkhmedov/genut-test/issues" rel="noopener">sag uns Bescheid</a>.</p>
+    <ul class="quellen"><li><a href="https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/get-started/create-remote-tunnel/" rel="noopener">Cloudflare: Tunnel anlegen</a></li><li><a href="https://developers.cloudflare.com/tunnel/advanced/tunnel-tokens/" rel="noopener">Cloudflare: Schlüssel des Tunnels</a></li><li><a href="https://developers.cloudflare.com/fundamentals/manage-domains/add-site/" rel="noopener">Cloudflare: Domain hinzufügen</a></li><li><a href="https://developers.cloudflare.com/ssl/edge-certificates/universal-ssl/limitations/" rel="noopener">Cloudflare: Grenzen des Zertifikats</a></li></ul>
+    <p class="weiter"><span>Weiter mit</span> <a href="unterricht.html">Unterricht mit genUt</a></p>
+  </div>
+</article>
+</main>
+<footer class="fuss">
+<div class="breite">
+  <p><span class="marke">genUt</span> Version 0.4.14. Kostenlos, quelloffen, MIT-Lizenz.</p>
+  <ul>
+    <li><a href="../datenschutz.html">Datenschutz</a></li>
+    <li><a href="../offenlegung.html">Offenlegung</a></li>
+    <li><a href="../lizenzen.html">Lizenzen</a></li>
+    <li><a href="https://github.com/RustamAkhmedov/genut-test" rel="noopener">GitHub</a></li>
+  </ul>
+</div>
+</footer>
+</body>
+</html>

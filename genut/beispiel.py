@@ -1,7 +1,7 @@
 """Beispielprojekt „Integralrechnung“ (Feature 017, US4): eine fertige Lernseite ohne KI und ohne Netz.
 
 `daten/beispiel/<de|en>/` hat Inhalt, Foto und Transkript; die Website zeigt dieselbe deutsche Fassung. Nach dem Anlegen
-ist es ein Projekt wie jedes andere."""
+verhält es sich wie jedes andere Projekt, die Oberfläche nennt es „Beispiel“."""
 from __future__ import annotations
 
 import shutil
@@ -10,16 +10,21 @@ import threading
 from . import einstellungen, sprache
 from .config import PAKET, laden
 from .pipeline import Pipeline
-from .projekt import Projekt
+from .projekt import Projekt, atomar_schreiben
 from .schema import Dokument, FotoEintrag
 from .sprache import tx
 
 ORDNER = PAKET / "daten" / "beispiel"
+VERMERK = "beispiel.json"   # im Projektordner statt in `projekt.json`: Ältere Versionen lehnen dort unbekannte Felder ab
 _sperre = threading.Lock()   # Doppelklick
 
 
 class GibtSchonProjekte(Exception):
     pass
+
+
+def ist_beispiel(p: Projekt) -> bool:
+    return (p.ordner / VERMERK).exists()
 
 
 def anlegen() -> Projekt:
@@ -35,6 +40,7 @@ def anlegen() -> Projekt:
             p = Projekt.anlegen(doc.projekt.titel, fach=doc.projekt.fach, modell=laden()["modell"]["standard"],
                                 einstellungen=einstellungen.standards().model_copy(update={"sprache": code}),
                                 fotos=[FotoEintrag(datei=f.name, original=f.name, status="verarbeitet") for f in fotos])
+            atomar_schreiben(p.ordner / VERMERK, "{}\n")
             for f in fotos:
                 shutil.copyfile(f, p.fotos / f.name)
                 p.transkript_speichern(f.name, (quelle / "transkript.md").read_text(encoding="utf-8"))

@@ -97,6 +97,91 @@ def test_nicht_erreichbar(antwort):
     assert _grund(verbinden.pruefen, TUNNEL) == "nicht_erreichbar"
 
 
+# ---------------------------------------------------------------- Eigene Domains (019)
+
+EIGEN = f"https://unterricht.schule.at/r/{G}"
+CF4, CF6 = "104.16.1.2", "2606:4700::6810:102"
+
+
+@pytest.fixture
+def aufloesen(monkeypatch):
+    """Was der Name ergibt; Liste der gefragten Namen."""
+    gefragt = []
+
+    def setzen(*adressen):
+        def tun(host):
+            gefragt.append(host)
+            if not adressen:
+                raise OSError("gibt es nicht")
+            return list(adressen)
+        monkeypatch.setattr(verbinden, "_aufloesen", tun)
+        return gefragt
+    return setzen
+
+
+def test_eigene_domain_verbindet_mit_der_geprueften_adresse(antwort, aufloesen):
+    """Der Name wird genau einmal aufgelöst: Ein zweites Mal könnte er woandershin zeigen."""
+    gefragt = aufloesen(CF4)
+    anfragen = antwort(lambda r: httpx.Response(200, json=DA))
+    assert verbinden.pruefen(EIGEN + "/") == EIGEN + "/"
+    (a,) = anfragen
+    assert a.url.host == CF4 and a.headers["host"] == "unterricht.schule.at" and a.extensions["sni_hostname"] == "unterricht.schule.at"
+    assert a.url.path == f"/r/{G}/da" and gefragt == ["unterricht.schule.at"]
+    antwort(lambda r: httpx.Response(200, content=b"seite"))
+    assert verbinden.laden(EIGEN, FID, ABRUF) == b"seite" and len(gefragt) == 2   # beim Laden wieder geprüft
+
+
+def test_eigene_domain_ueber_ipv6_und_zweite_adresse(antwort, aufloesen):
+    aufloesen(CF6, CF4)
+
+    def nur_vier(request):
+        if ":" in request.url.host:
+            raise httpx.ConnectError("kein IPv6")
+        return httpx.Response(200, json=DA)
+    anfragen = antwort(nur_vier)
+    assert verbinden.pruefen(EIGEN) == EIGEN + "/" and [a.url.host for a in anfragen] == [CF6, CF4]
+
+
+@pytest.mark.parametrize("adressen", [
+    ("127.0.0.1",), ("192.168.1.1",), ("10.0.0.1",), ("172.16.0.1",), ("169.254.169.254",), ("100.64.0.1",), ("0.0.0.0",), ("224.0.0.1",),
+    ("8.8.8.8",), ("::1",), ("::",), ("fe80::1%eth0",), ("fd00::1",), ("::ffff:127.0.0.1",), ("::ffff:104.16.1.2",), ("64:ff9b::c0a8:101",),
+    ("2002:7f00:1::",), ("2001:db8::1",), (CF4, "192.168.1.1"), (CF6, "::1"), ("quatsch",)])
+def test_eigene_domain_nur_ueber_cloudflare(antwort, aufloesen, adressen):
+    """Weder das eigene Netz noch der eigene Rechner, auch nicht als eine von mehreren Adressen."""
+    aufloesen(*adressen)
+    anfragen = antwort(lambda r: httpx.Response(200, json=DA))
+    assert _grund(verbinden.pruefen, EIGEN) == "nicht_cloudflare"
+    assert _grund(verbinden.laden, EIGEN, FID, ABRUF) == "nicht_cloudflare"
+    assert anfragen == []
+
+
+def test_eigene_domain_unbekannt(antwort, aufloesen):
+    aufloesen()
+    anfragen = antwort(lambda r: httpx.Response(200, json=DA))
+    assert _grund(verbinden.pruefen, EIGEN) == "nicht_erreichbar" and anfragen == []
+
+
+def test_eigene_domain_leitet_nicht_weiter_und_nimmt_keinen_proxy(antwort, aufloesen, monkeypatch):
+    aufloesen(CF4)
+    gebaut, echt = [], httpx.Client
+    monkeypatch.setattr(verbinden.httpx, "Client", lambda **kw: gebaut.append(kw) or echt(**kw))
+    anfragen = antwort(lambda r: httpx.Response(302, headers={"Location": "http://127.0.0.1:8765/"}))
+    assert _grund(verbinden.pruefen, EIGEN) == "kein_lernraum" and len(anfragen) == 1
+    assert gebaut[0]["trust_env"] is False and gebaut[0]["follow_redirects"] is False
+
+
+@pytest.mark.parametrize("roh", [
+    EIGEN.replace("https", "http"), EIGEN.replace(".at/", ".at:8443/"), EIGEN.replace("//", "//x@"), EIGEN.replace("//", "//x:y@"),
+    f"https://127.0.0.1/r/{G}", f"https://2130706433/r/{G}", f"https://0x7f.1/r/{G}", f"https://127.1/r/{G}", f"https://[::1]/r/{G}",
+    f"https://localhost/r/{G}", f"https://x.localhost/r/{G}", f"https://drucker.local/r/{G}", f"https://nas.lan/r/{G}",
+    f"https://x.internal/r/{G}", f"https://1.0.168.192.in-addr.arpa/r/{G}", f"https://schule/r/{G}", f"https://schule.at./r/{G}",
+    f"https://a_b.schule.at/r/{G}", f"https://-a.schule.at/r/{G}", f"https://schüle.at/r/{G}", f"https://schule.at%2e/r/{G}",
+    f"https://schule.at\\@127.0.0.1/r/{G}", EIGEN + "/da", EIGEN + "?x=1"])
+def test_eigene_domain_verbotene_formen(roh, monkeypatch):
+    monkeypatch.setattr(verbinden, "_aufloesen", lambda host: pytest.fail("darf nicht auflösen"))
+    assert _grund(verbinden.pruefen, roh) == "link"
+
+
 # ---------------------------------------------------------------- Laden
 
 def test_laden_gepackt_und_ungepackt(antwort):

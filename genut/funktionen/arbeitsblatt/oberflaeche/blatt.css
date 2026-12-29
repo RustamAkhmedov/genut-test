@@ -19,8 +19,9 @@ header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-be
 .feld{display:flex;flex:2 1 0;align-items:flex-end;gap:2mm;min-width:0;font-size:10pt}.feld.kurz{flex-grow:1}
 .feld i{flex:1;min-width:0;height:7mm;border-bottom:1px solid var(--ink)}
 .stueck{margin:0 0 5mm;break-inside:avoid}
-.weg{margin:0 0 7mm}.schritt,.ergebnis{margin:0 0 2.5mm;break-inside:avoid}
-.ergebnis{padding:2mm 3mm;border:1px solid var(--ink)}
+/* Ein Lösungsweg bleibt auf einer Seite. Passt er auf keine, trennt er zwischen zwei Schritten, das Kästchen bleibt beim letzten. */
+.weg{margin:0 0 7mm;break-inside:avoid}.schritt,.ergebnis{margin:0 0 2.5mm;break-inside:avoid}
+.ergebnis{break-before:avoid;padding:2mm 3mm;border:1px solid var(--ink)}
 .platz-1{height:22mm}.platz-2{height:32mm}.platz-3{height:45mm}
 .frage{display:flex;gap:2mm;align-items:baseline;min-width:0}.frage .nr,.richtig{flex:none}.nr{font-weight:700}
 .optionen{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(68mm,100%),1fr));gap:1.5mm 6mm;margin:2mm 0 0 6mm;padding:0;list-style:none}

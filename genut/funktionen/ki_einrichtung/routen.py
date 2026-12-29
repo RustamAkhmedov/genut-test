@@ -6,7 +6,7 @@ Fehler kommen als `{"detail": "<deutsche Meldung>"}`.
 
 Antwortformate (für die Oberfläche):
 
-- `GET  /api/ki/zustaende?neu=0|1` → `{"zustaende": [KiZustand], "keine_bereit": bool}`.
+- `GET  /api/ki/zustaende?neu=0|1` → `{"zustaende": [KiZustand], "fakten": {name: {"kosten", "alter"}}, "keine_bereit": bool}`.
   KiZustand = `{"name", "zustand", "ursache", "aktion", "anmelden_mit", "geprueft", "auftrag"}`; `anmelden_mit` ist
   bei Claude mit Aktion „anmelden“ der Befehl fürs Terminal, sonst leer; `auftrag` ist die Kennung
   eines laufenden Einrichtungsauftrags dieser KI oder `null`, unabhängig vom Zustand (auch bei „bereit“).
@@ -41,6 +41,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse
 
+from ... import hinweise
 from ...modelle import api_profile, cli_profile
 from ...schutz import schreibschutz
 from . import einrichten, erkennung
@@ -80,7 +81,8 @@ def zustaende(neu: bool = False, alle: bool = False):
     # Ebenso, wer nur ein Abo-Programm hat (CLI-Profil, 009-Nachtrag): das Programm muss gefunden werden.
     api_bereit = any(api_profile.bereit(p.kennung) for p in api_profile.alle())
     cli_bereit = any(cli_profile.bereit(p.kennung) for p in cli_profile.alle())
-    return {"zustaende": liste,
+    fakten = {z.name: {"kosten": h.kosten, "alter": h.alter[0]} for z in liste if (h := hinweise.KI.get(f"ki:{z.name}"))}
+    return {"zustaende": liste, "fakten": fakten,
             "keine_bereit": bool(liste) and all(z.zustand != "bereit" for z in liste) and not api_bereit and not cli_bereit}
 
 

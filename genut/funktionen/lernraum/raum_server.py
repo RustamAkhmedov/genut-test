@@ -1,6 +1,7 @@
 """Der Raum auf eigenem Port, im Thread neben genUt (specs/016-lernraum/research.md R3, R8).
 
-Mit Tunnel nur auf `127.0.0.1`, im WLAN nur auf der privaten Adresse des Laptops, nie auf `0.0.0.0`.
+Mit Tunnel nur auf `127.0.0.1`, im WLAN nur auf der privaten Adresse des Laptops, nie auf `0.0.0.0`. Der Port ist zufällig, nur mit
+eigener Adresse (019) fest: Er steht dann auch bei Cloudflare.
 """
 from __future__ import annotations
 
@@ -19,6 +20,7 @@ from ...sprache import tx
 
 _PRIVAT = [ipaddress.ip_network(n) for n in ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16")]
 FADEN = "lernraum"
+FREI_S = 3   # so lange auf den festen Port warten: Der letzte Raum hat ihn vielleicht gerade erst losgelassen
 _log = logging.getLogger("genut.lernraum")
 
 
@@ -58,16 +60,9 @@ def wlan_adresse() -> str:
 
 
 class RaumServer:
-    def __init__(self, raum: Raum):
+    def __init__(self, raum: Raum, port: int = 0):
         self.host = wlan_adresse() if raum.weg == "wlan" else "127.0.0.1"
-        self.sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-        try:
-            if os.name == "nt":   # sonst dürfte ein anderes Programm denselben Port mitbenutzen
-                self.sock.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
-            self.sock.bind((self.host, 0))
-        except OSError:
-            self.sock.close()
-            raise
+        self.sock = self._binden(port)
         self.port: int = self.sock.getsockname()[1]
         # Beide Server teilen sich die Logger. `access_log=False` oder ein `log_level` hier schaltete das Zugriffslog von
         # ganz genUt ab, deshalb filtert der Raum nur seine eigenen Zeilen. Derselbe Filter zählt nur einmal.
@@ -76,6 +71,23 @@ class RaumServer:
             raum_app(raum), log_config=None, log_level=None, server_header=False, proxy_headers=False,
             lifespan="off", ws="none", timeout_graceful_shutdown=1))
         self.faden = threading.Thread(target=self._lauf, name=FADEN, daemon=True)
+
+    def _binden(self, port: int) -> socket.socket:
+        ende = time.monotonic() + (FREI_S if port else 0)
+        while True:
+            sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+            try:
+                if os.name == "nt":   # sonst dürfte ein anderes Programm denselben Port mitbenutzen
+                    sock.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+                elif port:            # eben beendete Verbindungen (TIME_WAIT) sperrten ihn sonst eine Minute lang
+                    sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+                sock.bind((self.host, port))
+                return sock
+            except OSError:
+                sock.close()
+                if time.monotonic() >= ende:
+                    raise
+                time.sleep(0.2)
 
     def _lauf(self) -> None:
         try:

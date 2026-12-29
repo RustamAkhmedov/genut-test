@@ -133,3 +133,14 @@
 .lr-raum-meldung{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin-bottom:10px}
 .lr-raum-meldung.fehler{color:var(--err)}.lr-raum-meldung p{margin:0;flex:1 1 100%}
 .lr-im-raum iframe{display:block;width:100%;height:max(26rem,calc(100dvh - 12rem));border:1px solid var(--border);border-radius:var(--r);background:var(--bg)}
+
+/* Eigene Adresse (019), Karte in den Einstellungen */
+.lr-eigen .chip{letter-spacing:0;vertical-align:middle}
+.lr-eigen>p,.lr-eigen-form .feld span{max-width:64ch}.lr-eigen>p{margin:0 0 8px}
+.lr-eigen-form .feld .klein{font-weight:400}
+.lr-eigen-adresse,.lr-eigen-form .muted{overflow-wrap:anywhere}
+.lr-eigen-form{display:grid;gap:14px;max-width:40rem;margin-top:14px}
+.lr-eigen-form .feld{margin:0}.lr-eigen-form .feld input{width:100%}
+.lr-eigen-form input[name=port]{max-width:8rem}
+.lr-eigen-status{margin:12px 0 0}.lr-eigen-status:empty{display:none}
+.lr-eigen-status.fehler{color:var(--err)}.lr-eigen-status.gut{color:var(--ok)}

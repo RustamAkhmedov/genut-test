@@ -39,12 +39,16 @@ def test_erster_start_unterrichten(frisch, leute):  # noqa: F811
     assert pg.locator(".lr-rolle").count() == 0                  # nur einmal
 
 
-def test_erster_start_escape_heisst_lernen(frisch, leute):  # noqa: F811
+@pytest.mark.parametrize("weg", ["Escape", "Später"])
+def test_erster_start_ohne_wahl_heisst_lernen(frisch, leute, weg):  # noqa: F811
     cfg = leute.neu()
     cfg.goto(frisch)
     cfg.click('#hinweis [data-aktion="verstanden"]')
     cfg.wait_for_selector(".lr-rolle[open]")
-    cfg.keyboard.press("Escape")
+    if weg == "Escape":
+        cfg.keyboard.press("Escape")
+    else:
+        cfg.get_by_role("button", name="Später", exact=True).click()
     cfg.wait_for_selector("#schuleDlg[open]")
     assert _api(cfg, "/lernraum/rolle") == {"rolle": "lernen"}
 

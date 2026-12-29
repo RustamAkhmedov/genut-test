@@ -29,10 +29,17 @@ def test_beispiel_ansehen_bis_zum_loeschen(tmp_path, monkeypatch, pw, breite):  
         seite = pg.frame_locator("#ifr")
         seite.locator("h1", has_text="Integralrechnung").first.wait_for()
         assert re.fullmatch(r"#/p/integralrechnung/vorschau", pg.evaluate("location.hash"))
+        assert pg.inner_text(".projekt-kopf .eyebrow") == "Mathematik · Beispiel"   # keine KI hat es gebaut
+        # Liste „Elemente“: ohne rohe Sternchen (Formeln behalten ihre), „Graph“ ganz zu sehen
+        baum = pg.locator("#baum .txt").all_inner_texts()
+        assert any(x.startswith("Das bestimmte Integral misst") for x in baum) and not [x for x in baum if "**" in x]
+        assert pg.evaluate("""() => { const b = document.querySelector('#baum'), rand = b.getBoundingClientRect().left + b.clientWidth;
+            return b.scrollWidth <= b.clientWidth && [...b.querySelectorAll('.st')].every(s => s.scrollWidth <= s.clientWidth && s.getBoundingClientRect().right <= rand); }""")
         _kein_querscroll(pg)
         pg.evaluate("location.hash = '#/'")
         pg.wait_for_selector(".karte.projekt")
         assert pg.get_by_text("Beispiel ansehen").count() == 0
+        assert pg.locator(".karte.projekt .chip", has_text="Beispiel").count() == 1
         pg.click(".karte.projekt h3")
         pg.click("#delBtn")
         pg.click('#dlg button[value="ja"]')

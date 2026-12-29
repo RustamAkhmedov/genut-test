@@ -1,8 +1,11 @@
-"""Cloudflare Quick Tunnel zum Port des Raums (specs/016-lernraum/research.md R1, R7).
+"""Cloudflare-Tunnel zum Port des Raums (specs/016-lernraum/research.md R1, R7).
 
 Ablauf: Programm über den Wächter starten → Adresse aus der Ausgabe → „Registered“ (erst das heißt verbunden) → über
 DNS-over-HTTPS auf den Eintrag warten → `/da` muss die Kennung des Raums liefern → erst dann den Link zeigen. Zuerst quic,
 nach 10 s ohne Verbindung http2. Bricht der Tunnel in der Stunde ab, entsteht ein neuer mit neuer Adresse.
+
+Mit eigener Adresse (specs/019-fester-tunnel/spec.md) steht die Adresse schon vorher fest, `cloudflared` bekommt den Schlüssel der
+Lehrperson über die Umgebung, und geprüft wird nur, ob dort wirklich dieser Raum antwortet.
 
 Die Ausgabe von `cloudflared` kommt nie ins Protokoll: Fehlerzeilen enthalten ganze Adressen samt Geheimnis.
 """
@@ -22,6 +25,7 @@ import httpx
 
 from ...prozess import CREATE_NEW_PROCESS_GROUP, ohne_fenster
 from . import programm
+from .eigen import Zugang
 from .raum_server import netz_adresse
 from .zustand import Raum
 from ...sprache import tx
@@ -31,6 +35,9 @@ VERBUNDEN = "Registered tunnel connection"
 GETRENNT = re.compile(r"Lost connection with the edge|Unregistered tunnel connection|Connection terminated|Retrying connection in")
 VERLOREN = re.compile(r"Tunnel not found")   # Cloudflare hat den Tunnel vergessen, Warten hilft nicht mehr
 ABGELEHNT = re.compile(r"provisioning failed with status (\d{3})\b")   # Cloudflare gibt keinen Tunnel her
+# Nur mit eigener Adresse. Der zweite Teil steht so in Berichten anderer, selbst gesehen ist er nicht (kein Konto mit Domain)
+SCHLUESSEL_FALSCH = re.compile(r"Provided Tunnel token is not valid|\bUnauthorized\b")
+EIGEN_S = 30           # so lange darf es dauern, bis der Raum unter der eigenen Adresse antwortet
 FRIST_S = 45           # bis der Tunnel verbunden ist
 ADRESSE_S = 15 * 60    # bis die neue Adresse im DNS steht: bei Cloudflare zeitweise Minuten (cloudflared-Issue 1835)
 LANGE_S = 60           # danach bietet die Oberfläche das WLAN an
@@ -48,8 +55,9 @@ _log = logging.getLogger("genut.lernraum")
 
 class TunnelFehler(Exception):
     """`art`: netz (keine Verbindung), limit (zu viele Tunnel aus diesem Netz), adresse (Cloudflare trägt sie nicht ein),
-    unerreichbar (Adresse bekannt, antwortet aber nicht), gesperrt (startet nicht). `grund` geht nur ins Protokoll und
-    enthält nie etwas aus der Ausgabe außer dem Status."""
+    unerreichbar (Adresse bekannt, antwortet aber nicht), gesperrt (startet nicht). Mit eigener Adresse auch schluessel (nimmt
+    Cloudflare nicht an), eigen_dns (Name nicht eingetragen), eigen_port (502) und eigen_ziel (etwas anderes antwortet).
+    `grund` geht nur ins Protokoll und enthält nie etwas aus der Ausgabe außer dem Status."""
 
     def __init__(self, art: str, grund: str):
         super().__init__(f"{art} ({grund})")
@@ -89,9 +97,9 @@ def im_dns(host: str) -> list[str] | None:
     return None
 
 
-def _da(adresse: str, geheimnis: str, ips: list[str]) -> str | None:
-    """Kennung, die der Raum über seine Adresse meldet. Kennt der eigene Rechner den Namen (noch) nicht, geht es direkt
-    zur Adresse aus dem DNS-Dienst, geprüft wird das Zertifikat trotzdem auf den Namen."""
+def _antwort(adresse: str, geheimnis: str, ips: list[str]) -> tuple[int | None, str | None]:
+    """Status und Kennung, die der Raum über seine Adresse meldet, `None` ohne Antwort. Kennt der eigene Rechner den
+    Namen (noch) nicht, geht es direkt zur Adresse aus dem DNS-Dienst, geprüft wird das Zertifikat trotzdem auf den Namen."""
     url = httpx.URL(f"{adresse}/r/{geheimnis}/da")
     wege = [(url, {})]
     if url.scheme == "https" and ips:
@@ -100,12 +108,19 @@ def _da(adresse: str, geheimnis: str, ips: list[str]) -> str | None:
         try:
             with httpx.Client(timeout=8, transport=_transport()) as c:
                 r = c.get(ziel, **zusatz)
-            return str(r.json().get("kennung")) if r.status_code == 200 else None
         except httpx.ConnectError:
             continue
-        except (httpx.HTTPError, ValueError, AttributeError):
-            return None
-    return None
+        except httpx.HTTPError:
+            break
+        try:
+            return r.status_code, str(r.json().get("kennung")) if r.status_code == 200 else None
+        except (ValueError, AttributeError):
+            return r.status_code, None
+    return None, None
+
+
+def _da(adresse: str, geheimnis: str, ips: list[str]) -> str | None:
+    return _antwort(adresse, geheimnis, ips)[1]
 
 
 # ---------------------------------------------------------------- Ein Prozess
@@ -117,9 +132,11 @@ def pid_datei() -> Path:
 class _Lauf:
     """Wächter samt `cloudflared` mit einem Protokoll."""
 
-    def __init__(self, raum: Raum, pfad: Path, art: str, port: int):
+    def __init__(self, raum: Raum, pfad: Path, art: str, port: int, zugang: Zugang | None = None):
         self.raum = raum
-        self.adresse: str | None = None
+        self.adresse: str | None = zugang.adresse if zugang else None
+        self.zugang = zugang
+        self.schluessel_falsch = False
         self.verbunden = threading.Event()
         self.verloren = False
         self.startet_nicht = False
@@ -127,10 +144,13 @@ class _Lauf:
         leer = programm.ordner() / "leer.yml"   # sonst gilt eine config.yml des Nutzers, und Quick Tunnels lehnen das ab
         leer.parent.mkdir(parents=True, exist_ok=True)
         leer.write_text("", encoding="utf-8")
+        umgebung = _umgebung()
+        if zugang:   # der Schlüssel nie in der Aufrufzeile, die sieht jeder am Rechner; das Ziel kennt Cloudflare
+            umgebung["TUNNEL_TOKEN"] = zugang.schluessel
         self.proc = subprocess.Popen(
             [sys.executable, "-I", str(WAECHTER), str(pid_datei()), *_befehl(pfad), "tunnel", "--config", str(leer),
-             "--no-autoupdate", "--protocol", art, "--url", f"http://127.0.0.1:{port}"],
-            stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=_umgebung(),
+             "--no-autoupdate", "--protocol", art, *(["run"] if zugang else ["--url", f"http://127.0.0.1:{port}"])],
+            stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=umgebung,
             start_new_session=os.name != "nt", **ohne_fenster(CREATE_NEW_PROCESS_GROUP))   # Strg+C trifft ihn nicht
         self._leser = threading.Thread(target=self._lesen, name="tunnel-ausgabe", daemon=True)
         self._leser.start()
@@ -140,7 +160,9 @@ class _Lauf:
             zeile = roh.decode("utf-8", "replace")
             if self.adresse is None and (treffer := ADRESSE.search(zeile)):
                 self.adresse = treffer[0]
-            if VERBUNDEN in zeile:
+            if self.zugang and (SCHLUESSEL_FALSCH.search(zeile) or VERLOREN.search(zeile)):
+                self.schluessel_falsch = True
+            elif VERBUNDEN in zeile:
                 self.verbunden.set()
                 self.raum.trennung(False)
             elif GETRENNT.search(zeile):
@@ -160,6 +182,8 @@ class _Lauf:
         self._leser.join(1)
         if self.startet_nicht:
             return TunnelFehler("gesperrt", tx("Programm startet nicht"))
+        if self.schluessel_falsch:
+            return TunnelFehler("schluessel", tx("Cloudflare nimmt den Schlüssel nicht an"))
         if self.status is not None:
             return TunnelFehler("limit" if self.status == 429 else "netz", tx("Cloudflare antwortet mit Status {status}",
                                                                               status=self.status))
@@ -182,8 +206,8 @@ class _Lauf:
 # ---------------------------------------------------------------- Der Tunnel eines Raums
 
 class Tunnel:
-    def __init__(self, raum: Raum, port: int, pfad: Path):
-        self.raum, self.port, self.pfad = raum, port, pfad
+    def __init__(self, raum: Raum, port: int, pfad: Path, zugang: Zugang | None = None):
+        self.raum, self.port, self.pfad, self.zugang = raum, port, pfad, zugang
         self.art: str | None = None
         self._ende = threading.Event()
         self._lauf: _Lauf | None = None
@@ -239,7 +263,7 @@ class Tunnel:
                 else:
                     versuch = 0
                     self.raum.oeffnen(adresse)
-                    while self._lauf.lebt() and not self._lauf.verloren:
+                    while self._lauf.lebt() and not self._lauf.verloren and not self._lauf.schluessel_falsch:
                         self._warten(0.25)
                     _log.warning("Tunnel abgebrochen, ein neuer wird aufgebaut")
                     self.raum.trennung(True)
@@ -261,18 +285,18 @@ class Tunnel:
             self.art = art
             self.raum.melden("verbinden")
             try:
-                self._lauf = lauf = _Lauf(self.raum, self.pfad, art, self.port)
+                self._lauf = lauf = _Lauf(self.raum, self.pfad, art, self.port, self.zugang)
             except OSError:
                 raise TunnelFehler("gesperrt", tx("Wächter startet nicht")) from None
             grenze = min(frist, time.monotonic() + QUIC_S) if art == "quic" else frist
             while not (lauf.verbunden.is_set() and lauf.adresse):
-                if not lauf.lebt():
+                if not lauf.lebt() or lauf.schluessel_falsch:
                     raise lauf.fehler()
                 if time.monotonic() > grenze:
                     break
                 self._warten(0.1)
             else:
-                return self._erreichbar(lauf)
+                return self._eigene_erreichbar(lauf) if self.zugang else self._erreichbar(lauf)
             self._stoppen()
         raise TunnelFehler("netz", tx("nach {sekunden} s nicht verbunden", sekunden=FRIST_S))
 
@@ -302,6 +326,30 @@ class Tunnel:
         if gefunden == []:
             raise TunnelFehler("adresse", tx("nach {sekunden} s nicht im DNS", sekunden=ADRESSE_S))
         raise TunnelFehler("unerreichbar", tx("im DNS") if ips else tx("DNS-Dienste nicht erreichbar"))
+
+
+    def _eigene_erreichbar(self, lauf: _Lauf) -> str:
+        """Die Adresse gibt es schon länger. Antwortet dort nicht dieser Raum, stimmt bei Cloudflare etwas nicht."""
+        self.raum.melden("pruefen")
+        self.raum.probe_adresse(lauf.adresse)
+        host, ips, status, ende = httpx.URL(lauf.adresse).host, None, None, time.monotonic() + EIGEN_S
+        while True:
+            self._pruefen()
+            ips = ips or im_dns(host)
+            if ips != []:
+                status, kennung = _antwort(lauf.adresse, self.raum.geheimnis, ips or [])
+                if kennung == self.raum.kennung:
+                    return lauf.adresse
+            if not lauf.lebt() or lauf.schluessel_falsch:
+                raise lauf.fehler()
+            if time.monotonic() > ende:
+                break
+            self._warten(1)
+        if ips == []:
+            raise TunnelFehler("eigen_dns", tx("eigene Adresse nicht im DNS"))
+        if status is None:
+            raise TunnelFehler("unerreichbar", tx("eigene Adresse antwortet nicht"))
+        raise TunnelFehler("eigen_port" if status == 502 else "eigen_ziel", tx("eigene Adresse antwortet mit Status {status}", status=status))
 
 
 # ---------------------------------------------------------------- Rest eines früheren Laufs

@@ -15,7 +15,7 @@
 <meta property="og:locale" content="de_AT">
 <script>(function(d){d.className='js';try{var m=localStorage.getItem('genut-modus');if(m==='hell'||m==='dunkel')d.dataset.modus=m}catch(e){}})(document.documentElement)</script>
 <link rel="preload" href="assets/schriften/newsreader.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/site.css?v=94e136ab">
+<link rel="stylesheet" href="assets/site.css?v=f6969122">
 <link rel="icon" href="assets/symbol.svg" type="image/svg+xml">
 <script src="assets/site.js?v=f6f2e615" defer></script>
 </head>
@@ -69,6 +69,7 @@
   <li><strong>Wer es sieht:</strong> Die Lehrperson sieht alle Namen. Im Chat sehen alle im Raum Namen und Nachrichten. Bei den Fragen zeigt genUt auch der Lehrperson nur Summen.</li>
   <li><strong>Wie lange:</strong> Namen, Chat und einzelne Antworten stehen nur im Arbeitsspeicher und sind nach dem Unterricht weg. Auf dem Laptop bleibt die Auswertung ohne Namen, bis die Lehrperson sie löscht.</li>
   <li><strong>Cloudflare:</strong> Die Verbindung läuft über einen Tunnel der Cloudflare, Inc. in den USA. Cloudflare sieht die IP-Adressen und kann technisch mitlesen, was übertragen wird. Das Programm dafür lädt genUt beim ersten Unterricht von GitHub.</li>
+  <li><strong>Eigene Adresse (Beta):</strong> Trägt die Lehrperson eine eigene Domain ein, läuft die Verbindung über ihr eigenes Konto bei Cloudflare. Den Vertrag hat sie mit Cloudflare, nicht mit uns. Auch dann kann Cloudflare technisch mitlesen. Der Schlüssel dazu steht nur in der Datei <code>.env</code> auf ihrem Computer.</li>
   <li><strong>Im selben WLAN:</strong> Dieser Weg geht ohne Cloudflare, ist aber nicht verschlüsselt.</li>
   <li><strong>Im Browser der Klasse:</strong> Der Zugang zum Raum und der Lernfortschritt liegen im lokalen Speicher. Der Fortschritt geht nicht an die Lehrperson.</li>
 </ul>
@@ -146,7 +147,7 @@
 </main>
 <footer class="fuss">
 <div class="breite">
-  <p><span class="marke">genUt</span> Version 0.4.13. Kostenlos, quelloffen, MIT-Lizenz.</p>
+  <p><span class="marke">genUt</span> Version 0.4.14. Kostenlos, quelloffen, MIT-Lizenz.</p>
   <ul>
     <li><a href="datenschutz.html">Datenschutz</a></li>
     <li><a href="offenlegung.html">Offenlegung</a></li>

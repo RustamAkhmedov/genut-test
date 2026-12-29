@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Attrappe für die Tests des Installers: spricht das Setup-Protokoll v1 und installiert nichts.
 # Fragt immer einmal (das echte nur, wenn Chrome fehlt oder ein fremder Eintrag im Weg ist); GENUT_MINI_OHNE_FRAGE=1: nie.
+# GENUT_MINI_FREMDER_EINTRAG=1: Ein fremder Eintrag ist im Weg und bleibt.
 # GENUT_MINI_FEHLER=<datei>: Solange es die Datei gibt, scheitert das Einrichten.
 cd "$(dirname "$0")" || exit 1
 p() { local IFS=$'\t'; printf '%s\n' "$*"; }
@@ -23,7 +24,10 @@ if [ -n "${GENUT_MINI_FEHLER:-}" ] && [ -e "$GENUT_MINI_FEHLER" ]; then p LOG "E
 for i in 25 50 75 100; do p FORTSCHRITT $i "Node-Pakete"; done
 p OK "Pakete installiert"
 p SCHRITT verknuepfungen "Verknüpfungen"
-p OK "Eingerichtet: genUt in der App-Suche"
+if [ -n "${GENUT_MINI_FREMDER_EINTRAG:-}" ]; then   # „Nein“: Der alte Eintrag bleibt
+  p FRAGE verknuepfungen_ersetzen n "Es gibt schon einen Eintrag. Ersetzen?"; lies
+  p WARN "Eintrag nicht angelegt: genut-genut.desktop gibt es schon und stammt nicht von dieser Installation."
+else p OK "Eingerichtet: genUt in der App-Suche"; fi
 if [ -z "${GENUT_MINI_OHNE_FRAGE:-}" ]; then
   p WARN "genUt braucht Chrome oder Edge."
   p FRAGE browser_laden n "Download-Seite jetzt öffnen?"; lies; echo "browser=$A" >> antworten.txt

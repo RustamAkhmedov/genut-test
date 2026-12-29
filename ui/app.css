@@ -168,7 +168,7 @@ label.feld span.feld-hinweis{font-weight:400;color:var(--muted);font-size:.8rem}
 .gruppe-titel:focus-visible,.gruppe-aktionen .btn:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .gruppe-pfeil{flex:none;line-height:1}
 @media (prefers-reduced-motion:reduce){.gruppe-pfeil{transition:none}}
-@media (max-width:640px){.kopfleiste label.feld{flex:1 1 140px}.kopfleiste .btn{flex:1 1 100%}.gruppe-aktionen{margin-left:-12px;width:100%}.gruppe-titel{min-height:40px}.gruppe-aktionen .btn.klein{min-height:40px}.gruppe-kopf{min-width:0}}
+@media (max-width:640px){.kopfleiste label.feld{flex:1 1 max-content}.kopfleiste .btn{flex:1 1 100%}.gruppe-aktionen{margin-left:-12px;width:100%}.gruppe-titel{min-height:40px}.gruppe-aktionen .btn.klein{min-height:40px}.gruppe-kopf{min-width:0}}
 .chip.akz{background:var(--accent-soft);color:var(--accent)}
 
 /* Schrittleiste: eine Linie, bis zum aktuellen Schritt in der Akzentfarbe */
@@ -276,7 +276,7 @@ label.feld span.feld-hinweis{font-weight:400;color:var(--muted);font-size:.8rem}
 .knoten>.zeile:hover{background:var(--surface-2)}
 .knoten .typ{font:600 .7rem var(--mono);color:var(--muted);min-width:62px}
 .knoten .txt{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:.88rem}
-.knoten .st{flex:none;width:18px;text-align:center}
+.knoten .st{flex:none;min-width:18px;text-align:center}
 .knoten .aktionen{display:none;gap:6px;padding:4px 8px 10px 76px;flex-wrap:wrap}
 .knoten.offen{background:var(--surface-2)}
 .knoten.offen .aktionen{display:flex}

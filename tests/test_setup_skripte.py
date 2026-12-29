@@ -674,13 +674,13 @@ def test_setup_ps1_eintraege_statisch():
                  "Aus Mitschriften werden Lernseiten", "pfad.txt", "gen_Ut.lnk",
                  "Keine Einträge im System: Dieser Ordner ist ein Git-Arbeitsordner (Entwicklung).",
                  "genUt braucht Chrome oder Edge: für ein eigenes Fenster und die Spracherkennung in der Prüfung.",
-                 "der nicht von dieser Installation stammt. Ersetzen?", "genUt jetzt starten?",
+                 "der nicht von dieser Installation stammt.", "dieses genUt startest du mit start.bat in seinem Ordner. Ersetzen?", "genUt jetzt starten?",
                  'ManifestEintrag @("startmenue", "genut",', 'ManifestEintrag @("verknuepfung", "genut",'):
         assert satz in ps1, satz
     assert "Verknüpfung 'gen_Ut' auf dem Desktop anlegen?" not in ps1
     sh = SH.read_text(encoding="utf-8")
     for satz in ("genUt braucht Chrome oder Edge: für ein eigenes Fenster und die Spracherkennung in der Prüfung.",
-                 "der nicht von dieser Installation stammt. Ersetzen?", "genUt jetzt starten?"):
+                 "der nicht von dieser Installation stammt.", "dieses genUt startest du mit ${start} in seinem Ordner. Ersetzen?", "genUt jetzt starten?"):
         assert satz in sh, satz
 
 

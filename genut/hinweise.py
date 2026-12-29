@@ -27,8 +27,8 @@ class Hinweis:
     absaetze: tuple[tuple[str | None, str], ...]   # (Zwischentitel oder None, Text) – reiner Text
     link: tuple[str, str] | None = None            # (Text, https-Adresse)
     kurz: str | None = None            # ein Satz zu Alter, Kosten und Training (Setup, Installer; nur KI-Hinweise)
-    alter: tuple[str, str | None] | None = None    # (Satz, Quelle) für die Website; in der App nicht angezeigt
-    kosten: str | None = None                      # ein Satz für die Website
+    alter: tuple[str, str | None] | None = None    # (Satz, Quelle) für die Website und die KI-Auswahl in der App
+    kosten: str | None = None                      # ein bis drei Sätze, ebenda
 
 
 class HinweisFehlt(Exception):
@@ -97,7 +97,7 @@ KI: dict[str, Hinweis] = {h.kennung: h for h in (
         tx("Gemini: Fotos und Texte gehen an Google; in der EU gelten auch im Gratis-Kontingent die Datenregeln des "
            "bezahlten Zugangs; Mindestalter laut Google 18."),
         alter=(tx("Ab 18 Jahren."), "https://aistudio.google.com/docs/terms"),
-        kosten=tx("Gratis mit einem Tageslimit. Du brauchst nur ein Google-Konto.")),
+        kosten=tx("Gratis mit einem Tageslimit. Ist es erreicht, geht es am nächsten Tag weiter. Du brauchst nur ein Google-Konto.")),
     _ki("ollama", tx("Lokal (Ollama): was mit deinen Daten passiert"),
         (tx("Alles bleibt auf deinem Rechner. Nichts geht ins Internet, außer wenn du ein Modell herunterlädst."),
          tx("Kleine lokale Modelle machen mehr Fehler als die großen Dienste. Kontrolliere ihre Ergebnisse besonders genau.")),

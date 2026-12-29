@@ -620,7 +620,7 @@ async function seiteProjekte() {
         <span class="eyebrow">${esc(fachName(p.fach))}</span>
         <h3>${esc(p.name)}</h3>
         <span class="projekt-inhalt">${p.zahlen ? `${zahlWort(p.zahlen.themen, t('1 Thema'), t('{anzahl} Themen', { anzahl: p.zahlen.themen }))} · ${zahlWort(p.zahlen.aufgaben, t('1 Aufgabe'), t('{anzahl} Aufgaben', { anzahl: p.zahlen.aufgaben }))} · ${zahlWort(p.zahlen.quiz || 0, t('1 Quizfrage'), t('{anzahl} Quizfragen', { anzahl: p.zahlen.quiz || 0 }))}` : fotosText(p.fotos)}</span>
-        <div class="reihe projekt-chips">${p.pages.veroeffentlicht ? `<span class="chip ok">${t('online')}</span>` : ''}${p.laeuft ? `<span class="chip akz">${t('läuft …')}</span>` : ''}<span data-bereich="projekt-chips" data-slug="${esc(p.slug)}"></span></div>
+        <div class="reihe projekt-chips">${p.beispiel ? `<span class="chip">${t('Beispiel')}</span>` : ''}${p.pages.veroeffentlicht ? `<span class="chip ok">${t('online')}</span>` : ''}${p.laeuft ? `<span class="chip akz">${t('läuft …')}</span>` : ''}<span data-bereich="projekt-chips" data-slug="${esc(p.slug)}"></span></div>
         <span class="projekt-stand" data-fertig="${stand.fertig}"><span class="striche" aria-hidden="true"><i></i><i></i><i></i><i></i></span><strong>${stand.text}</strong></span>
         <span class="projekt-fuss"><label class="gruppen-wahl">${t('Gruppe')}<select data-slug="${esc(p.slug)}" data-alt="${esc(p.gruppe || '')}">${gruppenOptionen(gruppen, p.gruppe || '')}</select></label>
           <span class="projekt-datum"${p.letzter_build ? ` title="${t('Zuletzt gebaut {datum}', { datum: zeit(p.letzter_build, {}) })}"` : ''}>${p.letzter_build ? t('Gebaut {datum}', { datum: datumKurz(p.letzter_build) }) : t('Noch nicht gebaut')}</span></span>
@@ -825,7 +825,7 @@ async function seiteProjekt(slug, tab, extra) {
   const sichtbar = schritteListe.filter(([k]) => k !== 'formelsammlung' || p.hat_seite || tab === k);
   const jetzt = sichtbar.findIndex(([k]) => k === tab);
   app.innerHTML = `
-    <div class="kopfzeile projekt-kopf"><div><div class="eyebrow">${esc(fachName(p.fach))} · ${esc(kiName(p.modell))}</div><h1>${esc(p.name)}</h1></div>
+    <div class="kopfzeile projekt-kopf"><div><div class="eyebrow">${esc(fachName(p.fach))} · ${p.beispiel ? t('Beispiel') : esc(kiName(p.modell))}</div><h1>${esc(p.name)}</h1></div>
       <div class="reihe"><button class="btn klein leise" id="einstBtn">${t('Einstellungen')}</button><button class="btn klein leise gefahr" id="delBtn">${t('Löschen')}</button></div></div>
     <nav class="stepper" aria-label="${t('Schritte')}">${sichtbar.map(([k, l], i) => `<a href="#/p/${slug}/${k}" ${k === tab ? 'aria-current="step"' : ''} class="${i < jetzt ? 'davor' : ''}${schrittFertig(p, k) ? ' fertig' : ''}"><span class="n">${schrittFertig(p, k) && k !== tab ? `<span class="sr">${t('erledigt')}</span>✓` : i + 1}</span>${l}</a>`).join('')}</nav>
     <section id="inhalt"></section>`;
@@ -1357,9 +1357,17 @@ const ART_NAME = {
   buchungssatz: t('buchungssatz', {}, 'art'), kalkulation: t('kalkulation', {}, 'art'), aufgabe: t('aufgabe', {}, 'art'),
   probe: t('probe', {}, 'art'), karte: t('karte', {}, 'art'), quiz: t('quiz', {}, 'art'), 'w/f': t('w/f', {}, 'art'),
 };
+/** Markdown-Text ohne die Zeichen für fett, kursiv und Code. Formeln bleiben, wie sie sind: Dort ist * ein Malzeichen. */
+function ohneAuszeichnung(md) {
+  const formeln = [];
+  return String(md).replace(/\\\([^]*?\\\)|\\\[[^]*?\\\]/g, (f) => `\u0001${formeln.push(f) - 1}\u0001`)
+    .replace(/`([^`]+)`/g, '$1').replace(/\*\*(?=\S)([^]*?\S)\*\*/g, '$1').replace(/(^|[^\w*])\*(?=[^\s*])([^*]*[^\s*])\*(?![\w*])/g, '$1$2')
+    .replace(/\u0001(\d+)\u0001/g, (_, i) => formeln[i]);
+}
 function kurztext(el) {
-  const text = el.titel || el.begriff || el.md || el.tex || el.vorne_md || el.frage_md || el.alt || el.wort || el.befehl || el.name || el.ort ||
-    el.gleichung || el.aufgabe_md || el.anweisung_md || el.text || el.mermaid || el.start || (el.kopf || []).join(' | ') || '';
+  const md = (feld) => (el[feld] ? ohneAuszeichnung(el[feld]) : '');
+  const text = md('titel') || md('begriff') || md('md') || el.tex || md('vorne_md') || md('frage_md') || el.alt || el.wort || el.befehl || el.name || el.ort ||
+    el.gleichung || md('aufgabe_md') || md('anweisung_md') || md('text') || el.mermaid || el.start || (el.kopf || []).join(' | ') || '';
   return String(text).replace(/\\[()[\]]/g, '').replace(/\s+/g, ' ').slice(0, 90);
 }
 

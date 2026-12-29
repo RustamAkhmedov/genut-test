@@ -541,7 +541,7 @@ function EintragAnlegen([string]$art, [string]$pfad, [string]$name, [string]$sym
         if (-not $eigen) {   # Manifest verloren: zeigt er auf diesen Ordner, stammt er von hier
             $eigen = (LnkZiel $pfad).StartsWith($Wurzel.TrimEnd([char]92) + "\", [StringComparison]::OrdinalIgnoreCase)
         }
-        if (-not $eigen -and -not ($Interaktiv -and (Frage "Es gibt schon einen Eintrag '$name' ($pfad), der nicht von dieser Installation stammt. Ersetzen?" "n" "verknuepfungen_ersetzen"))) {
+        if (-not $eigen -and -not ($Interaktiv -and (Frage "Es gibt schon einen Eintrag '$name' ($pfad), der nicht von dieser Installation stammt. Bei 'Nein' bleibt er, wie er ist, und dieses genUt startest du mit start.bat in seinem Ordner. Ersetzen?" "n" "verknuepfungen_ersetzen"))) {
             Warn "Eintrag nicht angelegt: $pfad gibt es schon und stammt nicht von dieser Installation."
             return $false
         }

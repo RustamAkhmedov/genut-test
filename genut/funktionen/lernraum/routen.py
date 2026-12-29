@@ -17,7 +17,7 @@ from ...hochladen import datei_lesen
 from ...projekt import Projekt
 from ...schutz import schreibschutz
 from .. import dienst
-from . import auswertungen, fragen, freigaben, verbinden
+from . import auswertungen, eigen, fragen, freigaben, verbinden
 from .betrieb import BETRIEB, NichtMoeglich
 from .zustand import Abgelehnt, frage_dict
 from ...sprache import roh, tx
@@ -25,7 +25,8 @@ from ...sprache import roh, tx
 router = APIRouter(prefix="/api/lernraum")
 _SCHUTZ = [Depends(schreibschutz)]
 _STATUS = {"zu_gross": 413, "leer": 422, "endung": 422, "keine_fragen": 422, "zu_viele_fragen": 422, "text": 422,
-           "link": 422, "nicht_erreichbar": 502, "kein_lernraum": 502, "laden_fehler": 502, "freigabe_weg": 404}
+           "link": 422, "nicht_cloudflare": 422, "adresse_form": 422, "schluessel_form": 422, "port_form": 422, "speichern": 500,
+           "nicht_erreichbar": 502, "kein_lernraum": 502, "laden_fehler": 502, "freigabe_weg": 404}
 
 HINWEIS = hinweise.Hinweis(
     "lernraum", 1, "2026-12", tx("Bevor du Unterricht startest"),
@@ -48,13 +49,33 @@ HINWEIS = hinweise.Hinweis(
     (tx("Bedingungen von Cloudflare"), "https://www.cloudflare.com/website-terms/"),
 )
 
+HINWEIS_EIGEN = hinweise.Hinweis(
+    "lernraum_eigen", 1, "2026-12", tx("Bevor du eine eigene Adresse einträgst"),
+    (
+        (tx("Beta, noch nicht mit einer echten Domain getestet"),
+         tx("Bisher hat das niemand mit einer echten Domain ausprobiert. Teste es in Ruhe, bevor du es in einer Stunde brauchst. "
+            "Klappt es nicht, kannst du immer ohne eigene Adresse starten.")),
+        (tx("Dein Vertrag mit Cloudflare"),
+         tx("Konto, Domain und Tunnel gehören dir. Es gelten die Bedingungen und Preise von Cloudflare und von der Firma, bei der "
+            "du die Domain kaufst. genUt ist daran nicht beteiligt.")),
+        (tx("Wer mitlesen kann"),
+         tx("Auch über deine eigene Adresse kann Cloudflare technisch alles mitlesen: Namen, Nachrichten und was du freigibst. "
+            "Du bist dafür verantwortlich, deine Klasse zu informieren. Eine Vorlage steht auf der genUt-Website im Tutorial. "
+            "Stand Dezember 2026, kein Rechtsrat.")),
+        (tx("Der Schlüssel"),
+         tx("Er steht nur in der Datei .env auf diesem Rechner. Wer ihn hat, kann unter deiner Adresse eigene Inhalte zeigen: Gib ihn "
+            "nicht weiter. Ist er in falsche Hände geraten, tausche ihn bei Cloudflare aus.")),
+    ),
+    (tx("Bedingungen von Cloudflare"), "https://www.cloudflare.com/website-terms/"),
+)
 
-def _hinweis_pruefen() -> None:
-    if not hinweise.bestaetigt(HINWEIS.kennung):
-        raise hinweise.HinweisFehlt(HINWEIS.kennung)
+
+def _hinweis_pruefen(hinweis: hinweise.Hinweis = HINWEIS) -> None:
+    if not hinweise.bestaetigt(hinweis.kennung):
+        raise hinweise.HinweisFehlt(hinweis.kennung)
 
 
-def _ablehnen(e: Abgelehnt | NichtMoeglich):
+def _ablehnen(e: Abgelehnt | NichtMoeglich | eigen.Ungueltig):
     return HTTPException(_STATUS.get(e.grund, 409), e.grund)
 
 
@@ -93,7 +114,7 @@ def programm_laden():
 
 
 class Start(BaseModel):
-    weg: Literal["tunnel", "wlan"] = "tunnel"
+    weg: Literal["tunnel", "wlan", "eigen"] = "tunnel"
 
 
 @router.post("/starten", status_code=202, dependencies=_SCHUTZ)
@@ -109,6 +130,49 @@ def starten(s: Start):
 @router.post("/beenden", dependencies=_SCHUTZ)
 def beenden():
     BETRIEB.beenden()
+    return {"ok": True}
+
+
+# ---------------------------------------------------------------- Eigene Adresse (019)
+
+@router.get("/eigen")
+def eigen_stand():
+    return BETRIEB.eigen_stand()
+
+
+@router.put("/eigen", dependencies=_SCHUTZ)
+async def eigen_speichern(request: Request):
+    """Der Body wird selbst gelesen: Eine 422-Antwort von FastAPI schickte die Eingabe samt Schlüssel zurück."""
+    try:
+        d = await request.json()
+    except ValueError:
+        d = None
+    if not isinstance(d, dict):
+        raise HTTPException(422, "adresse_form")
+    _hinweis_pruefen(HINWEIS_EIGEN)
+    try:
+        await run_in_threadpool(BETRIEB.eigen_aendern, lambda: eigen.speichern(d.get("adresse"), d.get("port"), d.get("schluessel")))
+    except (eigen.Ungueltig, NichtMoeglich) as e:
+        raise _ablehnen(e) from None
+    return BETRIEB.eigen_stand()
+
+
+@router.delete("/eigen", dependencies=_SCHUTZ)
+def eigen_entfernen():
+    try:
+        BETRIEB.eigen_aendern(eigen.entfernen)
+    except (eigen.Ungueltig, NichtMoeglich) as e:
+        raise _ablehnen(e) from None
+    return BETRIEB.eigen_stand()
+
+
+@router.post("/eigen/testen", status_code=202, dependencies=_SCHUTZ)
+def eigen_testen():
+    _hinweis_pruefen()
+    try:
+        BETRIEB.eigen_testen()
+    except NichtMoeglich as e:
+        raise _ablehnen(e) from None
     return {"ok": True}
 
 

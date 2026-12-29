@@ -33,6 +33,8 @@ STANDARD = {
     # rolle (016): „unterrichten“ zeigt auf der Startseite „Unterricht starten“. sprache (017): de | en, leer = noch nicht
     # festgelegt (genut/sprache.py: festlegen)
     "app": {"rolle": "lernen", "sprache": ""},
+    # Feature 019: eigene Adresse für den Unterricht, leer = Gratis-Tunnel. Der Schlüssel dazu steht in .env.
+    "lernraum": {"adresse": "", "port": 18765},
     # Feature 015: Hinweis auf neue Versionen. Die Adressen stehen nur hier, damit alte config.toml sie nicht festhalten.
     "aktualisierung": {"pruefen": True, "seite": "https://rustamakhmedov.github.io/genut-test/download.html",
                        "quelle": "https://api.github.com/repos/RustamAkhmedov/genut-test/releases/latest"},

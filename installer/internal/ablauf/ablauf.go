@@ -94,6 +94,7 @@ type Zustand struct {
 	Frage          *Frage      `json:"frage"`
 	Fehler         *Fehlschlag `json:"fehler"`
 	Ergebnis       []Meldung   `json:"ergebnis"` // Meldungen für die Schlussseite
+	Eintrag        string      `json:"eintrag"`  // „Eingerichtet: genUt …“ des Setups; leer: kein Eintrag im System
 	Komplett       bool        `json:"komplett"` // alles ist dabei, nichts wird geladen
 }
 
@@ -452,7 +453,7 @@ func (a *Ablauf) ausfuehren(ctx context.Context, modus string) error {
 	a.schritt(Fertig)
 	a.aendern(func(z *Zustand) { z.Prozent = 100 })
 	a.mu.Lock()
-	a.senden("fertig", map[string]any{"ergebnis": a.z.Ergebnis})
+	a.senden("fertig", map[string]any{"ergebnis": a.z.Ergebnis, "eintrag": a.z.Eintrag})
 	a.mu.Unlock()
 	return nil
 }
@@ -477,7 +478,7 @@ func (a *Ablauf) laden(ctx context.Context, r release.Release, v *installation.V
 
 func (a *Ablauf) einrichten(ctx context.Context, ordner string) error {
 	a.mu.Lock()
-	a.z.Ergebnis, a.hinweise = nil, nil
+	a.z.Ergebnis, a.hinweise, a.z.Eintrag = nil, nil, ""
 	a.mu.Unlock()
 	erg, err := setup.Ausfuehren(ctx, ordner, a.e.Befehl(ordner), func(l *setup.Lauf) {
 		a.mu.Lock()
@@ -525,8 +526,12 @@ func (a *Ablauf) setupEreignis(e setup.Ereignis) {
 		m := Meldung{strings.ToLower(e.Art), text}
 		if e.Art != "LOG" {
 			a.hinweise = append(a.hinweise, m)
-			if a.z.TeilID == "fertig" {
+			ohneEintrag := a.z.TeilID == "verknuepfungen" && strings.HasPrefix(text, "Eintrag nicht angelegt")
+			if a.z.TeilID == "fertig" || ohneEintrag {
 				a.z.Ergebnis = append(a.z.Ergebnis, m)
+			}
+			if a.z.TeilID == "verknuepfungen" && e.Art == "OK" {
+				a.z.Eintrag = text
 			}
 		}
 		a.senden("meldung", m)

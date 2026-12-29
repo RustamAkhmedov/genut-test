@@ -3,6 +3,7 @@ import contextlib
 import json
 import shutil
 import os
+import re
 import socket
 import subprocess
 import sys
@@ -3671,3 +3672,21 @@ def test_textmarker_und_zeichnung_nur_wo_sie_hingehoeren(seite):
     pg.goto(basis + "/ui/#/")
     pg.wait_for_selector(".leer .zeichnung", timeout=8000)
     assert pg.get_attribute(".leer .zeichnung", "aria-hidden") == "true" and pg.locator(".zeichnung text").count() == 0
+
+
+def test_jede_leere_ansicht_hat_eine_zeichnung(seite):
+    """018 T011: jede Ansicht mit `leereAnsicht` hat ihre eigene Zeichnung, stumm, ohne Text und ohne feste Farben."""
+    pg, _, projekte, _ = seite
+    slug = projekte[0]["slug"]
+    basis = pg.url.split("/ui/")[0]
+    quelle = (Path(__file__).parents[1] / "ui" / "app.js").read_text(encoding="utf-8")
+    namen = set(re.findall(r"leereAnsicht\('(\w+)'", quelle))
+    bilder = pg.evaluate("async () => (await import('/ui/zeichnungen.js?v=18')).ZEICHNUNG")
+    assert set(bilder) == namen and len(set(bilder.values())) == len(namen) == 7
+    for name, svg in bilder.items():
+        assert 'aria-hidden="true"' in svg and "<text" not in svg and "style=" not in svg and "#" not in svg, name
+    for schritt in ("fotos", "transkripte", "generieren", "vorschau", "export"):
+        pg.goto(f"{basis}/ui/#/p/{slug}/{schritt}")
+        pg.wait_for_function("s => document.querySelector('.schritt-kopf .marker, .leer') && location.hash.endsWith(s)", arg=schritt)
+        pg.wait_for_selector(".leer .zeichnung", timeout=8000)
+        assert pg.locator(".leer .zeichnung").count() == 1, schritt

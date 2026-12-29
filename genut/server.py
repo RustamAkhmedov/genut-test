@@ -98,6 +98,7 @@ def uebersicht(p: Projekt, markierungen: bool = True) -> dict:
     d["hat_seite"] = p.ausgabe.exists()
     d["laeuft"] = JOBS.laufend(p.slug)
     d["dateiname"] = p.dateiname
+    d["beispiel"] = beispiel.ist_beispiel(p)
     if p.hat_inhalt():
         doc = p.inhalt()
         d["zahlen"] = {"themen": len(doc.themen), "aufgaben": len(doc.aufgaben), "karten": len(doc.karten),

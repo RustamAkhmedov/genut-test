@@ -13,7 +13,7 @@ OK	config.toml angelegt (Vorlage: versionen/genut.toml)
 SCHRITT	start	Startbefehl
 OK	start.sh angelegt
 SCHRITT	verknuepfungen	Verknüpfungen
-FRAGE	verknuepfungen_ersetzen	n	Es gibt schon einen Eintrag „genUt“ (<HOME>/.local/share/applications/genut-genut.desktop), der nicht von dieser Installation stammt. Ersetzen?
+FRAGE	verknuepfungen_ersetzen	n	Es gibt schon einen Eintrag „genUt“ (<HOME>/.local/share/applications/genut-genut.desktop), der nicht von dieser Installation stammt. Bei „Nein“ bleibt er, wie er ist, und dieses genUt startest du mit start.sh in seinem Ordner. Ersetzen?
 OK	Eingerichtet: genUt in der App-Suche
 SCHRITT	fertig	Fertig
 FRAGE	jetzt_starten	j	genUt jetzt starten?

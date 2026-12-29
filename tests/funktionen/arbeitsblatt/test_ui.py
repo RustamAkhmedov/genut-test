@@ -74,7 +74,7 @@ def test_druck_als_pdf(tool, pw):  # noqa: F811
     """A4, jedes Blatt beginnt auf einer neuen Seite, der eigene Knopf druckt nicht mit."""
     basis, slug, ordner = tool
     d = _api(basis, "GET", f"/projekte/{slug}/arbeitsblatt")
-    _api(basis, "PUT", f"/projekte/{slug}/arbeitsblatt", {"titel": "1. Übung", "aufgaben": [a["id"] for a in d["aufgaben"][:4]],
+    _api(basis, "PUT", f"/projekte/{slug}/arbeitsblatt", {"titel": "Übung 1", "aufgaben": [a["id"] for a in d["aufgaben"]],
                                                        "fragen": [q["id"] for q in d["fragen"]]})
     pg = pw.new_page()
     pg.goto(f"{basis}/api/projekte/{slug}/arbeitsblatt/druck")
@@ -90,6 +90,30 @@ def test_druck_als_pdf(tool, pw):  # noqa: F811
     koepfe = [m.group(0) for s in texte for m in [re.search(r"(Lösung )?Gruppe [AB]", s)] if m]
     assert koepfe == ["Gruppe A", "Gruppe B", "Lösung Gruppe A", "Lösung Gruppe B"]
     assert "Drucken" not in "".join(texte)
+    # Bot-Runde 4: Jeder Lösungsweg bleibt samt „Ergebnis“ auf einer Seite
+    loesung = "\f".join(texte).split("Lösung Gruppe A")[1].split("\f")
+    je_seite = [(len(re.findall(r"^ *\d+\. ", s.split("Fragen")[0], re.M)), s.count("Ergebnis")) for s in loesung]
+    assert sum(e for _, e in je_seite) == 2 * len(d["aufgaben"]) and all(titel == e for titel, e in je_seite if e), je_seite
+
+
+def test_langer_loesungsweg_im_druck(tool, pw):  # noqa: F811
+    """Passt ein Lösungsweg auf keine Seite, bleibt wenigstens der letzte Schritt beim Ergebnis."""
+    if not shutil.which("pdftotext"):
+        pytest.skip("pdftotext fehlt")
+    basis, slug, ordner = tool
+    roh = json.loads((ordner / "inhalt.json").read_text(encoding="utf-8"))
+    a = roh["aufgaben"][0]
+    pg = pw.new_page()
+    pdf = ordner / "lang.pdf"
+    for schritte in range(24, 44):   # irgendwo dazwischen fiele das Ergebnis allein auf die nächste Seite
+        a["schritte"] = [{"titel": f"Schritt {n}", "quelle": "ki", "bloecke": [{"id": f"b-{n}", "typ": "text", "quelle": "ki", "md": "Zeile"}]} for n in range(schritte)]
+        (ordner / "inhalt.json").write_text(json.dumps(roh), encoding="utf-8")
+        _api(basis, "PUT", f"/projekte/{slug}/arbeitsblatt", {"titel": "", "aufgaben": [a["id"]], "fragen": []})
+        pg.goto(f"{basis}/api/projekte/{slug}/arbeitsblatt/druck")
+        pg.pdf(path=str(pdf), prefer_css_page_size=True)
+        text = subprocess.run(["pdftotext", "-layout", str(pdf), "-"], capture_output=True, text=True, check=True).stdout
+        seiten = [s for s in text.split("\f") if "Ergebnis" in s]
+        assert len(seiten) == 2 and all(f"Schritt {schritte - 1}\n" in s for s in seiten), schritte
 
 
 def test_projekt_ohne_material(tool, pw):  # noqa: F811

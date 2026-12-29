@@ -14,10 +14,11 @@ def aktiv(cfg: dict) -> bool:
 
 def einhaengen(app) -> None:
     from ... import hinweise
-    from .routen import HINWEIS, router
+    from .routen import HINWEIS, HINWEIS_EIGEN, router
 
     app.include_router(router)
     hinweise.eintragen(HINWEIS, modul=NAME)
+    hinweise.eintragen(HINWEIS_EIGEN, modul=NAME)
 
 
 def beenden() -> None:

@@ -138,10 +138,13 @@ function blattZeichnen() {
 
 function fertigZeichnen() {
   $("ergebnis").replaceChildren(...(z.ergebnis || []).map((m) => el("li", {className: m.art, textContent: gross(m.text)})));
-  $("wo").textContent = {
-    windows: t("Du findest genUt ab jetzt im Startmenü und auf dem Desktop."),
-    darwin: t("Du findest genUt ab jetzt im Ordner Programme und in Spotlight."),
-  }[z.plattform] || t("Du findest genUt ab jetzt in der App-Suche.");
+  const eintrag = z.eintrag || ""; // leer: Der Eintrag im System gehört einem anderen genUt oder ließ sich nicht anlegen
+  $("wo").textContent = !eintrag ? t("Zum Starten öffnest du {datei} im genUt-Ordner.", {datei: {windows: "start.bat", darwin: "start.command"}[z.plattform] || "start.sh"})
+    : z.plattform === "darwin" ? t("Du findest genUt ab jetzt im Ordner Programme und in Spotlight.")
+    : z.plattform !== "windows" ? t("Du findest genUt ab jetzt in der App-Suche.")
+    : !eintrag.includes("Startmenü") ? t("Du findest genUt ab jetzt auf dem Desktop.")
+    : !eintrag.includes("Desktop") ? t("Du findest genUt ab jetzt im Startmenü.")
+    : t("Du findest genUt ab jetzt im Startmenü und auf dem Desktop.");
   $("wo").append(" ", t("Dieser Installer wird nicht mehr gebraucht."));
 }
 const gross = (t) => t.charAt(0).toUpperCase() + t.slice(1);

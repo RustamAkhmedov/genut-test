@@ -33,7 +33,7 @@ async function seite(ziel, nochmal = []) {
   const aktiv = new Set(d.projekte.filter((p) => p.aktiv).map((p) => p.slug));
   const karten = [...d.karten, ...nochmal.filter((k) => aktiv.has(k.projekt))];
   const kopf = el('div', 'kopfzeile'), titel = el('div');
-  titel.append(el('h1', null, t('Heute fällig')), el('p', 'muted', t('Karteikarten und Vokabeln aus deinen Projekten. Was du weißt, kommt immer seltener.')));
+  titel.append(el('h1', null, t('Heute fällig')), el('p', 'muted', t('Karteikarten und Vokabeln aus deinen Projekten. Was du weißt, kommt immer seltener, was du nicht weißt, morgen wieder.')));
   kopf.append(titel);
   // Karten vom vorigen Laden (`nochmal`) brauchen den alten Vorrat weiter
   const alte = nochmal.length ? [...ziel.querySelectorAll('.wh-vorrat')] : [];

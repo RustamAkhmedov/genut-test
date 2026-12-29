@@ -89,6 +89,17 @@ def test_verhaelt_sich_wie_jedes_projekt(k):
     assert k.post("/api/beispiel").status_code == 201   # die Liste war wieder leer
 
 
+def test_ist_als_beispiel_gekennzeichnet(k):
+    """Bot-Runde 4: Es sah aus wie ein eigenes Projekt. Der Vermerk liegt neben `projekt.json`, damit ältere Versionen sie weiter lesen."""
+    slug = k.post("/api/beispiel").json()["slug"]
+    eigen = k.post("/api/projekte", json={"name": "Bio"}).json()["slug"]
+    assert k.patch(f"/api/projekte/{slug}", json={"name": "Mein Heft"}).json()["beispiel"] is True
+    assert k.get(f"/api/projekte/{eigen}").json()["beispiel"] is False
+    liste = [p for a in k.get("/api/projektliste").json()["abschnitte"] for p in a["projekte"]]
+    assert {p["slug"]: p["beispiel"] for p in liste} == {slug: True, eigen: False}
+    assert "beispiel" not in json.loads((Projekt.laden(slug).ordner / "projekt.json").read_text(encoding="utf-8"))
+
+
 def test_sprache_der_app(k, monkeypatch):
     monkeypatch.setattr(sprache, "ENGLISCH_FERTIG", True)
     monkeypatch.setenv("GENUT_SPRACHE", "en")
