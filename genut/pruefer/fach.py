@@ -205,7 +205,7 @@ def check_struktur(smiles: str, summenformel: str, halbstruktur: str | None = No
     except StrukturFehler as e:
         return False, roh(e)
     probleme = []
-    for art, formel in (("Summenformel", summenformel), ("Halbstrukturformel", halbstruktur)):
+    for art, formel in ((tx("Summenformel"), summenformel), (tx("Halbstrukturformel"), halbstruktur)):
         if not formel:
             continue
         text = _ohne_ladung(formel)
@@ -404,12 +404,12 @@ def check_buchung(soll: list[dict], haben: list[dict]):
     try:
         for name, posten in seiten.items():
             if not posten:
-                raise ValueError(tx("{seite}: kein Posten", seite=name))
+                raise ValueError(tx("{seite}: kein Posten", seite=tx(name)))
             summe = Decimal(0)
             for i, p in enumerate(posten, 1):
                 if not str(p.get("konto", "")).strip():
-                    raise ValueError(tx("{seite}, Posten {nr}: Konto fehlt", seite=name, nr=i))
-                summe += _betrag(p.get("betrag", ""), tx("{seite}, Posten {nr}", seite=name, nr=i))
+                    raise ValueError(tx("{seite}, Posten {nr}: Konto fehlt", seite=tx(name), nr=i))
+                summe += _betrag(p.get("betrag", ""), tx("{seite}, Posten {nr}", seite=tx(name), nr=i))
             summen[name] = summe
     except ValueError as e:
         return False, roh(e)

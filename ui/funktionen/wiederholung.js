@@ -1,7 +1,7 @@
 // „Heute fällig“ (Feature 017, US5). Wird von ui/app.js als Modul geladen: export function start(hooks).
 // Karten kommen fertig gerendert vom Server (genut/funktionen/wiederholung/routen.py, HTML darin ist schon Text),
 // alles andere geht über textContent.
-import { datum, t } from '../sprache.js?v=18';
+import { datum, t } from '../sprache.js?v=19';
 
 let H = null;
 let runde = null;   // laufende Runde: { ziel, karten, geschafft, gesamt, offen, sendet, projekte }

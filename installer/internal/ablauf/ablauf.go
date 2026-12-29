@@ -227,9 +227,9 @@ func (a *Ablauf) scheitern(err error, terminal bool) {
 
 var (
 	// ErrBeschaeftigt: Es läuft schon etwas.
-	ErrBeschaeftigt = errors.New(texte.T("Der Installer arbeitet gerade."))
+	ErrBeschaeftigt error = texte.Fehler("Der Installer arbeitet gerade.")
 	// ErrPhase passt nicht zum aktuellen Zustand.
-	ErrPhase = errors.New(texte.T("Das geht in diesem Schritt nicht."))
+	ErrPhase error = texte.Fehler("Das geht in diesem Schritt nicht.")
 )
 
 func (a *Ablauf) beginnen(tun func(context.Context)) error {
@@ -526,7 +526,7 @@ func (a *Ablauf) setupEreignis(e setup.Ereignis) {
 		m := Meldung{strings.ToLower(e.Art), text}
 		if e.Art != "LOG" {
 			a.hinweise = append(a.hinweise, m)
-			ohneEintrag := a.z.TeilID == "verknuepfungen" && strings.HasPrefix(text, "Eintrag nicht angelegt")
+			ohneEintrag := a.z.TeilID == "verknuepfungen" && (strings.HasPrefix(text, "Eintrag nicht angelegt") || strings.HasPrefix(text, "Entry not created"))
 			if a.z.TeilID == "fertig" || ohneEintrag {
 				a.z.Ergebnis = append(a.z.Ergebnis, m)
 			}

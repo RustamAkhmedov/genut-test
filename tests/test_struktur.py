@@ -56,3 +56,10 @@ def test_struktur_fuer_vorlage():
     s = struktur(N(smiles="C1CC", name="kaputt", darstellung="beide"))
     assert s["bilder"] == [] and "nicht lesbar" in s["fehler"]
     assert summenformel("CC(=O)[O-]") == "C2H3O2^-"
+
+
+def test_beschriftung_auf_englisch():
+    from genut.sprache import mit_sprache
+    with mit_sprache("en"):
+        bilder = struktur(N(smiles="CCC", name="Propane", darstellung="beide"))["bilder"]
+    assert [b["label"] for b in bilder] == ["Displayed formula", "Skeletal formula"] and "Displayed formula Propane" in bilder[0]["svg"]

@@ -64,7 +64,8 @@ def browser():
 class Installer:
     """Ein laufender Installer; statt eines Fensters schreibt der „Öffner“ jede Adresse in eine Datei."""
 
-    def __init__(self, programm: Path, browser, tmp: Path, version: str = "0.5.0", ziel: Path | None = None, umgebung: dict | None = None):
+    def __init__(self, programm: Path, browser, tmp: Path, version: str = "0.5.0", ziel: Path | None = None, umgebung: dict | None = None,
+                 sprache: str | None = "de", locale: str = "de-AT", argumente: list[str] | None = None):
         self.tmp, self.ziel = tmp, ziel or tmp / "Lea Müller" / "genUt"
         self.release = mini_release.MiniRelease(version=version)
         threading.Thread(target=self.release.serve_forever, daemon=True).start()
@@ -74,8 +75,11 @@ class Installer:
         oeffner.chmod(0o755)
         env = {**os.environ, "GENUT_INSTALLER_TEST": "1", "GENUT_INSTALLER_BROWSER": "keiner", "GENUT_INSTALLER_OEFFNER": str(oeffner),
                "GENUT_INSTALLER_SPERRE": str(tmp / "sperre"), "GENUT_MINI_FEHLER": str(self.fehler), **(umgebung or {})}
-        self.prozess = subprocess.Popen([str(programm), "--ziel", str(self.ziel), "--quelle", self.release.adresse], env=env)
-        self.kontext = browser.new_context(viewport={"width": 760, "height": 780}, locale="de-AT", permissions=["clipboard-read", "clipboard-write"])
+        env.pop("GENUT_SPRACHE", None)
+        if sprache:
+            env["GENUT_SPRACHE"] = sprache
+        self.prozess = subprocess.Popen([str(programm), "--ziel", str(self.ziel), "--quelle", self.release.adresse, *(argumente or [])], env=env)
+        self.kontext = browser.new_context(viewport={"width": 760, "height": 780}, locale=locale, permissions=["clipboard-read", "clipboard-write"])
         self.s = self.kontext.new_page()
         self.s.set_default_timeout(10000)
         self.konsole: list[str] = []
@@ -343,3 +347,70 @@ def test_kontrast():
                 assert kontrast(f[text], f[grund]) >= 4.5, (text, grund)
             assert kontrast(f["rand-feld"], f[grund]) >= 3, grund
         assert kontrast(f["on-accent"], f["accent"]) >= 4.5
+
+
+# ---------------------------------------------------------------- Englisch (017 T042)
+
+DEUTSCH = re.compile(r"[äöüßÄÖÜ„]|\b(ist|wird|nicht|und|oder|Ordner|Schritt|Fertig|Abbrechen)\b")
+
+
+def _nur_englisch(i: Installer) -> None:
+    text = i.s.evaluate("""() => [document.title, ...[...document.querySelectorAll('[aria-label]')].map(e => e.getAttribute('aria-label')),
+        document.body.innerText].join('\\n')""").replace(str(i.ziel), "")
+    assert not DEUTSCH.search(text), DEUTSCH.search(text)[0] + "\n" + text
+
+
+def test_fenster_in_der_sprache_des_browsers(bauen):
+    """Nichts gewählt: Der Browser bestimmt, das Setup und das neue genUt bekommen dieselbe Sprache."""
+    i = bauen(sprache=None, locale="en-GB")
+    i.titel("Install genUt")
+    assert i.s.evaluate("document.documentElement.lang") == "en"
+    _nur_englisch(i)
+    bild(i, "en-1-willkommen")
+    i.knopf("Install").click()
+    dialog = i.s.get_by_role("dialog")
+    expect(dialog).to_contain_text("Open the download page now?")
+    _nur_englisch(i)
+    bild(i, "en-2-frage")
+    i.knopf("Yes").click()
+    i.titel("genUt is set up")
+    expect(i.s.locator("#wo")).to_contain_text("From now on you will find genUt in the app search.")
+    _nur_englisch(i)
+    bild(i, "en-6-fertig")
+    i.knopf("Open genUt").click()
+    i.titel("genUt is opening")
+    assert i.prozess.wait(10) == 0 and not i.konsole
+
+
+def test_deutscher_browser_auf_englischem_system(bauen):
+    i = bauen(sprache=None, locale="de-AT", umgebung={"LANG": "en_US.UTF-8", "LC_ALL": "en_US.UTF-8"})
+    i.titel("genUt installieren")
+
+
+def test_gewaehlte_sprache_geht_vor_und_fehler_auf_englisch(bauen, tmp_path):
+    voll = tmp_path / "full"
+    voll.mkdir()
+    (voll / "holiday.jpg").touch()
+    i = bauen(sprache=None, locale="de-AT", argumente=["--sprache", "en"], ziel=voll)
+    i.titel("That didn’t work")
+    _nur_englisch(i)
+    i.fehler.touch()
+    i.s.locator("#ziel").fill(str(tmp_path / "new"))
+    i.s.locator("#ordner-form button[type=submit]").click()
+    i.titel("Install genUt")
+    i.ziel = tmp_path / "new"
+    i.knopf("Install").click()
+    i.titel("That didn’t work")
+    expect(i.s.locator("#fehler-text")).to_have_text("Setting up failed: pip install failed.")
+    _nur_englisch(i)
+    bild(i, "en-7-fehler")
+
+
+def test_alter_eintrag_bleibt_englisch(bauen):
+    i = bauen(sprache="en", umgebung={"GENUT_MINI_FREMDER_EINTRAG": "1", "GENUT_MINI_OHNE_FRAGE": "1"})
+    i.titel("Install genUt")
+    i.knopf("Install").click()
+    i.knopf("No").click()
+    i.titel("genUt is set up")
+    expect(i.s.locator("#ergebnis")).to_contain_text("Entry not created")
+    expect(i.s.locator("#wo")).to_contain_text("start.sh")

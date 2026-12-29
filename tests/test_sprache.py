@@ -27,11 +27,10 @@ TEXTE = {
 
 @pytest.fixture
 def englisch(monkeypatch, tmp_path):
-    """Schalter an, eigene Textsammlung, eigene config.toml ohne Sprache."""
+    """Eigene Textsammlung, eigene config.toml ohne Sprache."""
     pfad = tmp_path / "en.json"
     pfad.write_text(json.dumps(TEXTE), encoding="utf-8")
     monkeypatch.setattr(sprache, "TEXTE_PFAD", pfad)
-    monkeypatch.setattr(sprache, "ENGLISCH_FERTIG", True)
     monkeypatch.setattr(sprache, "_vorlaeufig", None)
     monkeypatch.delenv("GENUT_SPRACHE", raising=False)
     monkeypatch.setenv("GENUT_CONFIG", str(tmp_path / "config.toml"))
@@ -157,14 +156,6 @@ def test_vorrang(englisch, monkeypatch):
         assert sprache.aktuell() == "en"
 
 
-def test_ohne_schalter_gilt_ueberall_deutsch(englisch, monkeypatch):
-    monkeypatch.setattr(sprache, "ENGLISCH_FERTIG", False)
-    config.wert_setzen("app", "sprache", "en")
-    monkeypatch.setenv("GENUT_SPRACHE", "en")
-    with sprache.mit_sprache("en"):
-        assert sprache.aktuell() == "de"
-
-
 @pytest.mark.parametrize("kopf, erwartet", [
     ("en-US,en;q=0.9,de;q=0.8", "en"), ("de-AT,de;q=0.9,en;q=0.8", "de"), ("de", "de"), ("fr-FR,de;q=0.5", "en"),
     (None, "de"), ("", "de"), ("DE-de", "de"), ("den", "en"),
@@ -190,12 +181,6 @@ def test_bestehende_installation_mit_hinweis_bleibt_deutsch(englisch):
     assert config.laden()["app"]["sprache"] == "de"
 
 
-def test_festlegen_ohne_schalter_speichert_nichts(englisch, monkeypatch):
-    monkeypatch.setattr(sprache, "ENGLISCH_FERTIG", False)
-    sprache.festlegen("en-US")
-    assert not config.config_pfad().exists()
-
-
 def test_festlegen_wenn_die_datei_nicht_beschreibbar_ist(englisch, monkeypatch):
     def kaputt(*a):
         raise OSError("nur lesen")
@@ -214,15 +199,13 @@ def test_erste_anfrage_legt_fest(englisch):
 
 # ---------------------------------------------------------------- Einstellung
 
-def test_einstellung_nur_mit_schalter(englisch, monkeypatch):
+def test_einstellung(englisch):
     from genut import einstellungen
     assert "app.sprache" in einstellungen.werte()
     einstellungen.aendern({"app.sprache": "en"})
     assert sprache.aktuell() == "en"
     with pytest.raises(einstellungen.EinstellungFehler):
         einstellungen.aendern({"app.sprache": "fr"})
-    monkeypatch.setattr(sprache, "ENGLISCH_FERTIG", False)
-    assert "app.sprache" not in einstellungen.werte()
 
 
 def test_nicht_festgelegte_sprache_ist_kein_ungueltiger_wert(englisch):

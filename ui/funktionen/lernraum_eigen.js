@@ -1,9 +1,11 @@
-// Eigene Adresse für den Unterricht (Feature 019, Beta): Karte unter Einstellungen → Daten, Module und Info.
+// Eigene Adresse für den Unterricht (Feature 019, Beta): Karte unter Einstellungen → Daten, Module und Info,
+// nur für Unterrichtende (Rolle) oder wenn schon etwas eingetragen ist: Sonst ließe es sich nicht mehr entfernen.
 // Der Schlüssel geht nur hinein: Der Server sagt bloß, ob einer gespeichert ist.
+import { website } from '../sprache.js?v=19';
 import { T } from './lernraum_texte.js';
 
 const E = T.eigen;
-const SEITE = 'https://rustamakhmedov.github.io/genut-test/tutorials/eigene-adresse.html';
+const SEITE = website('tutorials/eigene-adresse.html');
 let H, el, knopf;
 let stand = null;
 let offen = false;           // das Formular ist aufgeklappt
@@ -11,12 +13,18 @@ let offen = false;           // das Formular ist aufgeklappt
 export function eigenStart(helfer) {
   ({ H, el, knopf } = helfer);
   H.bereich('einstellungen-daten', async (ziel) => {
-    await eigenLaden();
+    const [{ rolle }] = await Promise.all([H.api('GET', '/lernraum/rolle'), eigenLaden()]);
     if (!stand || !ziel.isConnected) return;
     offen = false;
     const karte = el('section', 'karte einst-karte lr-eigen');
     karte.setAttribute('aria-labelledby', 'lr-eigen-t');
-    ziel.prepend(karte);     // „genUt entfernen“ bleibt ganz unten
+    const zeigen = (wer) => {
+      if (wer === 'unterrichten' || stand?.adresse || stand?.schluessel) { if (!karte.isConnected) ziel.prepend(karte); }   // „genUt entfernen“ bleibt ganz unten
+      else karte.remove();
+    };
+    zeigen(rolle);
+    const wahl = document.getElementById('einst-app.rolle');   // steht auf derselben Seite
+    wahl?.addEventListener('change', () => zeigen(wahl.value));
     zeichnen(karte);
     if (stand.test?.zustand === 'laeuft') await testVerfolgen(karte);
   });

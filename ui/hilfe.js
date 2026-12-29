@@ -1,7 +1,7 @@
 // gen_Ut – Hilfe-Symbole („?“) und leere Ansichten (Feature 010, contracts/ui.md, research R9).
 // Alle Hilfetexte der App stehen hier an einer Stelle. Texte: höchstens 3 Sätze, 300 Zeichen, du-Form, ohne Fachwörter.
 // Module ergänzen eigene Texte über `hilfeErgaenzen` (Präfix = Modulname, z. B. `lernplan.…`).
-import { t } from './sprache.js?v=18';
+import { t } from './sprache.js?v=19';
 
 export const HILFE = {
   // ---- Einstellungsseite (Kennung = `einst.<abschnitt.schluessel>` aus dem Register in genut/einstellungen.py)
@@ -18,10 +18,10 @@ export const HILFE = {
   'einst.standards.max_korrekturrunden': t('Findet genUt einen Fehler, darf die KI ihn so oft verbessern. Mehr Runden dauern länger. Gilt nur für neue Projekte.'),
   'einst.standards.farbschema': t('Mit diesen Farben startet die Lernseite neuer Projekte. „Wie Standard“ folgt der Einstellung unter Aussehen.'),
   'einst.app.sprache': t('In dieser Sprache zeigt genUt Knöpfe und Texte. Deine Projekte behalten ihre eigene Sprache.'),
-  'einst.app.rolle': t('Beim Unterrichten steht auf der Startseite „Unterricht starten“, beim Lernen „Verbinden“ für den Unterricht deiner Lehrperson. Sonst ändert sich nichts.'),
+  'einst.app.rolle': t('Beim Unterrichten steht auf der Startseite „Unterricht starten“, beim Lernen „Verbinden“ für den Unterricht deiner Lehrperson. Die Karte „Eigene Adresse“ gibt es nur beim Unterrichten.'),
   'einst.funktionen.lernplan': t('Der Lernplan hilft dir, vor einer Schularbeit Tage und Themen einzuteilen. Ausgeschaltet verschwindet er aus dem Menü.'),
   'einst.funktionen.wiederholung': t('„Heute fällig“ sammelt die Karteikarten aller Projekte, die heute dran sind. Ausgeschaltet verschwindet die Seite aus dem Menü, dein Lernstand bleibt.'),
-  'einst.funktionen.arbeitsblatt': t('Damit druckst du aus Aufgaben und Quizfragen zwei verschieden gemischte Blätter mit Lösungen. Ausgeschaltet verschwindet der Schritt aus den Projekten.'),
+  'einst.funktionen.arbeitsblatt': t('Damit druckst du aus Aufgaben und Quizfragen ein Arbeitsblatt mit Lösungen, für eine Gruppe oder verschieden gemischt für zwei. Ausgeschaltet verschwindet der Schritt aus den Projekten.'),
   'einst.funktionen.austausch': t('Damit teilst du Projekte mit anderen und holst ihre Projekte zu dir. Ausgeschaltet verschwindet der Menüpunkt.'),
   'einst.funktionen.pruefung': t('Bei der mündlichen Prüfung stellt dir die KI Fragen zu deinem Thema. „Automatisch“ schaltet sie ein, sobald eine KI bereit ist.'),
   'einst.vorgaenge.geduld': t('Dauert etwas länger als üblich, fragt genUt, ob du weiter warten willst. Hier bestimmst du, wie früh diese Frage kommt.'),

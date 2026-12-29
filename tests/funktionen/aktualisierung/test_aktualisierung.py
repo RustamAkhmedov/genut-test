@@ -69,6 +69,12 @@ def test_neue_version(c, github):
     assert gemerkt["neueste"] == "0.5.0" and datetime.fromisoformat(gemerkt["geprueft"])
 
 
+def test_download_seite_in_der_sprache_der_app(c, monkeypatch):
+    monkeypatch.setenv("GENUT_SPRACHE", "en")
+    config.laden.cache_clear()
+    assert fragen(c)["url"] == SEITE.replace("/download.html", "/en/download.html")
+
+
 @pytest.mark.parametrize("neueste, installiert, neuer", [
     ("0.5.0", "0.5.0", False), ("0.4.0", "0.5.0", False), ("0.10.0", "0.9.9", True), ("1.0.0", "0.99.99", True),
     ("0.5.0-rc1", "0.4.0", False), (None, "0.4.0", False), ("0.5.0", "unbekannt", False), ("0.5", "0.4.0", False),

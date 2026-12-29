@@ -87,7 +87,7 @@ def _ungueltig(stelle: str, grund: str) -> Abgelehnt:
 
 
 def _stelle(pfad) -> str:
-    return ".".join(_kurz(teil) for teil in pfad) or "Datenblock"
+    return ".".join(_kurz(teil) for teil in pfad) or tx("Datenblock")
 
 
 # ---------------------------------------------------------------- Block herauslösen
@@ -135,7 +135,7 @@ def block_finden(html: str) -> str:
         raise Abgelehnt(MEHRERE)
     typ, teile = sucher.bloecke[0]
     if (typ or "").strip().lower() != "application/json":
-        raise _ungueltig("Datenblock", tx("type ist nicht application/json"))
+        raise _ungueltig(tx("Datenblock"), tx("type ist nicht application/json"))
     return "".join(teile)
 
 
@@ -180,7 +180,7 @@ def _json(text: str):
 def _vorpruefen(obj) -> None:
     """Art und Formatversion vor dem Schema: Neuere Dateien sollen nicht als kaputt gelten (R5)."""
     if not isinstance(obj, dict):
-        raise _ungueltig("Datenblock", tx("kein Objekt"))
+        raise _ungueltig(tx("Datenblock"), tx("kein Objekt"))
     if obj.get("art") != "genut-projekt":
         raise _ungueltig("art", tx("kein genUt-Projekt"))
     f = obj.get("format")
@@ -239,7 +239,7 @@ def _schema(obj: dict) -> Paket:
             grund = tx("zu lang (höchstens {max} Zeichen)", max=fehler.get('ctx', {}).get('max_length'))
         raise _ungueltig(_stelle(fehler["loc"]), grund) from None
     except Exception:  # z. B. TypeError aus einem Validator bei einer Liste statt eines Textes
-        raise _ungueltig("Datenblock", tx("falscher Aufbau")) from None
+        raise _ungueltig(tx("Datenblock"), tx("falscher Aufbau")) from None
 
 
 # ---------------------------------------------------------------- Bilder

@@ -11,28 +11,14 @@
 [1m== Konfiguration ==[0m
 [32m✓[0m Auswahl ergänzt: ollama (Sicherung: config.toml.bak)
 
-[1m== Claude ==[0m
-[36m▸[0m Claude (Abo): Fotos und Texte gehen an Anthropic, Training lässt sich in den Claude-Einstellungen abschalten, Mindestalter laut Anthropic 18.
-[36m▸[0m Voller Pfad in config.toml eingetragen: <HOME>/.local/bin/claude
-[33m![0m Claude ist installiert, aber nicht angemeldet.
-[36m▸[0m Zum Anmelden startet Claude im Terminal: folge der Anmeldung (Browser), danach mit /exit beenden.
-Claude jetzt zum Anmelden starten? [J/n] [33m![0m Claude ist noch nicht angemeldet. Später: im Terminal „<HOME>/.local/bin/claude“ starten und anmelden.
-
-[1m== Standard-KI ==[0m
-[33m![0m Ohne KI kann genUt nichts erzeugen. Später: im Tool oben auf eine KI klicken oder ./setup.sh --nur gemini
-
 [1m== Startbefehl ==[0m
 [32m✓[0m start.sh angelegt
 
 [1m== Verknüpfungen ==[0m
 Es gibt schon einen Eintrag „genUt“ (<HOME>/.local/share/applications/genut-genut.desktop), der nicht von dieser Installation stammt. Bei „Nein“ bleibt er, wie er ist, und dieses genUt startest du mit start.sh in seinem Ordner. Ersetzen? [j/N] [33m![0m Eintrag nicht angelegt: <HOME>/.local/share/applications/genut-genut.desktop gibt es schon und stammt nicht von dieser Installation.
 
-[33m![0m bereit: keine
-[36m▸[0m nicht eingerichtet: Gemini, Lokal
-[33m![0m Problem: Claude – nicht angemeldet
-[36m▸[0m Fehlende KIs kannst du später im Tool einrichten: oben in der KI-Auswahl auf die KI klicken.
-
 [32m[1mFertig![0m genUt ist eingerichtet.
+Welche KI es benutzt, wählst du in genUt: beim ersten Öffnen oder oben in der KI-Auswahl.
 Starten:  ./start.sh   – dann öffnet sich genUt im Browser.
 Entfernen: ./deinstallieren.sh
 

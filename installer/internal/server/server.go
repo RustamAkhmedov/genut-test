@@ -24,6 +24,7 @@ import (
 // Server hält die Verbindung zwischen Fenster und Ablauf.
 type Server struct {
 	Adresse string        // mit Token, für den ersten Aufruf
+	Offen   chan struct{} // das Fenster hat die Seite zum ersten Mal geholt, die Sprache steht fest
 	Ende    chan struct{} // genUt ist geöffnet, der Installer darf gehen
 
 	a          *ablauf.Ablauf
@@ -36,6 +37,7 @@ type Server struct {
 	verbunden  int
 	jeGesehen  bool
 	endeEinmal sync.Once
+	aufEinmal  sync.Once
 }
 
 // Starten lauscht auf einem zufälligen Port von 127.0.0.1.
@@ -48,7 +50,7 @@ func Starten(a *ablauf.Ablauf, ui fs.FS) (*Server, error) {
 	if _, err := rand.Read(roh); err != nil {
 		return nil, err
 	}
-	s := &Server{a: a, host: l.Addr().String(), token: hex.EncodeToString(roh), Ende: make(chan struct{}), zuletzt: time.Now()}
+	s := &Server{a: a, host: l.Addr().String(), token: hex.EncodeToString(roh), Offen: make(chan struct{}), Ende: make(chan struct{}), zuletzt: time.Now()}
 	s.cookie = "genut_installer_" + strings.TrimPrefix(s.host, "127.0.0.1:") // Cookies gelten sonst für alle Ports
 	s.Adresse = "http://" + s.host + "/?t=" + s.token
 	s.http = &http.Server{Handler: s.schutz(s.routen(ui)), ReadHeaderTimeout: 10 * time.Second}
@@ -98,13 +100,17 @@ func (s *Server) schutz(weiter http.Handler) http.Handler {
 				http.Error(w, "Token falsch", http.StatusForbidden)
 				return
 			}
+			s.aufEinmal.Do(func() {
+				texte.AusBrowser(r.Header.Get("Accept-Language"))
+				close(s.Offen)
+			})
 			http.SetCookie(w, &http.Cookie{Name: s.cookie, Value: s.token, Path: "/", HttpOnly: true, SameSite: http.SameSiteStrictMode})
 			http.Redirect(w, r, "/", http.StatusSeeOther) // der Token bleibt nicht in der Adresszeile
 			return
 		}
 		c, err := r.Cookie(s.cookie)
 		if err != nil || !s.gleich(c.Value) {
-			http.Error(w, "Kein Zugriff. Starte den Installer neu.", http.StatusForbidden)
+			http.Error(w, texte.T("Kein Zugriff. Starte den Installer neu."), http.StatusForbidden)
 			return
 		}
 		if r.Method != http.MethodGet && (r.Method != http.MethodPost || r.Header.Get("Origin") != "http://"+s.host) {

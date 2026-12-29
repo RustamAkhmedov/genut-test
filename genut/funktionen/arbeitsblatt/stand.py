@@ -10,7 +10,7 @@ from typing import Literal
 from pydantic import BaseModel, Field, ValidationError
 
 from ...projekt import Projekt, atomar_schreiben
-from .logik import HOECHSTENS
+from .logik import GRUPPEN, HOECHSTENS
 
 SPERRE = threading.RLock()
 _log = logging.getLogger("genut.arbeitsblatt")
@@ -26,6 +26,8 @@ class Stand(BaseModel):
     aufgaben: list[str] = Field([], max_length=HOECHSTENS)
     fragen: list[str] = Field([], max_length=HOECHSTENS)
     startwert: int = Field(default_factory=neuer_startwert)
+    gruppen: int = Field(len(GRUPPEN), ge=1, le=len(GRUPPEN))
+    loesungen: bool = True
 
 
 def lesen(p: Projekt) -> Stand:

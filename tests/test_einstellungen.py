@@ -59,7 +59,6 @@ def cfg(tmp_path, monkeypatch):
 @pytest.fixture
 def privat(monkeypatch):
     monkeypatch.setattr(vorgang, "ausgabe", lambda: "privat")
-    monkeypatch.setattr(sprache, "ENGLISCH_FERTIG", True)   # sonst fehlt „Sprache“ (Feature 017, R4)
 
 
 def test_register_und_testwerte_decken_sich(privat):

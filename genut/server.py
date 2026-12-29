@@ -70,7 +70,7 @@ app = FastAPI(title="genUt", docs_url="/api/docs", redoc_url=None, lifespan=_leb
 app.add_middleware(NurEigeneOberflaeche)   # vor allen Routen, auch denen der Module
 UI = WURZEL / "ui"
 VERSION_AKTIV = WURZEL / "versionen" / "AKTIV"  # Name der Version, fehlt auf master
-UI_STAND = 18  # steht auch in ui/index.html; nur nötig, um einmal alte Einträge im Browser-Cache zu umgehen
+UI_STAND = 19  # steht auch in ui/index.html; nur nötig, um einmal alte Einträge im Browser-Cache zu umgehen
 MATHJAX = WURZEL / "node" / "paket" / "tex-svg-full.js"
 
 
@@ -802,11 +802,9 @@ def projekt_neu(daten: NeuesProjekt):
 
 @app.post("/api/beispiel", status_code=201)
 def beispiel_anlegen():
-    """„Beispiel ansehen“ auf der leeren Startseite (017, US4)."""
+    """„Beispiel ansehen“ auf der leeren Startseite und unter „So geht’s“ (017, US4). Gibt es das Beispiel schon, kommt es zurück."""
     try:
         return uebersicht(beispiel.anlegen())
-    except beispiel.GibtSchonProjekte:
-        raise HTTPException(409, tx("Das Beispiel gibt es nur, solange du noch kein Projekt hast."))
     except RuntimeError as e:
         raise HTTPException(500, sprache.roh(e))
 

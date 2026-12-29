@@ -17,6 +17,7 @@ import (
 
 	"genut/installer/internal/fehler"
 	"genut/installer/internal/system"
+	"genut/installer/internal/texte"
 )
 
 const (
@@ -102,7 +103,7 @@ func Pruefen(ziel string) (Stand, error) {
 				return s, fehler.Neu("E_ZIEL", nil)
 			}
 			s.Projekte = true
-			s.Warnung = strings.TrimSpace("Hier liegen noch deine Projekte von früher. Sie bleiben und sind nach der Installation wieder da. " + s.Warnung)
+			s.Warnung = strings.TrimSpace(texte.T("Hier liegen noch deine Projekte von früher. Sie bleiben und sind nach der Installation wieder da.") + " " + s.Warnung)
 		}
 	}
 	umzugPruefen(&s)

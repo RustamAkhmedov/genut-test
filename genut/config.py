@@ -207,6 +207,17 @@ def wert_setzen(abschnitt: str, schluessel: str, wert: str | int | bool | list[s
         _wert_setzen(abschnitt, schluessel, wert)
 
 
+def sprache_vom_setup(code: str) -> None:
+    """Sprache der App nach dem Setup (017); `code` ist "" , wenn das System keine nennt. Leer in der Datei heißt neu: Sie kommt
+    aus dem Zip oder der Vorlage. Fehlt die Zeile, ist die Installation älter als 017 und bleibt deutsch."""
+    pfad = config_pfad()
+    app = (_als_toml(pfad.read_text(encoding="utf-8")) or {}).get("app", {}) if pfad.exists() else {}
+    if "sprache" not in app:
+        wert_setzen("app", "sprache", "de")
+    elif not app["sprache"] and code in ("de", "en"):
+        wert_setzen("app", "sprache", code)
+
+
 def _im_pfad(daten: dict, abschnitt: str) -> dict:
     """Tabelle entlang des Punkt-Pfads (`api.openai-1` → daten["api"]["openai-1"]); fehlt sie, ein leeres dict."""
     for teil in abschnitt.split("."):

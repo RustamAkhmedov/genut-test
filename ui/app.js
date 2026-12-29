@@ -1,13 +1,13 @@
 // gen_Ut – Werkzeug-UI (Vanilla JS, kein Build).
-import { vorgangZeigen, vorgangHelfer, alleStoppen, laufendeVorgaenge } from './vorgang.js?v=18';
-import { HILFE, hilfeEinsetzen, hilfeErgaenzen, leer } from './hilfe.js?v=18';
-import { ZEICHNUNG } from './zeichnungen.js?v=18';
-import { einstellungenStart, seiteEinstellungen } from './einstellungen.js?v=18';
-import { hinweiseStart, popupPruefen, hinweiseVorAuftrag, hinweisModul, mitHinweis } from './hinweise.js?v=18';
-import { faecherStart, schuleBeimStart, fachAuswahlHtml, fachMerken } from './faecher.js?v=18';
-import { fortschrittStart, fortschrittAbgleichen } from './fortschritt.js?v=18';
-import { anzahl as markierungenZahl, ohneKennzeichenZeile, umschalten as markierungUmschalten, blockZeilen } from './markierung.js?v=18';
-import { datum, SPRACHE, t, zeit } from './sprache.js?v=18';
+import { vorgangZeigen, vorgangHelfer, alleStoppen, laufendeVorgaenge } from './vorgang.js?v=19';
+import { HILFE, hilfeEinsetzen, hilfeErgaenzen, leer } from './hilfe.js?v=19';
+import { ZEICHNUNG } from './zeichnungen.js?v=19';
+import { einstellungenStart, seiteEinstellungen } from './einstellungen.js?v=19';
+import { hinweiseStart, popupPruefen, hinweiseVorAuftrag, hinweisModul, mitHinweis } from './hinweise.js?v=19';
+import { faecherStart, schuleBeimStart, fachAuswahlHtml, fachMerken } from './faecher.js?v=19';
+import { fortschrittStart, fortschrittAbgleichen } from './fortschritt.js?v=19';
+import { anzahl as markierungenZahl, ohneKennzeichenZeile, umschalten as markierungUmschalten, blockZeilen } from './markierung.js?v=19';
+import { datum, SPRACHE, t, zeit } from './sprache.js?v=19';
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
 const app = $('#app');
@@ -569,6 +569,34 @@ function ansichtSpeichern(a) {
   try { localStorage.setItem(ANSICHT_KEY, JSON.stringify(a)); } catch (e) { /* ohne Speicher weiter */ }
 }
 
+/* Suche in der Projektliste: nur im Browser, bleibt beim Neuzeichnen und beim Zurückkommen stehen */
+let projektSuche = '';
+const suchform = (s) => s.toLowerCase().normalize('NFKD').replace(/\p{M}/gu, '').replace(/ß/g, 'ss');
+
+/** Zeigt nur Karten, in deren Name, Fach oder Gruppe jedes Wort vorkommt. Zugeklappte Gruppen gehen dafür auf. */
+function projekteFiltern() {
+  const worte = suchform(projektSuche).split(/\s+/).filter(Boolean);
+  let treffer = 0;
+  $$('.projekte', app).forEach(liste => {
+    const g = liste.closest('.gruppe'), gruppe = g ? $('.gruppe-name', g).textContent : '';
+    let hier = 0;
+    $$('.karte.projekt', liste).forEach(k => {
+      const text = suchform(`${$('h3', k).textContent} ${$('.eyebrow', k).textContent} ${gruppe}`);
+      k.hidden = !worte.every(w => text.includes(w));
+      if (!k.hidden) hier += 1;
+    });
+    treffer += hier;
+    if (!g) return;
+    const zu = !worte.length && ansichtLesen().zu.includes(g.dataset.id);
+    g.hidden = worte.length > 0 && !hier;
+    g.classList.toggle('zu', zu);
+    $('.gruppe-titel', g).setAttribute('aria-expanded', String(!zu));
+    $('.gruppe-zaehler', g).textContent = hier;
+  });
+  const leer = $('#sucheLeer');
+  leer.textContent = worte.length && !treffer ? t('Kein Projekt passt zu „{suche}“.', { suche: projektSuche.trim() }) : '';
+}
+
 const SO_GEHTS_KEY = 'genut.so-gehts';   // „zu“, sobald jemand den Kasten zuklappt
 const soGehtsOffen = () => { try { return localStorage.getItem(SO_GEHTS_KEY) !== 'zu'; } catch (e) { return true; } };
 
@@ -643,18 +671,27 @@ async function seiteProjekte() {
   app.innerHTML = `<div class="uebersicht">
     <div class="kopfzeile"><h1>${t('Projekte')}</h1><div class="reihe ende"><span data-bereich="projektliste-aktionen"></span><button class="btn primary" id="neuBtn" data-tour="neu">${t('Neues Projekt')}</button></div></div>
     <details class="so-gehts block" data-tour="schritte" ${soGehtsOffen() ? 'open' : ''}><summary><h2>${t('So geht’s')}</h2></summary>
-      <ol><li>${t('Lege ein Projekt an.')}</li><li>${t('Lade Fotos deiner Mitschrift hoch und lass sie von der KI ablesen.')}</li><li>${t('Kontrolliere den Text.')}</li><li>${t('Die KI baut daraus deine Lernseite.')}</li></ol></details>
+      <ol><li>${t('Lege ein Projekt an.')}</li><li>${t('Lade Fotos deiner Mitschrift hoch und lass sie von der KI ablesen.')}</li><li>${t('Kontrolliere den Text.')}</li><li>${t('Die KI baut daraus deine Lernseite.')}</li></ol>
+      ${ganzLeer ? '' : `<p class="so-gehts-beispiel"><button class="btn klein" id="beispielBtn" type="button">${t('Beispiel ansehen')}</button></p>`}</details>
     <div class="kopfleiste block">
+      ${keineProjekte ? '' : `<label class="feld projekt-suche">${t('Suchen')}<input type="search" id="projektSuche" value="${esc(projektSuche)}" placeholder="${t('Name, Fach oder Gruppe')}" autocomplete="off" spellcheck="false"></label>`}
       <label class="feld">${t('Gruppieren')}<select id="modusSel">${optionen(ANSICHT_MODI, ansicht.modus)}</select></label>
       <label class="feld">${t('Sortieren')}<select id="sortSel">${optionen(ANSICHT_SORT, ansicht.sortierung)}</select></label>
       <button class="btn btn-gruppe-neu" id="gruppeNeuBtn" type="button">${t('Neue Gruppe')}</button></div>
     ${beschaedigtHtml(daten.beschaedigt || [])}
+    <p id="sucheLeer" role="status"></p>
     ${keineProjekte ? '<div data-leer="projekte"></div>' : ''}${keineProjekte && !mitKopf ? '' : abschnitte.map(abschnitt).join('')}
     </div>`;
   if (keineProjekte) $('[data-leer="projekte"]', app).replaceWith(leereAnsicht('projekte', { text: t('Neues Projekt'), klick: neuesProjekt },
     ganzLeer ? { text: t('Beispiel ansehen'), klick: beispielAnsehen } : null));
   $('#neuBtn').onclick = neuesProjekt;
+  if (!ganzLeer) $('#beispielBtn').onclick = beispielAnsehen;   // auf der leeren Seite steht der Knopf schon in der Mitte
   $('.so-gehts', app).addEventListener('toggle', (ev) => { try { localStorage.setItem(SO_GEHTS_KEY, ev.target.open ? 'auf' : 'zu'); } catch (e) { /* ohne Speicher weiter */ } });
+  if (!keineProjekte) {
+    $('#projektSuche').oninput = (ev) => { projektSuche = ev.target.value; projekteFiltern(); };
+    $('#projektSuche').onkeydown = (ev) => { if (ev.key === 'Escape') { ev.preventDefault(); ev.target.value = projektSuche = ''; projekteFiltern(); } };
+    if (projektSuche.trim()) projekteFiltern();
+  }
   $('#gruppeNeuBtn').onclick = async () => { if (await gruppeAnlegenDialog()) route(); };
   $('#modusSel').onchange = (ev) => { ansichtSpeichern({ ...ansichtLesen(), modus: ev.target.value }); route(); };
   $('#sortSel').onchange = (ev) => { ansichtSpeichern({ ...ansichtLesen(), sortierung: ev.target.value }); route(); };
@@ -732,12 +769,11 @@ const sprachOptionen = (gewaehlt) => [['de', 'Deutsch'], ['en', 'English']]
 async function neuesProjekt() {
   const [{ standard }] = await Promise.all([kiLaden(), faecherLaden()]);
   // Vorausgefüllt mit den Standards aus den Einstellungen (Feature 010); ohne Antwort gelten die festen Werte.
-  let st = {}, schemata = [], lernseiten = 'terrakotta', mitSprache = false;
+  let st = {}, schemata = [], lernseiten = 'terrakotta';
   try {
     const e = await api('GET', '/einstellungen');
     for (const [k, v] of Object.entries(e.werte)) if (k.startsWith('standards.')) st[k.slice(10)] = v;
     schemata = e.schemata || []; lernseiten = e.werte['aussehen.lernseiten'] || lernseiten;
-    mitSprache = 'app.sprache' in e.werte;   // fehlt, bis es Englisch gibt (017)
   } catch (err) { /* feste Werte */ }
   const wert = (k, fest) => (k in st ? st[k] : fest);
   const nameVon = (k) => (schemata.find(x => x.kennung === k) || { name: k }).name;
@@ -745,7 +781,7 @@ async function neuesProjekt() {
   f.innerHTML = `<h2>${t('Neues Projekt')}</h2>
     <div class="raster raster-2">
       <label class="feld"><span class="feld-kopf">${t('Name')}<span data-hilfe="feld.name"></span></span><input type="text" name="name" required placeholder="${t('z. B. Integralrechnung')}" autofocus></label>
-      <label class="feld"><span class="feld-kopf">${t('Fach')}<span data-hilfe="feld.fach"></span></span><select name="fach">${fachAuswahlHtml(FAECHER)}</select></label></div>
+      <label class="feld"><span class="feld-kopf">${t('Fach')}<span data-hilfe="feld.fach"></span></span><select name="fach" required>${fachAuswahlHtml(FAECHER)}</select></label></div>
     <details class="mehr-optionen"><summary>${t('Mehr Optionen')}</summary>
     <fieldset class="block"><legend>${t('KI')}</legend><div class="raster raster-2">
       <label class="feld"><span class="feld-kopf">${t('Modell')}<span data-hilfe="feld.modell"></span></span><select name="modell">
@@ -760,10 +796,12 @@ async function neuesProjekt() {
       ${schemata.length ? `<label class="feld"><span class="feld-kopf">${t('Farbschema der Lernseite')}<span data-hilfe="feld.farbschema"></span></span><select name="farbschema">
         <option value="standard" ${wert('farbschema', 'standard') === 'standard' ? 'selected' : ''}>${esc(t('Wie Standard ({name_von})', { name_von: nameVon(lernseiten) }))}</option>${schemata.map(x =>
           `<option value="${esc(x.kennung)}" ${wert('farbschema', 'standard') === x.kennung ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select></label>` : ''}
-      ${mitSprache ? `<label class="feld"><span class="feld-kopf">${t('Sprache der Lernseite')}<span data-hilfe="feld.sprache"></span></span><select name="sprache">${sprachOptionen(SPRACHE)}</select></label>` : ''}</div></fieldset></details>
+      <label class="feld"><span class="feld-kopf">${t('Sprache der Lernseite')}<span data-hilfe="feld.sprache"></span></span><select name="sprache">${sprachOptionen(SPRACHE)}</select></label></div></fieldset></details>
     <div class="reihe ende"><button class="btn" value="nein" type="button">${t('Abbrechen')}</button><button class="btn primary" value="ja">${t('Anlegen')}</button></div>`;
   d.returnValue = '';
   nameVerlangen(f);
+  const fach = f.elements.fach, fachPruefen = () => fach.setCustomValidity(fach.value ? '' : t('Wähle ein Fach.'));
+  fach.addEventListener('change', fachPruefen); fachPruefen();
   $('button[value="nein"]', f).onclick = () => d.close('nein');   // kein Absenden: Die Eingabetaste nimmt den ersten Absende-Knopf
   const mehr = $('.mehr-optionen', f);
   mehr.addEventListener('invalid', () => { mehr.open = true; }, true);   // ein zugeklapptes Feld kann seine Meldung nicht zeigen
@@ -844,12 +882,11 @@ async function seiteProjekt(slug, tab, extra) {
 }
 
 async function projektEinstellungen(p) {
-  let gruppen = [], schemata = [], lernseiten = 'terrakotta', mitSprache = false;
+  let gruppen = [], schemata = [], lernseiten = 'terrakotta';
   try { gruppen = await api('GET', '/gruppen'); } catch (err) { toast(err.message, true); return; }
   try {
     const es = await api('GET', '/einstellungen');
     schemata = es.schemata || []; lernseiten = es.werte['aussehen.lernseiten'] || lernseiten;
-    mitSprache = 'app.sprache' in es.werte;
   } catch (err) { /* ohne Auswahl: das Farbschema bleibt wie es ist */ }
   const nameVon = (k) => (schemata.find(x => x.kennung === k) || { name: k }).name;
   const d = $('#dlg'), f = $('#dlgForm'), e = p.einstellungen;
@@ -871,8 +908,8 @@ async function projektEinstellungen(p) {
       ${schemata.length ? `<label class="feld"><span class="feld-kopf">${t('Farbschema der Lernseite')}<span data-hilfe="feld.farbschema"></span></span><select name="farbschema">
       <option value="standard" ${schemaAlt === 'standard' ? 'selected' : ''}>${esc(t('Wie Standard ({name_von})', { name_von: nameVon(lernseiten) }))}</option>${schemata.map(x =>
         `<option value="${esc(x.kennung)}" ${schemaAlt === x.kennung ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select></label>` : ''}
-      ${mitSprache ? `<label class="feld"><span class="feld-kopf">${t('Sprache der Lernseite')}<span data-hilfe="feld.sprache"></span></span><select name="sprache">${sprachOptionen(p.sprache)}</select></label>` : ''}</div>
-      ${mitSprache ? `<p class="muted klein">${t('Eine andere Sprache gilt für Knöpfe und Überschriften der Lernseite und für alles, was die KI ab jetzt schreibt. Vorhandene Texte bleiben, wie sie sind.')}</p>` : ''}</fieldset>
+      <label class="feld"><span class="feld-kopf">${t('Sprache der Lernseite')}<span data-hilfe="feld.sprache"></span></span><select name="sprache">${sprachOptionen(p.sprache)}</select></label></div>
+      <p class="muted klein">${t('Eine andere Sprache gilt für Knöpfe und Überschriften der Lernseite und für alles, was die KI ab jetzt schreibt. Vorhandene Texte bleiben, wie sie sind.')}</p></fieldset>
     <div class="reihe ende"><button class="btn" value="nein" formnovalidate>${t('Abbrechen')}</button><button class="btn primary" value="ja">${t('Speichern')}</button></div>`;
   d.returnValue = '';
   nameVerlangen(f);

@@ -10,6 +10,9 @@
 .ab-feld legend{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 12px}
 .ab-zahl{font-family:var(--mono);font-weight:400}
 .ab-voll{margin:8px 0 0}
+.ab-schalter{display:inline-flex;align-items:center;gap:10px;min-height:32px;font-weight:600;cursor:pointer}
+.ab-schalter input{flex:none;width:20px;height:20px;margin:0;accent-color:var(--accent)}
+.ab-loesungen{margin:2px 0 0}
 .ab-liste{display:flex;flex-direction:column;margin-top:8px}
 .ab-zeile{display:flex;align-items:flex-start;gap:12px;min-height:44px;padding:10px 0;border-top:1px solid var(--border);cursor:pointer}
 .ab-zeile:first-child{border-top:0}

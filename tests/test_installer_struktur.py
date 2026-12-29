@@ -149,3 +149,46 @@ def test_verfolgte_dateien_des_installers_sind_vollstaendig():
     ignoriert = subprocess.run(["git", "ls-files", "--others", "--ignored", "--exclude-standard", "installer"], cwd=WURZEL,
                                capture_output=True, text=True, check=True).stdout.split()
     assert not [f for f in ignoriert if "__pycache__" not in f and not f.endswith("/paket.zip")]   # paket.zip: nur während des Bauens
+
+
+# ---------------------------------------------------------------- Zweisprachig (017 T042)
+
+def _installer_texte() -> set[str]:
+    """Alle deutschen Sätze, die Go, JavaScript und index.html übersetzen lassen."""
+    ordner, texte = WURZEL / "installer", set()
+    for pfad in ordner.rglob("*.go"):
+        if not pfad.name.endswith("_test.go"):
+            go = pfad.read_text(encoding="utf-8")
+            texte |= {json.loads(f'"{s}"') for s in re.findall(r'\b(?:texte\.T|texte\.Fehler|Fehler)\("((?:[^"\\]|\\.)*)"', go)}
+    fehler = (ordner / "internal/fehler/fehler.go").read_text(encoding="utf-8")
+    texte |= set(re.findall(r'^\t"E_\w+":\s+\{"([^"]+)"', fehler, re.M))
+    schritte = re.search(r"var schritte = .*\{(.*)\}", (ordner / "internal/ablauf/ablauf.go").read_text(encoding="utf-8"))[1]
+    texte |= set(re.findall(r'"([^"]+)"', schritte))
+    texte |= set(re.findall(r'\bt\("([^"]+)"', (ordner / "ui/installer.js").read_text(encoding="utf-8")))
+    html = (ordner / "ui/index.html").read_text(encoding="utf-8")
+    texte |= set(re.findall(r"<[^>]*\bdata-t\b[^>]*>([^<]+)<", html)) | set(re.findall(r'data-aria aria-label="([^"]+)"', html))
+    return texte
+
+
+def test_installer_texte_alle_englisch():
+    en = json.loads((WURZEL / "installer/internal/texte/en.json").read_text(encoding="utf-8"))
+    texte = _installer_texte()
+    assert len(texte) > 80
+    assert not texte - set(en), f"ohne Übersetzung: {sorted(texte - set(en))}"
+    assert not set(en) - texte, f"nicht mehr benutzt: {sorted(set(en) - texte)}"
+    platz = re.compile(r"\{\w+\}|%\.?\d*[a-z]")
+    for de, e in en.items():
+        assert platz.findall(de) == platz.findall(e), (de, e)
+        assert not re.search(r"[äöüßÄÖÜ„]", e), e
+
+
+def test_installer_erkennt_die_texte_des_setups():
+    """Ablauf und Schlussseite lesen am Text, ob und wo es einen Eintrag gibt; die Sätze stehen in setup.* in beiden Sprachen."""
+    setup = "".join((WURZEL / n).read_text(encoding="utf-8-sig") for n in ("setup.sh", "setup.ps1"))
+    ablauf = (WURZEL / "installer/internal/ablauf/ablauf.go").read_text(encoding="utf-8")
+    js = (WURZEL / "installer/ui/installer.js").read_text(encoding="utf-8")
+    for satz in ("Eintrag nicht angelegt", "Entry not created"):
+        assert satz in setup and satz in ablauf
+    for satz in ("Startmenü", "Start menu"):
+        assert satz in setup and satz in js
+    assert 'L "auf dem Desktop" "on the desktop"' in setup and "/desktop/i" in js

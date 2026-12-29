@@ -1,7 +1,7 @@
 // Mündliche Prüfung (Feature 005). Wird von ui/app.js als Modul geladen: export function start(hooks).
 // Schritt „Prüfung“ im Projekt: Start (US1), Chat, Ergebnis. Erweiterungen (Mikrofon T012, Verlauf T015) hängen
 // sich an die Funktionen `mikrofonLeiste` und `verlaufBereich` (derzeit leer).
-import { t, zeit } from '../sprache.js?v=18';
+import { t, zeit } from '../sprache.js?v=19';
 let H = null;
 const esc = (s) => H.esc(s);
 

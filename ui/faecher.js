@@ -1,7 +1,7 @@
 // gen_Ut – Fächerwahl (Feature 014, contracts/ui.md): Dialog „Deine Schule“, Einstellungsbereich „Meine Fächer“,
 // Formular „Eigenes Fach“ und das Auswahlfeld bei „Neues Projekt“. Namen (Katalog, eigene Fächer) gehen nur über `esc`
 // bzw. `textContent` in die Seite.
-import { t, vergleiche } from './sprache.js?v=18';
+import { t, vergleiche } from './sprache.js?v=19';
 
 let H = null;   // Helfer aus app.js: { api, esc, toast, frage }
 
@@ -18,12 +18,13 @@ export function fachMerken(key) {
   try { localStorage.setItem(FACH_KEY, key); } catch (e) { /* ohne Speicher weiter */ }
 }
 
-/** `<option>`s der aktiven Fächer (Reihenfolge vom Server: nach Name, „Allgemein“ zuletzt); ab 13 nach Fachbereich. */
+/** `<option>`s der aktiven Fächer (Reihenfolge vom Server: nach Name, „Allgemein“ zuletzt); ab 13 nach Fachbereich.
+ *  Vorgewählt ist das zuletzt benutzte Fach, beim ersten Projekt keines: Sonst bliebe leicht das erste der Liste stehen. */
 export function fachAuswahlHtml(faecher) {
   const wahl = faecher.filter(f => f.aktiv && f.key !== 'sonstiges');
   let gemerkt = null;
   try { gemerkt = localStorage.getItem(FACH_KEY); } catch (e) { /* ohne Speicher weiter */ }
-  const vorbelegt = gemerkt === 'sonstiges' || wahl.some(f => f.key === gemerkt) ? gemerkt : (wahl[0] || { key: 'sonstiges' }).key;
+  const vorbelegt = gemerkt === 'sonstiges' || wahl.some(f => f.key === gemerkt) ? gemerkt : wahl.length ? null : 'sonstiges';
   const option = (key, text) => `<option value="${H.esc(key)}" ${key === vorbelegt ? 'selected' : ''}>${H.esc(text)}</option>`;
   const optionen = (fs) => fs.map(f => option(f.key, f.name + (f.kurz && f.kurz !== f.name ? ` (${f.kurz})` : ''))).join('');
   let html;
@@ -35,7 +36,7 @@ export function fachAuswahlHtml(faecher) {
       .sort((a, b) => (a[0].eigen - b[0].eigen) || vergleiche(a[0].bereich_name, b[0].bereich_name))
       .map(fs => `<optgroup label="${H.esc(fs[0].bereich_name)}">${optionen(fs)}</optgroup>`).join('');
   }
-  return html + option('sonstiges', t('Allgemein'));
+  return (vorbelegt ? '' : `<option value="" selected disabled hidden>${t('Fach wählen')}</option>`) + html + option('sonstiges', t('Allgemein'));
 }
 
 /* ---------------- Dialog „Deine Schule“ ---------------- */

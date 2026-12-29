@@ -60,7 +60,6 @@ def test_jeder_auftrag_der_pipeline_traegt_die_regel(projekte, code):
 
 
 def test_formelsammlung_in_der_projektsprache(projekte, monkeypatch):
-    monkeypatch.setattr(sprache, "ENGLISCH_FERTIG", True)
     monkeypatch.setattr(sprache, "_texte", lambda: {"Formelsammlung {projekt}": "Formula sheet {projekt}", "ungeprüft": "unchecked",
                                                     "Seite {nr} von {anzahl}": "Page {nr} of {anzahl}"})
     p = projekt(projekte)

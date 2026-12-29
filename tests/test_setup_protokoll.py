@@ -5,8 +5,11 @@ Die erwarteten Zeilenfolgen liegen in `tests/fixtures/setup_ausgabe/protokoll-*.
 „Setup-Skripte“ (`tests/setup_ci/pruefen.py`, Fall 15) mit derselben Reihenfolge der Kennungen.
 """
 import re
+import shlex
 import shutil
 import sys
+import time
+import tomllib
 
 import pytest
 
@@ -189,3 +192,96 @@ def test_rest_eines_abgeschossenen_laufs(bauen):
     (l.wurzel / ".werkzeuge/venv-vorher/alt").touch()
     assert l.gui()[0] == 0
     assert (l.wurzel / ".venv/alt").exists() and not (l.wurzel / ".venv/halb").exists() and not _reste(l)
+
+
+# ---------------------------------------------------------------- Zweisprachig (017 T041)
+
+DEUTSCH = re.compile(r"[äöüßÄÖÜ„]|\b(ist|wird|wurde|nicht|und|oder|starten|Fertig|Verknüpfungen|Konfiguration|schon)\b")
+
+
+def _app_sprache(l) -> str | None:
+    return tomllib.loads((l.wurzel / "config.toml").read_text(encoding="utf-8")).get("app", {}).get("sprache")
+
+
+def _ohne_pfade(zeilen) -> str:
+    return "\n".join(z for z in zeilen if not z.startswith("LOG\t")).replace("<GENUT>", "")   # der Ordner heißt „genUt Übung“
+
+
+@pytest.mark.parametrize("bauart, antworten", [({"venv": False, "python": False}, {"py_holen": ["j"]}),
+                                                ({"node": False}, {"node_holen": ["n"]})])
+def test_beide_sprachen_gleiche_schritte(tmp_path, bauart, antworten):
+    """Schritte, Kennungen und Vorgaben gleich, nur die Texte sind englisch."""
+    laeufe = {}
+    for sprache in ("de", "en"):
+        (tmp_path / sprache).mkdir()
+        l = Lauf(tmp_path / sprache, **bauart)
+        try:
+            laeufe[sprache] = (*l.gui("--sprache", sprache, antworten=antworten), l)
+        finally:
+            l.ende()
+    (code_de, de, _), (code_en, en, l) = laeufe["de"], laeufe["en"]
+    assert code_de == code_en
+    form_pruefen(en, code_en)
+    felder = {"SCHRITT": 2, "FRAGE": 3, "FORTSCHRITT": 2, "ENDE": 2, "PROTO": 2}
+    kern = lambda zeilen: [z.split("\t")[:felder.get(z.split("\t")[0], 1)] for z in zeilen]   # noqa: E731
+    assert kern(de) == kern(en)
+    assert not DEUTSCH.search(_ohne_pfade(en)), DEUTSCH.search(_ohne_pfade(en))
+    if code_en == 0:
+        assert en[-1] == "ENDE\t0\tgenUt is set up" and _app_sprache(l) == "en" and _app_sprache(laeufe["de"][2]) == "de"
+        assert "keep this window open" in (l.wurzel / "start.sh").read_text(encoding="utf-8")
+
+
+def test_sprache_im_paket_von_github(bauen):
+    """Im Zip und im Installer liegt schon eine config.toml (wie versionen/genut.toml): trotzdem eine neue Installation.
+    Am 2026-12-29 hielt das Setup sie für eine alte, und genUt war auf englischen Rechnern deutsch."""
+    l = bauen()
+    vorlage = (l.wurzel / "versionen" / "genut.toml").read_text(encoding="utf-8")
+    (l.wurzel / "config.toml").write_text(vorlage, encoding="utf-8")
+    assert l.gui()[0] == 0 and not _app_sprache(l)          # LANG=C: fragt die App den Browser
+    assert l.gui("--sprache", "en")[0] == 0 and _app_sprache(l) == "en"
+
+
+def test_sprache_ohne_schalter(bauen):
+    """Kein --sprache: GENUT_SPRACHE vor der Sprache des Systems; LANG=C legt nichts fest, dann fragt die App den Browser."""
+    l = bauen()
+    assert l.gui()[1][-1] == "ENDE\t0\tgenUt ist eingerichtet" and not _app_sprache(l)
+    (l.wurzel / "config.toml").unlink()
+    assert l.gui(LANG="en_GB.UTF-8")[1][-1] == "ENDE\t0\tgenUt is set up" and _app_sprache(l) == "en"
+    (l.wurzel / "config.toml").unlink()
+    assert l.gui(LANG="en_GB.UTF-8", GENUT_SPRACHE="de")[1][-1] == "ENDE\t0\tgenUt ist eingerichtet" and _app_sprache(l) == "de"
+
+
+def test_bestehende_installation_bleibt_deutsch(bauen):
+    """FR: Wer genUt schon hatte, bekommt durch ein englisches Setup kein englisches genUt; eine Wahl bleibt."""
+    l = bauen()
+    vorlage = re.sub(r"\[app\]\nsprache = .*\n", "", (l.wurzel / "versionen/genut.toml").read_text(encoding="utf-8"))   # wie bis 0.4.14
+    assert "sprache" not in vorlage
+    (l.wurzel / "config.toml").write_text(vorlage, encoding="utf-8")
+    assert l.gui("--sprache", "en")[0] == 0 and _app_sprache(l) == "de"
+    (l.wurzel / "config.toml").write_text(vorlage + '\n[app]\nsprache = "en"\n', encoding="utf-8")
+    assert l.gui("--sprache", "de")[0] == 0 and _app_sprache(l) == "en"
+
+
+def test_terminal_auf_englisch(bauen):
+    code, aus = bauen().terminal("--sprache=en", antworten="n\n", GENUT_SPRACHE="de")
+    assert code == 0 and "Start genUt now? [Y/n]" in aus
+    assert "genUt is set up." in aus and not DEUTSCH.search(aus.replace("<GENUT>", "")), aus
+
+
+def test_gestartetes_genut_bekommt_die_sprache_nicht(bauen):
+    """GENUT_SPRACHE ginge dem Umschalter in den Einstellungen vor. `y` gilt als Ja."""
+    l = bauen()
+    py = l.wurzel / ".venv/bin/python"   # nie wirklich starten
+    py.write_text(py.read_text(encoding="utf-8").replace("#!/bin/sh\n", f"""#!/bin/sh
+if [ "$*" = "-m genut fenster" ]; then echo "fenster sprache=$GENUT_SPRACHE" >> {shlex.quote(str(l.zustand))}/start.log; exit 0; fi
+""", 1), encoding="utf-8")
+    assert l.gui("--sprache", "en", antworten={"jetzt_starten": ["y"]})[0] == 0
+    ende = time.monotonic() + 10
+    while time.monotonic() < ende and not l.log("start.log"):
+        time.sleep(0.05)
+    assert l.log("start.log").strip() == "fenster sprache="
+
+
+def test_unbekannte_sprache(bauen):
+    code, aus = bauen().ohne_terminal("--sprache", "fr")
+    assert code == 1 and "--sprache accepts de and en" in aus

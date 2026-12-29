@@ -128,6 +128,19 @@ def _hoechstens(sekunden):
     assert time.monotonic() - start < sekunden
 
 
+def test_knopf_der_startseite_zeigt_laufenden_unterricht(server, leute):
+    pg, _ = _unterricht(leute, server)
+    pg.evaluate("location.hash = '#/'")
+    knopf = pg.locator(".lr-start")
+    pg.wait_for_selector(".lr-start.laeuft")
+    assert knopf.text_content() == "Unterricht läuft" and knopf.locator(".lr-punkt").is_visible()
+    _bild(pg, "startseite-laeuft")
+    pg.evaluate("fetch('/api/lernraum/beenden', {method: 'POST', headers: {'X-Genut': '1'}})")   # endet, während die Seite offen ist
+    pg.wait_for_selector(".lr-start:not(.laeuft)")
+    assert knopf.text_content() == "Unterricht starten" and knopf.get_attribute("href") == "#/unterricht"
+    assert knopf.locator(".lr-punkt").count() == 0
+
+
 # ---------------------------------------------------------------- US1
 
 def test_starten_beitreten_absperren_entfernen_beenden(server, leute, projekte):
@@ -296,22 +309,11 @@ def test_unerwarteter_fehler_beim_beitreten_nennt_den_status(server, leute):
 
 
 def test_raum_folgt_der_sprache_des_geraets(server, leute):
-    """Ein Raum, ein deutsches und ein englisches Handy. Die englische Fassung kommt erst mit 017 T035, hier steht dafür
-    jeder Text in eckigen Klammern."""
+    """Ein Raum, ein deutsches und ein englisches Handy. Andere Sprachen bekommen Englisch."""
     _lehrer, link = _unterricht(leute, server)
-    probe = """const probe = (w) => typeof w === 'string' ? `[${w}]` : typeof w === 'function' ? (...a) => `[${w(...a)}]`
-      : Array.isArray(w) ? w.map(probe) : Object.fromEntries(Object.entries(w).map(([k, v]) => [k, probe(v)]));
-      const EN = probe(DE);"""
-
-    def texte(route):
-        antwort = route.fetch()
-        assert "const EN = {" in antwort.text()
-        route.fulfill(response=antwort, body=re.sub(r"const EN = \{.*?\};", lambda _m: probe, antwort.text(), flags=re.S))
-
-    for geraet, sprache, titel in (("de-AT", "de", "Komm in den Lernraum"), ("en-US", "en", "[Komm in den Lernraum]"),
-                                   ("fr-FR", "en", "[Komm in den Lernraum]")):
+    for geraet, sprache, titel in (("de-AT", "de", "Komm in den Lernraum"), ("en-US", "en", "Join the classroom"),
+                                   ("fr-FR", "en", "Join the classroom")):
         pg = leute.neu(locale=geraet)
-        pg.route("**/texte.js", texte)
         pg.goto(link)
         pg.wait_for_selector("#beitritt:not([hidden])")
         assert pg.inner_text("#beitritt h1") == titel
@@ -319,11 +321,7 @@ def test_raum_folgt_der_sprache_des_geraets(server, leute):
         pg.fill("#name", "Ada")
         pg.click("#formular button")
         pg.wait_for_selector("#raum:not([hidden])")
-        assert pg.inner_text("#chatTitel").startswith("[") == (sprache == "en")
-    pg = leute.neu(locale="en-US")   # ohne englische Fassung bleibt es deutsch, auch für die Sprachausgabe
-    pg.goto(link)
-    pg.wait_for_selector("#beitritt:not([hidden])")
-    assert pg.inner_text("#beitritt h1") == "Komm in den Lernraum" and pg.evaluate("document.documentElement.lang") == "de"
+        assert pg.inner_text("#materialLeer").startswith("Nothing shared" if sprache == "en" else "Noch nichts")
 
 
 def test_dunkel_und_handyformat_der_lehrerseite(server, leute):

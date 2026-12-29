@@ -53,8 +53,8 @@ def waehlbar(doc: Dokument) -> tuple[dict[str, Aufgabe], dict[str, Frage]]:
     return {a.id: a for a in doc.aufgaben}, {q.id: q for q in doc.quiz if quiz_brauchbar(q)}
 
 
-def blaetter(doc: Dokument, aufgaben: list[str], fragen: list[str], startwert: int) -> list[Blatt]:
-    """Blatt A und B. IDs, die es nicht mehr gibt, fehlen einfach."""
+def blaetter(doc: Dokument, aufgaben: list[str], fragen: list[str], startwert: int, gruppen: int = len(GRUPPEN)) -> list[Blatt]:
+    """Blatt A und B, bei einer Gruppe nur A. IDs, die es nicht mehr gibt, fehlen einfach."""
     alle_a, alle_q = waehlbar(doc)
     ra = reihenfolgen([i for i in aufgaben if i in alle_a], startwert, "aufgaben")
     rq = reihenfolgen([i for i in fragen if i in alle_q], startwert, "fragen")
@@ -65,4 +65,4 @@ def blaetter(doc: Dokument, aufgaben: list[str], fragen: list[str], startwert: i
         folge = reihenfolgen(range(len(q.optionen)), startwert, f"optionen {q.id}")[gruppe]
         return GemischteFrage(q, [q.optionen[i] for i in folge], folge.index(q.richtig))
 
-    return [Blatt(g, [alle_a[i] for i in ra[g]], [frage(alle_q[i], g) for i in rq[g]]) for g in GRUPPEN]
+    return [Blatt(g, [alle_a[i] for i in ra[g]], [frage(alle_q[i], g) for i in rq[g]]) for g in GRUPPEN[:gruppen]]

@@ -13,7 +13,7 @@ from datetime import datetime, timedelta
 import httpx
 
 from ... import config, hinweise, installation
-from ...sprache import tx
+from ...sprache import aktuell, tx
 
 NAME = "aktualisierung"
 TAKT = timedelta(hours=24)
@@ -85,7 +85,10 @@ def stand() -> dict:
     neueste = z.get("neueste")
     if not ist_neuer(neueste, installation.genut_version()) or z.get("weggeklickt") == neueste:
         return {"neu": False}
-    return {"neu": True, "version": neueste, "url": config.laden()[NAME]["seite"]}
+    seite = config.laden()[NAME]["seite"]
+    if aktuell() == "en" and seite == config.STANDARD[NAME]["seite"]:   # eine eigene Adresse bleibt, wie sie ist
+        seite = seite.replace("/download.html", "/en/download.html")
+    return {"neu": True, "version": neueste, "url": seite}
 
 
 def spaeter(version: str) -> None:

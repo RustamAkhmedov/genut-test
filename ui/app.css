@@ -101,8 +101,8 @@ fieldset.block legend{float:left;width:100%;margin-bottom:10px;padding:0;font:60
 fieldset.block legend+*{clear:both}
 .klein{font-size:.85rem}
 .eyebrow{font:.75rem/1.4 var(--mono);color:var(--leise)}
-input[type=text],input[type=number],input[type=password],select,textarea{font:inherit;color:var(--text);background:var(--surface);border:1px solid var(--feld);border-radius:8px;padding:9px 12px;min-height:42px}
-input[type=text]:hover,input[type=number]:hover,select:hover{border-color:var(--ink)}
+input[type=text],input[type=search],input[type=number],input[type=password],select,textarea{font:inherit;color:var(--text);background:var(--surface);border:1px solid var(--feld);border-radius:8px;padding:9px 12px;min-height:42px}
+input[type=text]:hover,input[type=search]:hover,input[type=number]:hover,select:hover{border-color:var(--ink)}
 textarea{font-family:var(--mono);font-size:.8125rem;line-height:1.5;resize:vertical}
 label.feld{display:flex;flex-direction:column;gap:4px;font-weight:600;font-size:.88rem}
 label.feld span.feld-hinweis{font-weight:400;color:var(--muted);font-size:.8rem}
@@ -143,6 +143,10 @@ label.feld span.feld-hinweis{font-weight:400;color:var(--muted);font-size:.8rem}
 .kopfleiste label.feld{min-width:0;flex:0 1 200px}
 .kopfleiste select{max-width:100%;width:100%;min-height:44px;box-sizing:border-box;text-overflow:ellipsis}
 .kopfleiste{max-width:100%}
+.kopfleiste label.projekt-suche{flex:1 1 220px;max-width:360px}
+.kopfleiste input{width:100%;min-width:0;min-height:44px;box-sizing:border-box;font-family:var(--sans);font-size:.9375rem}
+.projekt[hidden],.gruppe[hidden],#sucheLeer:empty{display:none}
+#sucheLeer{margin:0;color:var(--leise);overflow-wrap:anywhere}
 .kopfleiste .btn{max-width:100%}
 .kopfleiste label.feld{font:.75rem/1.4 var(--mono);color:var(--leise);gap:6px}
 .kopfleiste select{font-family:var(--sans);font-size:.9375rem}
@@ -168,7 +172,7 @@ label.feld span.feld-hinweis{font-weight:400;color:var(--muted);font-size:.8rem}
 .gruppe-titel:focus-visible,.gruppe-aktionen .btn:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .gruppe-pfeil{flex:none;line-height:1}
 @media (prefers-reduced-motion:reduce){.gruppe-pfeil{transition:none}}
-@media (max-width:640px){.kopfleiste label.feld{flex:1 1 max-content}.kopfleiste .btn{flex:1 1 100%}.gruppe-aktionen{margin-left:-12px;width:100%}.gruppe-titel{min-height:40px}.gruppe-aktionen .btn.klein{min-height:40px}.gruppe-kopf{min-width:0}}
+@media (max-width:640px){.kopfleiste label.feld{flex:1 1 max-content}.kopfleiste label.projekt-suche{flex:1 1 100%;max-width:none}.kopfleiste .btn{flex:1 1 100%}.gruppe-aktionen{margin-left:-12px;width:100%}.gruppe-titel{min-height:40px}.gruppe-aktionen .btn.klein{min-height:40px}.gruppe-kopf{min-width:0}}
 .chip.akz{background:var(--accent-soft);color:var(--accent)}
 
 /* Schrittleiste: eine Linie, bis zum aktuellen Schritt in der Akzentfarbe */
@@ -503,6 +507,7 @@ h1,h2,h3,.karte.projekt .titel{overflow-wrap:anywhere}
 .mehr-optionen>summary{display:inline-flex;align-items:center;gap:12px;min-height:44px;cursor:pointer;list-style:none;font-weight:600;color:var(--accent)}
 .mehr-optionen[open]>summary{margin-bottom:6px}
 .so-gehts h2{font-size:1.15rem}
+.so-gehts-beispiel{margin:0;padding-bottom:20px}
 .so-gehts ol{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:14px 32px;margin:0;padding:4px 0 22px;list-style:none;counter-reset:so}
 .so-gehts li{counter-increment:so;display:grid;grid-template-columns:1.4em minmax(0,1fr);color:var(--leise);line-height:1.5}
 .so-gehts li::before{content:counter(so);font:.8125rem/1.8 var(--mono);color:var(--accent)}

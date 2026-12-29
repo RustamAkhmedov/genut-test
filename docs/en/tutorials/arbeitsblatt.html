@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Print a worksheet · genUt</title>
+<meta name="description" content="Turn a genUt study page into a worksheet: choose exercises and quiz questions, for one group or as group A and B, with or without solutions.">
+<meta name="robots" content="noindex, nofollow">
+<meta name="color-scheme" content="light dark">
+<meta property="og:title" content="Print a worksheet">
+<meta property="og:description" content="Turn a genUt study page into a worksheet: choose exercises and quiz questions, for one group or as group A and B, with or without solutions.">
+<meta property="og:image" content="https://rustamakhmedov.github.io/genut-test/bilder/en/teilen.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="en_GB">
+<link rel="alternate" hreflang="de" href="https://rustamakhmedov.github.io/genut-test/tutorials/arbeitsblatt.html">
+<link rel="alternate" hreflang="en" href="https://rustamakhmedov.github.io/genut-test/en/tutorials/arbeitsblatt.html">
+<link rel="alternate" hreflang="x-default" href="https://rustamakhmedov.github.io/genut-test/en/tutorials/arbeitsblatt.html">
+<script>(function(d){d.className='js';try{var m=localStorage.getItem('genut-modus');if(m==='hell'||m==='dunkel')d.dataset.modus=m}catch(e){}})(document.documentElement)</script>
+<link rel="preload" href="../../assets/schriften/newsreader.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/site.css?v=07bd5425">
+<link rel="icon" href="../../assets/symbol.svg" type="image/svg+xml">
+<script src="../../assets/site.js?v=c4abd760" defer></script>
+</head>
+<body class="seite-tutorials">
+<a class="sprung" href="#inhalt">Skip to content</a>
+<p style="margin:0;padding:.6rem 1rem;text-align:center;background:#7a1f1f;color:#fff">Testversion: nur zum Ausprobieren, nicht weitergeben.</p>
+<header class="leiste">
+<div class="breite">
+  <a class="marke" href="../index.html">genUt</a>
+  <button class="menue" type="button" aria-expanded="false" aria-controls="nav">Menu</button>
+  <nav id="nav" aria-label="Main menu">
+    <ul>
+      <li><a href="../index.html">Home</a></li>
+      <li><a href="../download.html">Download</a></li>
+      <li><a href="../tutorials/index.html" aria-current="page">Tutorials<span class="strich"></span></a></li>
+      <li><a href="../beispiele/index.html">Examples</a></li>
+      <li><a href="../hilfe.html">Help</a></li>
+    </ul>
+  </nav>
+  <a class="sprache" href="../../tutorials/arbeitsblatt.html" lang="de" hreflang="de" title="Diese Seite auf Deutsch">Deutsch</a>
+  <button class="modus" type="button" aria-label="Dark mode" title="Light or dark"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><circle cx="10" cy="10" r="7.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 2.75a7.25 7.25 0 0 1 0 14.5z" fill="currentColor"/></svg></button>
+  <a class="knopf voll laden" href="../download.html">Get genUt</a>
+</div>
+</header>
+<main id="inhalt" tabindex="-1">
+<article class="breite artikel">
+  <header class="artikel-kopf">
+<p class="pfad"><a href="../tutorials/index.html">Tutorials</a></p>    <h1>Print a worksheet. <span>Exercises on paper, for one group or two.</span></h1>
+<svg class="zeichnung" viewBox="0 0 260 130" aria-hidden="true"><path pathLength="1" class="m" d="M36 30C46 29 56 28 67 28"/><path pathLength="1" d="M20 14C49 11 78 10 107 11C110 46 111 81 110 116C81 119 52 120 24 118C20 84 19 49 20 14Z"/><path pathLength="1" class="duenn" d="M35 30C46 29 57 28 68 28"/><path pathLength="1" class="duenn" d="M34 46C39 45 43 45 48 45C49 50 49 54 48 59C43 60 39 60 35 60C34 55 34 51 34 46ZM58 53C70 52 82 51 95 51"/><path pathLength="1" class="duenn" d="M36 95C48 94 60 86 65 70C70 86 82 93 96 93"/><path pathLength="1" class="a duenn" d="M117 53C125 46 134 46 142 52M136 45C138 47 140 50 142 53C139 54 136 55 133 56M142 78C134 85 125 85 117 79M123 86C121 84 119 81 117 78C120 77 123 76 126 75"/><path pathLength="1" class="m" d="M165 28C175 28 185 28 196 29"/><path pathLength="1" d="M151 11C180 10 209 11 238 14C240 49 239 84 235 118C207 120 178 119 149 116C147 81 148 46 151 11Z"/><path pathLength="1" class="duenn" d="M164 28C175 28 186 28 197 29"/><path pathLength="1" class="duenn" d="M163 71C175 71 187 63 192 46C197 63 209 70 224 71"/><path pathLength="1" class="duenn" d="M163 87C168 86 172 86 177 86C178 91 178 96 177 101C172 102 168 102 164 102C163 97 163 92 163 87ZM187 95C199 94 210 94 222 95"/></svg>  </header>
+  <nav class="verzeichnis" aria-label="On this page"><p>On this page</p><ol><li><a href="#auswaehlen">Choose exercises</a></li><li><a href="#gruppen">Group A and B</a></li><li><a href="#drucken">Print or save as PDF</a></li><li><a href="#unterricht">Hand it out in a lesson</a></li></ol></nav>
+  <div class="text">
+<p class="einstieg">The exercises and quiz questions of a study page become a sheet to print. For practising without a screen or for the whole class. It works without an AI.</p>
+<h2 id="auswaehlen">Choose exercises</h2>
+<ol class="schritte">
+  <li><p>Open the project and go to the <strong>Worksheet</strong> step.</p></li>
+  <li><p>Tick exercises and quiz questions on the left, at most 30 of each. The finished sheet is on the right.</p></li>
+  <li><p>If you want a title other than the project name, enter it at the top.</p></li>
+</ol>
+<figure class="bild " style="--b:1240px"><img src="../../bilder/en/app/arbeitsblatt.webp" alt="Worksheet step: the selection of exercises on the left, the sheet on the right" width="1240" height="800" decoding="async"></figure>
+<p>If an exercise says <strong>not confirmed</strong> or <strong>not verified</strong>, work it out yourself before you hand it out.</p>
+<h2 id="gruppen">Group A and B</h2>
+<p>Under <strong>Groups</strong> you set whether you get one sheet or two. Both have the same exercises in a different order, and the answers to the quiz questions are shuffled differently too. <strong>Shuffle again</strong> creates a new order. Otherwise the order stays the same, so that sheet and solutions match.</p>
+<h2 id="drucken">Print or save as PDF</h2>
+<p>Click <strong>Print</strong>. For a PDF, choose “Save as PDF” instead of a printer in the print window.</p>
+<p>Each group has a solution sheet with the full working. <strong>If you give the PDF to the class, turn off “Print solutions too” first.</strong></p>
+<h2 id="unterricht">Hand it out in a lesson</h2>
+<p>If a <a href="unterricht.html">classroom</a> is running, you can share the PDF there. Everyone then opens it on their own device. Save it without solutions for this, and only share the solution sheet once everyone has finished.</p>
+    <p class="weiter"><span>Next:</span> <a href="unterricht.html">Lessons with genUt</a></p>
+  </div>
+</article>
+</main>
+<footer class="fuss">
+<div class="breite">
+  <p><span class="marke">genUt</span> Version 0.4.15. Free, open source, MIT licence.</p>
+  <ul>
+    <li><a href="../datenschutz.html">Privacy</a></li>
+    <li><a href="../offenlegung.html">Legal notice</a></li>
+    <li><a href="../lizenzen.html">Licences</a></li>
+    <li><a href="https://github.com/RustamAkhmedov/genut-test" rel="noopener">GitHub</a></li>
+  </ul>
+</div>
+</footer>
+</body>
+</html>

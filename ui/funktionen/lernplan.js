@@ -1,6 +1,6 @@
 // Lernplaner (Feature 004). Wird von ui/app.js als Modul geladen: export function start(hooks).
 // Liste, Dialog „Neuer Plan“/„Plan bearbeiten“, Planansicht (US1), Haken und Neu verteilen (US2), Bearbeiten, Löschen (US3).
-import { datum, t } from '../sprache.js?v=18';
+import { datum, t } from '../sprache.js?v=19';
 let H = null;
 const esc = (s) => H.esc(s);
 

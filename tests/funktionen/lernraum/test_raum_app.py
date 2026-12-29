@@ -134,7 +134,7 @@ def test_raumseite(k):
 
 
 def test_raumtexte_haben_je_sprache_dieselben_schluessel():
-    """`EN` ist bis 017 T035 leer; danach fehlt kein Text und keiner ist übrig, auch nicht in `schluss` und `fehler`."""
+    """Kein Text fehlt und keiner ist übrig, auch nicht in `schluss` und `fehler`."""
     quelle = (modul.OBERFLAECHE / "texte.js").read_text(encoding="utf-8")
     skript = quelle.replace("export ", "") + """
 const namen = (o, vor = '') => Object.entries(o).flatMap(([k, w]) => (
@@ -144,7 +144,7 @@ console.log(JSON.stringify([namen(DE), namen(EN)]));"""
                          timeout=30)
     assert aus.returncode == 0, aus.stderr
     de, en = json.loads(aus.stdout)
-    assert len(de) >= 70 and en in ([], de)
+    assert len(de) >= 70 and en == de
 
 
 def test_gepackt_wenn_erlaubt(k):

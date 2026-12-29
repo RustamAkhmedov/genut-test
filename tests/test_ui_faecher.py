@@ -46,7 +46,7 @@ class App:
             self.pg.click('header.kopf nav a[href="#/"]')
         self.pg.click("#neuBtn")
         self.pg.wait_for_selector("#dlg[open] select[name=fach]")
-        keys = self.pg.eval_on_selector_all("#dlg select[name=fach] option", "os => os.map(o => o.value)")
+        keys = self.pg.eval_on_selector_all("#dlg select[name=fach] option", "os => os.map(o => o.value).filter(Boolean)")   # ohne „Fach wählen“
         self.pg.click('#dlg button[value="nein"]')
         return keys
 
@@ -273,6 +273,10 @@ def test_letztes_fach_vorbelegt_und_gruppiert_ab_13(app):
     pg.click("#neuBtn")
     sel = "#dlg select[name=fach]"
     pg.wait_for_selector(sel)
+    assert pg.input_value(sel) == "" and "Fach wählen" in pg.locator(f"{sel} option:checked").text_content()   # beim ersten Mal nichts vorgewählt
+    pg.fill("#dlg input[name=name]", "Kinematik")
+    pg.click('#dlg button[value="ja"]')
+    assert pg.locator("#dlg[open]").count() == 1 and pg.eval_on_selector(sel, "s => s.validationMessage") == "Wähle ein Fach."
     assert pg.locator(f"{sel} optgroup").count() == 5            # 13 aktive Fächer
     assert pg.get_attribute(f"{sel} optgroup >> nth=-1", "label") == "Eigene Fächer"
     assert "Ton <i>&</i> Licht" in pg.locator(f"{sel} optgroup >> nth=-1").inner_text()
@@ -287,8 +291,8 @@ def test_letztes_fach_vorbelegt_und_gruppiert_ab_13(app):
     pg.click('#dlg button[value="nein"]')
     app.api("PUT", "/faecher/auswahl", {"aktiv": ["mathe", "deutsch"]})   # gilt ohne Neuladen (FR-015)
     pg.click("#neuBtn")
-    pg.wait_for_function(f"document.querySelectorAll('{sel} option').length === 3")
-    assert pg.input_value(sel) == "deutsch"                      # Physik ist weg: das erste aktive Fach
+    pg.wait_for_function(f"document.querySelectorAll('{sel} option').length === 4")
+    assert pg.input_value(sel) == ""                             # Physik ist weg: neu wählen
 
 
 # ---------------------------------------------------------------- „Meine Fächer“ (US3)

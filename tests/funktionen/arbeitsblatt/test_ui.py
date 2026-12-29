@@ -60,9 +60,21 @@ def test_blatt_zusammenstellen(tool, pw, breite, farbe):  # noqa: F811
     pg.wait_for_function("!document.querySelector('.schritt-kopf .btn.primary').disabled")
     assert json.loads((ordner / "arbeitsblatt.json").read_text())["startwert"] != start and sorted(folge()) == sorted(vorher)
 
+    pg.locator(".ab-auswahl select").select_option("1")   # eine Gruppe: ein Blatt, eine Lösung
+    blatt.locator("[data-blatt=B]").wait_for(state="detached")
+    pg.wait_for_function("!document.querySelector('.schritt-kopf .btn.primary').disabled")
+    assert blatt.locator("[data-blatt]").count() == 1 and blatt.locator("[data-loesung]").count() == 1
+    pg.get_by_label("Lösungen mitdrucken").uncheck()
+    blatt.locator("[data-loesung]").wait_for(state="detached")
+    pg.wait_for_function("!document.querySelector('.schritt-kopf .btn.primary').disabled")
+    assert blatt.locator("[data-blatt]").count() == 1
+    _kein_querscroll(pg)
+    _bild(pg, f"ab-eine-{breite}-{farbe}")
+
     stand = folge()
     pg.reload()                                             # Auswahl und Mischung bleiben
     blatt.locator("[data-blatt=A]").wait_for()
+    assert pg.locator(".ab-auswahl select").input_value() == "1" and not pg.get_by_label("Lösungen mitdrucken").is_checked()
     assert folge() == stand and pg.locator(".ab-zeile input:checked").count() == 10
     pg.evaluate("document.querySelector('.ab-vorschau iframe').contentWindow.print = () => { window.gedruckt = true; }")
     drucken.click()

@@ -14,7 +14,7 @@ from functools import lru_cache
 
 from markupsafe import Markup
 
-from ..sprache import roh, tx
+from ..sprache import roh, t, tx
 
 EINHEIT = 38            # px pro Bindung im Raster
 SCHRIFT = 17            # px
@@ -176,7 +176,7 @@ def _label(atom) -> str:
     return t
 
 
-def _raster_svg(mh, pos, titel: str) -> str:
+def _raster_svg(mh, pos, titel: str = "") -> str:
     xs = [p[0] for p in pos.values()]
     ys = [p[1] for p in pos.values()]
     rand = 0.55
@@ -268,7 +268,7 @@ def _doppelbindung_waagrecht(m, konf) -> None:
 
 
 @lru_cache(maxsize=512)
-def valenzstrich_svg(smiles: str, titel: str = "Valenzstrichformel") -> str:
+def valenzstrich_svg(smiles: str, titel: str = "") -> str:
     from rdkit import Chem
     mh = Chem.AddHs(_mol(smiles))
     Chem.Kekulize(mh, clearAromaticFlags=True)
@@ -283,7 +283,7 @@ def valenzstrich_svg(smiles: str, titel: str = "Valenzstrichformel") -> str:
 
 
 @lru_cache(maxsize=512)
-def skelett_svg(smiles: str, titel: str = "Skelettformel") -> str:
+def skelett_svg(smiles: str, titel: str = "") -> str:
     return _rdkit_svg(_mol(smiles), titel, alle_c=False)
 
 
@@ -303,7 +303,7 @@ def struktur(b) -> dict:
     bilder = []
     for art in arten:
         if art == "valenzstrich":
-            bilder.append({"label": "Valenzstrichformel", "svg": Markup(valenzstrich_svg(b.smiles, f"Valenzstrichformel {b.name}"))})
+            bilder.append({"label": t("Valenzstrichformel"), "svg": Markup(valenzstrich_svg(b.smiles, f"{t('Valenzstrichformel')} {b.name}"))})
         else:
-            bilder.append({"label": "Skelettformel", "svg": Markup(skelett_svg(b.smiles, f"Skelettformel {b.name}"))})
+            bilder.append({"label": t("Skelettformel"), "svg": Markup(skelett_svg(b.smiles, f"{t('Skelettformel')} {b.name}"))})
     return {"bilder": bilder, "fehler": None}

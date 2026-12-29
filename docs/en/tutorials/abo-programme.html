@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>With your subscription · genUt</title>
+<meta name="description" content="Use genUt with a ChatGPT, Mistral or SuperGrok subscription: install Codex, Mistral Vibe or Grok Build, sign in and select it.">
+<meta name="robots" content="noindex, nofollow">
+<meta name="color-scheme" content="light dark">
+<meta property="og:title" content="With your subscription">
+<meta property="og:description" content="Use genUt with a ChatGPT, Mistral or SuperGrok subscription: install Codex, Mistral Vibe or Grok Build, sign in and select it.">
+<meta property="og:image" content="https://rustamakhmedov.github.io/genut-test/bilder/en/teilen.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="en_GB">
+<link rel="alternate" hreflang="de" href="https://rustamakhmedov.github.io/genut-test/tutorials/abo-programme.html">
+<link rel="alternate" hreflang="en" href="https://rustamakhmedov.github.io/genut-test/en/tutorials/abo-programme.html">
+<link rel="alternate" hreflang="x-default" href="https://rustamakhmedov.github.io/genut-test/en/tutorials/abo-programme.html">
+<script>(function(d){d.className='js';try{var m=localStorage.getItem('genut-modus');if(m==='hell'||m==='dunkel')d.dataset.modus=m}catch(e){}})(document.documentElement)</script>
+<link rel="preload" href="../../assets/schriften/newsreader.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/site.css?v=07bd5425">
+<link rel="icon" href="../../assets/symbol.svg" type="image/svg+xml">
+<script src="../../assets/site.js?v=c4abd760" defer></script>
+</head>
+<body class="seite-tutorials">
+<a class="sprung" href="#inhalt">Skip to content</a>
+<p style="margin:0;padding:.6rem 1rem;text-align:center;background:#7a1f1f;color:#fff">Testversion: nur zum Ausprobieren, nicht weitergeben.</p>
+<header class="leiste">
+<div class="breite">
+  <a class="marke" href="../index.html">genUt</a>
+  <button class="menue" type="button" aria-expanded="false" aria-controls="nav">Menu</button>
+  <nav id="nav" aria-label="Main menu">
+    <ul>
+      <li><a href="../index.html">Home</a></li>
+      <li><a href="../download.html">Download</a></li>
+      <li><a href="../tutorials/index.html" aria-current="page">Tutorials<span class="strich"></span></a></li>
+      <li><a href="../beispiele/index.html">Examples</a></li>
+      <li><a href="../hilfe.html">Help</a></li>
+    </ul>
+  </nav>
+  <a class="sprache" href="../../tutorials/abo-programme.html" lang="de" hreflang="de" title="Diese Seite auf Deutsch">Deutsch</a>
+  <button class="modus" type="button" aria-label="Dark mode" title="Light or dark"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><circle cx="10" cy="10" r="7.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 2.75a7.25 7.25 0 0 1 0 14.5z" fill="currentColor"/></svg></button>
+  <a class="knopf voll laden" href="../download.html">Get genUt</a>
+</div>
+</header>
+<main id="inhalt" tabindex="-1">
+<article class="breite artikel">
+  <header class="artikel-kopf">
+<p class="pfad"><a href="../tutorials/index.html">Tutorials</a></p>    <h1>With your subscription. <span>Codex, Mistral Vibe and Grok Build.</span></h1>
+  </header>
+  <nav class="verzeichnis" aria-label="On this page"><p>On this page</p><ol><li><a href="#kurz">In short</a></li><li><a href="#brauchst">What you need</a></li><li><a href="#codex">Codex with ChatGPT</a></li><li><a href="#vibe">Mistral Vibe</a></li><li><a href="#grok">Grok Build</a></li><li><a href="#eintragen">Enter it in genUt</a></li><li><a href="#pruefen">Check that it works</a></li><li><a href="#sicherheit">What genUt allows the program to do</a></li><li><a href="#hakt">If you get stuck</a></li><li><a href="#quellen">Sources</a></li></ol></nav>
+  <div class="text">
+<h2 id="kurz">In short</h2>
+<p>If you already have a subscription, genUt does not need an API key. It starts your provider’s official program, which works with your account. You pay nothing extra, but every study page uses up part of your limit.</p>
+<div class="kasten" role="note">
+  <p><strong>Not 18 yet?</strong> According to the providers, these options are open to you:</p>
+  <ul>
+    <li><a href="../tutorials/abo-programme.html#codex">Codex</a> (our recommendation) with a ChatGPT subscription, certain from Plus upwards: from 13, in Austria from 14, under 18 with your parents’ permission.</li>
+    <li><a href="../tutorials/andere-apis.html#lmstudio">LM Studio</a>: runs entirely on your computer. We found no minimum age in its terms.</li>
+    <li><a href="../tutorials/abo-programme.html#vibe">Mistral Vibe</a>: from 13, under 18 with your parents’ permission.</li>
+  </ul>
+  <p>Or someone over 18 in your family makes the study page with their own account. To study with the finished file you need neither an AI nor an account.</p>
+</div>
+<h2 id="brauchst">What you need</h2>
+<ul>
+  <li>an account with a suitable subscription</li>
+  <li>the program, installed and signed in once from the terminal. genUt deliberately does not do this for you and never reads your sign-in</li>
+</ul>
+<p>To open a terminal, search the Start menu for “PowerShell” on Windows or Spotlight for “Terminal” on macOS.</p>
+<h2 id="codex">Codex with ChatGPT</h2>
+<dl class="kurz">
+  <div><dt>Cost</dt><dd>Runs on your subscription and uses its quota, not API credit.</dd></div>
+  <div><dt>Age</dt><dd>OpenAI: from 13 (in Austria from 14), under 18 only with parental permission. <a href="https://openai.com/policies/eu-terms-of-use/" rel="noopener">Source</a></dd></div>
+  <div><dt>Your data</dt><dd>Goes to OpenAI. You can turn off training in ChatGPT under Settings → Data controls.</dd></div>
+  <div><dt>Time</dt><dd>One photo took 41 seconds in our test.</dd></div>
+</dl>
+<ol class="schritte">
+  <li><p>First install <a href="https://nodejs.org" rel="noopener">Node.js</a> if you don’t have it, then Codex:</p><div class="befehl"><span class="befehl-name">Windows, macOS, Linux</span><pre tabindex="0"><code>npm install -g @openai/codex</code></pre><button type="button" class="kopieren" data-kopieren="npm install -g @openai/codex">Copy</button></div>
+</li>
+  <li><p>Sign in. Your browser opens.</p><div class="befehl"><pre tabindex="0"><code>codex login</code></pre><button type="button" class="kopieren" data-kopieren="codex login">Copy</button></div>
+</li>
+</ol>
+<p>Codex in the terminal is certain to be included from ChatGPT Plus upwards. For the Free and Go plans OpenAI is not clear: the help says that Codex is included, the price page only mentions the desktop app there. So don’t buy Go just for genUt. If you already have such an account, sign in and click <strong>Test the connection</strong> in genUt.</p>
+<p>OpenAI tells you how much your subscription gives you. There is a limit for five hours and one for the week.</p>
+<h2 id="vibe">Mistral Vibe</h2>
+<dl class="kurz">
+  <div><dt>Cost</dt><dd>Runs on your subscription and uses its quota, not API credit.</dd></div>
+  <div><dt>Age</dt><dd>Mistral: from 13, minors with parental permission. <a href="https://help.mistral.ai/en/articles/347631" rel="noopener">Source</a></dd></div>
+  <div><dt>Your data</dt><dd>Goes to Mistral. You turn off training under admin.mistral.ai → Manage → Vibe → Privacy.</dd></div>
+  <div><dt>Time</dt><dd>One photo took 26 seconds in our test.</dd></div>
+</dl>
+<ol class="schritte">
+  <li><p>On Windows you first need <a href="https://docs.astral.sh/uv/" rel="noopener">uv</a>. Then install Vibe:</p><div class="befehl"><span class="befehl-name">Windows, PowerShell</span><pre tabindex="0"><code>uv tool install --python 3.14 mistral-vibe</code></pre><button type="button" class="kopieren" data-kopieren="uv tool install --python 3.14 mistral-vibe">Copy</button></div>
+<div class="befehl"><span class="befehl-name">macOS and Linux, terminal</span><pre tabindex="0"><code>curl -LsSf https://mistral.ai/vibe/install.sh | bash</code></pre><button type="button" class="kopieren" data-kopieren="curl -LsSf https://mistral.ai/vibe/install.sh | bash">Copy</button></div>
+</li>
+  <li><p>Sign in and choose <strong>Launch browser</strong>.</p><div class="befehl"><pre tabindex="0"><code>vibe --setup</code></pre><button type="button" class="kopieren" data-kopieren="vibe --setup">Copy</button></div>
+</li>
+</ol>
+<p>It is not clear whether Mistral’s terms allow use through genUt. Mistral’s consumer terms forbid combining the products with offers for third parties. genUt regards this as personal use with your own account. This is not legal advice, decide for yourself. <a href="https://legal.mistral.ai/terms/eu-consumers-terms-of-service" rel="noopener">Read the terms</a></p>
+<h2 id="grok">Grok Build</h2>
+<div class="kasten" role="note"><p><strong>Our weakest choice.</strong> In our test on 18 December 2026 (version 1.0.112), Grok took 86 seconds for one photo and almost 12 minutes for a study page. It used a lot of the limit and sometimes gave answers genUt could not read. If you have a different subscription, use that instead.</p></div>
+<dl class="kurz">
+  <div><dt>Cost</dt><dd>Runs on your subscription and uses its quota, not API credit.</dd></div>
+  <div><dt>Age</dt><dd>See xAI’s terms. <a href="https://docs.grok.com/build/overview" rel="noopener">Source</a></dd></div>
+  <div><dt>Your data</dt><dd>Goes to xAI. Your account settings show whether you can turn off training.</dd></div>
+  <div><dt>Time</dt><dd>One photo took 86 seconds in our test.</dd></div>
+</dl>
+<ol class="schritte">
+  <li><p>Install Grok Build:</p><div class="befehl"><span class="befehl-name">Windows, PowerShell</span><pre tabindex="0"><code>irm https://x.ai/cli/unified/install.ps1 | iex</code></pre><button type="button" class="kopieren" data-kopieren="irm https://x.ai/cli/unified/install.ps1 | iex">Copy</button></div>
+<div class="befehl"><span class="befehl-name">macOS and Linux, terminal</span><pre tabindex="0"><code>curl -fsSL https://x.ai/cli/unified/install.sh | bash</code></pre><button type="button" class="kopieren" data-kopieren="curl -fsSL https://x.ai/cli/unified/install.sh | bash">Copy</button></div>
+</li>
+  <li><p>Sign in.</p><div class="befehl"><pre tabindex="0"><code>grok login</code></pre><button type="button" class="kopieren" data-kopieren="grok login">Copy</button></div>
+</li>
+</ol>
+<h2 id="eintragen">Enter it in genUt</h2>
+<ol class="schritte">
+  <li><p>In genUt, click <strong>Other providers</strong> at the top and choose <strong>With your subscription program</strong>.</p></li>
+  <li><p>Pick your program. genUt shows whether it was found and whether you are signed in. If you have only just installed it, restart genUt once.</p></li>
+</ol>
+<h2 id="pruefen">Check that it works</h2>
+<p>Click <strong>Test the connection</strong>. genUt sends a small picture. If the test passes, the AI appears in the AI menu with “(subscription)” after its name.</p>
+<h2 id="sicherheit">What genUt allows the program to do</h2>
+<p>genUt only starts the program in an empty folder with copies of your photos and only allows it to read. Your own settings (hooks, MCP servers) and genUt’s keys stay out. With Codex, your own file <code>~/.codex/AGENTS.md</code> is still taken into account if you have one.</p>
+<h2 id="hakt">If you get stuck</h2>
+<h3>Account</h3>
+<details class="frage" id="p-land" data-suche>
+  <summary>“Not available in your region” or “Country not supported”</summary>
+  <div>
+    <p>Austria, Germany and Switzerland are supported by Google, Anthropic and OpenAI. If the message appears anyway, the provider usually sees a different country because a VPN is running.</p>
+<ol><li>Turn off VPN, iCloud Private Relay and similar services.</li><li>Close the browser, open it again and sign in once more.</li><li>Try your phone’s hotspot in case the school network itself runs through another country.</li></ol><p><strong>Still not working?</strong> If you are currently in a country the provider does not support, use a <a href="../tutorials/lokal.html">local model</a> there.</p><p class="quelle">Source: <a href="https://aistudio.google.com/docs/available-regions" rel="noopener">aistudio.google.com</a>, <a href="https://www.anthropic.com/legal/supported-regions" rel="noopener">www.anthropic.com</a>, <a href="https://developers.openai.com/api/docs/guides/error-codes" rel="noopener">developers.openai.com</a></p>
+  </div>
+</details>
+<details class="frage" id="p-alter-openai" data-suche>
+  <summary>ChatGPT thinks I am younger than I am</summary>
+  <div>
+    <p>OpenAI estimates the age and switches some accounts to a mode for teenagers. The account stays open.</p>
+<ol><li>In ChatGPT, open <strong>Settings → Account → Age → Verify age</strong> or go directly to <a href="https://chatgpt.com/verify_age" rel="noopener">chatgpt.com/verify_age</a>.</li><li>Confirm your age with the service Persona.</li></ol><p><strong>Still not working?</strong> If you gave a wrong date of birth and cannot change it, OpenAI’s support can help.</p><p class="quelle">Source: <a href="https://help.openai.com/en/articles/12652064" rel="noopener">help.openai.com</a></p>
+  </div>
+</details>
+<details class="frage" id="p-zu-jung-openai" data-suche>
+  <summary>Can I use OpenAI under 18?</summary>
+  <div>
+    <p>According to OpenAI, ChatGPT and Codex are for people from 13, or from the higher minimum age in your country, which is 14 in Austria. Under 18 you need your parents’ permission. They also have to agree for the API.</p>
+<p>Ask your parents and read the terms together.</p><p class="quelle">Source: <a href="https://openai.com/policies/eu-terms-of-use/" rel="noopener">openai.com</a>, <a href="https://openai.com/policies/services-agreement/" rel="noopener">openai.com</a></p>
+  </div>
+</details>
+<details class="frage" id="p-zu-jung-mistral" data-suche>
+  <summary>Mistral under 18</summary>
+  <div>
+    <p>According to Mistral, you can have an account from 13, and under 18 with your parents’ permission. The API is only for business customers; as a private person you use Mistral Vibe.</p>
+<p>Get your parents’ permission and follow the guide for <a href="../tutorials/abo-programme.html#vibe">Mistral Vibe</a>.</p><p class="quelle">Source: <a href="https://help.mistral.ai/en/articles/347631" rel="noopener">help.mistral.ai</a></p>
+  </div>
+</details>
+<details class="frage" id="p-zu-jung-grok" data-suche>
+  <summary>Grok under 18</summary>
+  <div>
+    <p>xAI’s consumer terms state 13 years and require your parents’ permission under 18. We could only read the page through a search engine, so check for yourself.</p>
+<p>Read the terms with your parents before you take out a subscription.</p><p class="quelle">Source: <a href="https://x.ai/legal/terms-of-service" rel="noopener">x.ai</a></p>
+  </div>
+</details>
+<details class="frage" id="p-schulkonto-andere" data-suche>
+  <summary>I signed in with my school account and am not allowed to do anything</summary>
+  <div>
+    <p>If your address is linked to an organisation, its administrators decide what you may use.</p>
+<p>Sign out and create the account with your private email address.</p><p class="quelle">We found nothing official from the provider on this.</p>  </div>
+</details>
+<details class="frage" id="p-code-mail" data-suche>
+  <summary>The code or the confirmation email does not arrive</summary>
+  <div>
+    <p>The email is often in the spam folder, or there is a typo in the address.</p>
+<ol><li>Look in the spam folder.</li><li>Wait a few minutes and request the email again. Only the most recent code is valid.</li><li>Sign in with Google or GitHub if the provider offers it. Then you do not need a code.</li></ol><p class="quelle">We found nothing official from the provider on this.</p>  </div>
+</details>
+<h3>Money and limits</h3>
+<details class="frage" id="p-abo-limit" data-suche>
+  <summary>“You have reached the limit of your subscription”</summary>
+  <div>
+    <p>Subscriptions have one limit for a few hours and one for the week. It covers everything you do with the subscription, including chatting in the browser. genUt uses quite a lot of it for one study page.</p>
+<ol><li>Wait until the time window has passed. With Claude and Codex it is five hours.</li><li>Use fewer photos at once.</li><li>Switch to a different AI for small things.</li></ol><p><strong>Still not working?</strong> If you have reached the weekly limit, only a different AI or a bigger subscription helps until it resets.</p><p class="quelle">Source: <a href="https://support.claude.com/en/articles/11145838" rel="noopener">support.claude.com</a>, <a href="https://learn.chatgpt.com/docs/pricing" rel="noopener">learn.chatgpt.com</a></p>
+  </div>
+</details>
+<h3>Program</h3>
+<details class="frage" id="p-abo-fehlt" data-suche>
+  <summary>genUt cannot find Codex, Grok or Vibe</summary>
+  <div>
+    <p>genUt does not install these programs for you. Right after the installation, a genUt that is already open does not know them yet.</p>
+<ol><li>In the terminal, enter <code>codex --version</code>, <code>grok --version</code> or <code>vibe --version</code>.</li><li>If it says “not found”, install it as described above and open a new terminal.</li><li>Quit genUt, start it again and click <strong>Check again</strong> in the dialog.</li></ol><p class="quelle">Source: <a href="https://learn.chatgpt.com/docs/auth" rel="noopener">learn.chatgpt.com</a>, <a href="https://docs.grok.com/build/overview" rel="noopener">docs.grok.com</a>, <a href="https://docs.mistral.ai/vibe/code/cli" rel="noopener">docs.mistral.ai</a></p>
+  </div>
+</details>
+<details class="frage" id="p-abo-anmelden" data-suche>
+  <summary>Signing in to Codex, Grok or Vibe does not work</summary>
+  <div>
+    <p>You sign in to the program itself, not in genUt. Without a browser there is a second way with a code.</p>
+<ol><li>Codex: <code>codex login</code>. Without a browser, <code>codex login --device-auth</code>. You have to allow this in ChatGPT’s security settings first.</li><li>Grok: <code>grok login</code> or <code>grok login --device-auth</code>.</li><li>Vibe: <code>vibe --setup</code>, then <strong>Launch browser</strong> or enter the code on the page shown.</li><li>Only enter codes on the page the program names.</li></ol><p class="quelle">Source: <a href="https://learn.chatgpt.com/docs/auth" rel="noopener">learn.chatgpt.com</a>, <a href="https://docs.grok.com/build/overview" rel="noopener">docs.grok.com</a>, <a href="https://docs.mistral.ai/vibe/code/cli" rel="noopener">docs.mistral.ai</a></p>
+  </div>
+</details>
+<details class="frage" id="p-vibe-hooks" data-suche>
+  <summary>genUt refuses to start Vibe because of “hooks.toml”</summary>
+  <div>
+    <p>This file contains commands of your own that Vibe always runs. genUt cannot turn them off and therefore does not start Vibe.</p>
+<p>Rename <code>~/.vibe/hooks.toml</code> for as long as you use Vibe with genUt.</p>  </div>
+</details>
+<details class="frage" id="p-download-programm" data-suche>
+  <summary>Installing the program stops halfway</summary>
+  <div>
+    <p>Usually the connection was gone for a moment, or the school network blocks the address.</p>
+<p>Start the installation again, ideally through your phone’s hotspot. What has already been downloaded does no harm.</p><p class="quelle">Source: <a href="https://code.claude.com/docs/en/troubleshoot-install" rel="noopener">code.claude.com</a></p>
+  </div>
+</details>
+<h3>Answer</h3>
+<details class="frage" id="p-ueberlastet" data-suche>
+  <summary>“… is overloaded right now”</summary>
+  <div>
+    <p>The provider is too busy. It has nothing to do with you or your key. genUt retries several times by itself.</p>
+<p>Wait a few minutes and start the step again. It is often slower in the evening than in the morning.</p><p><strong>Still not working?</strong> If it is urgent, switch to a different AI at the top.</p><p class="quelle">Source: <a href="https://aistudio.google.com/docs/troubleshooting" rel="noopener">aistudio.google.com</a>, <a href="https://developers.openai.com/api/docs/guides/error-codes" rel="noopener">developers.openai.com</a></p>
+  </div>
+</details>
+<details class="frage" id="p-dauert" data-suche>
+  <summary>“… took too long”</summary>
+  <div>
+    <p>Many photos or topics at once mean a long answer. Local models run on your computer and take especially long.</p>
+<ol><li>Try again.</li><li>Split up large projects: one chapter per study page is better.</li><li>You set how soon genUt checks with you under <strong>Settings → Data, modules and info</strong>.</li></ol>  </div>
+</details>
+<details class="frage" id="p-grok-langsam" data-suche>
+  <summary>Grok Build takes much longer than the others</summary>
+  <div>
+    <p>We measured that too (version 1.0.112, 18 December 2026): one photo took 86 seconds, compared with 41 for Codex and 26 for Vibe. A whole study page took almost 12 minutes. Sometimes there was an answer genUt could not read.</p>
+<p>Use small projects for Grok and start again if the answer is unusable. If you have the choice, use a different AI.</p>  </div>
+</details>
+<details class="frage" id="p-abgeschnitten" data-suche>
+  <summary>“The answer was too long and got cut off”</summary>
+  <div>
+    <p>Every AI has a maximum length for an answer.</p>
+<p>When checking the text, choose fewer sections in the <strong>Topic selection</strong> or spread the photos over two projects. You can add what is missing later with <strong>Add to it …</strong>.</p>  </div>
+</details>
+<details class="frage" id="p-unbrauchbar" data-suche>
+  <summary>“… did not return a usable answer”</summary>
+  <div>
+    <p>genUt expects the answer in a fixed format. Small models do not always stick to it.</p>
+<p>Just try again. If it happens more often, use a bigger model or a different AI.</p>  </div>
+</details>
+<details class="frage" id="p-modell-weg" data-suche>
+  <summary>“… does not know the selected model”</summary>
+  <div>
+    <p>Providers take old models offline after some time. With Ollama, the model may also not have been downloaded yet.</p>
+<ol><li>Open <strong>Settings → AI</strong> and choose a different model.</li><li>With Ollama, download it again under <strong>Local → Set up</strong>.</li><li>Check whether there is a new version of genUt. It knows the new models.</li></ol>  </div>
+</details>
+<details class="frage" id="p-keine-verbindung" data-suche>
+  <summary>“There is no connection to …”</summary>
+  <div>
+    <p>Your computer cannot reach the provider.</p>
+<ol><li>Open any page in your browser. If that does not work, it is your internet.</li><li>On guest Wi-Fi you often have to sign in on a start page first.</li><li>Turn off VPN and network-level ad blockers for a moment.</li><li>With a custom provider, check the address. It usually ends in <code>/v1</code>.</li></ol>  </div>
+</details>
+<details class="frage" id="p-firewall" data-suche>
+  <summary>It works at home but not at school</summary>
+  <div>
+    <p>Many school networks block AI services. That is on purpose and has nothing to do with genUt.</p>
+<p>Transcribe and generate at home or through your phone’s hotspot. The finished study page needs no internet and works at school too.</p><p><strong>Still not working?</strong> With a <a href="../tutorials/lokal.html">local model</a> you work entirely without internet.</p>  </div>
+</details>
+<details class="frage" id="p-profil-fehlt" data-suche>
+  <summary>“The API profile of this project no longer exists”</summary>
+  <div>
+    <p>The project was connected to an AI that you deleted, or it comes from a different computer.</p>
+<p>Choose a different AI for the project in the AI menu at the top. Everything that is finished stays.</p>  </div>
+</details>
+<details class="frage" id="p-neustart" data-suche>
+  <summary>“The program was closed in the meantime” or “Something went wrong”</summary>
+  <div>
+    <p>genUt or the computer was closed while it was working, or there was an error genUt does not know.</p>
+<p>Start the step again. Whatever is saved stays. If the same error comes back, open the technical details and report it on <a href="https://github.com/RustamAkhmedov/genut-test/issues" rel="noopener">GitHub</a>, without keys and without private photos.</p>  </div>
+</details>
+    <h2 id="quellen">Sources</h2>
+    <p class="quelle">As of December 2026. Providers often change prices, limits and pages. If something is out of date, <a href="https://github.com/RustamAkhmedov/genut-test/issues" rel="noopener">let us know</a>.</p>
+    <ul class="quellen"><li><a href="https://learn.chatgpt.com/docs/auth" rel="noopener">Codex: signing in</a></li><li><a href="https://learn.chatgpt.com/docs/pricing" rel="noopener">Codex: prices and limits</a></li><li><a href="https://openai.com/policies/eu-terms-of-use/" rel="noopener">OpenAI’s terms of use</a></li><li><a href="https://docs.mistral.ai/vibe/code/cli" rel="noopener">Mistral Vibe</a></li><li><a href="https://help.mistral.ai/en/articles/347631" rel="noopener">Minimum age at Mistral</a></li><li><a href="https://docs.grok.com/build/overview" rel="noopener">Grok Build</a></li></ul>
+    <p class="weiter"><span>Next:</span> <a href="erste-lernseite.html">Your first study page</a></p>
+  </div>
+</article>
+</main>
+<footer class="fuss">
+<div class="breite">
+  <p><span class="marke">genUt</span> Version 0.4.15. Free, open source, MIT licence.</p>
+  <ul>
+    <li><a href="../datenschutz.html">Privacy</a></li>
+    <li><a href="../offenlegung.html">Legal notice</a></li>
+    <li><a href="../lizenzen.html">Licences</a></li>
+    <li><a href="https://github.com/RustamAkhmedov/genut-test" rel="noopener">GitHub</a></li>
+  </ul>
+</div>
+</footer>
+</body>
+</html>

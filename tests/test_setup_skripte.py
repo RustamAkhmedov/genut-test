@@ -1,4 +1,5 @@
 """Setup-Skripte (setup.sh, setup.ps1, setup.bat): Syntax, Schalter, keine alten Versionsnamen, --hilfe ohne Seiteneffekte."""
+import json
 import re
 import shutil
 import subprocess
@@ -714,12 +715,14 @@ AUSGABE_FAELLE = {
     "sh-ohne-terminal-schluessel": ({"claude": "angemeldet"}, None, "ohne", [], {"GEMINI_API_KEY": GUT}),
     "sh-ja-lokal": ({"ollama": True}, None, "ohne", ["--ja", "--nur", "lokal", "--lokal-modell", "test:1b"], {}),
     "sh-pip-kaputt": ({}, lambda l: (l.zustand / "pip-kaputt").touch(), "ohne", [], {}),
-    # uv holen, Claude einrichten und anmelden; Gemini und Lokal kommen nur mit --nur dran (2026-12-24)
-    "sh-terminal-alles": ({"venv": False, "python": False}, None, "terminal", [], "j\nj\nj\nn\n"),
+    # uv holen; nach der KI fragt das Setup nicht mehr (2026-12-29), jede kommt nur mit --nur dran
+    "sh-terminal-alles": ({"venv": False, "python": False}, None, "terminal", [], "j\nn\n"),
+    # Claude einrichten und anmelden
+    "sh-terminal-claude": ({}, None, "terminal", ["--nur", "claude"], "j\nj\nn\n"),
     # Google-Seite, falscher und richtiger Schlüssel
     "sh-terminal-gemini": ({}, None, "terminal", ["--nur", "gemini"], f"j\n{SCHLECHT}\n{GUT}\n"),
     "sh-terminal-lokal": ({"ollama": True}, None, "terminal", ["--nur", "lokal"], "2\n"),
-    # alte config.toml, Claude abgemeldet und später, Ollama läuft und bleibt in Ruhe, fremder Eintrag bleibt
+    # alte config.toml, Claude abgemeldet und Ollama läuft: beide bleiben in Ruhe, fremder Eintrag bleibt
     "sh-terminal-bestand": ({"claude": "abgemeldet", "ollama": True},
                             lambda l: (_alte_config(l), _fremder_eintrag(l), (l.zustand / "ollama-laeuft").touch()),
                             "terminal", [], "n\nn\n"),
@@ -824,3 +827,75 @@ def test_paket_deinstallieren_ohne_projekte_laesst_nichts_uebrig(paket):
     (paket.daten / "projekte" / "zustand.json").write_text("{}", encoding="utf-8")
     paket.lauf("--ja", skript="deinstallieren.sh")
     assert paket.eintraege() == [] and not paket.daten.exists()
+
+
+# ---------------------------------------------------------------- Zweisprachig (017 T041, T043)
+
+def _code_zeilen(pfad: Path) -> list[tuple[int, str]]:
+    """Ohne Kommentare und ohne die Hilfetexte (die prüft test_hilfe_in_beiden_sprachen)."""
+    aus, im_text = [], ""
+    for n, z in enumerate(lesen(pfad).lstrip("\ufeff").splitlines(), 1):
+        if im_text:
+            im_text = "" if z == im_text else im_text
+        elif z.rstrip().endswith("<<'EOF'"):
+            im_text = "EOF"
+        elif z.rstrip().endswith("@'"):
+            im_text = "'@"
+        elif not z.lstrip().startswith("#"):
+            aus.append((n, re.sub(r"\s#\s.*$", "", z)))
+    return aus
+
+
+@pytest.mark.parametrize("pfad", [SH, PS1, DSH, DPS1])
+def test_kein_deutscher_text_ohne_englisch(pfad):
+    """Jeder Text steht als `L "deutsch" "english"` da. Nur Eingaben und der Erkennungstext von `ki` bleiben deutsch."""
+    erlaubt = ("löschen)", 'eq "löschen"', "*ergänzt:*", "# genut-Installation", "# genUt starten")
+    funde = [f"{n}: {z.strip()[:140]}" for n, z in _code_zeilen(pfad)
+             if re.search(r"[äöüßÄÖÜ„]", z) and not re.search(r"\b(L|zeile) [\"'l]", z) and not any(e in z for e in erlaubt)]
+    assert not funde, funde
+
+
+@pytest.mark.parametrize("pfad", [SH, PS1, DSH, DPS1])
+def test_uebersetzungen_haben_dieselben_werte(pfad):
+    """Gleiche Variablen und Schalter in beiden Fassungen, kein deutscher Rest im englischen Text."""
+    paare = re.findall(r'\b(?:L|zeile) "((?:[^"\\]|\\.)*)" "((?:[^"\\]|\\.)*)"', lesen(pfad))
+    assert len(paare) > 60
+    variable = re.compile(r"\$\{?[A-Za-z_][A-Za-z0-9_:]*|(?<![\w:-])--?[A-Za-z][a-z-]{2,}")
+    for de, en in paare:
+        assert sorted(set(variable.findall(de))) == sorted(set(variable.findall(en))), (de, en)
+        assert not re.search(r"[äöüßÄÖÜ„]", en), en
+
+
+def test_sprachwahl_in_setup_und_deinstallation_gleich():
+    def block(pfad, von, bis):
+        text = lesen(pfad).replace("\r\n", "\n")
+        i = text.index(von)
+        return text[i:text.index(bis, i)]
+    assert block(SH, "SPRACHE_BEKANNT=1", 'export GENUT_SPRACHE="') == block(DSH, "SPRACHE_BEKANNT=1", 'export GENUT_SPRACHE="')
+    assert block(PS1, "$AlteSprache =", "\n\n") == block(DPS1, "$AlteSprache =", "\n\n")
+
+
+def test_antwort_von_ki_auswahl_ergaenzen_wird_erkannt():
+    """setup.* erkennt am Text, ob config.toml ergänzt wurde."""
+    en = json.loads((WURZEL / "genut/daten/texte/en.json").read_text(encoding="utf-8"))["Auswahl ergänzt: {namen}"]
+    anfang = en.split("{")[0].strip()
+    assert f'"{anfang}"*)' in lesen(SH) and f'-like "{anfang}*"' in lesen(PS1)
+
+
+@pytest.mark.skipif(shutil.which("bash") is None, reason="kein bash (z. B. Windows)")
+@pytest.mark.parametrize("pfad", [SH, DSH])
+def test_hilfe_in_beiden_sprachen(pfad):
+    def hilfe(sprache):
+        return subprocess.run(["bash", str(pfad), "--hilfe", "--sprache", sprache], capture_output=True, text=True,
+                              encoding="utf-8", check=True).stdout
+    schalter = lambda text: set(re.findall(r"(?<!\S)--[a-z-]+", text))   # noqa: E731
+    assert schalter(hilfe("de")) == schalter(hilfe("en")) >= {"--sprache"}
+    assert not re.search(r"[äöüß„]", hilfe("en"))
+
+
+def test_hilfe_ps1_in_beiden_sprachen():
+    for pfad in (PS1, DPS1):
+        en, de = re.findall(r"Write-Output @'\r?\n(.*?)\r?\n'@", lesen(pfad), re.S)
+        schalter = lambda text: set(re.findall(r"(?<!\S)-{1,2}[A-Za-z-]{2,}", text))   # noqa: E731
+        assert schalter(en) == schalter(de) and "-Sprache" in schalter(en), schalter(en) ^ schalter(de)
+        assert not re.search(r"[äöüß]", en)

@@ -70,7 +70,7 @@ _SCHEMEN = tuple(farbschemata.KENNUNGEN)
 EINSTELLUNGEN: tuple[Einstellung, ...] = (
     _e("ki", "modell", "standard", "wahl", tx("Standard-KI")),
     _e("ki", "modell", "auswahl", "liste", tx("KIs in der KI-Auswahl"), werte=tuple(KI_NAMEN)),
-    _e("aussehen", "app", "sprache", "wahl", tx("Sprache"), werte=sprache.SPRACHEN),   # erst mit ENGLISCH_FERTIG sichtbar
+    _e("aussehen", "app", "sprache", "wahl", tx("Sprache"), werte=sprache.SPRACHEN),
     _e("aussehen", "aussehen", "schema", "wahl", tx("Farbschema der App"), werte=_SCHEMEN),
     _e("aussehen", "aussehen", "modus", "wahl", tx("Modus"), werte=("auto", "hell", "dunkel")),
     _e("aussehen", "aussehen", "schrift", "wahl", tx("Schriftgröße"), werte=("normal", "gross", "sehr_gross")),
@@ -104,8 +104,7 @@ def sichtbar() -> list[Einstellung]:
     module = set(funktionen.vorhanden())
     ausgabe = vorgang.ausgabe()
     return [e for e in EINSTELLUNGEN
-            if (e.modul is None or e.modul in module) and (e.nur_ausgabe is None or e.nur_ausgabe == ausgabe)
-            and (e.id != "app.sprache" or sprache.ENGLISCH_FERTIG)]
+            if (e.modul is None or e.modul in module) and (e.nur_ausgabe is None or e.nur_ausgabe == ausgabe)]
 
 
 def _wert_in_datei(cfg: dict, e: Einstellung):

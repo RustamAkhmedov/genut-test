@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"genut/installer/internal/fehler"
+	"genut/installer/internal/texte"
 )
 
 // macOS: genUt ist ein einziges Paket. Das Programm liegt in genUt.app/Contents/Resources/genut, Projekte und
@@ -65,14 +66,14 @@ func umzugPruefen(s *Stand) {
 		s.Umzug = alt
 		if !s.Installation {
 			s.Zieht, s.Version = true, version(alt)
-			s.Warnung = "genUt steckt ab jetzt ganz in der App. Deine Projekte und Einstellungen ziehen mit um."
+			s.Warnung = texte.T("genUt steckt ab jetzt ganz in der App. Deine Projekte und Einstellungen ziehen mit um.")
 		}
 	case nurProjekte(alt):
 		s.Umzug = alt
 	}
 	if !s.Installation && !s.Zieht && (s.Umzug != "" || projekteIn(Daten(s.Ordner))) {
 		s.Projekte = true
-		s.Warnung = "Deine Projekte von früher sind noch da. Nach der Installation findest du sie wieder in genUt."
+		s.Warnung = texte.T("Deine Projekte von früher sind noch da. Nach der Installation findest du sie wieder in genUt.")
 	}
 }
 
@@ -174,11 +175,11 @@ func Umziehen(s Stand) (ok bool, meldung string) {
 	}
 	da := projekteIn(s.Umzug)
 	if err := projekteVerschieben(filepath.Join(s.Umzug, "projekte"), filepath.Join(Daten(s.Ordner), "projekte")); err != nil {
-		return false, "Nicht alle Projekte konnten umziehen. Der Rest liegt unverändert in " + filepath.Join(s.Umzug, "projekte") + " (" + err.Error() + ")."
+		return false, texte.T("Nicht alle Projekte konnten umziehen. Der Rest liegt unverändert in %s (%s).", filepath.Join(s.Umzug, "projekte"), err.Error())
 	}
 	altesProgrammEntfernen(s.Umzug, s.Ordner)
 	if da {
-		return true, "Deine Projekte sind mit umgezogen"
+		return true, texte.T("Deine Projekte sind mit umgezogen")
 	}
 	return true, ""
 }
@@ -261,7 +262,7 @@ func altesProgrammEntfernen(alt, neu string) {
 	if os.Remove(alt) == nil {
 		return
 	}
-	if _, err := os.Lstat(alt + " (alte Dateien)"); err != nil {
-		_ = os.Rename(alt, alt+" (alte Dateien)")
+	if _, err := os.Lstat(alt + " (" + texte.T("alte Dateien") + ")"); err != nil {
+		_ = os.Rename(alt, alt+" ("+texte.T("alte Dateien")+")")
 	}
 }

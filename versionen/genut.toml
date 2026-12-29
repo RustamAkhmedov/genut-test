@@ -3,6 +3,9 @@
 host = "127.0.0.1"
 port = 8765
 
+[app]
+sprache = ""           # de oder en; leer: setzt das Setup, sonst beim ersten Öffnen die Sprache des Browsers
+
 [modell]
 standard = "gemini"                             # setzt das Setup (erste bereite KI: Claude → Gemini → Lokal)
 auswahl = ["claude_code", "gemini", "ollama"]   # KIs im Schalter oben

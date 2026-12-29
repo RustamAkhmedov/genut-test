@@ -34,7 +34,8 @@ STATUS = {"abgesperrt": 403, "entfernt": 403, "voll": 409, "name": 422, "geraet"
           "geschlossen": 409, "frage": 422,
           "text": 422, "stumm": 403, "pausiert": 403, "sitzung": 403, "zu_schnell": 429, "zu_oft": 429, "kein_raum": 409}
 NEUTRAL = ('<!doctype html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width">'
-           "<title>Nicht gefunden</title><p>Hier gibt es nichts. Der Link stimmt nicht oder der Unterricht ist vorbei.</p>")
+           "<title>Nicht gefunden · Not found</title><p>Hier gibt es nichts. Der Link stimmt nicht oder der Unterricht ist vorbei.</p>"
+           '<p lang="en">There is nothing here. The link is wrong or the lesson is over.</p>')
 _log = logging.getLogger("genut.lernraum")
 
 

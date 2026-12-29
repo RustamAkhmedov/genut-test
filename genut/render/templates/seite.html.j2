@@ -48,7 +48,7 @@
   </div>
 
   <div class="card progress-card">
-    <div class="pc-top"><span class="eyebrow">{{ t('Dein Fortschritt') }}</span><span class="pc-num" id="progressText">0 %</span></div>
+    <div class="pc-top"><span class="eyebrow">{{ t('Dein Fortschritt') }}</span><span class="pc-num" id="progressText">{{ t('{prozent} %', prozent=0) }}</span></div>
     <div class="bar" aria-hidden="true"><span id="progressBar"></span></div>
     <p class="pc-sub" id="progressSub">{{ t('Noch nichts erledigt – fang mit dem ersten Thema an.') }}</p>
   </div>

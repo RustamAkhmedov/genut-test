@@ -1,6 +1,6 @@
 // Alle sichtbaren Texte der Lehrer-Seite des Lernraums an einer Stelle (FR-027).
 // Der Hinweis vor dem ersten Start steht wie alle Hinweise am Server (genut/funktionen/lernraum/routen.py).
-import { t, zahl } from '../sprache.js?v=18';
+import { t, zahl } from '../sprache.js?v=19';
 
 export const T = {
   menue: t('Unterricht starten'),

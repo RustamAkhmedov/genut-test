@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Install on Linux · genUt</title>
+<meta name="description" content="Install genUt on Linux: unpack the archive, start the installer, first start. With pictures.">
+<meta name="robots" content="noindex, nofollow">
+<meta name="color-scheme" content="light dark">
+<meta property="og:title" content="Install on Linux">
+<meta property="og:description" content="Install genUt on Linux: unpack the archive, start the installer, first start. With pictures.">
+<meta property="og:image" content="https://rustamakhmedov.github.io/genut-test/bilder/en/teilen.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="en_GB">
+<link rel="alternate" hreflang="de" href="https://rustamakhmedov.github.io/genut-test/tutorials/installieren-linux.html">
+<link rel="alternate" hreflang="en" href="https://rustamakhmedov.github.io/genut-test/en/tutorials/installieren-linux.html">
+<link rel="alternate" hreflang="x-default" href="https://rustamakhmedov.github.io/genut-test/en/tutorials/installieren-linux.html">
+<script>(function(d){d.className='js';try{var m=localStorage.getItem('genut-modus');if(m==='hell'||m==='dunkel')d.dataset.modus=m}catch(e){}})(document.documentElement)</script>
+<link rel="preload" href="../../assets/schriften/newsreader.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/site.css?v=07bd5425">
+<link rel="icon" href="../../assets/symbol.svg" type="image/svg+xml">
+<script src="../../assets/site.js?v=c4abd760" defer></script>
+</head>
+<body class="seite-tutorials">
+<a class="sprung" href="#inhalt">Skip to content</a>
+<p style="margin:0;padding:.6rem 1rem;text-align:center;background:#7a1f1f;color:#fff">Testversion: nur zum Ausprobieren, nicht weitergeben.</p>
+<header class="leiste">
+<div class="breite">
+  <a class="marke" href="../index.html">genUt</a>
+  <button class="menue" type="button" aria-expanded="false" aria-controls="nav">Menu</button>
+  <nav id="nav" aria-label="Main menu">
+    <ul>
+      <li><a href="../index.html">Home</a></li>
+      <li><a href="../download.html">Download</a></li>
+      <li><a href="../tutorials/index.html" aria-current="page">Tutorials<span class="strich"></span></a></li>
+      <li><a href="../beispiele/index.html">Examples</a></li>
+      <li><a href="../hilfe.html">Help</a></li>
+    </ul>
+  </nav>
+  <a class="sprache" href="../../tutorials/installieren-linux.html" lang="de" hreflang="de" title="Diese Seite auf Deutsch">Deutsch</a>
+  <button class="modus" type="button" aria-label="Dark mode" title="Light or dark"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><circle cx="10" cy="10" r="7.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 2.75a7.25 7.25 0 0 1 0 14.5z" fill="currentColor"/></svg></button>
+  <a class="knopf voll laden" href="../download.html">Get genUt</a>
+</div>
+</header>
+<main id="inhalt" tabindex="-1">
+<article class="breite artikel">
+  <header class="artikel-kopf">
+<p class="pfad"><a href="../tutorials/index.html">Tutorials</a></p>    <h1>Install on Linux. <span>Unpack and start.</span></h1>
+  </header>
+  <nav class="verzeichnis" aria-label="On this page"><p>On this page</p><ol><li><a href="#laden">Download and open</a></li><li><a href="#ablauf">In the installer</a></li><li><a href="#starten">Start it later</a></li><li><a href="#hakt">If you get stuck</a></li></ol></nav>
+  <div class="text">
+<h2 id="laden">Download and open</h2>
+<ol class="schritte">
+  <li><p>Download <a href="https://github.com/RustamAkhmedov/genut-test/releases/latest/download/genUt-Installer-komplett-linux-x64.tar.gz" rel="noopener">genUt-Installer-komplett-linux-x64.tar.gz</a>. You need a 64-bit system (x86) and about 1 GB of space.</p></li>
+  <li><p>Unpack the archive and start the file <code>genut-installer</code> in the folder <code>genUt-Installer</code>. In the terminal:</p>
+  <div class="befehl"><span class="befehl-name">Terminal in the download folder</span><pre tabindex="0"><code>tar xzf genUt-Installer-komplett-linux-x64.tar.gz &amp;&amp; ./genUt-Installer/genut-installer</code></pre><button type="button" class="kopieren" data-kopieren="tar xzf genUt-Installer-komplett-linux-x64.tar.gz &amp;&amp; ./genUt-Installer/genut-installer">Copy</button></div>
+</li>
+</ol>
+<h2 id="ablauf">In the installer</h2>
+<ol class="schritte">
+  <li><p>Click <strong>Install</strong>. If you want a different folder, open <strong>Folder</strong> first. The suggested one is <code>~/.local/share/genUt</code>.</p>
+  <figure class="bild " style="--b:760px"><img src="../../bilder/en/installer/willkommen.webp" alt="First window of the installer: Install genUt" width="760" height="494" loading="lazy" decoding="async"></figure></li>
+  <li><p>Wait a moment. Python, Node.js and all packages are already included, the installer downloads nothing else. Only the small version takes a few minutes: it fetches genUt and anything else that is missing from the internet.</p>
+  <figure class="bild " style="--b:760px"><img src="../../bilder/en/installer/fortschritt.webp" alt="Progress: unpacking is done, setting up is running" width="760" height="430" loading="lazy" decoding="async"></figure></li>
+  <li><p>Click <strong>Open genUt</strong>. You can delete the installer afterwards.</p>
+  <figure class="bild " style="--b:760px"><img src="../../bilder/en/installer/fertig.webp" alt="Last window: genUt is set up, with the button Open genUt" width="760" height="358" loading="lazy" decoding="async"></figure></li>
+  <li><p>When you first open genUt, it asks which AI it should use. You can set up <a href="claude.html">Claude</a>, <a href="gemini.html">Gemini</a> or a <a href="lokal.html">local model</a> right away or do it later. <a href="index.html#welche">Which AI is right for me?</a></p>
+  <figure class="bild " style="--b:560px"><img src="../../bilder/en/app/erste-ki.webp" alt="Question when you first open genUt: Which AI should genUt use? Claude, Gemini or Local" width="560" height="676" loading="lazy" decoding="async"></figure></li>
+</ol>
+<h2 id="starten">Start it later</h2>
+<p>genUt is in your desktop’s app search. When you close all genUt windows, genUt stops. An open study page counts as a window. Right-clicking the icon also gives you “Quit genUt”.</p>
+<p>With Google Chrome or Microsoft Edge you get a separate window. Without them genUt opens as a tab.</p>
+<h2 id="hakt">If you get stuck</h2>
+<p>The installer tells you what is wrong and offers <strong>Try again</strong>. Your previous version stays as it was. All messages are explained in the <a href="../hilfe.html#installieren">help</a>. If the installer was closed halfway through, start it again: it then offers <strong>Continue</strong>. If nothing works, use the <a href="../download.html#ohne-installer">way without the installer</a>.</p>
+<figure class="bild " style="--b:760px"><img src="../../bilder/en/installer/fehler.webp" alt="Window: That didn’t work, with Try again, Copy technical details and Download genUt as a zip" width="760" height="348" loading="lazy" decoding="async"></figure>
+    <p class="weiter"><span>Next:</span> <a href="index.html#welche">Which AI is right for me?</a></p>
+  </div>
+</article>
+</main>
+<footer class="fuss">
+<div class="breite">
+  <p><span class="marke">genUt</span> Version 0.4.15. Free, open source, MIT licence.</p>
+  <ul>
+    <li><a href="../datenschutz.html">Privacy</a></li>
+    <li><a href="../offenlegung.html">Legal notice</a></li>
+    <li><a href="../lizenzen.html">Licences</a></li>
+    <li><a href="https://github.com/RustamAkhmedov/genut-test" rel="noopener">GitHub</a></li>
+  </ul>
+</div>
+</footer>
+</body>
+</html>

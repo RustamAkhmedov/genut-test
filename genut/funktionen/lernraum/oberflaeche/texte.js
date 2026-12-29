@@ -1,5 +1,5 @@
 // Alle sichtbaren Texte der Raumseite, je Sprache mit denselben Schlüsseln (FR-012). Die Seite folgt dem Gerät:
-// Deutsch auf deutschen Geräten, sonst Englisch. Solange `EN` leer ist (bis 017 T035), sehen alle Deutsch.
+// Deutsch auf deutschen Geräten, sonst Englisch.
 const DE = {
   laden: 'Einen Moment …',
   beitrittTitel: 'Komm in den Lernraum',
@@ -78,9 +78,84 @@ const DE = {
     : `${(bytes / 1048576).toLocaleString(LOKAL, { maximumFractionDigits: 1 })} MB`),
 };
 
-const EN = {};
+const EN = {
+  laden: 'One moment …',
+  beitrittTitel: 'Join the classroom',
+  beitrittText: 'You don’t need an account. Just enter your name.',
+  name: 'Your name',
+  beitreten: 'Join',
+  beitrittLaeuft: 'One moment …',
+  beitrittHinweis: 'Your teacher sees your name. If you write in the chat, everyone sees it. After the lesson it is deleted.',
+  aendern: 'change',
+  nameAendern: 'Change name',
+  nameNeu: 'New name',
+  nameHinweis: 'The new name also appears on the messages you have already sent.',
+  abbrechen: 'Cancel',
+  speichern: 'Save',
+  materialTitel: 'Material',
+  materialLeer: 'Nothing shared yet. As soon as your teacher shares something, it appears here by itself.',
+  fragenTitel: 'Questions for you',
+  frageVon: (n, von) => `Question ${n} of ${von}`,
+  fragenZu: 'Your teacher has closed the questions.',
+  wahr: 'True',
+  falsch: 'False',
+  richtigeAntwort: 'correct answer',
+  deineAntwort: 'your answer',
+  warRichtig: 'Correct!',
+  warFalsch: 'Sorry, that’s wrong.',
+  antwortLaeuft: 'Sending your answer …',
+  zurueckFrage: 'Back',
+  weiter: 'Next',
+  ueberspringen: 'Skip',
+  ergebnisZeigen: 'Result',
+  ergebnis: (richtig, von) => `${richtig} of ${von} correct`,
+  ergebnisOffen: (n) => (n === 1 ? 'You have not answered one question yet.' : `You have not answered ${n} questions yet.`),
+  ergebnisAnonym: 'Nobody sees who answered what. Your teacher only sees how often each answer was chosen.',
+  nochmalAnsehen: 'Look at the questions',
+  offeneFragen: 'Go to the open questions',
+  zuFragen: 'Go to the questions',
+  chatTitel: 'Chat',
+  chatLeer: 'No messages yet. Everyone in the room sees what you write, with your name.',
+  chatFeld: 'Message to everyone',
+  senden: 'Send',
+  zuChat: (neu) => (neu ? `Chat, ${neu} new` : 'Chat'),
+  lehrperson: 'Teacher',
+  du: 'you',
+  chatPausiert: 'Your teacher has paused the chat.',
+  chatStumm: 'Your teacher has muted you in the chat.',
+  zeichen: (n, hoechstens) => `${n} of ${hoechstens} characters`,
+  uebernehmen: 'Copy into genUt',
+  lernseite: 'Study page',
+  oeffnen: 'Open',
+  herunterladen: 'Download',
+  neu: 'new',
+  aktualisiert: 'updated',
+  zurueck: 'Back to the room',
+  neuerStand: 'Load the new version',
+  seiteLaedt: 'The study page is loading …',
+  zurueckgenommen: 'Your teacher has stopped sharing this study page.',
+  unterbrochen: 'Connection interrupted. It will continue by itself in a moment.',
+  vermutlichBeendet: 'Connection lost, the lesson has probably ended.',
+  beendetLeiste: 'The lesson has ended.',
+  schluss: {
+    abgesperrt: ['The room is closed', 'Your teacher is not letting anyone in right now. Leave this page open, it continues as soon as the room opens.'],
+    entfernt: ['You are no longer in the room', 'Your teacher has removed you from the classroom.'],
+    beendet: ['The lesson has ended', 'What you have downloaded is yours to keep. You can close this page.'],
+  },
+  fehler: {
+    name: 'Enter a name of 1 to 30 characters.',
+    voll: 'The room is full.',
+    zu_viele: 'A lot of people are joining right now. Try again in a moment.',
+    zu_schnell: 'You are writing very fast. Wait a few seconds.',
+    zu_oft: 'You have just changed your name several times. Wait a minute.',
+    antwort: 'Your answer did not arrive. Try again.',
+    netz: 'No connection to the room. Try again.',
+    sonst: (code) => `That did not work. Try again or use a different browser. (Error ${code})`,
+  },
+  groesse: DE.groesse,
+};
 
-const DEUTSCH = /^de\b/i.test(navigator.languages?.[0] || navigator.language || 'de') || !Object.keys(EN).length;
+const DEUTSCH = /^de\b/i.test(navigator.languages?.[0] || navigator.language || 'de');
 export const SPRACHE = DEUTSCH ? 'de' : 'en';
 /** Für Datum, Uhrzeit und Zahl. */
 export const LOKAL = DEUTSCH ? 'de-AT' : 'en-GB';

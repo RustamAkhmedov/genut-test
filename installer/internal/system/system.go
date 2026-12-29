@@ -9,6 +9,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 )
 
@@ -84,6 +85,7 @@ func losschicken(befehl []string) error {
 func Losgeloest(ordner string, befehl ...string) error {
 	cmd := exec.Command(befehl[0], befehl[1:]...)
 	cmd.Dir = ordner
+	cmd.Env = slices.DeleteFunc(os.Environ(), func(z string) bool { return strings.HasPrefix(z, "GENUT_SPRACHE=") }) // sie ginge dem Umschalter in genUt vor
 	losloesen(cmd)
 	if err := cmd.Start(); err != nil {
 		return err

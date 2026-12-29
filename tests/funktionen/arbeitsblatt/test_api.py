@@ -37,7 +37,7 @@ def test_auswahl_speichern_und_lesen(k):
     a, q = [x["id"] for x in d["aufgaben"][:3]], [x["id"] for x in d["fragen"][:2]]
     r = k.put(_pfad(p), json={"titel": "  1.   Übung ", "aufgaben": a, "fragen": [*q, q[0], "q-weg"]}).json()
     assert r["titel"] == "1. Übung" and r["auswahl"] == {"aufgaben": a, "fragen": q}
-    assert json.loads((p.ordner / "arbeitsblatt.json").read_text()) == {"version": 1, "titel": "1. Übung", "aufgaben": a, "fragen": q, "startwert": r["startwert"]}
+    assert json.loads((p.ordner / "arbeitsblatt.json").read_text()) == {"version": 1, "titel": "1. Übung", "aufgaben": a, "fragen": q, "startwert": r["startwert"], "gruppen": 2, "loesungen": True}
     neu = k.put(_pfad(p), json={"neu_mischen": True}).json()
     assert neu["startwert"] != r["startwert"] and neu["auswahl"] == r["auswahl"]
     assert k.put(_pfad(p), json={"titel": "x"}).json()["startwert"] == neu["startwert"]   # nur „Neu mischen“ mischt neu
@@ -78,8 +78,37 @@ def test_druckseite(k):
     assert "Ergebnis" not in aufgabenblatt and "Stammfunktion</h4>" not in aufgabenblatt
 
 
+def test_eine_gruppe(k):
+    p = _beispiel()
+    a = [x.id for x in p.inhalt().aufgaben]
+    zwei = k.put(_pfad(p), json={"aufgaben": a}).json()
+    assert zwei["gruppen"] == 2                                            # Standard, auch für ältere Dateien ohne das Feld
+    folge = lambda t: re.findall(r'data-id="([^"]+)"', t.split('<section class="blatt" data-blatt="A"')[1].split("</section>")[0])  # noqa: E731
+    vorher = folge(k.get(_pfad(p) + "/druck").text)
+    assert k.put(_pfad(p), json={"gruppen": 1}).json()["gruppen"] == 1 == k.get(_pfad(p)).json()["gruppen"]
+    text = k.get(_pfad(p) + "/druck").text
+    assert re.findall(r'<section class="[^"]*" data-(\w+)="(\w)"', text) == [("blatt", "A"), ("loesung", "A")]
+    assert not re.search(r"Gruppe [AB]", text) and '<p class="gruppe">Lösung</p>' in text and folge(text) == vorher
+    assert k.put(_pfad(p), json={"titel": "x"}).json()["gruppen"] == 1
+    assert [k.put(_pfad(p), json={"gruppen": n}).status_code for n in (0, 3)] == [422, 422]
+
+
+def test_ohne_loesungen(k):
+    """Zum Freigeben an die Klasse: Im ganzen Dokument steht keine Lösung, auch nicht versteckt."""
+    p = _beispiel()
+    doc = p.inhalt()
+    k.put(_pfad(p), json={"aufgaben": [a.id for a in doc.aufgaben], "fragen": [q.id for q in doc.quiz]})
+    assert "data-loesung" in k.get(_pfad(p) + "/druck").text and k.get(_pfad(p)).json()["loesungen"] is True   # Standard
+    assert k.put(_pfad(p), json={"loesungen": False}).json()["loesungen"] is False
+    text = k.get(_pfad(p) + "/druck").text
+    assert re.findall(r'<section class="[^"]*" data-(\w+)="(\w)"', text) == [("blatt", "A"), ("blatt", "B")]
+    rumpf = text.split("</style>")[-1]
+    assert not re.search(r'Lösung|Ergebnis|class="(?:richtig|weg|schritt)', rumpf)
+    k.put(_pfad(p), json={"gruppen": 1})
+    assert re.findall(r'<section class="[^"]*" data-(\w+)="(\w)"', k.get(_pfad(p) + "/druck").text) == [("blatt", "A")]
+
+
 def test_in_der_sprache_des_projekts(k, monkeypatch):
-    monkeypatch.setattr(sprache, "ENGLISCH_FERTIG", True)
     p = _beispiel("en")
     k.put(_pfad(p), json={"aufgaben": [p.inhalt().aufgaben[0].id]})
     assert '<html lang="en">' in k.get(_pfad(p) + "/druck").text

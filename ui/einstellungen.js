@@ -3,9 +3,9 @@
 // wird sofort per `PATCH` gespeichert. Sonderteile (KI verwalten, Standards, Aussehen, Daten) hängen sich an die
 // Platzhalter `[data-bereich="einstellungen-…"]` bzw. kommen in späteren Aufgaben dazu.
 
-import { leer } from './hilfe.js?v=18';
-import { bereichFaecher } from './faecher.js?v=18';
-import { SPRACHE, t } from './sprache.js?v=18';
+import { leer } from './hilfe.js?v=19';
+import { bereichFaecher } from './faecher.js?v=19';
+import { SPRACHE, t } from './sprache.js?v=19';
 
 let H = null;   // Helfer aus app.js: { api, esc, toast, frage, bereichFuellen, kiSchalterZeigen, hilfeEinsetzen }
 
@@ -259,7 +259,7 @@ function aussehenBauen() {
     ${hinweis ? `<p class="muted klein">${H.esc(hinweis)}</p>` : ''}${steuer}
     <span class="einst-status klein" data-einst="${H.esc(id)}" role="status"></span></section>`;
   const sprachwahl = !eintragVon('app.sprache') ? '' : block('app.sprache', t('Sprache'),
-    radioGruppe('app.sprache', [{ wert: 'de', text: 'Deutsch' }, { wert: 'en', text: 'English' }]));   // fehlt bis 017 T036
+    radioGruppe('app.sprache', [{ wert: 'de', text: 'Deutsch' }, { wert: 'en', text: 'English' }]));
   return sprachwahl + block('aussehen.schema', t('Farbschema der App'), radioGruppe('aussehen.schema', schemata, { kacheln: true }))
     + block('aussehen.modus', t('Modus'), radioGruppe('aussehen.modus', [{ wert: 'hell', text: t('Hell') }, { wert: 'dunkel', text: t('Dunkel') }, { wert: 'auto', text: t('Automatisch') }]))
     + block('aussehen.schrift', t('Schriftgröße'), radioGruppe('aussehen.schrift', [{ wert: 'normal', text: t('Normal') }, { wert: 'gross', text: t('Groß') }, { wert: 'sehr_gross', text: t('Sehr groß') }]))
@@ -447,10 +447,10 @@ function datenVerdrahten(wurzel) {
   });
   // Hinweise und Tour kommen aus eigenen Dateien; fehlen sie, tut der Knopf nichts Schlimmes.
   knopf('hinweise-lesen')?.addEventListener('click', async () => {
-    try { await (await import('./hinweise.js?v=18')).hinweiseLesen(); } catch (e) { H.toast(t('Die Hinweise lassen sich gerade nicht öffnen.'), true); }
+    try { await (await import('./hinweise.js?v=19')).hinweiseLesen(); } catch (e) { H.toast(t('Die Hinweise lassen sich gerade nicht öffnen.'), true); }
   });
   knopf('tour-starten')?.addEventListener('click', async () => {
-    try { await (await import('./tour.js?v=18')).tourStarten(); } catch (e) { H.toast(t('Die Tour gibt es in dieser Version noch nicht.'), true); }
+    try { await (await import('./tour.js?v=19')).tourStarten(); } catch (e) { H.toast(t('Die Tour gibt es in dieser Version noch nicht.'), true); }
   });
 }
 

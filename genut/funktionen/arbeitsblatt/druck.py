@@ -1,4 +1,4 @@
-"""Die Druckseite: Blatt A, Blatt B, Lösung A, Lösung B, je neue Seite, in der Sprache des Projekts (FR-023).
+"""Die Druckseite: Blatt A, Blatt B, Lösung A, Lösung B (bei einer Gruppe Blatt und Lösung, auf Wunsch ohne Lösungen), je neue Seite, in der Sprache des Projekts (FR-023).
 
 Alles ist eingebettet, die CSP erlaubt nichts von außen und als Skript nur den Druckknopf. Inhalte können aus einem
 importierten Projekt kommen: Text geht durch `md` bzw. Jinja (maskiert), Formeln durch prerender.js.
@@ -42,7 +42,7 @@ def html(doc: Dokument, stand: Stand, name: str, fotos: Path | None = None, diag
         fach = faecher.fach(doc.projekt.fach)
         return env.get_template("blatt.html.j2").render(
             sprache="en" if sprache.aktuell() == "en" else "de", titel=stand.titel.strip() or name, fach=fach,
-            blaetter=blaetter(doc, stand.aufgaben, stand.fragen, stand.startwert), graphen={}, bild=bild, diagramm=diagramm,
+            blaetter=blaetter(doc, stand.aufgaben, stand.fragen, stand.startwert, stand.gruppen), mit_loesungen=stand.loesungen, graphen={}, bild=bild, diagramm=diagramm,
             css=Markup((ORDNER / "blatt.css").read_text(encoding="utf-8")), font_css=Markup(_font_css()), skript=Markup(SKRIPT))
 
 

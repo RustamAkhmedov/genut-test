@@ -13,31 +13,14 @@ Python über „uv“ in deinen Benutzerordner installieren (ohne Admin-Rechte, 
 [1m== Konfiguration ==[0m
 [32m✓[0m config.toml angelegt (Vorlage: versionen/genut.toml)
 
-[1m== Claude ==[0m
-[36m▸[0m Claude (Abo): Fotos und Texte gehen an Anthropic, Training lässt sich in den Claude-Einstellungen abschalten, Mindestalter laut Anthropic 18.
-[36m▸[0m Claude (ab 18) braucht ein Claude-Abo (Pro oder höher) und liefert die beste Qualität.
-Claude einrichten (offizieller Installer von claude.ai, ohne Admin-Rechte)? [J/n] [36m▸[0m Installiere Claude Code …
-[32mClaude Code (Attrappe) installiert[0m
-[32m✓[0m Claude Code installiert: <HOME>/.local/bin/claude
-[36m▸[0m Voller Pfad in config.toml eingetragen: <HOME>/.local/bin/claude
-[36m▸[0m Zum Anmelden startet Claude im Terminal: folge der Anmeldung (Browser), danach mit /exit beenden.
-Claude jetzt zum Anmelden starten? [J/n] Claude (Attrappe)
-[32m✓[0m Claude ist angemeldet und bereit
-
-[1m== Standard-KI ==[0m
-[32m✓[0m Standard-KI für neue Projekte: Claude
-
 [1m== Startbefehl ==[0m
 [32m✓[0m start.sh angelegt
 
 [1m== Verknüpfungen ==[0m
 [32m✓[0m Eingerichtet: genUt in der App-Suche
 
-[32m✓[0m bereit: Claude
-[36m▸[0m nicht eingerichtet: Gemini, Lokal
-[36m▸[0m Fehlende KIs kannst du später im Tool einrichten: oben in der KI-Auswahl auf die KI klicken.
-
 [32m[1mFertig![0m genUt ist eingerichtet.
+Welche KI es benutzt, wählst du in genUt: beim ersten Öffnen oder oben in der KI-Auswahl.
 Starten:  genUt in der App-Suche – öffnet ein eigenes Fenster, Fenster zu = genUt beendet.
           ./start.sh für die Fehlersuche (mit sichtbarer Ausgabe)
 Entfernen: ./deinstallieren.sh

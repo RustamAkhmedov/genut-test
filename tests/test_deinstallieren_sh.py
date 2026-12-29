@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -520,3 +521,43 @@ def test_manifest_eintrag_ausserhalb_bleibt_und_fehlender_pfad(installation):
     assert andere.exists() and not eigene.exists()
     assert (inst.home / "Desktop" / "notiz.txt").exists()
     assert str(andere) in r.stdout   # unter „Nicht entfernt“ mit Grund
+
+
+# ---------------------------------------------------------------- Englisch (017 T043)
+
+ENGLISCH = ("== Removed ==", "== Not removed ==", "== Your projects ==", "== Programs that genUt used ==",
+            "== Keys and browser data ==")
+DEUTSCH = re.compile(r"[äöüßÄÖÜ„]|\b(ist|wird|wurde|nicht|und|oder|(?<!genut-)Projekte|Ordner)\b")
+
+
+@pytest.mark.parametrize("wahl", ["behalten", "loeschen"])
+@pytest.mark.parametrize("weg", ["schalter", "umgebung"])
+def test_deinstallieren_auf_englisch(installation, wahl, weg):
+    """`--sprache en` oder GENUT_SPRACHE von der App: gleiches Ergebnis, Bericht und LIESMICH.txt englisch."""
+    inst = installation()
+    texte = inst.wurzel / "genut/daten/texte"
+    texte.mkdir(parents=True)
+    shutil.copy(QUELLE / "genut/daten/texte/en.json", texte)
+    bericht = inst.home / "Desktop" / "bericht.txt"
+    r = inst.lauf("--ja", "--zip", str(inst.home / "Desktop"), "--projekte", wahl, "--bericht", str(bericht),
+                  *(["--sprache", "en"] if weg == "schalter" else []), env={"GENUT_SPRACHE": "en"} if weg == "umgebung" else {})
+    assert r.returncode == 0, r.stdout + r.stderr
+    text = bericht.read_text(encoding="utf-8")
+    assert all(a in text for a in ENGLISCH) and "installed by the genUt setup" in text
+    for was in (text, r.stdout + r.stderr):
+        assert not DEUTSCH.search(was), DEUTSCH.search(was)[0] + "\n" + was
+    assert len(list((inst.home / "Desktop").glob("genut-Projekte-*.zip"))) == 1
+    if wahl == "behalten":
+        liesmich = (inst.wurzel / "LIESMICH.txt").read_text(encoding="utf-8")
+        assert liesmich.startswith("genut-deinstalliert\ngenUt was removed from this folder on ") and not DEUTSCH.search(liesmich)
+        assert (inst.wurzel / "projekte/chemie/projekt.json").is_file()
+    else:
+        assert not inst.wurzel.exists()
+
+
+def test_sicherung_meldet_fehler_auf_englisch(installation):
+    inst = installation()
+    r = subprocess.run([sys.executable, "-I", str(QUELLE / "genut/funktionen/deinstallation/sicherung.py"), "--quelle",
+                        str(inst.projekte), "--ziel", str(inst.tmp / "gibtsnicht")], capture_output=True, text=True,
+                       encoding="utf-8", env={**inst.env, "GENUT_SPRACHE": "en"})
+    assert r.returncode == 3 and not DEUTSCH.search(r.stderr.replace("genut-Projekte", "")), r.stderr

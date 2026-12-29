@@ -13,11 +13,14 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="de_AT">
+<link rel="alternate" hreflang="de" href="https://rustamakhmedov.github.io/genut-test/tutorials/unterricht.html">
+<link rel="alternate" hreflang="en" href="https://rustamakhmedov.github.io/genut-test/en/tutorials/unterricht.html">
+<link rel="alternate" hreflang="x-default" href="https://rustamakhmedov.github.io/genut-test/en/tutorials/unterricht.html">
 <script>(function(d){d.className='js';try{var m=localStorage.getItem('genut-modus');if(m==='hell'||m==='dunkel')d.dataset.modus=m}catch(e){}})(document.documentElement)</script>
 <link rel="preload" href="../assets/schriften/newsreader.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../assets/site.css?v=f6969122">
+<link rel="stylesheet" href="../assets/site.css?v=07bd5425">
 <link rel="icon" href="../assets/symbol.svg" type="image/svg+xml">
-<script src="../assets/site.js?v=f6f2e615" defer></script>
+<script src="../assets/site.js?v=c4abd760" defer></script>
 </head>
 <body class="seite-tutorials">
 <a class="sprung" href="#inhalt">Zum Inhalt</a>
@@ -35,6 +38,7 @@
       <li><a href="../hilfe.html">Hilfe</a></li>
     </ul>
   </nav>
+  <a class="sprache" href="../en/tutorials/unterricht.html" lang="en" hreflang="en" title="This page in English">English</a>
   <button class="modus" type="button" aria-label="Dunkle Ansicht" title="Hell oder dunkel"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><circle cx="10" cy="10" r="7.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 2.75a7.25 7.25 0 0 1 0 14.5z" fill="currentColor"/></svg></button>
   <a class="knopf voll laden" href="../download.html">Herunterladen</a>
 </div>
@@ -43,7 +47,7 @@
 <article class="breite artikel">
   <header class="artikel-kopf">
 <p class="pfad"><a href="../tutorials/index.html">Tutorials</a></p>    <h1>Unterricht mit genUt. <span>Lernraum für die ganze Klasse.</span></h1>
-  </header>
+<svg class="zeichnung" viewBox="0 0 260 130" aria-hidden="true"><path pathLength="1" d="M66 17C108 14 151 14 194 17C196 39 196 61 194 83C151 85 108 85 66 83C64 61 64 39 66 17Z"/><path pathLength="1" d="M66 83C61 89 56 94 51 100C104 103 157 103 209 100C204 94 199 89 194 83"/><path pathLength="1" class="duenn" d="M78 34C83 33 88 33 93 33C94 38 94 43 93 48C88 49 83 49 79 49C78 44 78 39 78 34ZM106 33C111 33 116 33 121 33C122 38 122 43 121 48C116 49 111 49 107 49C106 44 106 39 106 33ZM79 59C84 58 88 58 93 58C94 63 94 67 93 72C88 73 84 73 80 73C79 68 79 64 79 59Z"/><path pathLength="1" class="duenn punkt" d="M109 61h.1M120 71h.1"/><path pathLength="1" class="m" d="M140 67C148 67 155 67 163 66"/><path pathLength="1" class="a" d="M140 38C152 37 164 37 177 38"/><path pathLength="1" class="duenn" d="M140 52C149 52 158 51 167 52M140 67C148 67 155 67 163 66"/><path pathLength="1" class="a duenn" d="M46 58C41 62 37 67 34 73M214 58C219 62 223 67 226 73"/><path pathLength="1" d="M14 82C20 81 26 81 32 82C35 82 36 84 36 86C37 97 37 107 36 117C36 120 34 121 32 121C26 122 20 122 14 121C12 121 11 120 10 117C9 107 9 97 10 86C10 84 12 82 14 82Z"/><path pathLength="1" d="M228 82C234 81 240 81 246 82C249 82 250 84 250 86C251 97 251 107 250 117C250 120 248 121 246 121C240 122 234 122 228 121C226 121 225 120 224 117C223 107 223 97 224 86C224 84 226 82 228 82Z"/><path pathLength="1" class="a duenn" d="M17 101C19 104 20 106 22 108C24 103 27 98 30 94M231 101C233 104 234 106 236 108C238 103 241 98 244 94"/></svg>  </header>
   <nav class="verzeichnis" aria-label="Auf dieser Seite"><p>Auf dieser Seite</p><ol><li><a href="#starten">Unterricht starten</a></li><li><a href="#stunde">In der Stunde</a></li><li><a href="#schueler">Für Schülerinnen und Schüler</a></li><li><a href="#geht-nicht">Wenn die Verbindung nicht klappt</a></li><li><a href="#daten">Was mit den Daten passiert</a></li><li><a href="#quellen">Quellen</a></li></ol></nav>
   <div class="text">
 <p class="einstieg">Während der Stunde wird dein Laptop zum Lernraum. Die Klasse kommt mit einem Link oder QR-Code herein, ohne Konto und ohne Installation. Nach der Stunde ist nichts mehr online.</p>
@@ -54,15 +58,17 @@
   <li><p>Oft erscheinen Link und QR-Code nach einer halben Minute, manchmal erst nach mehreren Minuten. Starte deshalb rund 15 Minuten vor der Stunde. <strong>Groß zeigen</strong> ist für den Beamer gedacht.</p></li>
   <li><p>Die Klasse scannt den Code, tippt einen Namen ein und ist da. Wer sich vertippt, tippt oben auf „ändern“.</p></li>
 </ol>
+<figure class="bild " style="--b:1000px"><img src="../bilder/app/lernraum.webp" alt="Laufender Lernraum der Lehrperson mit QR-Code, Link und Freigaben" width="1000" height="760" decoding="async"></figure>
 <p>Probier es einmal in Ruhe aus, bevor du es in einer Stunde brauchst, am besten im Netz deiner Schule.</p>
 <h2 id="stunde">In der Stunde</h2>
 <ul>
-  <li><strong>Freigeben:</strong> Lernseiten und Dateien (PDF, Bilder, Office, je höchstens 25 MB) erscheinen sofort bei allen. Die Klasse sieht nur, was du freigibst, und kann selbst nichts hochladen.</li>
+  <li><strong>Freigeben:</strong> Lernseiten und Dateien (PDF, Bilder, Office, je höchstens 25 MB) erscheinen sofort bei allen. Die Klasse sieht nur, was du freigibst, und kann selbst nichts hochladen. Auch ein <a href="arbeitsblatt.html#unterricht">Arbeitsblatt</a> geht als PDF, am besten ohne Lösungen.</li>
   <li><strong>Live-Fragen:</strong> Wähle Quizfragen aus einer Lernseite. Alle antworten im eigenen Tempo und sehen die Lösung erst nach ihrer Antwort.</li>
   <li><strong>Wo hakt die Klasse?</strong> Die schwierigsten Fragen stehen oben, mit der häufigsten falschen Antwort. Du siehst nur Summen, nie, wer was geantwortet hat. Auf Wunsch schreibt deine KI dazu eine neue Erklärung und Übungen.</li>
   <li><strong>Chat:</strong> Alle lesen mit. Du kannst Nachrichten löschen, Personen stummschalten und den Chat pausieren.</li>
   <li><strong>Ordnung:</strong> Du kannst den Raum absperren, sobald alle da sind, und Personen entfernen.</li>
 </ul>
+<figure class="bild schmal" style="--b:520px"><img src="../bilder/app/live-frage.webp" alt="Live-Frage am Handy: die Frage nach dem Integral von x² mit vier Antworten" width="520" height="1040" loading="lazy" decoding="async"><figcaption>So sieht es die Klasse am Handy.</figcaption></figure>
 <p>Mit <strong>Unterricht beenden</strong> ist der Link sofort tot. Dasselbe passiert, wenn du genUt schließt. Dein Laptop muss also bis zum Ende laufen.</p>
 <h2 id="schueler">Für Schülerinnen und Schüler</h2>
 <p>Ein Browser am Handy oder Laptop reicht. Freigegebene Lernseiten kannst du herunterladen, dann gehören sie dir. Dein Lernfortschritt bleibt in deinem Browser.</p>
@@ -88,7 +94,7 @@
 </main>
 <footer class="fuss">
 <div class="breite">
-  <p><span class="marke">genUt</span> Version 0.4.14. Kostenlos, quelloffen, MIT-Lizenz.</p>
+  <p><span class="marke">genUt</span> Version 0.4.15. Kostenlos, quelloffen, MIT-Lizenz.</p>
   <ul>
     <li><a href="../datenschutz.html">Datenschutz</a></li>
     <li><a href="../offenlegung.html">Offenlegung</a></li>

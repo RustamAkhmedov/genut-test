@@ -101,23 +101,24 @@ def test_ist_als_beispiel_gekennzeichnet(k):
 
 
 def test_sprache_der_app(k, monkeypatch):
-    monkeypatch.setattr(sprache, "ENGLISCH_FERTIG", True)
     monkeypatch.setenv("GENUT_SPRACHE", "en")
     d = k.post("/api/beispiel").json()
     assert d["name"] == "Integration" and d["sprache"] == d["einstellungen"]["sprache"] == "en"
     assert "Fundamental theorem" in k.get(f"/api/projekte/{d['slug']}/seite").text
 
 
-def test_nur_ohne_projekte(k):
+def test_geht_auch_neben_eigenen_projekten(k):
+    """Rustam, 2026-12-29: „So geht’s“ zeigt das Beispiel auch später. Ein zweites entsteht nie, auch nicht nach dem Umbenennen."""
     k.post("/api/projekte", json={"name": "Bio"})
-    r = k.post("/api/beispiel")
-    assert r.status_code == 409 and len(Projekt.alle()) == 1
+    slug = k.post("/api/beispiel").json()["slug"]
+    k.patch(f"/api/projekte/{slug}", json={"name": "Mein Heft"})
+    assert k.post("/api/beispiel").json()["slug"] == slug and len(Projekt.alle()) == 2
 
 
 def test_doppelklick_legt_nur_eines_an(k):
     with ThreadPoolExecutor(3) as pool:
-        codes = sorted(r.status_code for r in pool.map(lambda _: k.post("/api/beispiel"), range(3)))
-    assert codes == [201, 409, 409] and len(Projekt.alle()) == 1
+        slugs = {r.json()["slug"] for r in pool.map(lambda _: k.post("/api/beispiel"), range(3))}
+    assert len(slugs) == len(Projekt.alle()) == 1
 
 
 def test_scheitert_das_bauen_bleibt_nichts_zurueck(k, monkeypatch, projekte):

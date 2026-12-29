@@ -1299,7 +1299,7 @@ mjx-container[jax="SVG"] path[data-c], mjx-container[jax="SVG"] use[data-c] {
     const q = DATEN.quiz.filter(id => store.quiz[id]).length;
     const total = nT + nA + nK + nQ;
     const pct = total ? Math.round((g + a + k + q) / total * 100) : 0;
-    $('#progressText').textContent = pct + ' %';
+    $('#progressText').textContent = t('{prozent} %', { prozent: pct });
     $('#progressBar').style.width = pct + '%';
     $('#progressSub').textContent = (g + a + k + q) === 0
       ? t('Noch nichts erledigt – fang mit dem ersten Thema an.')

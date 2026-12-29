@@ -1,7 +1,7 @@
 // Fortschrittsanzeige für laufende Vorgänge (Feature 008). ES-Modul, kein Build.
 // Alle Texte aus Ereignissen laufen über textContent (Constitution VI); nur `optionen.zusammenfassung`
 // liefert fertiges HTML der aufrufenden Stelle (dort ist alles bereits mit esc() gebaut).
-import { t, zahl } from './sprache.js?v=18';
+import { t, zahl } from './sprache.js?v=19';
 
 const LEBEN_STILL_S = 15;
 let helfer = { frage: null, toast: null };
@@ -319,7 +319,7 @@ function kopfZeichnen() {
   laufende.forEach((j, i) => {
     if (i) k.append(document.createTextNode(' · '));
     const ziel = j.slug ? `#/p/${encodeURIComponent(j.slug)}` : '#/einstellungen/daten';   // ohne Projekt: Sicherung (011)
-    k.append(el('a', { href: ziel }, `⏳ ${j.name || j.slug || t('Vorgang')} ${j.prozent || 0} %`));
+    k.append(el('a', { href: ziel }, `⏳ ${j.name || j.slug || t('Vorgang')} ${t('{prozent} %', { prozent: j.prozent || 0 })}`));
   });
   k.hidden = !laufende.length;
 }

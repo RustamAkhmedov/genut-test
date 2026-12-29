@@ -19,6 +19,7 @@ import (
 	"unicode"
 
 	"genut/installer/internal/system"
+	"genut/installer/internal/texte"
 )
 
 // Ereignis ist eine Zeile des Protokolls, schon geprüft und zerlegt.
@@ -201,7 +202,7 @@ func (l *Lauf) ohneEnde(cmd *exec.Cmd, proto bool) (Ergebnis, error) {
 	if cmd.ProcessState != nil && cmd.ProcessState.ExitCode() > 0 {
 		code = cmd.ProcessState.ExitCode()
 	}
-	return Ergebnis{Code: code, Text: "Das Setup wurde unerwartet beendet."}, nil
+	return Ergebnis{Code: code, Text: texte.T("Das Setup wurde unerwartet beendet.")}, nil
 }
 
 func (l *Lauf) schliessen() {
@@ -279,13 +280,13 @@ func zerlegen(f []string, zeile string) Ereignis {
 	return e
 }
 
-// umgebung ohne Variablen, die Windows PowerShell stören.
+// umgebung mit der Sprache fürs Setup, ohne Variablen, die Windows PowerShell stören.
 func umgebung() []string {
 	var erg []string
 	for _, z := range os.Environ() {
-		if name, _, _ := strings.Cut(z, "="); !strings.EqualFold(name, "PSModulePath") && !strings.HasPrefix(name, "GENUT_INSTALLER_") {
+		if name, _, _ := strings.Cut(z, "="); !strings.EqualFold(name, "PSModulePath") && !strings.HasPrefix(name, "GENUT_INSTALLER_") && name != "GENUT_SPRACHE" {
 			erg = append(erg, z)
 		}
 	}
-	return erg
+	return append(erg, "GENUT_SPRACHE="+texte.Sprache())
 }

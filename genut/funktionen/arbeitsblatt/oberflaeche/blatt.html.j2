@@ -34,7 +34,7 @@
 {% for bl in blaetter %}
 <section class="blatt" data-blatt="{{ bl.gruppe }}">
   <header>
-    <div><h1>{{ titel }}</h1><p class="gruppe">{{ t('Gruppe {gruppe}', gruppe=bl.gruppe) }}</p></div>
+    <div><h1>{{ titel }}</h1>{% if blaetter | length > 1 %}<p class="gruppe">{{ t('Gruppe {gruppe}', gruppe=bl.gruppe) }}</p>{% endif %}</div>
     <div class="felder"><span class="feld">{{ t('Name') }}<i></i></span><span class="feld kurz">{{ t('Datum') }}<i></i></span></div>
   </header>
   {% if bl.aufgaben %}
@@ -58,9 +58,9 @@
   {% endif %}
 </section>
 {% endfor %}
-{% for bl in blaetter %}
+{% for bl in blaetter if mit_loesungen %}
 <section class="blatt loesung" data-loesung="{{ bl.gruppe }}">
-  <header><div><h1>{{ titel }}</h1><p class="gruppe">{{ t('Lösung Gruppe {gruppe}', gruppe=bl.gruppe) }}</p></div></header>
+  <header><div><h1>{{ titel }}</h1><p class="gruppe">{{ t('Lösung Gruppe {gruppe}', gruppe=bl.gruppe) if blaetter | length > 1 else t('Lösung') }}</p></div></header>
   {% if bl.aufgaben %}
   <h2>{{ t('Aufgaben') }}</h2>
   {% for a in bl.aufgaben %}

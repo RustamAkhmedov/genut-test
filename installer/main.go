@@ -34,17 +34,36 @@ func main() { os.Exit(laufen(os.Args[1:], os.Stdout, os.Stderr)) }
 
 type schalter struct {
 	ziel, quelle      string
+	sprache           string
 	ohneFenster, vers bool
 }
 
 const hilfe = `genUt-Installer
 
-  genut-installer [--ziel <ordner>] [--ohne-fenster] [--version] [--hilfe]
+  genut-installer [--ziel <ordner>] [--sprache de|en] [--ohne-fenster] [--version] [--hilfe]
 
   --ziel <ordner>       Zielordner (sonst der Standard des Systems)
+  --sprache de|en       Sprache des Installers und eines neuen genUt (sonst wie der Browser)
   --ohne-fenster        Fortschritt als Text, Fragen beantwortet der Standard
   --quelle <adresse>    Testquelle statt GitHub, nur mit GENUT_INSTALLER_TEST=1
 `
+
+const hilfeEnglisch = `genUt installer
+
+  genut-installer [--ziel <folder>] [--sprache de|en] [--ohne-fenster] [--version] [--hilfe]
+
+  --ziel <folder>       target folder (otherwise the default of the system)
+  --sprache de|en       language of the installer and of a new genUt (otherwise as in the browser)
+  --ohne-fenster        no window: progress as text, questions are answered with the default
+  --quelle <address>    test source instead of GitHub, only with GENUT_INSTALLER_TEST=1
+`
+
+func hilfetext() string {
+	if texte.Sprache() == "en" {
+		return hilfeEnglisch
+	}
+	return hilfe
+}
 
 func laufen(args []string, aus, fehlaus io.Writer) int {
 	var s schalter
@@ -52,22 +71,28 @@ func laufen(args []string, aus, fehlaus io.Writer) int {
 	f.SetOutput(io.Discard)
 	f.StringVar(&s.ziel, "ziel", "", "")
 	f.StringVar(&s.quelle, "quelle", "", "")
+	f.StringVar(&s.sprache, "sprache", "", "")
 	f.BoolVar(&s.ohneFenster, "ohne-fenster", false, "")
 	f.BoolVar(&s.vers, "version", false, "")
 	zeigeHilfe := f.Bool("hilfe", false, "")
-	if err := f.Parse(args); err != nil || f.NArg() > 0 {
+	err := f.Parse(args)
+	sprachfehler := texte.Waehlen(s.sprache)
+	if err == nil {
+		err = sprachfehler
+	}
+	if err != nil || f.NArg() > 0 {
 		if errors.Is(err, flag.ErrHelp) {
-			fmt.Fprint(aus, hilfe)
+			fmt.Fprint(aus, hilfetext())
 			return 0
 		}
 		if err == nil {
-			err = fmt.Errorf("unbekannt: %s", f.Arg(0))
+			err = errors.New(texte.T("Unbekannt: %s", f.Arg(0)))
 		}
-		fmt.Fprintf(fehlaus, "%v\n\n%s", err, hilfe)
+		fmt.Fprintf(fehlaus, "%v\n\n%s", err, hilfetext())
 		return 2
 	}
 	if *zeigeHilfe {
-		fmt.Fprint(aus, hilfe)
+		fmt.Fprint(aus, hilfetext())
 		return 0
 	}
 	if s.vers {
@@ -81,7 +106,7 @@ func laufen(args []string, aus, fehlaus io.Writer) int {
 	quelle := release.GitHub()
 	if s.quelle != "" {
 		if os.Getenv("GENUT_INSTALLER_TEST") != "1" {
-			fmt.Fprintln(fehlaus, "--quelle gilt nur mit GENUT_INSTALLER_TEST=1.")
+			fmt.Fprintln(fehlaus, texte.T("--quelle gilt nur mit GENUT_INSTALLER_TEST=1."))
 			return 2
 		}
 		var err error
@@ -199,7 +224,10 @@ func mitFenster(a *ablauf.Ablauf, signale chan os.Signal) int {
 		a.Verlauf.Zeile("Sperrdatei: " + err.Error())
 	}
 	defer sperre.Freigeben()
-	_ = a.Pruefen("")
+	go func() { // erst jetzt steht die Sprache fest, und damit die Texte im Zustand
+		<-s.Offen
+		_ = a.Pruefen("")
+	}()
 	f, err := fenster.Oeffnen(s.Adresse)
 	if err != nil {
 		system.Melden("genUt-Installer", texte.T("Es ließ sich kein Browser öffnen. Öffne diese Adresse selbst:\n%s", s.Adresse))

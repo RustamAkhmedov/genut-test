@@ -151,6 +151,34 @@ def test_ansicht_bleibt_nach_neuladen(seite):
     _kein_querscroll(pg)
 
 
+def test_projekte_suchen(seite, tmp_path):
+    pg, gruppe, projekte, schema = seite
+    pg.locator(f'.gruppen-wahl select[data-slug="{projekte[0]["slug"]}"]').select_option(gruppe["id"])
+    pg.wait_for_selector(f'.gruppe[data-id="{gruppe["id"]}"] .karte.projekt')
+    sichtbar = lambda: sorted(pg.locator(".karte.projekt h3 >> visible=true").all_inner_texts())  # noqa: E731
+    pg.click(f'.gruppe[data-id="{gruppe["id"]}"] .gruppe-titel')          # zugeklappt
+    assert sichtbar() == ["Alpha Test", "Zellen"]
+    pg.fill("#projektSuche", "INTEGRÁL")                                  # Groß/klein und Akzente egal, klappt auf
+    assert sichtbar() == ["Integrale"]
+    assert pg.locator(".gruppe >> visible=true").count() == 1
+    assert pg.locator(".gruppe-zaehler >> visible=true").inner_text() == "1"
+    pg.screenshot(path=str(tmp_path / f"suche-{schema}.png"))
+    _kein_querscroll(pg)
+    pg.fill("#projektSuche", "test mathe")                                # mehrere Wörter, auch im Fach
+    assert sichtbar() == ["Alpha Test"]
+    pg.fill("#projektSuche", "jänner")                                    # Name der Gruppe
+    assert sichtbar() == ["Integrale"]
+    pg.fill("#projektSuche", "<b>nix")
+    assert sichtbar() == [] and "<b>nix" in pg.locator("#sucheLeer").inner_text()
+    pg.fill("#projektSuche", "alpha")
+    pg.select_option("#sortSel", "name")                                  # neu gezeichnet: Suche bleibt
+    pg.wait_for_function("JSON.parse(localStorage.getItem('genut.ansicht')).sortierung === 'name'")
+    pg.wait_for_function("document.querySelector('#sortSel').value === 'name' && document.querySelector('#projektSuche').value === 'alpha'")
+    assert sichtbar() == ["Alpha Test"]
+    pg.press("#projektSuche", "Escape")
+    assert pg.input_value("#projektSuche") == "" and sichtbar() == ["Alpha Test", "Zellen"]   # wieder zugeklappt
+
+
 def test_beschaedigtes_projekt_als_hinweis(seite, tmp_path):
     pg, _, projekte, _ = seite
     kaputt, heil = projekte[0]["slug"], projekte[1]["slug"]
@@ -1520,6 +1548,7 @@ def test_einst_standards_gelten_fuer_neue_projekte(seite):
     pg.fill('#dlg input[name="name"]', "x" * 121)
     assert pg.eval_on_selector('#dlg input[name="name"]', "e => e.validationMessage") == "Höchstens 120 Zeichen, das sind 121."
     pg.fill('#dlg input[name="name"]', "Mit Standards")
+    pg.select_option('#dlg select[name="fach"]', "mathe")
     pg.click('#dlg button[value="ja"]')
     pg.wait_for_function("location.hash.startsWith('#/p/')")
     slug = pg.evaluate("location.hash").split("/")[2]
@@ -1958,7 +1987,7 @@ def test_hinweis_popup_beim_ersten_start(seite):
     pg.wait_for_selector("dialog#hinweis[open]")
     assert pg.locator("dialog#hinweis h3").count() == 4
     assert "Stand Dezember 2026" in pg.inner_text("dialog#hinweis")
-    assert pg.locator("dialog#hinweis button").count() == 1   # nur „Verstanden“
+    assert pg.locator('dialog#hinweis button:visible').all_inner_texts() == ["Deutsch", "English", "Verstanden"]
     # Der Knopf steht in einer eigenen Leiste unter dem Text: gleiche Farbe, ganze Breite, nur der Text scrollt
     lage = pg.evaluate("""() => { const d = document.querySelector('dialog#hinweis'), t = d.querySelector('.hinweis-text'), l = d.querySelector('.hinweis-aktionen');
       const r = e => e.getBoundingClientRect(), farbe = e => { while (e && getComputedStyle(e).backgroundColor === 'rgba(0, 0, 0, 0)') e = e.parentElement; return getComputedStyle(e).backgroundColor; };
@@ -2625,7 +2654,7 @@ def test_tour_startet_nicht_bei_offenem_dialog(seite):
     _tour_mock(pg, start_ok=True, tour=True)
     pg.click("#neuBtn")
     pg.wait_for_selector("#dlg[open]")
-    gestartet = pg.evaluate("import('/ui/tour.js?v=18').then(m => m.tourStarten())")
+    gestartet = pg.evaluate("import('/ui/tour.js?v=19').then(m => m.tourStarten())")
     assert gestartet is False and pg.locator(".driver-popover").count() == 0
 
 
@@ -3490,7 +3519,7 @@ def test_browser_leiste_paketverwaltung_nur_unter_linux(seite, plattform, linux)
 def test_hinweise_nochmal_lesen_mit_spracherkennung(seite):
     """013 US7: Hinweise der Module sind nachlesbar; die Leiste hat keinen eigenen Text und fehlt dort."""
     pg, *_ = seite
-    pg.evaluate("import('/ui/hinweise.js?v=18').then(m => { m.hinweiseLesen(); })")
+    pg.evaluate("import('/ui/hinweise.js?v=19').then(m => { m.hinweiseLesen(); })")
     pg.wait_for_selector("#hinweis[open]")
     text = pg.inner_text("#hinweis")
     assert "Spracherkennung: wohin deine Stimme geht" in text and "Hinweis zum Browser" not in text
@@ -3515,6 +3544,10 @@ def test_neues_projekt_nur_name_und_fach_dann_eingabetaste(seite):
     pg.keyboard.press("Enter")                                   # ohne Namen bleibt der Dialog offen
     assert pg.locator("#dlg[open]").count() == 1 and pg.locator("#dlg .mehr-optionen[open]").count() == 0
     pg.keyboard.type("Schnell")
+    pg.keyboard.press("Enter")                                   # beim ersten Projekt ist kein Fach vorgewählt
+    assert pg.locator("#dlg[open]").count() == 1 and pg.evaluate("document.activeElement.name") == "fach"
+    pg.select_option("#dlg select[name=fach]", "mathe")
+    pg.focus("#dlg input[name=name]")
     pg.keyboard.press("Enter")
     p = _angelegt(pg, basis)
     ohne_dialog = _api(basis, "POST", "/projekte", {"name": "Vergleich", "fach": p["fach"], "modell": p["modell"]})
@@ -3526,6 +3559,7 @@ def test_neues_projekt_mehr_optionen_gelten_auch_zugeklappt(seite):
     basis = pg.url.split("/ui/")[0]
     _neues_projekt(pg)
     pg.fill("#dlg input[name=name]", "Mit Werten")
+    pg.select_option("#dlg select[name=fach]", "mathe")
     pg.click("#dlg .mehr-optionen > summary")
     pg.fill("#dlg input[name=quiz]", "7")
     pg.select_option("#dlg select[name=stil]", "ausfuehrlich")
@@ -3539,6 +3573,7 @@ def test_neues_projekt_ungueltiger_wert_klappt_auf(seite):
     pg, _, _, _ = seite
     _neues_projekt(pg)
     pg.fill("#dlg input[name=name]", "Zu viel")
+    pg.select_option("#dlg select[name=fach]", "mathe")
     pg.click("#dlg .mehr-optionen > summary")
     pg.fill("#dlg input[name=quiz]", "99")
     pg.click("#dlg .mehr-optionen > summary")
@@ -3681,11 +3716,12 @@ def test_jede_leere_ansicht_hat_eine_zeichnung(seite):
     basis = pg.url.split("/ui/")[0]
     quelle = (Path(__file__).parents[1] / "ui" / "app.js").read_text(encoding="utf-8")
     namen = set(re.findall(r"leereAnsicht\('(\w+)'", quelle))
-    bilder = pg.evaluate("async () => (await import('/ui/zeichnungen.js?v=18')).ZEICHNUNG")
+    bilder = pg.evaluate("async () => (await import('/ui/zeichnungen.js?v=19')).ZEICHNUNG")
     assert set(bilder) == namen and len(set(bilder.values())) == len(namen) == 7
     for name, svg in bilder.items():
         assert 'aria-hidden="true"' in svg and "<text" not in svg and "style=" not in svg and "#" not in svg, name
     for schritt in ("fotos", "transkripte", "generieren", "vorschau", "export"):
+        pg.evaluate("document.querySelectorAll('.leer').forEach(e => e.remove())")   # sonst zählt noch die vorige Ansicht
         pg.goto(f"{basis}/ui/#/p/{slug}/{schritt}")
         pg.wait_for_function("s => document.querySelector('.schritt-kopf .marker, .leer') && location.hash.endsWith(s)", arg=schritt)
         pg.wait_for_selector(".leer .zeichnung", timeout=8000)

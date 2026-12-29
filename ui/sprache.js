@@ -8,6 +8,8 @@ export { SPRACHE };
 const ENGLISCH = SPRACHE === 'en';
 /** Für Datum und Uhrzeit. */
 export const LOKAL = ENGLISCH ? 'en-GB' : 'de-AT';
+/** Seite der Website in der Sprache der App; Pfade und Anker heißen in beiden gleich. */
+export const website = (pfad) => `https://rustamakhmedov.github.io/genut-test/${ENGLISCH ? 'en/' : ''}${pfad}`;
 const PLATZHALTER = /\{([a-z_][a-z0-9_]*)\}/gi;
 const namen = (s) => [...new Set([...s.matchAll(PLATZHALTER)].map((m) => m[1]))].sort().join();
 

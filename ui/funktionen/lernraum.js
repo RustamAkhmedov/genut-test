@@ -1,7 +1,7 @@
 // Modul „lernraum“ (Feature 016): Seite der Lehrperson unter #/unterricht (specs/016-lernraum/contracts/lokal.md).
 // Der Stand kommt aus Abfragen, die nur geänderte Abschnitte liefern. Namen und Dateinamen sind fremd: nur textContent.
 import { T } from './lernraum_texte.js';
-import { vergleiche } from '../sprache.js?v=18';
+import { t, vergleiche } from '../sprache.js?v=19';
 import { fragenStart, fragenBlock, fragenFuellen, fruehere, auswertungSeite } from './lernraum_fragen.js';
 import { chatStart, chatAnwenden, chatBlock, chatFuellen, chatUngelesen } from './lernraum_chat.js';
 import { verbindenStart } from './lernraum_verbinden.js';
@@ -105,6 +105,7 @@ function welcheAnsicht() {
 
 function zeichnen(d) {
   leisteZeichnen();
+  startKnopfZeichnen();
   if (!ziel?.isConnected) { ziel = null; return; }
   const neu = welcheAnsicht();
   if (neu !== ansicht) {
@@ -119,7 +120,7 @@ function zeichnen(d) {
   }
   if (neu === 'laedt' && d.programm) {
     ziel.querySelector('progress').value = S.programm.prozent;
-    ziel.querySelector('.lr-schritt').textContent = `${S.programm.prozent} %`;
+    ziel.querySelector('.lr-schritt').textContent = t('{prozent} %', { prozent: S.programm.prozent });
   }
 }
 
@@ -359,11 +360,21 @@ function leisteZeichnen() {
 }
 
 /* ---------------- Rolle (R12) ---------------- */
-let startKnopf = null;   // auf der Startseite: „Unterricht starten“ oder „Verbinden“
+let startKnopf = null;   // auf der Startseite: „Unterricht starten“, „Unterricht läuft“ oder „Verbinden“
+let rolle = null;
 async function rolleZeigen() {
-  const a = startKnopf, { rolle } = await H.api('GET', '/lernraum/rolle');
-  a.textContent = rolle === 'unterrichten' ? T.menue : T.verbinden;
-  a.href = rolle === 'unterrichten' ? '#/unterricht' : '#/verbinden';
+  ({ rolle } = await H.api('GET', '/lernraum/rolle'));
+  startKnopfZeichnen();
+}
+/** Ein laufender Unterricht geht vor, auch wenn die Rolle „Lernen“ ist. */
+function startKnopfZeichnen() {
+  if (!startKnopf?.isConnected || !rolle) return;
+  const an = laeuft(), text = an ? T.laeuft : rolle === 'unterrichten' ? T.menue : T.verbinden;
+  if (startKnopf.textContent === text) return;
+  startKnopf.classList.toggle('laeuft', an);
+  startKnopf.href = an || rolle === 'unterrichten' ? '#/unterricht' : '#/verbinden';
+  startKnopf.replaceChildren(text);
+  if (an) { const p = el('span', 'lr-punkt'); p.setAttribute('aria-hidden', 'true'); startKnopf.prepend(p); }
 }
 
 /** Nur beim allerersten Start. „Später“ und Escape zählen als „Lernen“, das ist auch der Standard. */

@@ -1,7 +1,7 @@
 // Klassenchat auf der Seite der Lehrperson (Feature 016): schreiben, löschen, pausieren. Stummschalten steht bei den Teilnehmern.
 // Nachrichten und Namen sind fremd: nur textContent. Von der Lehrperson ist nur, was der Server so kennzeichnet (FR-023).
 import { T } from './lernraum_texte.js';
-import { zeit } from '../sprache.js?v=18';
+import { zeit } from '../sprache.js?v=19';
 
 const NACHRICHTEN = 300, ZEICHEN = 500;
 let H, el, knopf, raum;       // raum: { auffrischen() } aus lernraum.js

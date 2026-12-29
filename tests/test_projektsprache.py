@@ -17,7 +17,6 @@ def k(projekte):
 
 
 def _app_sprache(monkeypatch, code):
-    monkeypatch.setattr(sprache, "ENGLISCH_FERTIG", True)
     monkeypatch.setenv("GENUT_SPRACHE", code)
 
 

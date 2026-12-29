@@ -1,6 +1,6 @@
 // Modul „aktualisierung“ (Feature 015): Leiste über der Kopfzeile, wenn es eine neuere Version gibt. Der Server fragt
 // höchstens einmal am Tag nach; „Später“ blendet genau diese Version aus.
-import { t } from '../sprache.js?v=18';
+import { t } from '../sprache.js?v=19';
 const el = (tag, klasse, text) => {
   const e = document.createElement(tag);
   if (klasse) e.className = klasse;

@@ -8,6 +8,8 @@ Heraus kommt **eine einzige HTML-Datei**. Sie funktioniert offline am Handy und 
 
 **[Website mit Download, Anleitungen und Beispielen](https://rustamakhmedov.github.io/genut-test/)**
 
+**In English:** genUt turns photos of your notes (or Word, PowerPoint and PDF files) into an interactive study page with explanations, worked exercises, flashcards and a quiz. An AI transcribes the photos, you check the text, and a program recalculates the maths. The app, the installer and the study pages are available in English and German; switch under Settings → Appearance → Language. Download, tutorials and help: **[genUt in English](https://rustamakhmedov.github.io/genut-test/en/)**. The rest of this README is in German.
+
 > Gebaut für Schüler österreichischer Schulen (HTL, HAK, HLW, HLT, BAfEP, AHS, Mittelschule) und für jedes Fach mit Mitschriften.
 
 ---
@@ -114,8 +116,8 @@ git clone https://github.com/RustamAkhmedov/genut-test.git
 1. **Python 3.11+:** Ist es nicht vorhanden, lädt das Setup es nach Rückfrage über [uv](https://docs.astral.sh/uv/) in deinen Benutzerordner. Dann legt es eine eigene Python-Umgebung `.venv` an und installiert die Pakete.
 2. **Node.js 20+:** Fehlt es, lädt das Setup nach Rückfrage eine eigene Kopie in den Ordner `.werkzeuge/`. MathJax, Mermaid, sql.js und die PDF-Bausteine (PDFKit) liegen genUt schon bei.
 3. **`config.toml`** anlegen (aus `versionen/genut.toml`).
-4. **KI einrichten:** Von selbst fragt das Setup nur nach Claude. Gemini und Lokal richtest du später in genUt über den Schalter ein oder mit `--nur`. Ollama wird ohne deinen Wunsch weder installiert noch gestartet.
-   - **Claude:** Claude Code installieren (offizieller Installer), unter Windows bei Bedarf auch Git. Danach meldest du dich einmal mit deinem Claude-Konto an.
+4. **KI:** Danach fragt das Setup nicht. Welche KI genUt benutzt, wählst du beim ersten Öffnen in genUt oder später oben in der KI-Auswahl. Willst du eine KI lieber gleich im Terminal einrichten, geht das mit einem Schalter:
+   - **Claude** (`--nur claude`)**:** Claude Code installieren (offizieller Installer), unter Windows bei Bedarf auch Git. Danach meldest du dich einmal mit deinem Claude-Konto an.
    - **Gemini** (`--nur gemini`)**:** Das Setup öffnet https://aistudio.google.com/apikey. Dort holst du dir gratis einen Schlüssel und fügst ihn ein. Er landet in der Datei `.env` und bleibt auf deinem Computer.
    - **Lokal** (`--nur lokal`)**:** Ollama installieren und ein Modell herunterladen. Das Setup schlägt dir drei Modelle vor und sagt dazu, wie gut sie auf deinem Rechner laufen.
 5. **Startbefehl anlegen:** `start.bat` (Windows) bzw. `start.sh` (unter macOS zusätzlich `start.command` zum Doppelklicken). Er ist für die Fehlersuche gedacht.
@@ -312,7 +314,7 @@ Den Lernplaner schaltest du in `config.toml` unter `[funktionen]` mit `lernplan 
 
 ## Arbeitsblatt
 
-Im Projekt, Schritt **Arbeitsblatt**: Aufgaben und Quizfragen auswählen, dann **Drucken**. Es entstehen zwei verschieden gemischte Blätter (Gruppe A und B) und zu jedem ein Lösungsblatt, ganz ohne KI. **Neu mischen** ändert die Reihenfolge, sonst bleibt sie gleich.
+Im Projekt, Schritt **Arbeitsblatt**: Aufgaben und Quizfragen auswählen, dann **Drucken**. Unter **Gruppen** stellst du ein, ob ein Blatt entsteht oder zwei verschieden gemischte (Gruppe A und B). Zu jedem gibt es ein Lösungsblatt, außer du schaltest **Lösungen mitdrucken** aus. Alles ohne KI. **Neu mischen** ändert die Reihenfolge, sonst bleibt sie gleich.
 
 ---
 

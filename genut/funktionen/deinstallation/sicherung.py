@@ -14,6 +14,7 @@ finden (`.venv`, `python3`, `python`), auch wenn die genut-Umgebung kaputt ist.
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import shutil
 import signal
@@ -294,6 +295,18 @@ def _zeile(text: str) -> str:
     return " ".join(str(text).split())
 
 
+def _t(text: str) -> str:
+    """Für die Skripte: der Satz in der Sprache aus GENUT_SPRACHE (en.json wie die App, fehlt sie, bleibt es deutsch)."""
+    if os.environ.get("GENUT_SPRACHE") != "en":
+        return str(text)
+    try:
+        texte = json.loads((Path(__file__).resolve().parents[2] / "daten/texte/en.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return str(text)
+    satz = texte.get(getattr(text, "vorlage", str(text))) or str(text)
+    return str(tx(satz, **getattr(text, "werte", {})))
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="sicherung.py", description="genut-Projekte als Zip sichern")
     ap.add_argument("--quelle", required=True, help="Projektordner")
@@ -310,15 +323,15 @@ def main(argv=None) -> int:
     try:
         pfad = sichern(a.quelle, a.ziel,
                        melden=lambda n, m, name: print(f"fortschritt {n} {m} {_zeile(name)}", flush=True),
-                       hinweis=lambda text: print(f"hinweis {_zeile(text)}", flush=True))
+                       hinweis=lambda text: print(f"hinweis {_zeile(_t(text))}", flush=True))
     except SicherungsFehler as e:
-        print(f"{FEHLER[e.art][0]} {e.text}", file=sys.stderr)
+        print(f"{_t(FEHLER[e.art][0])} {_t(e.text)}", file=sys.stderr)
         return e.exit_code
     except KeyboardInterrupt:
-        print(FEHLER["abgebrochen"][0], file=sys.stderr)
+        print(_t(FEHLER["abgebrochen"][0]), file=sys.stderr)
         return EXIT["abgebrochen"]
     except Exception as e:  # noqa: BLE001  eigenständig: nie mit Traceback enden
-        print(f"{FEHLER['unbekannt'][0]} {e}", file=sys.stderr)
+        print(f"{_t(FEHLER['unbekannt'][0])} {e}", file=sys.stderr)
         return EXIT["unbekannt"]
     print(f"fertig {pfad}", flush=True)
     return 0

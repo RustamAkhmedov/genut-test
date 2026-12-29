@@ -33,6 +33,25 @@ $OutputEncoding = $Utf8
 $AlteKonsole = $null
 try { $AlteKonsole = [Console]::OutputEncoding; [Console]::OutputEncoding = $Utf8 } catch { $AlteKonsole = $null }
 
+# ---------------------------------------------------------------- Sprache (017), gleich in setup.ps1
+# -Sprache de|en, sonst GENUT_SPRACHE (die App gibt ihre mit), sonst die Sprache von Windows
+$AlteSprache = $env:GENUT_SPRACHE
+function SpracheBestimmen([object[]]$schalter) {
+    $s = ""
+    if (@("de", "en") -contains $env:GENUT_SPRACHE) { $s = $env:GENUT_SPRACHE }
+    for ($n = 0; $n -lt $schalter.Count; $n++) {
+        if ([string]$schalter[$n] -match '^--?sprache(?:[=:](.*))?$') {
+            if ($Matches[1]) { $s = $Matches[1] } elseif ($n + 1 -lt $schalter.Count) { $s = [string]$schalter[$n + 1] }
+        }
+    }
+    if (-not $s) { $s = [Globalization.CultureInfo]::CurrentUICulture.Name }
+    if ($s -like "de*") { return "de" }
+    return "en"
+}
+$Sprache = SpracheBestimmen @($args)
+$env:GENUT_SPRACHE = $Sprache
+function L([string]$de, [string]$en) { if ($Sprache -eq "en") { return $en } else { return $de } }   # L "deutsch" "english"
+
 # ---------------------------------------------------------------- Zustand
 $Wurzel = ""; $Ja = $false; $ZipZiel = ""; $KeinZip = $false; $ZipVorhanden = ""; $ProjekteWahl = ""
 $WarteAuf = ""; $BerichtDatei = ""; $OhnePause = $false; $WurzelAngabe = ""
@@ -63,9 +82,10 @@ function Beenden([int]$code) {
     if ($script:Geaendert) { BerichtAusgeben }
     if (-not $script:OhnePause -and (Konsole)) {
         Write-Host ""
-        Write-Host "Taste drücken, um das Fenster zu schließen ..."
+        Write-Host (L "Taste drücken, um das Fenster zu schließen ..." "Press any key to close the window ...")
         try { $null = $Host.UI.RawUI.ReadKey("NoEcho,IncludeKeyDown") } catch { }
     }
+    $env:GENUT_SPRACHE = $AlteSprache
     if ($AlteKonsole) { try { [Console]::OutputEncoding = $AlteKonsole } catch { } }
     # eigene Kopie in %TEMP% (von deinstallieren.bat oder dem Knopf) löschen; PowerShell hat sie ganz gelesen
     try {
@@ -77,6 +97,31 @@ function Beenden([int]$code) {
 }
 
 function Hilfe {
+    if ($Sprache -eq "en") {
+        Write-Output @'
+genUt – uninstall for Windows
+
+  deinstallieren.bat                        asks everything, waits for a key at the end
+  deinstallieren.bat -Hilfe                 this help, changes nothing
+  deinstallieren.bat -Ja                    confirm uninstalling (without asking)
+        -Zip <folder> | -KeinZip            save the projects as a zip first (target folder) or not
+        -ZipVorhanden <file>                the zip already exists (button in genUt), only for the report
+        -Projekte behalten|loeschen         keep the projects (default) or delete them
+        -WarteAuf <pid>                     only continue when this process has ended (30 s at most)
+        -Bericht <file>                     also write the report to this file
+        -OhnePause                          do not wait for a key at the end
+        -Sprache de|en                      language of this script (otherwise as in Windows)
+        -Wurzel <folder>                    genUt folder (needed if this script is not in it)
+
+The spelling of deinstallieren.sh works too: --ja --kein-zip --projekte behalten.
+Only genUt itself is removed: the genUt folder with the program, Python environment, Node packages, settings and
+key file (.env), and the entries genUt in the Start menu and on the desktop if they point to this folder.
+Claude, Ollama, uv/Python and Git stay. Projects stay unless you say otherwise.
+Without a console the script asks nothing: then it needs -Ja and, if there are projects, -Zip, -ZipVorhanden or
+-KeinZip as well as -Projekte.
+'@
+        return
+    }
     Write-Output @'
 genUt – Deinstallation für Windows
 
@@ -89,6 +134,7 @@ genUt – Deinstallation für Windows
         -WarteAuf <pid>                     erst weitermachen, wenn dieser Prozess beendet ist (max. 30 s)
         -Bericht <datei>                    Bericht zusätzlich in diese Datei schreiben
         -OhnePause                          am Ende nicht auf eine Taste warten
+        -Sprache de|en                      Sprache dieses Skripts (sonst wie Windows)
         -Wurzel <ordner>                    genUt-Ordner (nötig, wenn dieses Skript nicht darin liegt)
 
 Auch die Schreibweise von deinstallieren.sh geht: --ja --kein-zip --projekte behalten.
@@ -147,10 +193,10 @@ while ($i -lt $Rest.Count) {
     }
     $schalter = ""
     if ($name.StartsWith("-")) { $schalter = ($name -replace "-", "").ToLowerInvariant() }
-    if (@("wurzel", "zip", "zipvorhanden", "projekte", "warteauf", "bericht") -contains $schalter) {
+    if (@("wurzel", "zip", "zipvorhanden", "projekte", "warteauf", "bericht", "sprache") -contains $schalter) {
         if ($null -eq $wert) {
             if ($i + 1 -ge $Rest.Count -or ([string]$Rest[$i + 1]) -eq "") {
-                Fehler "$name braucht einen Wert (Hilfe: deinstallieren.bat -Hilfe)"; Beenden 1
+                Fehler (L "$name braucht einen Wert (Hilfe: deinstallieren.bat -Hilfe)" "$name needs a value (help: deinstallieren.bat -Hilfe)"); Beenden 1
             }
             $i++
             $wert = [string]$Rest[$i]
@@ -162,6 +208,7 @@ while ($i -lt $Rest.Count) {
             "projekte" { $ProjekteWahl = $wert.ToLowerInvariant() }
             "warteauf" { $WarteAuf = $wert }
             "bericht" { $BerichtDatei = $wert }
+            "sprache" { if (@("de", "en") -notcontains $wert) { Fehler (L "-Sprache kennt de und en (nicht '$wert')" "-Sprache accepts de and en (not '$wert')"); Beenden 1 } }
         }
     } elseif (@("ja", "yes", "y") -contains $schalter) {
         $Ja = $true
@@ -173,19 +220,19 @@ while ($i -lt $Rest.Count) {
         Hilfe
         Beenden 0
     } else {
-        Fehler "Unbekannte Option: $roh (Hilfe: deinstallieren.bat -Hilfe)"
+        Fehler (L "Unbekannte Option: $roh (Hilfe: deinstallieren.bat -Hilfe)" "Unknown option: $roh (help: deinstallieren.bat -Hilfe)")
         Beenden 1
     }
     $i++
 }
 if ($ProjekteWahl -eq "löschen") { $ProjekteWahl = "loeschen" }
-if (@("", "behalten", "loeschen") -notcontains $ProjekteWahl) { Fehler "-Projekte kennt behalten und loeschen (nicht '$ProjekteWahl')"; Beenden 1 }
-if ($WarteAuf -and $WarteAuf -notmatch '^[0-9]+$') { Fehler "-WarteAuf braucht eine Prozessnummer (nicht '$WarteAuf')"; Beenden 1 }
+if (@("", "behalten", "loeschen") -notcontains $ProjekteWahl) { Fehler (L "-Projekte kennt behalten und loeschen (nicht '$ProjekteWahl')" "-Projekte accepts behalten (keep) and loeschen (delete), not '$ProjekteWahl'"); Beenden 1 }
+if ($WarteAuf -and $WarteAuf -notmatch '^[0-9]+$') { Fehler (L "-WarteAuf braucht eine Prozessnummer (nicht '$WarteAuf')" "-WarteAuf needs a process number (not '$WarteAuf')"); Beenden 1 }
 $n = 0
 if ($ZipZiel) { $n++ }
 if ($KeinZip) { $n++ }
 if ($ZipVorhanden) { $n++ }
-if ($n -gt 1) { Fehler "-Zip, -ZipVorhanden und -KeinZip schließen einander aus"; Beenden 1 }
+if ($n -gt 1) { Fehler (L "-Zip, -ZipVorhanden und -KeinZip schließen einander aus" "-Zip, -ZipVorhanden and -KeinZip cannot be combined"); Beenden 1 }
 function ZipEntschieden { return ([bool]$script:ZipZiel -or $script:KeinZip -or [bool]$script:ZipVorhanden) }
 
 # Interaktiv nur mit Konsole (stdin nicht umgeleitet, nicht -NonInteractive)
@@ -195,7 +242,7 @@ $nichtInteraktiv = @([Environment]::GetCommandLineArgs() | Where-Object { "$_" -
 if (-not $umgeleitet -and -not $nichtInteraktiv -and [Environment]::UserInteractive) { $Interaktiv = $true }
 
 function Frage([string]$text, [string]$vorgabe) {   # $true = ja; j/n ist die Antwort bei Enter
-    if ($vorgabe -eq "j") { $a = Read-Host "$text [J/n]" } else { $a = Read-Host "$text [j/N]" }
+    if ($vorgabe -eq "j") { $a = Read-Host "$text $(L "[J/n]" "[Y/n]")" } else { $a = Read-Host "$text $(L "[j/N]" "[y/N]")" }
     if ("$a" -match '^[jJyY]') { return $true }
     if ("$a" -match '^[nN]') { return $false }
     return ($vorgabe -eq "j")
@@ -266,7 +313,7 @@ function ManifestLesen {
     $fmt = ""
     foreach ($z in $zeilen) { if ($z -match "^format`t(.*)$") { $fmt = $Matches[1].Trim() } }
     if ($fmt -and $fmt -ne "1") {
-        $script:ManifestHinweis = "Das Manifest (.werkzeuge\installation.tsv) hat ein unbekanntes Format ($fmt); es wird nicht benutzt."
+        $script:ManifestHinweis = (L "Das Manifest (.werkzeuge\installation.tsv) hat ein unbekanntes Format ($fmt); es wird nicht benutzt." "The manifest (.werkzeuge\installation.tsv) has an unknown format ($fmt); it is not used.")
         return
     }
     $script:ManifestOk = $true
@@ -338,7 +385,7 @@ function FensterSchliessen {   # Offen hielte der Browser sein Profil fest, Wind
         for ($i = 0; $i -lt 8 -and @(FensterProzesse).Count -gt 0; $i++) { Start-Sleep -Seconds 1 }
     }
     if (@(FensterProzesse).Count -eq 0) { return }
-    Info "Schließe das genUt-Fenster ..."
+    Info (L "Schließe das genUt-Fenster ..." "Closing the genUt window ...")
     foreach ($id in @(FensterProzesse)) {   # erst wie ein Klick auf X, nur das Hauptfenster hat eines
         try { $null = (Get-Process -Id $id -ErrorAction Stop).CloseMainWindow() } catch { }
     }
@@ -363,9 +410,9 @@ function ZipName([string]$ziel) {   # wie sicherung.zip_name
 }
 
 function ZipZielPruefen([string]$ziel) {
-    if (-not $ziel -or -not (Test-Path -LiteralPath $ziel -PathType Container)) { $script:ZipFehler = "Den Ordner $ziel gibt es nicht."; return $false }
-    if (Unter $ziel $script:Wurzel) { $script:ZipFehler = "Das Ziel liegt im genUt-Ordner und würde mit gelöscht."; return $false }
-    if ((Test-Path -LiteralPath $script:Proj) -and (Unter $ziel $script:Proj)) { $script:ZipFehler = "Das Ziel liegt im Projektordner."; return $false }
+    if (-not $ziel -or -not (Test-Path -LiteralPath $ziel -PathType Container)) { $script:ZipFehler = (L "Den Ordner $ziel gibt es nicht." "The folder $ziel does not exist."); return $false }
+    if (Unter $ziel $script:Wurzel) { $script:ZipFehler = (L "Das Ziel liegt im genUt-Ordner und würde mit gelöscht." "The target is inside the genUt folder and would be deleted with it."); return $false }
+    if ((Test-Path -LiteralPath $script:Proj) -and (Unter $ziel $script:Proj)) { $script:ZipFehler = (L "Das Ziel liegt im Projektordner." "The target is inside the projects folder."); return $false }
     return $true
 }
 
@@ -393,7 +440,7 @@ function DateienSammeln([IO.DirectoryInfo]$ordner, [string]$rel, $liste) {   # o
     foreach ($e in @($ordner.GetFileSystemInfos())) {
         if ($rel -eq "" -and $e.Name -eq ".geloescht") { continue }
         $r = if ($rel) { "$rel/$($e.Name)" } else { $e.Name }
-        if ($e.Attributes -band [IO.FileAttributes]::ReparsePoint) { Warn "Verknüpfung übersprungen: $r"; continue }
+        if ($e.Attributes -band [IO.FileAttributes]::ReparsePoint) { Warn (L "Verknüpfung übersprungen: $r" "Link skipped: $r"); continue }
         if ($e -is [IO.DirectoryInfo]) {
             $vorher = $liste.Count
             DateienSammeln $e $r $liste
@@ -413,7 +460,7 @@ function ZipDotnet([string]$ziel) {   # Rückfall ohne Python: .NET ZipArchive (
     foreach ($e in $liste) { if ($e[2] -gt 0) { $summe += $e[2] } }
     try {
         $frei = (New-Object IO.DriveInfo([IO.Path]::GetPathRoot((Voll $ziel)))).AvailableFreeSpace
-        if ($frei -le $summe + 50MB) { $script:ZipFehler = "Für das Zip ist nicht genug Platz."; return $false }
+        if ($frei -le $summe + 50MB) { $script:ZipFehler = (L "Für das Zip ist nicht genug Platz." "There is not enough space for the zip."); return $false }
     } catch { }
     $endgueltig = ZipName $ziel
     $teil = $endgueltig + ".teil"
@@ -428,7 +475,7 @@ function ZipDotnet([string]$ziel) {   # Rückfall ohne Python: .NET ZipArchive (
             $oben = ($e[1] -split '/')[0]
             if ($projekte -contains $oben -and -not $gemeldet.ContainsKey($oben)) {
                 $gemeldet[$oben] = $true
-                Info ("Projekt " + ([array]::IndexOf($projekte, $oben) + 1) + " von " + $projekte.Count + ": " + $oben)
+                Info ((L "Projekt " "Project ") + ([array]::IndexOf($projekte, $oben) + 1) + (L " von " " of ") + $projekte.Count + ": " + $oben)
             }
             if ($e[2] -lt 0) { $null = $zip.CreateEntry("genut-Projekte/" + $e[1]); continue }
             $null = [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, $e[0], "genut-Projekte/" + $e[1], [IO.Compression.CompressionLevel]::Optimal)
@@ -440,8 +487,8 @@ function ZipDotnet([string]$ziel) {   # Rückfall ohne Python: .NET ZipArchive (
             $ist = @{}
             foreach ($x in $pruef.Entries) { if (-not $x.FullName.EndsWith("/")) { $ist[$x.FullName] = $x.Length } }
             $soll = @($liste | Where-Object { $_[2] -ge 0 })
-            if ($ist.Count -ne $soll.Count) { throw "$($ist.Count) statt $($soll.Count) Dateien im Zip" }
-            foreach ($e in $soll) { if ($ist["genut-Projekte/" + $e[1]] -ne $e[2]) { throw "Größe weicht ab: $($e[1])" } }
+            if ($ist.Count -ne $soll.Count) { throw (L "$($ist.Count) statt $($soll.Count) Dateien im Zip" "$($ist.Count) instead of $($soll.Count) files in the zip") }
+            foreach ($e in $soll) { if ($ist["genut-Projekte/" + $e[1]] -ne $e[2]) { throw (L "Größe weicht ab: $($e[1])" "The size differs: $($e[1])") } }
         } finally { $pruef.Dispose() }
         Move-Item -LiteralPath $teil -Destination $endgueltig -ErrorAction Stop
         $script:ZipPfad = $endgueltig
@@ -458,12 +505,12 @@ function ZipDotnet([string]$ziel) {   # Rückfall ohne Python: .NET ZipArchive (
 function ZipAnlegen([string]$ziel) {   # setzt ZipPfad bzw. ZipFehler
     $script:ZipFehler = ""; $script:ZipPfad = ""
     if (-not (ZipZielPruefen $ziel)) { return $false }
-    Info "Sichere $($script:Anzahl) Projekte nach $ziel ..."
+    Info (L "Sichere $($script:Anzahl) Projekte nach $ziel ..." "Saving $($script:Anzahl) projects to $ziel ...")
     $sicherung = Join-Path $script:Wurzel "genut\funktionen\deinstallation\sicherung.py"
     if (-not (Test-Path -LiteralPath $sicherung -PathType Leaf) -or -not (PythonFinden)) {
-        Info "Kein Python gefunden, das Zip entsteht mit Windows-Bordmitteln."
+        Info (L "Kein Python gefunden, das Zip entsteht mit Windows-Bordmitteln." "No Python found, the zip is created with built-in Windows tools.")
         $ok = ZipDotnet $ziel
-        if ($ok) { Ok "Zip angelegt und geprüft: $($script:ZipPfad)" }
+        if ($ok) { Ok (L "Zip angelegt und geprüft: $($script:ZipPfad)" "Zip created and checked: $($script:ZipPfad)") }
         return $ok
     }
     $exe = $script:PyExe
@@ -471,14 +518,14 @@ function ZipAnlegen([string]$ziel) {   # setzt ZipPfad bzw. ZipFehler
     $fehlertext = ""
     & $exe @vorab -I -X utf8 $sicherung --quelle $script:Proj --ziel $ziel 2>&1 | ForEach-Object {
         $z = "$_"
-        if ($z -match '^fortschritt (\d+) (\d+) (.*)$') { Info "Projekt $($Matches[1]) von $($Matches[2]): $($Matches[3])" }
+        if ($z -match '^fortschritt (\d+) (\d+) (.*)$') { Info (L "Projekt $($Matches[1]) von $($Matches[2]): $($Matches[3])" "Project $($Matches[1]) of $($Matches[2]): $($Matches[3])") }
         elseif ($z -match '^hinweis (.*)$') { Warn $Matches[1] }
         elseif ($z -match '^fertig (.*)$') { $script:ZipPfad = $Matches[1].Trim() }
         elseif ($z.Trim()) { $fehlertext = "$fehlertext$z " }
     }
-    if ($script:ZipPfad -and (Test-Path -LiteralPath $script:ZipPfad -PathType Leaf)) { Ok "Zip angelegt und geprüft: $($script:ZipPfad)"; return $true }
+    if ($script:ZipPfad -and (Test-Path -LiteralPath $script:ZipPfad -PathType Leaf)) { Ok (L "Zip angelegt und geprüft: $($script:ZipPfad)" "Zip created and checked: $($script:ZipPfad)"); return $true }
     $script:ZipPfad = ""
-    $script:ZipFehler = if ($fehlertext) { $fehlertext.Trim() } else { "Das Zip wurde nicht angelegt." }
+    $script:ZipFehler = if ($fehlertext) { $fehlertext.Trim() } else { (L "Das Zip wurde nicht angelegt." "The zip was not created.") }
     return $false
 }
 
@@ -504,8 +551,8 @@ function Weg([string]$p) {   # löscht Datei oder Ordner (lange Pfade, schreibge
         }
     } catch { $meldung = "$_" }
     if (Existiert $p) {
-        if (-not $meldung) { $meldung = "in Benutzung oder keine Rechte" }
-        Notiz-Uebrig $p "ließ sich nicht löschen: $meldung"
+        if (-not $meldung) { $meldung = (L "in Benutzung oder keine Rechte" "in use or no permission") }
+        Notiz-Uebrig $p (L "ließ sich nicht löschen: $meldung" "could not be deleted: $meldung")
         return $false
     }
     return $true
@@ -541,7 +588,7 @@ function ProjekteLoeschen {   # research R9: nur Projekte und genut-Dateien, der
         Remove-Item -LiteralPath $script:Proj -Force -ErrorAction SilentlyContinue
     }
     if ($fehler) { $script:ProjErgebnis = "teilweise" }
-    else { Notiz-Entfernt "$($script:Anzahl) Projekte in $($script:Proj)"; $script:ProjErgebnis = "geloescht" }
+    else { Notiz-Entfernt (L "$($script:Anzahl) Projekte in $($script:Proj)" "$($script:Anzahl) projects in $($script:Proj)"); $script:ProjErgebnis = "geloescht" }
 }
 
 function LnkZiel([string]$lnk) {   # Ziel einer Verknüpfung oder ""
@@ -578,12 +625,12 @@ function AussenEntfernen {   # Verknüpfungen und Manifest-Einträge außerhalb 
                 if ($art -eq "startmenue") { $passt = (Unter $zv $script:Wurzel) } else { $passt = ($eigene -contains $zv) }
             }
             if ($passt) {
-                if (Weg $p) { Notiz-Entfernt "$p (Verknüpfung)" }
+                if (Weg $p) { Notiz-Entfernt (L "$p (Verknüpfung)" "$p (shortcut)") }
             } elseif ($art -ne "bekannt") {
-                Notiz-Uebrig $p "zeigt nicht auf diesen genUt-Ordner"
+                Notiz-Uebrig $p (L "zeigt nicht auf diesen genUt-Ordner" "does not point to this genUt folder")
             }
         } else {
-            Notiz-Uebrig $p "liegt außerhalb des genUt-Ordners, nicht sicher genUt-eigen"
+            Notiz-Uebrig $p (L "liegt außerhalb des genUt-Ordners, nicht sicher genUt-eigen" "is outside the genUt folder, not certain to belong to genUt")
         }
     }
 }
@@ -594,23 +641,23 @@ function LiesmichSchreiben {   # Kennzeile für einen späteren Lauf (Rest), Tex
         if ($script:BehaltenInnen) {
             $rel = $script:Proj.Substring($script:Wurzel.Length).TrimStart([char]92)
             if ($rel -eq "projekte") {
-                $wieder = @("So nutzt du sie wieder: Installiere genUt in genau diesen Ordner, dann sind sie gleich wieder da.",
-                            "In einem anderen Ordner: Kopiere den Inhalt von '$rel' in den Ordner 'projekte' dort.")
+                $wieder = @((L "So nutzt du sie wieder: Installiere genUt in genau diesen Ordner, dann sind sie gleich wieder da." "To use them again: install genUt into exactly this folder and they are right back."),
+                            (L "In einem anderen Ordner: Kopiere den Inhalt von '$rel' in den Ordner 'projekte' dort." "In another folder: copy the contents of '$rel' into the folder 'projekte' there."))
             } else {
-                $wieder = @("So nutzt du sie wieder: Installiere genUt neu und kopiere den Inhalt von '$rel'",
-                            "in den Ordner 'projekte' der neuen Installation.")
+                $wieder = @((L "So nutzt du sie wieder: Installiere genUt neu und kopiere den Inhalt von '$rel'" "To use them again: install genUt again and copy the contents of '$rel'"),
+                            (L "in den Ordner 'projekte' der neuen Installation." "into the folder 'projekte' of the new installation."))
             }
             TextSchreiben $datei (@(
                 "genut-deinstalliert",
-                ("genUt wurde am " + (Get-Date).ToString("dd.MM.yyyy") + " aus diesem Ordner entfernt."),
+                (L "genUt wurde am $((Get-Date).ToString("dd.MM.yyyy")) aus diesem Ordner entfernt." "genUt was removed from this folder on $((Get-Date).ToString("dd MMM yyyy", [Globalization.CultureInfo]::InvariantCulture))."),
                 "",
-                "Im Ordner '$rel' liegen deine Projekte, unverändert.",
-                "") + $wieder + @("So löschst du sie: Lösche diesen ganzen Ordner."))
+                (L "Im Ordner '$rel' liegen deine Projekte, unverändert." "Your projects are in the folder '$rel', unchanged."),
+                "") + $wieder + @((L "So löschst du sie: Lösche diesen ganzen Ordner." "To delete them: delete this whole folder.")))
         } else {
             TextSchreiben $datei @(
                 "genut-deinstalliert",
-                "genUt wird gerade aus diesem Ordner entfernt. Ist diese Datei noch da, wurde die Deinstallation",
-                "unterbrochen: Du kannst diesen Ordner löschen.")
+                (L "genUt wird gerade aus diesem Ordner entfernt. Ist diese Datei noch da, wurde die Deinstallation" "genUt is being removed from this folder. If this file is still here, uninstalling was"),
+                (L "unterbrochen: Du kannst diesen Ordner löschen." "interrupted: you can delete this folder."))
         }
     } catch { }
 }
@@ -624,25 +671,25 @@ function LiesmichSchreiben {   # Kennzeile für einen späteren Lauf (Rest), Tex
 function Herkunft([string]$programm) {
     if ($script:ManifestOk -and $script:Fremd.ContainsKey($programm)) {
         $a = $script:Fremd[$programm]
-        if ($a) { return "vom genUt-Setup installiert ($a)" }
-        return "vom genUt-Setup installiert"
+        if ($a) { return (L "vom genUt-Setup installiert ($a)" "installed by the genUt setup ($a)") }
+        return (L "vom genUt-Setup installiert" "installed by the genUt setup")
     }
-    return "falls vorhanden"
+    return (L "falls vorhanden" "if present")
 }
 
 function Anleitung {
     $z = New-Object System.Collections.Generic.List[string]
     $z.Add("Claude Code – " + (Herkunft "claude"))
-    $z.Add("  genUt hat es nicht entfernt. Andere Programme können es ebenfalls nutzen.")
-    $z.Add("  Entfernen laut offizieller Anleitung (https://code.claude.com/docs/en/setup), in PowerShell:")
+    $z.Add((L "  genUt hat es nicht entfernt. Andere Programme können es ebenfalls nutzen." "  genUt did not remove it. Other programs may use it too."))
+    $z.Add((L "  Entfernen laut offizieller Anleitung (https://code.claude.com/docs/en/setup), in PowerShell:" "  Remove it as described in the official instructions (https://code.claude.com/docs/en/setup), in PowerShell:"))
     $z.Add('    Remove-Item -Path "$env:USERPROFILE\.local\bin\claude.exe" -Force')
     $z.Add('    Remove-Item -Path "$env:USERPROFILE\.local\share\claude" -Recurse -Force')
-    $z.Add("  Anmeldung und Einstellungen liegen in %USERPROFILE%\.claude und %USERPROFILE%\.claude.json. Löschst du")
-    $z.Add("  sie, sind auch die Einstellungen anderer Claude-Programme weg. Andere Installationswege (npm, winget): siehe Anleitung.")
+    $z.Add((L "  Anmeldung und Einstellungen liegen in %USERPROFILE%\.claude und %USERPROFILE%\.claude.json. Löschst du" "  Your sign-in and settings are in %USERPROFILE%\.claude and %USERPROFILE%\.claude.json. If you delete them,"))
+    $z.Add((L "  sie, sind auch die Einstellungen anderer Claude-Programme weg. Andere Installationswege (npm, winget): siehe Anleitung." "  the settings of other Claude programs are gone too. Other ways of installing (npm, winget): see the instructions."))
     $z.Add("")
-    $z.Add("uv und das darüber geladene Python – " + (Herkunft "uv"))
-    $z.Add("  genUt hat es nicht entfernt. Andere Programme können es ebenfalls nutzen.")
-    $z.Add("  Entfernen laut offizieller Anleitung (https://docs.astral.sh/uv/getting-started/installation/), in PowerShell:")
+    $z.Add((L "uv und das darüber geladene Python – " "uv and the Python downloaded through it – ") + (Herkunft "uv"))
+    $z.Add((L "  genUt hat es nicht entfernt. Andere Programme können es ebenfalls nutzen." "  genUt did not remove it. Other programs may use it too."))
+    $z.Add((L "  Entfernen laut offizieller Anleitung (https://docs.astral.sh/uv/getting-started/installation/), in PowerShell:" "  Remove it as described in the official instructions (https://docs.astral.sh/uv/getting-started/installation/), in PowerShell:"))
     $z.Add('    uv cache clean')
     $z.Add('    rm -r "$(uv python dir)"')
     $z.Add('    rm -r "$(uv tool dir)"')
@@ -650,55 +697,55 @@ function Anleitung {
     $z.Add('    rm $HOME\.local\bin\uvx.exe')
     $z.Add('    rm $HOME\.local\bin\uvw.exe')
     $z.Add("")
-    $z.Add("Ollama und die geladenen Modelle – " + (Herkunft "ollama"))
-    $z.Add("  genUt hat es nicht entfernt. Andere Programme können es ebenfalls nutzen. Modelle belegen oft mehrere GB.")
-    $z.Add("  Entfernen: Einstellungen > Apps > Installierte Apps > Ollama > Deinstallieren.")
-    $z.Add("  Modelle löschen: den Ordner %HOMEPATH%\.ollama. Anleitung: https://docs.ollama.com/windows")
+    $z.Add((L "Ollama und die geladenen Modelle – " "Ollama and the downloaded models – ") + (Herkunft "ollama"))
+    $z.Add((L "  genUt hat es nicht entfernt. Andere Programme können es ebenfalls nutzen. Modelle belegen oft mehrere GB." "  genUt did not remove it. Other programs may use it too. Models often take up several GB."))
+    $z.Add((L "  Entfernen: Einstellungen > Apps > Installierte Apps > Ollama > Deinstallieren." "  Remove it: Settings > Apps > Installed apps > Ollama > Uninstall."))
+    $z.Add((L "  Modelle löschen: den Ordner %HOMEPATH%\.ollama. Anleitung: https://docs.ollama.com/windows" "  Delete the models: the folder %HOMEPATH%\.ollama. Instructions: https://docs.ollama.com/windows"))
     $z.Add("")
     $z.Add("Git – " + (Herkunft "git"))
-    $z.Add("  genUt hat es nicht entfernt. Andere Programme können es ebenfalls nutzen.")
-    $z.Add("  Entfernen: Einstellungen > Apps > Installierte Apps > Git > Deinstallieren, oder in PowerShell:")
+    $z.Add((L "  genUt hat es nicht entfernt. Andere Programme können es ebenfalls nutzen." "  genUt did not remove it. Other programs may use it too."))
+    $z.Add((L "  Entfernen: Einstellungen > Apps > Installierte Apps > Git > Deinstallieren, oder in PowerShell:" "  Remove it: Settings > Apps > Installed apps > Git > Uninstall, or in PowerShell:"))
     $z.Add("    winget uninstall --id Git.Git -e")
     return ,$z
 }
 
 function BerichtText {
     $z = New-Object System.Collections.Generic.List[string]
-    $z.Add("== Entfernt ==")
-    if ($script:Entfernt.Count) { foreach ($e in $script:Entfernt) { $z.Add($e) } } else { $z.Add("- nichts") }
+    $z.Add((L "== Entfernt ==" "== Removed =="))
+    if ($script:Entfernt.Count) { foreach ($e in $script:Entfernt) { $z.Add($e) } } else { $z.Add((L "- nichts" "- nothing")) }
     $z.Add("")
-    $z.Add("== Nicht entfernt ==")
-    if ($script:Uebrig.Count) { foreach ($e in $script:Uebrig) { $z.Add($e) } } else { $z.Add("- nichts, was zu genUt gehört") }
+    $z.Add((L "== Nicht entfernt ==" "== Not removed =="))
+    if ($script:Uebrig.Count) { foreach ($e in $script:Uebrig) { $z.Add($e) } } else { $z.Add((L "- nichts, was zu genUt gehört" "- nothing that belongs to genUt")) }
     if ($script:ManifestHinweis) { $z.Add("- " + $script:ManifestHinweis) }
     $z.Add("")
-    $z.Add("== Deine Projekte ==")
-    $z.Add("Projektordner: " + $script:Proj)
+    $z.Add((L "== Deine Projekte ==" "== Your projects =="))
+    $z.Add((L "Projektordner: " "Projects folder: ") + $script:Proj)
     switch ($script:ProjErgebnis) {
-        "behalten" { $z.Add("Behalten: Die Projekte liegen unverändert dort.") }
-        "geloescht" { $z.Add("Gelöscht.") }
-        "teilweise" { $z.Add("Teilweise gelöscht (siehe 'Nicht entfernt').") }
-        default { $z.Add("Keine Projekte.") }
+        "behalten" { $z.Add((L "Behalten: Die Projekte liegen unverändert dort." "Kept: the projects are still there, unchanged.")) }
+        "geloescht" { $z.Add((L "Gelöscht." "Deleted.")) }
+        "teilweise" { $z.Add((L "Teilweise gelöscht (siehe 'Nicht entfernt')." "Partly deleted (see 'Not removed').")) }
+        default { $z.Add((L "Keine Projekte." "No projects.")) }
     }
-    if ($script:ZipPfad) { $z.Add("Zip: " + $script:ZipPfad) } else { $z.Add("Kein Zip angelegt.") }
+    if ($script:ZipPfad) { $z.Add("Zip: " + $script:ZipPfad) } else { $z.Add((L "Kein Zip angelegt." "No zip created.")) }
     if ($script:ProjErgebnis -eq "behalten" -or $script:ZipPfad) {
         if ($script:BehaltenInnen -and $script:Proj.Substring($script:Wurzel.Length).TrimStart([char]92) -eq "projekte") {
-            $z.Add("Installierst du genUt wieder in denselben Ordner, sind deine Projekte gleich wieder da.")
+            $z.Add((L "Installierst du genUt wieder in denselben Ordner, sind deine Projekte gleich wieder da." "If you install genUt into the same folder again, your projects are right back."))
         }
-        $z.Add("So nutzt du sie woanders: Installiere genUt neu und kopiere die Projekte (aus dem Zip den Inhalt von")
-        $z.Add("'genut-Projekte') in den Ordner 'projekte' der neuen Installation.")
+        $z.Add((L "So nutzt du sie woanders: Installiere genUt neu und kopiere die Projekte (aus dem Zip den Inhalt von" "To use them somewhere else: install genUt again and copy the projects (from the zip, the contents of"))
+        $z.Add((L "'genut-Projekte') in den Ordner 'projekte' der neuen Installation." "'genut-Projekte') into the folder 'projekte' of the new installation."))
     }
     $z.Add("")
-    $z.Add("== Programme, die genUt genutzt hat ==")
+    $z.Add((L "== Programme, die genUt genutzt hat ==" "== Programs that genUt used =="))
     foreach ($e in (Anleitung)) { $z.Add($e) }
     $z.Add("")
-    $z.Add("== Schlüssel und Browserdaten ==")
-    $z.Add("Widerrufe deine API-Schlüssel beim Anbieter, wenn du sie nicht mehr brauchst.")
+    $z.Add((L "== Schlüssel und Browserdaten ==" "== Keys and browser data =="))
+    $z.Add((L "Widerrufe deine API-Schlüssel beim Anbieter, wenn du sie nicht mehr brauchst." "Revoke your API keys with the provider when you no longer need them."))
     $z.Add("  Gemini: https://aistudio.google.com/apikey")
-    $z.Add("  Weitere KIs (API-Profile): auf der Seite des jeweiligen Anbieters.")
-    if (Existiert (Join-Path $script:Wurzel ".env")) { $z.Add("Die Schlüsseldatei .env liegt noch im genUt-Ordner.") }
-    else { $z.Add("Die Schlüsseldatei .env ist gelöscht.") }
-    $z.Add("Dein Übungsfortschritt liegt bei den Projekten. Lernseiten, die du als Datei geöffnet hast, merken ihn sich nur")
-    $z.Add("im Browser, bis du dort die Websitedaten löschst.")
+    $z.Add((L "  Weitere KIs (API-Profile): auf der Seite des jeweiligen Anbieters." "  Other AIs (API profiles): on the website of the provider."))
+    if (Existiert (Join-Path $script:Wurzel ".env")) { $z.Add((L "Die Schlüsseldatei .env liegt noch im genUt-Ordner." "The key file .env is still in the genUt folder.")) }
+    else { $z.Add((L "Die Schlüsseldatei .env ist gelöscht." "The key file .env has been deleted.")) }
+    $z.Add((L "Dein Übungsfortschritt liegt bei den Projekten. Lernseiten, die du als Datei geöffnet hast, merken ihn sich nur" "Your practice progress is stored with the projects. Study pages that you opened as a file only remember it"))
+    $z.Add((L "im Browser, bis du dort die Websitedaten löschst." "in the browser until you delete the site data there."))
     return ,$z
 }
 
@@ -711,30 +758,30 @@ function BerichtAusgeben {
     if ($script:BerichtDatei) {
         # Ist der Schreibtisch gesperrt (überwachter Ordnerzugriff), landet der Bericht im Benutzerordner
         foreach ($ziel in @($script:BerichtDatei, (Join-Path $env:USERPROFILE (Split-Path -Leaf $script:BerichtDatei)))) {
-            try { TextSchreiben $ziel ([string[]]$text); Info "Bericht gespeichert: $ziel"; return }
-            catch { Warn "Bericht ließ sich nicht speichern: $ziel" }
+            try { TextSchreiben $ziel ([string[]]$text); Info (L "Bericht gespeichert: $ziel" "Report saved: $ziel"); return }
+            catch { Warn (L "Bericht ließ sich nicht speichern: $ziel" "The report could not be saved: $ziel") }
         }
     }
 }
 
 # ---------------------------------------------------------------- Ablauf
 function Uebersicht {
-    Titel "Übersicht"
-    Info "genUt-Ordner: $($script:Wurzel)"
-    Info "Das wird entfernt: der genUt-Ordner mit Programm, Python-Umgebung (.venv), Node-Paketen, Einstellungen,"
-    Info "  Schlüsseldatei (.env) und Startbefehlen, dazu die Einträge genUt im Startmenü und auf dem Desktop."
-    Info "Das bleibt: Claude, Ollama, uv/Python und Git. Der Bericht am Ende sagt, wie du sie selbst entfernst."
-    if ($script:Anzahl -gt 0) { Info "Projekte: $($script:Anzahl) in $($script:Proj) (bleiben, wenn du nichts anderes sagst)" }
-    else { Info "Projekte: keine" }
+    Titel (L "Übersicht" "Overview")
+    Info (L "genUt-Ordner: $($script:Wurzel)" "genUt folder: $($script:Wurzel)")
+    Info (L "Das wird entfernt: der genUt-Ordner mit Programm, Python-Umgebung (.venv), Node-Paketen, Einstellungen," "This will be removed: the genUt folder with the program, the Python environment (.venv), Node packages, settings,")
+    Info (L "  Schlüsseldatei (.env) und Startbefehlen, dazu die Einträge genUt im Startmenü und auf dem Desktop." "  the key file (.env) and start commands, and the entries genUt in the Start menu and on the desktop.")
+    Info (L "Das bleibt: Claude, Ollama, uv/Python und Git. Der Bericht am Ende sagt, wie du sie selbst entfernst." "This stays: Claude, Ollama, uv/Python and Git. The report at the end tells you how to remove them yourself.")
+    if ($script:Anzahl -gt 0) { Info (L "Projekte: $($script:Anzahl) in $($script:Proj) (bleiben, wenn du nichts anderes sagst)" "Projects: $($script:Anzahl) in $($script:Proj) (they stay unless you say otherwise)") }
+    else { Info (L "Projekte: keine" "Projects: none") }
     if ($script:ManifestHinweis) { Warn $script:ManifestHinweis }
 }
 
 function Fragen {   # Rückfragen 2–4; $false = abgebrochen
     if ($script:Anzahl -gt 0 -and -not (ZipEntschieden)) {
-        if (Frage "Projekte vorher als Zip sichern?" "j") {
+        if (Frage (L "Projekte vorher als Zip sichern?" "Save your projects as a zip first?") "j") {
             $vorschlag = Schreibtisch
             while ($true) {
-                $a = Read-Host "Wohin? [$vorschlag]"
+                $a = Read-Host (L "Wohin? [$vorschlag]" "Where to? [$vorschlag]")
                 if (-not $a) { $a = $vorschlag }
                 if (ZipZielPruefen $a) { $script:ZipZiel = $a; break }
                 Warn $script:ZipFehler
@@ -743,64 +790,64 @@ function Fragen {   # Rückfragen 2–4; $false = abgebrochen
     }
     if ($script:Anzahl -gt 0 -and -not $script:ProjekteWahl) {
         $script:ProjekteWahl = "behalten"
-        if (Frage "Projekte löschen?" "n") {
-            $a = Read-Host "Wirklich alle $($script:Anzahl) Projekte löschen? Tippe: löschen (oder loeschen)"
-            if ("$a".Trim() -eq "löschen" -or "$a".Trim() -eq "loeschen") { $script:ProjekteWahl = "loeschen" }
-            else { Info "Die Projekte bleiben." }
+        if (Frage (L "Projekte löschen?" "Delete the projects?") "n") {
+            $a = Read-Host (L "Wirklich alle $($script:Anzahl) Projekte löschen? Tippe: löschen (oder loeschen)" "Really delete all $($script:Anzahl) projects? Type: delete")
+            if (@((L "löschen" "delete"), (L "loeschen" "delete")) -contains "$a".Trim()) { $script:ProjekteWahl = "loeschen" }
+            else { Info (L "Die Projekte bleiben." "The projects stay.") }
         }
     }
     if (-not $script:Ja) {
-        if (-not (Frage "genUt jetzt deinstallieren?" "n")) { Info "Abgebrochen, nichts wurde geändert."; return $false }
+        if (-not (Frage (L "genUt jetzt deinstallieren?" "Uninstall genUt now?") "n")) { Info (L "Abgebrochen, nichts wurde geändert." "Cancelled, nothing was changed."); return $false }
     }
     return $true
 }
 
 function GenutStoppen {   # 0 = weiter, sonst Exit-Code
     if ($script:WarteAuf) {
-        Info "Warte, bis genUt sich beendet hat ..."
+        Info (L "Warte, bis genUt sich beendet hat ..." "Waiting for genUt to close ...")
         if (-not (Warten $script:WarteAuf 30000)) {
             $id = LaufenderServer
             if ($id -eq $script:WarteAuf) {
-                if (-not (ProzessBeenden $id)) { Fehler "genUt (PID $id) ließ sich nicht beenden. Es wurde nichts gelöscht."; return 1 }
-            } else { Fehler "Prozess $($script:WarteAuf) läuft noch. Es wurde nichts gelöscht."; return 2 }
+                if (-not (ProzessBeenden $id)) { Fehler (L "genUt (PID $id) ließ sich nicht beenden. Es wurde nichts gelöscht." "genUt (PID $id) could not be closed. Nothing was deleted."); return 1 }
+            } else { Fehler (L "Prozess $($script:WarteAuf) läuft noch. Es wurde nichts gelöscht." "Process $($script:WarteAuf) is still running. Nothing was deleted."); return 2 }
         }
     }
     $id = LaufenderServer
     if (-not $id) { return 0 }
     if ($script:Interaktiv) {
-        if (-not (Frage "genUt läuft gerade (PID $id). Jetzt beenden?" "j")) { Info "Abgebrochen, nichts wurde geändert."; return 3 }
+        if (-not (Frage (L "genUt läuft gerade (PID $id). Jetzt beenden?" "genUt is running (PID $id). Close it now?") "j")) { Info (L "Abgebrochen, nichts wurde geändert." "Cancelled, nothing was changed."); return 3 }
     } elseif (-not $script:WarteAuf) {
-        Fehler "genUt läuft gerade (PID $id). Beende genUt zuerst. Es wurde nichts geändert."
+        Fehler (L "genUt läuft gerade (PID $id). Beende genUt zuerst. Es wurde nichts geändert." "genUt is running (PID $id). Close genUt first. Nothing was changed.")
         return 2
     }
-    Info "Beende genUt (PID $id) ..."
-    if (-not (ProzessBeenden $id)) { Fehler "genUt (PID $id) ließ sich nicht beenden. Es wurde nichts gelöscht."; return 1 }
-    Ok "genUt ist beendet."
+    Info (L "Beende genUt (PID $id) ..." "Closing genUt (PID $id) ...")
+    if (-not (ProzessBeenden $id)) { Fehler (L "genUt (PID $id) ließ sich nicht beenden. Es wurde nichts gelöscht." "genUt (PID $id) could not be closed. Nothing was deleted."); return 1 }
+    Ok (L "genUt ist beendet." "genUt has been closed.")
     return 0
 }
 
 function Sichern {   # 0 = weiter, sonst Exit-Code (bis hier ist nichts gelöscht)
     if (-not $script:ZipZiel) { return 0 }
-    if ($script:Anzahl -eq 0) { Info "Keine Projekte, kein Zip nötig."; return 0 }
+    if ($script:Anzahl -eq 0) { Info (L "Keine Projekte, kein Zip nötig." "No projects, no zip needed."); return 0 }
     $ziel = $script:ZipZiel
     while ($true) {
         if (ZipAnlegen $ziel) { return 0 }
-        if (-not $script:Interaktiv) { Fehler "Zip fehlgeschlagen: $($script:ZipFehler) Es wurde nichts gelöscht."; return 1 }
-        $a = Read-Host "Zip fehlgeschlagen: $($script:ZipFehler) Anderes Ziel (z), ohne Zip weiter (w) oder abbrechen (A)?"
-        if ($a -eq "z") { $ziel = Read-Host "Wohin?" }
+        if (-not $script:Interaktiv) { Fehler (L "Zip fehlgeschlagen: $($script:ZipFehler) Es wurde nichts gelöscht." "The zip failed: $($script:ZipFehler) Nothing was deleted."); return 1 }
+        $a = Read-Host (L "Zip fehlgeschlagen: $($script:ZipFehler) Anderes Ziel (z), ohne Zip weiter (w) oder abbrechen (A)?" "The zip failed: $($script:ZipFehler) Another target (t), continue without a zip (w) or cancel (C)?")
+        if ($a -eq "z" -or $a -eq "t") { $ziel = Read-Host (L "Wohin?" "Where to?") }
         elseif ($a -eq "w") { $script:ZipZiel = ""; return 0 }
-        else { Info "Abgebrochen, nichts wurde gelöscht."; return 3 }
+        else { Info (L "Abgebrochen, nichts wurde gelöscht." "Cancelled, nothing was deleted."); return 3 }
     }
 }
 
 function Entfernen {   # Projekte (falls gewählt) -> außen -> Wurzel -> Merkmale -> eigene Skripte
     $script:Geaendert = $true
-    Titel "Entfernen"
+    Titel (L "Entfernen" "Removing")
     # Windows löscht keinen Ordner, der das aktuelle Verzeichnis eines Prozesses ist
     try { Set-Location -LiteralPath $env:USERPROFILE; [Environment]::CurrentDirectory = $env:USERPROFILE } catch { }
     if ($script:ProjInnen -and $script:ProjekteWahl -eq "behalten" -and (Test-Path -LiteralPath $script:Proj -PathType Container)) { $script:BehaltenInnen = $true }
     if ($script:ProjekteWahl -eq "loeschen" -and -not $script:ProjInnen) {
-        Info "Lösche die Projekte in $($script:Proj) ..."
+        Info (L "Lösche die Projekte in $($script:Proj) ..." "Deleting the projects in $($script:Proj) ...")
         ProjekteLoeschen
     } elseif ($script:ProjekteWahl -eq "loeschen" -and $script:Anzahl -gt 0) {
         $script:ProjErgebnis = "geloescht"
@@ -808,7 +855,7 @@ function Entfernen {   # Projekte (falls gewählt) -> außen -> Wurzel -> Merkma
         $script:ProjErgebnis = "behalten"
     }
     AussenEntfernen
-    Info "Lösche den genUt-Ordner $($script:Wurzel) ..."
+    Info (L "Lösche den genUt-Ordner $($script:Wurzel) ..." "Deleting the genUt folder $($script:Wurzel) ...")
     Leeren $script:Wurzel
     LiesmichSchreiben
     foreach ($n in @("genut", "pyproject.toml", "setup.sh", "setup.ps1", "deinstallieren.sh", "deinstallieren.bat")) {
@@ -818,59 +865,59 @@ function Entfernen {   # Projekte (falls gewählt) -> außen -> Wurzel -> Merkma
     if ($script:BehaltenInnen) {
         $null = Weg $eigene
         $rel = $script:Proj.Substring($script:Wurzel.Length).TrimStart([char]92)
-        Notiz-Entfernt "alles im genUt-Ordner $($script:Wurzel) außer '$rel' und LIESMICH.txt"
+        Notiz-Entfernt (L "alles im genUt-Ordner $($script:Wurzel) außer '$rel' und LIESMICH.txt" "everything in the genUt folder $($script:Wurzel) except '$rel' and LIESMICH.txt")
     } else {
         $null = Weg (Join-Path $script:Wurzel "LIESMICH.txt")
         $null = Weg $eigene
         try { [IO.Directory]::Delete($script:Wurzel, $false) } catch { }
-        if (Existiert $script:Wurzel) { Notiz-Uebrig $script:Wurzel "Ordner ist nicht leer oder in Benutzung" }
-        else { Notiz-Entfernt "$($script:Wurzel) (genUt-Ordner mit Programm, Python-Umgebung, Node-Paketen, Einstellungen, Schlüsseldatei und Startbefehlen)" }
+        if (Existiert $script:Wurzel) { Notiz-Uebrig $script:Wurzel (L "Ordner ist nicht leer oder in Benutzung" "the folder is not empty or in use") }
+        else { Notiz-Entfernt (L "$($script:Wurzel) (genUt-Ordner mit Programm, Python-Umgebung, Node-Paketen, Einstellungen, Schlüsseldatei und Startbefehlen)" "$($script:Wurzel) (genUt folder with the program, Python environment, Node packages, settings, key file and start commands)") }
     }
 }
 
 # ---------------------------------------------------------------- Start
-Write-Host "genUt – Deinstallation" -ForegroundColor White
+Write-Host (L "genUt – Deinstallation" "genUt – Uninstall") -ForegroundColor White
 try {
     if ($WurzelAngabe) { $Wurzel = Voll $WurzelAngabe } else { $Wurzel = Voll $PSScriptRoot }
-} catch { Fehler "Ungültiger Ordner: $WurzelAngabe"; Beenden 2 }
+} catch { Fehler (L "Ungültiger Ordner: $WurzelAngabe" "Invalid folder: $WurzelAngabe"); Beenden 2 }
 
 # ---- Prüfungen, vor jeder Änderung (data-model „Zustände der Prüfung“)
 $profilVoll = ""
 if ($env:USERPROFILE) { $profilVoll = Voll $env:USERPROFILE }
 if ($Wurzel -eq [IO.Path]::GetPathRoot($Wurzel) -or ($profilVoll -and (Unter $profilVoll $Wurzel))) {
-    Fehler "$Wurzel ist keine genUt-Installation. Es wurde nichts geändert."; Beenden 2
+    Fehler (L "$Wurzel ist keine genUt-Installation. Es wurde nichts geändert." "$Wurzel is not a genUt installation. Nothing was changed."); Beenden 2
 }
 if (-not (IstGenut)) {
-    if (IstRest) { Ok "genUt ist hier schon entfernt (siehe LIESMICH.txt). Es wurde nichts geändert."; Beenden 0 }
-    Fehler "$Wurzel ist keine genUt-Installation (es fehlen pyproject.toml, genut\ oder setup.ps1)."
-    Fehler "Das Skript muss im genUt-Ordner liegen (oder -Wurzel nennen). Es wurde nichts geändert."
+    if (IstRest) { Ok (L "genUt ist hier schon entfernt (siehe LIESMICH.txt). Es wurde nichts geändert." "genUt has already been removed here (see LIESMICH.txt). Nothing was changed."); Beenden 0 }
+    Fehler (L "$Wurzel ist keine genUt-Installation (es fehlen pyproject.toml, genut\ oder setup.ps1)." "$Wurzel is not a genUt installation (pyproject.toml, genut\ or setup.ps1 is missing).")
+    Fehler (L "Das Skript muss im genUt-Ordner liegen (oder -Wurzel nennen). Es wurde nichts geändert." "The script has to be in the genUt folder (or pass -Wurzel). Nothing was changed.")
     Beenden 2
 }
 if (IstGit) {
-    Fehler "$Wurzel ist ein Git-Arbeitsordner. Die Deinstallation löscht hier nichts."
-    Fehler "Lösche den Ordner selbst, wenn du ihn nicht mehr brauchst."
+    Fehler (L "$Wurzel ist ein Git-Arbeitsordner. Die Deinstallation löscht hier nichts." "$Wurzel is a Git working folder. The uninstaller deletes nothing here.")
+    Fehler (L "Lösche den Ordner selbst, wenn du ihn nicht mehr brauchst." "Delete the folder yourself when you no longer need it.")
     Beenden 2
 }
 if (IstSchule) {
-    Info "Die Schul-Version läuft als Docker-Image auf einem Server, den ein Admin betreibt."
-    Info "Dieses Skript entfernt sie nicht. Anleitung: docs/schule/"
+    Info (L "Die Schul-Version läuft als Docker-Image auf einem Server, den ein Admin betreibt." "The school version runs as a Docker image on a server operated by an administrator.")
+    Info (L "Dieses Skript entfernt sie nicht. Anleitung: docs/schule/" "This script does not remove it. Instructions: docs/schule/")
     Beenden 0
 }
 if (-not (Projektordner)) {
-    Fehler "Der Projektordner $Proj ist ungültig (Benutzerordner, Laufwerk oder enthält genUt). Es wurde nichts geändert."
+    Fehler (L "Der Projektordner $Proj ist ungültig (Benutzerordner, Laufwerk oder enthält genUt). Es wurde nichts geändert." "The projects folder $Proj is not valid (home folder, drive or contains genUt). Nothing was changed.")
     Beenden 2
 }
 ManifestLesen
 
 if (-not $Interaktiv) {
-    if (-not $Ja) { Fehler "Ohne Konsole braucht das Skript -Ja (Hilfe: -Hilfe). Es wurde nichts geändert."; Beenden 2 }
+    if (-not $Ja) { Fehler (L "Ohne Konsole braucht das Skript -Ja (Hilfe: -Hilfe). Es wurde nichts geändert." "Without a console the script needs -Ja (help: -Hilfe). Nothing was changed."); Beenden 2 }
     if ($Anzahl -gt 0 -and (-not (ZipEntschieden) -or -not $ProjekteWahl)) {
-        Fehler "Es gibt $Anzahl Projekte: Ohne Konsole braucht das Skript -Zip <ordner>, -ZipVorhanden <datei>"
-        Fehler "oder -KeinZip und -Projekte behalten|loeschen. Es wurde nichts geändert."
+        Fehler (L "Es gibt $Anzahl Projekte: Ohne Konsole braucht das Skript -Zip <ordner>, -ZipVorhanden <datei>" "There are $Anzahl projects: without a console the script needs -Zip <folder>, -ZipVorhanden <file>")
+        Fehler (L "oder -KeinZip und -Projekte behalten|loeschen. Es wurde nichts geändert." "or -KeinZip and -Projekte behalten|loeschen. Nothing was changed.")
         Beenden 2
     }
     if ($ZipZiel -and $Anzahl -gt 0 -and -not (ZipZielPruefen $ZipZiel)) {
-        Fehler "Zip-Ziel ungültig: $ZipFehler Es wurde nichts geändert."; Beenden 2
+        Fehler (L "Zip-Ziel ungültig: $ZipFehler Es wurde nichts geändert." "The zip target is not valid: $ZipFehler Nothing was changed."); Beenden 2
     }
 }
 if ($ZipVorhanden) { $ZipPfad = $ZipVorhanden }
@@ -886,9 +933,9 @@ FensterSchliessen
 try {
     Entfernen
 } catch {
-    Notiz-Uebrig $Wurzel "Abbruch: $_"
+    Notiz-Uebrig $Wurzel (L "Abbruch: $_" "Stopped: $_")
 }
 BerichtAusgeben
-if ($Uebrig.Count -gt 0) { Warn "Fertig, aber nicht alles ließ sich entfernen (siehe 'Nicht entfernt')."; Beenden 1 }
-Ok "genUt ist entfernt."
+if ($Uebrig.Count -gt 0) { Warn (L "Fertig, aber nicht alles ließ sich entfernen (siehe 'Nicht entfernt')." "Done, but not everything could be removed (see 'Not removed')."); Beenden 1 }
+Ok (L "genUt ist entfernt." "genUt has been removed.")
 Beenden 0

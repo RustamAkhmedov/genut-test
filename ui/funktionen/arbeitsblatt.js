@@ -1,7 +1,7 @@
 // Arbeitsblatt (Feature 017, US8). Wird von ui/app.js als Modul geladen: export function start(hooks).
 // Links wählen, rechts die fertige Druckseite. Titel der Aufgaben und Fragen kommen fertig gerendert vom Server
 // (genut/funktionen/arbeitsblatt/routen.py, HTML darin ist schon Text), alles andere geht über textContent.
-import { t } from '../sprache.js?v=18';
+import { t } from '../sprache.js?v=19';
 
 let H = null;
 
@@ -77,7 +77,7 @@ async function tabArbeitsblatt(p, ziel) {
   }
   const kopf = el('div', 'schritt-kopf'), links = el('div'), h2 = el('h2'), reihe = el('div', 'reihe');
   h2.append(el('span', 'marker', t('Arbeitsblatt')));
-  links.append(h2, el('p', null, t('Wähle Aufgaben und Quizfragen aus. Daraus entstehen zwei verschieden gemischte Blätter (Gruppe A und B) und je ein Lösungsblatt.')));
+  links.append(h2, el('p', null, t('Wähle Aufgaben und Quizfragen aus. Daraus entsteht ein Blatt zum Drucken, für eine Gruppe oder verschieden gemischt für zwei, mit oder ohne Lösungen.')));
   const mischen = knopf('btn', t('Neu mischen'), () => speichern({ neu_mischen: true }));
   const drucken = knopf('btn primary', t('Drucken'), () => { rahmen.contentWindow.focus(); rahmen.contentWindow.print(); });
   reihe.append(mischen, drucken);
@@ -90,9 +90,20 @@ async function tabArbeitsblatt(p, ziel) {
   titel.type = 'text'; titel.maxLength = 120; titel.value = d.titel; titel.placeholder = d.name; titel.autocomplete = 'off';
   titel.oninput = () => planen();
   titelFeld.append(titel);
+  const gruppenFeld = el('label', 'feld', t('Gruppen')), gruppen = el('select');
+  gruppen.append(new Option(t('Eine Gruppe'), '1'), new Option(t('Zwei Gruppen (A und B)'), '2'));
+  gruppen.value = String(d.gruppen); gruppen.autocomplete = 'off';
+  gruppen.onchange = () => planen();
+  gruppenFeld.append(gruppen);
+  const loesungenFeld = el('label', 'ab-schalter'), loesungen = el('input');
+  loesungen.type = 'checkbox'; loesungen.checked = d.loesungen; loesungen.autocomplete = 'off';
+  loesungen.onchange = () => planen();
+  loesungenFeld.append(loesungen, t('Lösungen mitdrucken'));
+  const loesungenText = el('p', 'klein muted ab-loesungen', t('Ausschalten, bevor du das Blatt als PDF an die Klasse gibst.')), loesungenBlock = el('div');
+  loesungenBlock.append(loesungenFeld, loesungenText);
   const aufgaben = auswahlFeld(t('Aufgaben'), d.aufgaben, new Set(d.auswahl.aufgaben), d.hoechstens, () => planen());
   const fragen = auswahlFeld(t('Quizfragen'), d.fragen, new Set(d.auswahl.fragen), d.hoechstens, () => planen());
-  auswahl.append(titelFeld, aufgaben.feld, fragen.feld);
+  auswahl.append(titelFeld, gruppenFeld, loesungenBlock, aufgaben.feld, fragen.feld);
 
   const vorschau = el('section', 'ab-vorschau'), rahmen = el('iframe'), stand = el('p', 'sr');
   rahmen.title = t('Vorschau des Arbeitsblatts');
@@ -115,7 +126,7 @@ async function tabArbeitsblatt(p, ziel) {
     offen += 1; knoepfe();
     kette = kette.then(async () => {
       try {
-        await H.api('PUT', pfad(p.slug), { titel: titel.value, aufgaben: aufgaben.ids(), fragen: fragen.ids(), ...mehr });
+        await H.api('PUT', pfad(p.slug), { titel: titel.value, aufgaben: aufgaben.ids(), fragen: fragen.ids(), gruppen: Number(gruppen.value), loesungen: loesungen.checked, ...mehr });
         if (offen === 1) {
           const geladen = new Promise((ja) => { rahmen.addEventListener('load', ja, { once: true }); });
           laden();

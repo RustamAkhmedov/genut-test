@@ -31,7 +31,6 @@ def englisch(monkeypatch, tmp_path):
     """Jeder Text heißt auf Englisch „EN:<Text>“, so ist erkennbar, was durch `t` lief."""
     from werkzeuge import texte
 
-    monkeypatch.setattr(sprache, "ENGLISCH_FERTIG", True)
     monkeypatch.setenv("GENUT_SPRACHE", "de")   # die App ist deutsch, die Seite richtet sich nach dem Dokument
     monkeypatch.setattr(sprache, "TEXTE_PFAD", tmp_path / "en.json")
     (tmp_path / "en.json").write_text(json.dumps({k: "EN:" + k.split(sprache.TRENNER)[0] for k in texte.schluessel(texte.sammeln())}), encoding="utf-8")

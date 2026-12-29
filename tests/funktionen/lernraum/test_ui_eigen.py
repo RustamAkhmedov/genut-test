@@ -22,6 +22,21 @@ def ports(monkeypatch):
     return aussen, port
 
 
+def test_karte_nur_beim_unterrichten(server, leute):  # noqa: F811
+    """Rustam, 2026-12-29: Lernende brauchen die Karte nie. Umschalten wirkt sofort."""
+    pg = leute.neu(LAPTOP)
+    pg.goto(server + "/#/einstellungen/daten")
+    wahl = pg.locator("[id='einst-app.rolle']")
+    wahl.wait_for()
+    pg.wait_for_timeout(500)
+    zeigt = wahl.input_value() == "unterrichten"
+    assert pg.locator(KARTE).count() == int(zeigt)
+    wahl.select_option("unterrichten")
+    pg.wait_for_selector(KARTE)
+    wahl.select_option("lernen")
+    pg.wait_for_selector(KARTE, state="detached")
+
+
 def test_einrichten_testen_starten(tmp_path, projekte, leute, ports, monkeypatch):  # noqa: F811
     aussen, port = ports
     verhalten = tmp_path / "verhalten"

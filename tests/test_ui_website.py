@@ -6,6 +6,8 @@ import http.server
 import threading
 from pathlib import Path
 
+import re
+
 import pytest
 
 from tests import shot
@@ -106,6 +108,33 @@ def test_hilfe_ohne_javascript_und_suche(seite):
     assert s.locator("[data-suche]:visible").count() == 0 and "Nichts gefunden" in s.locator("#treffer").inner_text()
     s.fill("#suche", "")
     assert s.locator("[data-suche]:visible").count() == alle
+
+
+def test_startseite_und_suche_auf_englisch(seite):
+    """Was `site.js` selbst schreibt, richtet sich nach der Seite: Zahlen, Knöpfe, Suche."""
+    s = seite("en/index.html")
+    s.focus("#r-lernen")
+    s.keyboard.press("ArrowRight")
+    for _ in range(3):
+        s.locator("#aufdecken").press("Enter")
+    assert s.locator("#t-aufgaben").get_by_text("26/3 ≈ 8.667").is_visible()
+    assert s.locator("#aufdecken").inner_text() == "Start over"
+    s.goto(s.url.replace("index.html", "hilfe.html"))
+    alle = s.locator("[data-suche]:visible").count()
+    s.fill("#suche", "daily limit")
+    assert 0 < s.locator("[data-suche]:visible").count() < alle / 4
+    assert "Eintr" not in s.locator("#treffer").inner_text()
+    s.fill("#suche", "gibtesnichtxyz")
+    assert "Nothing found" in s.locator("#treffer").inner_text()
+
+
+def test_umschalter_behaelt_den_abschnitt(seite):
+    s = seite("tutorials/gemini.html#limits")
+    s.locator("a.sprache").click()
+    s.wait_for_url("**/en/tutorials/gemini.html#limits")
+    assert s.evaluate("document.documentElement.lang") == "en"
+    s.locator("a.sprache").click()
+    s.wait_for_url(lambda u: u.endswith("/tutorials/gemini.html#limits") and "/en/" not in u)
 
 
 def test_link_auf_ein_problem_klappt_es_auf(seite):
@@ -269,7 +298,7 @@ def test_auftritt_beim_scrollen(seite, breite):
             .filter(e => { const r = e.getBoundingClientRect(); return r.top > 70 && r.top < innerHeight * .85; }).map(e => e.textContent.trim().slice(0, 40))""") == [], y
     s.wait_for_timeout(2200)
     assert s.locator(".roll, .zeilen, .wort").count() == 0      # aufgeräumt, der alte Inhalt steht wieder da
-    assert s.locator("main").inner_text() == vorher
+    assert re.sub(r"\s*\bAnhalten\b", "", s.locator("main").inner_text()) == vorher   # den Knopf gibt es nur, wenn sich etwas bewegt
 
 
 LAGE = """() => [...document.querySelectorAll('.abschnitt h2')].map(h => {
@@ -312,47 +341,68 @@ def test_fotos_legen_sich_beim_scrollen_hin(seite, breite):
 
 # ---------------------------------------------------------------- Lernraum auf der Startseite (018 US2)
 
-STATIONEN = ["Heftfoto", "Lernseite", "Live-Fragen", "Häufigster Irrtum", "Neue Erklärung", "Neue Version"]
+STATIONEN = ["Lernseite", "Live-Frage", "Häufigster Irrtum", "Neue Erklärung"]
+AN = "[...document.querySelectorAll('.runde li')].findIndex(e => e.classList.contains('an'))"
 
 
-@pytest.mark.parametrize("breite", [360, 1280])
-def test_lernraum_kommt_direkt_nach_dem_ersten_abschnitt(seite, breite):
+@pytest.mark.parametrize("breite", [360, 1280, 1440])
+def test_lernraum_steht_nach_der_lernseite_und_bleibt_klein(seite, breite):
     s = seite(breite=breite)
-    assert s.evaluate("[...document.querySelectorAll('main section[aria-labelledby], main .kopf-flaeche')].slice(0, 3).map(e => e.id || e.className)") == ["kopf-flaeche", "lernraum", "laden"]
-    assert s.locator(".kreis h3").all_text_contents() == STATIONEN
-    text = s.inner_text("#lernraum")
+    ids = s.evaluate("[...document.querySelectorAll('main section[aria-labelledby]')].map(e => e.getAttribute('aria-labelledby'))")
+    assert ids.index("h-lernraum") == ids.index("h-seite") + 1 > ids.index("h-ablauf") + 1
+    assert s.locator(".runde li strong").all_text_contents() == STATIONEN
+    text = s.locator("#lernraum").text_content()
     assert "4/3" in text and "gibt sie frei" in text and "erfunden" in text
     assert s.locator("#lernraum .bild img").get_attribute("alt")
+    assert s.evaluate("document.querySelector('#lernraum').offsetHeight <= document.querySelector('.kopf-flaeche').offsetHeight")
 
 
-@pytest.mark.parametrize("extra", [{"java_script_enabled": False, "reduced_motion": "no-preference"}, {"reduced_motion": "reduce"}])
-def test_kreislauf_steht_ohne_bewegung_fertig_da(seite, extra):
-    s = seite(breite=360, **extra)
-    for li in s.locator(".kreis li").all():
-        assert li.is_visible() and li.evaluate("e => getComputedStyle(e).opacity") == "1"
-        assert li.locator(".pfeil path").evaluate("e => parseFloat(getComputedStyle(e).strokeDashoffset)") == 0
+def test_kreis_ohne_javascript_als_liste(seite):
+    s = seite(breite=360, java_script_enabled=False, reduced_motion="no-preference")
+    assert all(p.is_visible() and p.evaluate("e => getComputedStyle(e).opacity") == "1" for p in s.locator(".runde li p").all())
+    assert s.locator(".runde button:visible, .halt:visible").count() == 0
 
 
-def test_kreislauf_erscheint_der_reihe_nach(seite):
+def test_kreis_steht_bei_wenig_bewegung_und_laesst_sich_klicken(seite):
+    s = seite(reduced_motion="reduce")
+    s.locator(".runde").scroll_into_view_if_needed()
+    s.wait_for_timeout(300)
+    assert s.evaluate(AN) == 0 and s.locator(".halt").is_hidden() and s.locator(".runde.laeuft").count() == 0
+    s.click(".runde li:nth-child(3) button")
+    assert s.evaluate(AN) == 2
+
+
+def test_kreis_laeuft_weiter_und_haelt_an(seite):
+    """Der Strich läuft zur nächsten Station; Zeigen und „Anhalten“ stoppen ihn. Der Takt ist hier verkürzt."""
     s = seite(reduced_motion="no-preference")
-    vorher = s.evaluate("document.body.scrollHeight")
-    assert s.locator(".kreis li.roll").count() == 6
-    s.evaluate("document.querySelector('.kreis').scrollIntoView({block: 'center', behavior: 'instant'})")
-    s.wait_for_selector(".kreis li:nth-child(6).da")
-    warten = s.evaluate("[...document.querySelectorAll('.kreis li')].map(e => parseFloat(getComputedStyle(e).transitionDelay))")
-    assert warten == sorted(warten) and warten[0] < warten[2] < warten[5]
-    s.wait_for_timeout(2600)
-    assert s.locator(".kreis .roll").count() == 0 and s.evaluate("document.body.scrollHeight") == vorher     # nichts springt
-    assert set(s.evaluate("[...document.querySelectorAll('.kreis .pfeil path')].map(e => parseFloat(getComputedStyle(e).strokeDashoffset))")) == {0}
+    s.add_style_tag(content=".runde.laeuft .bogen.an{animation-duration:.25s!important}")
+    s.mouse.move(2, 2)
+    s.evaluate("document.querySelector('.runde').scrollIntoView({block: 'center', behavior: 'instant'})")
+    for i in (1, 2, 3, 0):                                          # einmal rundherum
+        s.wait_for_function(f"{AN} === {i}")
+    s.click(".halt")
+    assert s.text_content(".halt") == "Weiter"
+    steht = s.evaluate(AN)
+    s.wait_for_timeout(700)
+    assert s.evaluate(AN) == steht
+    s.click(".halt")
+    s.wait_for_function(f"{AN} !== {steht}")
+    s.hover(".runde li p >> nth=0", force=True)
+    s.wait_for_timeout(100)
+    steht = s.evaluate(AN)
+    s.wait_for_timeout(700)
+    assert s.evaluate(AN) == steht
 
 
-def test_kreislauf_schliesst_sich(seite):
-    """Breit laufen die Stationen im Kreis (1 2 3 / 6 5 4), kein Pfeil liegt auf einer Station."""
-    s = seite()
-    orte = s.evaluate("[...document.querySelectorAll('.kreis li')].map(e => { const r = e.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top)]; })")
-    assert orte[0][0] == orte[5][0] and orte[1][0] == orte[4][0] and orte[2][0] == orte[3][0] and orte[0][1] < orte[5][1]
-    for breite in (360, 768, 1024, 1280):
+@pytest.mark.parametrize("pfad", ["index.html", "en/index.html"])
+def test_kreis_nichts_ueberdeckt_sich(seite, pfad):
+    """Der Text in der Mitte berührt keine Station, die Stationen bleiben im Inhalt."""
+    s = seite(pfad)
+    for breite in (320, 360, 430, 768, 960, 1280, 1920):
         s.set_viewport_size({"width": breite, "height": 900})
-        assert s.evaluate("""() => { const l = [...document.querySelectorAll('.kreis li')].map(e => e.getBoundingClientRect());
-            return [...document.querySelectorAll('.kreis .pfeil')].map(e => e.getBoundingClientRect()).filter(p => l.some(r =>
-              p.right > r.left && p.left < r.right && p.bottom > r.top && p.top < r.bottom)).length; }""") == 0, breite
+        assert s.evaluate("""() => { const k = [...document.querySelectorAll('.runde li button')].map(e => e.getBoundingClientRect());
+            const mitte = (r) => [r.left + r.width / 2, r.top + r.height / 2], rand = document.querySelector('#lernraum h2').parentElement.getBoundingClientRect();
+            const texte = [...document.querySelectorAll('.runde li p')].flatMap(p => { const g = document.createRange(); g.selectNodeContents(p); return [...g.getClientRects()]; });
+            return [texte.filter(t => k.some(r => { const [x, y] = mitte(r), dx = Math.max(t.left - x, 0, x - t.right), dy = Math.max(t.top - y, 0, y - t.bottom);
+              return Math.hypot(dx, dy) < r.width / 2; })).length, k.filter(r => r.left < 0 || r.right > innerWidth).length]; }""") == [0, 0], breite
+

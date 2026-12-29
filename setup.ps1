@@ -1,13 +1,13 @@
 ﻿# genUt – Einrichtung für Windows
 #
-#   setup.bat                                 (Doppelklick) genUt einrichten, fragt von den KIs nur nach Claude
+#   setup.bat                                 (Doppelklick) genUt einrichten; die KI wählst du danach in genUt
 #   setup.bat -Nur lokal                      Schalter reicht setup.bat weiter (auch --nur lokal wie bei setup.sh)
 #   powershell -ExecutionPolicy Bypass -File setup.ps1 -Nur gemini
 #
 # Installiert nichts systemweit. Python und Node.js landen bei Bedarf im Benutzer- bzw. Projektordner (keine
-# Admin-Rechte nötig). Danach fragt das Setup, ob es Claude einrichten soll. Gemini und ein lokales Modell richtet es nur mit
-# -Nur gemini bzw. -Nur lokal ein (oder später in genUt); Ollama installiert und startet es sonst nie. Zum Schluss
-# setzt es die Standard-KI für neue Projekte. Was sich in Python prüfen lässt (Zustand,
+# Admin-Rechte nötig). Die KI richtet man in genUt ein, danach fragt das Setup nicht. Nur auf ausdrücklichen Wunsch
+# (-Nur claude|gemini|lokal, -LokalModell, -Standard, GEMINI_API_KEY) richtet es eine ein und
+# setzt die Standard-KI für neue Projekte. Was sich in Python prüfen lässt (Zustand,
 # Modellvorschläge, Schlüssel), fragt es über `python -m genut ki …` ab (specs/005b-ein-genut/contracts/cli.md).
 # Ablauf wie setup.sh. Läuft mit Windows PowerShell 5.1 und PowerShell 7.
 #
@@ -37,6 +37,26 @@ $Interaktiv = $false   # wird nach den Schaltern bestimmt
 $Gui = $false          # Protokoll-Modus für den grafischen Installer (-Gui)
 $EndeText = ""
 
+# ---------------------------------------------------------------- Sprache (017)
+# -Sprache de|en, sonst GENUT_SPRACHE, sonst die Sprache von Windows. `python -m genut` bekommt sie über GENUT_SPRACHE.
+# Gleich in deinstallieren.ps1.
+$AlteSprache = $env:GENUT_SPRACHE
+function SpracheBestimmen([object[]]$schalter) {
+    $s = ""
+    if (@("de", "en") -contains $env:GENUT_SPRACHE) { $s = $env:GENUT_SPRACHE }
+    for ($n = 0; $n -lt $schalter.Count; $n++) {
+        if ([string]$schalter[$n] -match '^--?sprache(?:[=:](.*))?$') {
+            if ($Matches[1]) { $s = $Matches[1] } elseif ($n + 1 -lt $schalter.Count) { $s = [string]$schalter[$n + 1] }
+        }
+    }
+    if (-not $s) { $s = [Globalization.CultureInfo]::CurrentUICulture.Name }
+    if ($s -like "de*") { return "de" }
+    return "en"
+}
+$Sprache = SpracheBestimmen @($args)
+$env:GENUT_SPRACHE = $Sprache
+function L([string]$de, [string]$en) { if ($Sprache -eq "en") { return $en } else { return $de } }   # L "deutsch" "english"
+
 # ---------------------------------------------------------------- Ausgabe
 function Titel([string]$t) { Write-Host ""; Write-Host "== $t ==" -ForegroundColor White }
 function Schritt([string]$kennung, [string]$t) { Zeitmarke $kennung; if ($Gui) { Proto "SCHRITT" @($kennung, $t) } else { Titel $t } }
@@ -58,12 +78,13 @@ function Beenden([int]$code) {
     if ($code -ne 0) { VenvZurueck }
     if ($Gui) {
         $t = $script:EndeText
-        if (-not $t) { if ($code -eq 0) { $t = "genUt ist eingerichtet" } else { $t = "Unerwarteter Fehler beim Einrichten (Code $code)" } }
+        if (-not $t) { if ($code -eq 0) { $t = (L "genUt ist eingerichtet" "genUt is set up") } else { $t = (L "Unerwarteter Fehler beim Einrichten (Code $code)" "Unexpected error while setting up (code $code)") } }
         Proto "ENDE" @("$code", $t)
         exit $code
     }
-    if ($Interaktiv) { Read-Host "Enter zum Schließen" | Out-Null }
+    if ($Interaktiv) { Read-Host (L "Enter zum Schließen" "Press Enter to close") | Out-Null }
     if ($AlteKonsole) { try { [Console]::OutputEncoding = $AlteKonsole } catch { } }
+    $env:GENUT_SPRACHE = $AlteSprache
     exit $code
 }
 function Abbruch([string]$t) {
@@ -93,7 +114,7 @@ function Proto([string]$ereignis, [string[]]$felder) {
     foreach ($f in $felder) {
         $f = "$f" -replace '[\t\r\n]', ' '
         # Verweise auf das Terminal helfen im Fenster nicht
-        $f = $f -replace ' oder \.\\setup\.ps1 -.*$', ''
+        $f = $f -replace ' (oder|or) \.\\setup\.ps1 -.*$', ''
         $aus += "`t" + $f
     }
     $script:ProtoAus.Write($aus + "`n")
@@ -101,7 +122,7 @@ function Proto([string]$ereignis, [string[]]$felder) {
 
 function AntwortLesen {   # nächste Zeile des Installers; hat er stdin geschlossen, endet das Setup mit 130
     $a = $script:ProtoEin.ReadLine()
-    if ($null -eq $a) { $script:EndeText = "Abgebrochen"; Beenden 130 }
+    if ($null -eq $a) { $script:EndeText = (L "Abgebrochen" "Cancelled"); Beenden 130 }
     return [string]$a
 }
 
@@ -146,7 +167,7 @@ function AusfuehrenGui([string]$exe, [string]$argumente) {   # -> Exit-Code; Aus
         $p.WaitForExit()
         return [int]$p.ExitCode
     } catch {
-        Warn "$exe ließ sich nicht starten: $_"
+        Warn (L "$exe ließ sich nicht starten: $_" "$exe could not be started: $_")
         return -1
     }
 }
@@ -179,10 +200,10 @@ function VenvZurueck {
 $ManifestKopf = '# genut-Installation – angelegt vom Setup, gelesen von deinstallieren.*. Format 1. Nicht von Hand ändern.'
 function ManifestEintrag([string[]]$teile) {
     try {
-        if ($teile.Count -lt 3) { Warn "Manifest: Eintrag unvollstaendig, uebersprungen."; return }
+        if ($teile.Count -lt 3) { Warn (L "Manifest: Eintrag unvollstaendig, uebersprungen." "Manifest: incomplete entry, skipped."); return }
         foreach ($t in $teile) {
             if ([string]::IsNullOrEmpty($t) -or $t.Contains("`t") -or $t.Contains("`n") -or $t.Contains("`r")) {
-                Warn "Manifest: Eintrag mit leerem Feld, Tab oder Zeilenumbruch uebersprungen ($($teile[0]) $($teile[1]))."
+                Warn (L "Manifest: Eintrag mit leerem Feld, Tab oder Zeilenumbruch uebersprungen ($($teile[0]) $($teile[1]))." "Manifest: skipped an entry with an empty field, tab or line break ($($teile[0]) $($teile[1])).")
                 return
             }
         }
@@ -200,7 +221,7 @@ function ManifestEintrag([string[]]$teile) {
                 $behalten.Add($z)
                 if ($z -ceq $neu) { $haben = $true }
             }
-            if ($fmt -and $fmt -ne "1") { Warn "Manifest: unbekanntes Format ($fmt), nichts geschrieben."; return }
+            if ($fmt -and $fmt -ne "1") { Warn (L "Manifest: unbekanntes Format ($fmt), nichts geschrieben." "Manifest: unknown format ($fmt), nothing written."); return }
         }
         $ver = "unbekannt"
         $pyproject = Join-Path $Wurzel "pyproject.toml"
@@ -217,17 +238,44 @@ function ManifestEintrag([string[]]$teile) {
         [IO.File]::WriteAllText("$datei.neu", (($zeilen -join "`n") + "`n"), $Utf8)
         Move-Item -LiteralPath "$datei.neu" -Destination $datei -Force
     } catch {
-        Warn "Manifest: .werkzeuge\installation.tsv ließ sich nicht schreiben: $_"
+        Warn (L "Manifest: .werkzeuge\installation.tsv ließ sich nicht schreiben: $_" "Manifest: .werkzeuge\installation.tsv could not be written: $_")
     }
 }
 
 function Hilfe {
+    if ($Sprache -eq "en") {
+        Write-Output @'
+genUt – setup for Windows
+
+  setup.bat                                  set up genUt; you choose the AI in genUt afterwards
+  .\setup.ps1 -Nur claude|gemini|lokal       set up only this AI in the console (lokal = local)
+  .\setup.ps1 -Nur verknuepfung              only create the entries genUt in the Start menu and on the desktop
+  .\setup.ps1 -OhneVerknuepfung              no entries in the Start menu and on the desktop
+  .\setup.ps1 -Standard claude|gemini|lokal  choose the default AI for new projects
+  .\setup.ps1 -LokalModell gemma3:4b         download a local model without asking
+  .\setup.ps1 -Ja                            answer questions about Python and Node.js with "yes"
+                                             (installs Claude or Ollama only together with
+                                             -Nur claude, -Nur lokal or -LokalModell)
+  .\setup.ps1 -Sprache de|en                 language of the setup and of a new genUt (otherwise as in Windows)
+  .\setup.ps1 -Version claude                outdated, only a suggestion for the default AI
+  .\setup.ps1 -Gui                           for the graphical installer: line protocol instead of text, answers through
+                                             stdin, no AI steps (you set up the AI in genUt)
+  .\setup.ps1 -Hilfe                         this help
+
+setup.bat passes the same switches on (setup.bat -Nur lokal, also --nur lokal as with setup.sh).
+If Windows blocks .\setup.ps1 (execution policy), this always works:
+  powershell -ExecutionPolicy Bypass -File setup.ps1 -Nur lokal
+
+Without a console (e.g. in tests) the setup asks nothing and only sets up what is given:
+GEMINI_API_KEY as an environment variable, -LokalModell, -Standard.
+'@
+        return
+    }
     Write-Output @'
 genUt – Einrichtung für Windows
 
-  setup.bat                                  genUt einrichten, fragt von den KIs nur nach Claude
-  .\setup.ps1 -Nur claude|gemini|lokal       nur diese KI einrichten (Gemini und Lokal kommen nur so dran,
-                                             oder später in genUt)
+  setup.bat                                  genUt einrichten; die KI wählst du danach in genUt
+  .\setup.ps1 -Nur claude|gemini|lokal       nur diese KI in der Konsole einrichten
   .\setup.ps1 -Nur verknuepfung              nur die Einträge genUt im Startmenü und auf dem Desktop anlegen
   .\setup.ps1 -OhneVerknuepfung              keine Einträge im Startmenü und auf dem Desktop
   .\setup.ps1 -Standard claude|gemini|lokal  Standard-KI für neue Projekte vorgeben
@@ -235,6 +283,7 @@ genUt – Einrichtung für Windows
   .\setup.ps1 -Ja                            Rückfragen zu Python und Node.js mit "ja" beantworten
                                              (installiert Claude oder Ollama nur zusammen mit
                                              -Nur claude, -Nur lokal oder -LokalModell)
+  .\setup.ps1 -Sprache de|en                 Sprache des Setups und eines neuen genUt (sonst wie Windows)
   .\setup.ps1 -Version claude                alt, nur Vorschlag für die Standard-KI
   .\setup.ps1 -Gui                           für den grafischen Installer: Zeilenprotokoll statt Text, Antworten über
                                              stdin, keine KI-Schritte (die KI richtet man in genUt ein) (specs/015-website-installer/contracts/setup-protokoll.md)
@@ -263,15 +312,18 @@ while ($i -lt $Rest.Count) {
     }
     $schalter = ""
     if ($name.StartsWith("-")) { $schalter = ($name -replace "-", "").ToLowerInvariant() }
-    if (@("nur", "standard", "lokalmodell", "version") -contains $schalter) {
+    if (@("nur", "standard", "lokalmodell", "version", "sprache") -contains $schalter) {
         if ($null -eq $wert) {
-            if ($i + 1 -ge $Rest.Count -or ([string]$Rest[$i + 1]) -eq "") { Abbruch "$name braucht einen Wert (Hilfe: .\setup.ps1 -Hilfe)" }
+            if ($i + 1 -ge $Rest.Count -or ([string]$Rest[$i + 1]) -eq "") { Abbruch (L "$name braucht einen Wert (Hilfe: .\setup.ps1 -Hilfe)" "$name needs a value (help: .\setup.ps1 -Hilfe)") }
             $i++
             $wert = [string]$Rest[$i]
         }
         if ($schalter -eq "nur") { $Nur = $wert.ToLowerInvariant() }
         elseif ($schalter -eq "standard") { $Standard = $wert.ToLowerInvariant() }
         elseif ($schalter -eq "lokalmodell") { $LokalModell = $wert }
+        elseif ($schalter -eq "sprache") {   # gilt schon, siehe SpracheBestimmen
+            if (@("de", "en") -notcontains $wert) { Abbruch (L "-Sprache kennt de und en (nicht '$wert')" "-Sprache accepts de and en (not '$wert')") }
+        }
         else { $AltVersion = $wert.ToLowerInvariant() }
     } elseif (@("ja", "yes", "y") -contains $schalter) {
         $Ja = $true
@@ -283,7 +335,7 @@ while ($i -lt $Rest.Count) {
         Hilfe
         Beenden 0
     } else {
-        Abbruch "Unbekannte Option: $roh (Hilfe: .\setup.ps1 -Hilfe)"
+        Abbruch (L "Unbekannte Option: $roh (Hilfe: .\setup.ps1 -Hilfe)" "Unknown option: $roh (help: .\setup.ps1 -Hilfe)")
     }
     $i++
 }
@@ -303,26 +355,26 @@ function KiTitel([string]$n) {
     switch ($n) {
         "claude_code" { return "Claude" }
         "gemini" { return "Gemini" }
-        "ollama" { return "Lokal" }
+        "ollama" { return (L "Lokal" "Local") }
     }
     return $n
 }
 
-if (@("", "claude", "gemini", "lokal", "verknuepfung") -notcontains $Nur) { Abbruch "-Nur kennt claude, gemini, lokal und verknuepfung (nicht '$Nur')" }
+if (@("", "claude", "gemini", "lokal", "verknuepfung") -notcontains $Nur) { Abbruch (L "-Nur kennt claude, gemini, lokal und verknuepfung (nicht '$Nur')" "-Nur accepts claude, gemini, lokal and verknuepfung (not '$Nur')") }
 if ($Standard) {
-    if (-not (KiName $Standard)) { Abbruch "-Standard kennt claude, gemini und lokal (nicht '$Standard')" }
+    if (-not (KiName $Standard)) { Abbruch (L "-Standard kennt claude, gemini und lokal (nicht '$Standard')" "-Standard accepts claude, gemini and lokal (not '$Standard')") }
     $Standard = KiName $Standard
 }
-if ($LokalModell -match '[^A-Za-z0-9._:/-]') { Abbruch "Ungültiger Modellname '$LokalModell'" }
-if ($Gui -and ($Standard -or $LokalModell -or ($Nur -and $Nur -ne "verknuepfung"))) { Abbruch "-Gui richtet keine KI ein, das geht in genUt." }
+if ($LokalModell -match '[^A-Za-z0-9._:/-]') { Abbruch (L "Ungültiger Modellname '$LokalModell'" "Invalid model name '$LokalModell'") }
+if ($Gui -and ($Standard -or $LokalModell -or ($Nur -and $Nur -ne "verknuepfung"))) { Abbruch (L "-Gui richtet keine KI ein, das geht in genUt." "-Gui does not set up an AI, you do that in genUt.") }
 if ($AltVersion) {
     if (-not (KiName $AltVersion)) {
-        Warn "-Version gibt es nicht mehr, es gibt nur noch ein genUt mit allen KIs. '$AltVersion' wird ignoriert."
+        Warn (L "-Version gibt es nicht mehr, es gibt nur noch ein genUt mit allen KIs. '$AltVersion' wird ignoriert." "-Version no longer exists, there is only one genUt with all AIs. '$AltVersion' is ignored.")
     } elseif ($Standard) {
-        Warn "-Version ist veraltet und wird neben -Standard ignoriert."
+        Warn (L "-Version ist veraltet und wird neben -Standard ignoriert." "-Version is outdated and ignored next to -Standard.")
     } else {
         $AltVorschlag = KiName $AltVersion
-        Warn "-Version ist veraltet: '$AltVersion' gilt nur noch als Vorschlag für die Standard-KI."
+        Warn (L "-Version ist veraltet: '$AltVersion' gilt nur noch als Vorschlag für die Standard-KI." "-Version is outdated: '$AltVersion' only counts as a suggestion for the default AI.")
     }
 }
 
@@ -348,7 +400,7 @@ function Frage([string]$text, [string]$vorgabe = "j", [string]$kennung = "frage"
     }
     if ($Ja) { return $true }
     if (-not $Interaktiv) { return $false }
-    if ($vorgabe -eq "j") { $a = Read-Host "$text [J/n]" } else { $a = Read-Host "$text [j/N]" }
+    if ($vorgabe -eq "j") { $a = Read-Host "$text $(L "[J/n]" "[Y/n]")" } else { $a = Read-Host "$text $(L "[j/N]" "[y/N]")" }
     if ("$a" -match '^[jJyY]') { return $true }
     if ("$a" -match '^[nN]') { return $false }
     return ($vorgabe -eq "j")
@@ -364,7 +416,7 @@ function Explizit([string]$teil) {
 # Installation von Claude oder Ollama: interaktiv nach Rückfrage, ohne Konsole nur mit -Ja und ausdrücklichem Teil
 function InstallierenErlaubt([string]$text, [string]$teil, [string]$vorgabe = "j", [string]$kennung = "frage") {
     if ($Interaktiv) { return (Frage $text $vorgabe $kennung) }
-    if ($Ja -and (Explizit $teil)) { Info "$text - ja (-Ja)"; return $true }
+    if ($Ja -and (Explizit $teil)) { Info (L "$text - ja (-Ja)" "$text - yes (-Ja)"); return $true }
     return $false
 }
 
@@ -400,7 +452,7 @@ function Ausfuehren([string]$exe, [string[]]$argumente) {
         $p.WaitForExit()
         return [int]$p.ExitCode
     } catch {
-        Warn "$exe ließ sich nicht starten: $_"
+        Warn (L "$exe ließ sich nicht starten: $_" "$exe could not be started: $_")
         return -1
     }
 }
@@ -413,7 +465,7 @@ function InstallerAusfuehren([string]$url, [string]$name) {   # -> $true, wenn d
         $inhalt = Invoke-RestMethod -Uri $url -ErrorAction Stop
         [IO.File]::WriteAllText($skript, ([string]$inhalt).TrimStart([char]0xFEFF), (New-Object System.Text.UTF8Encoding($true)))
     } catch {
-        Warn "Der Installer ließ sich nicht laden ($url): $_"
+        Warn (L "Der Installer ließ sich nicht laden ($url): $_" "The installer could not be downloaded ($url): $_")
         return $false
     }
     $code = Ausfuehren $PsExe @("-NoProfile", "-ExecutionPolicy", "Bypass", "-File", $skript)
@@ -422,7 +474,7 @@ function InstallerAusfuehren([string]$url, [string]$name) {   # -> $true, wenn d
     return ($code -eq 0)
 }
 
-if ($Gui) { Proto "SCHRITT" @("umgebung", "Umgebung prüfen") } else { Write-Host "genUt – Einrichtung (Windows)" -ForegroundColor White }
+if ($Gui) { Proto "SCHRITT" @("umgebung", (L "Umgebung prüfen" "Checking the system")) } else { Write-Host (L "genUt – Einrichtung (Windows)" "genUt – setup (Windows)") -ForegroundColor White }
 
 # ---------------------------------------------------------------- Version (versionen/AKTIV)
 $Aktiv = ""
@@ -432,8 +484,8 @@ if (Test-Path -LiteralPath $aktivDatei) {
     $Aktiv = [string]([IO.File]::ReadAllLines($aktivDatei, $Utf8) | ForEach-Object { $_.Trim([char]0xFEFF).Trim() } | Where-Object { $_ } | Select-Object -First 1)
 }
 if ($Aktiv -eq "schule") {
-    Info "Die Schul-Version läuft als Docker-Image auf einem Server, den ein Admin betreibt."
-    Info "Dieses Setup richtet sie nicht ein. Anleitung: docs\schule\"
+    Info (L "Die Schul-Version läuft als Docker-Image auf einem Server, den ein Admin betreibt." "The school version runs as a Docker image on a server operated by an administrator.")
+    Info (L "Dieses Setup richtet sie nicht ein. Anleitung: docs\schule\" "This setup does not install it. Instructions: docs\schule\")
     Beenden 0
 }
 
@@ -513,7 +565,7 @@ function ManifestEntfernen([string]$art, [string]$pfad) {
     try {
         [IO.File]::WriteAllText("$datei.neu", (($rest -join "`n") + "`n"), $Utf8)
         Move-Item -LiteralPath "$datei.neu" -Destination $datei -Force -ErrorAction Stop
-    } catch { Warn "Manifest: .werkzeuge\installation.tsv ließ sich nicht schreiben: $_" }
+    } catch { Warn (L "Manifest: .werkzeuge\installation.tsv ließ sich nicht schreiben: $_" "Manifest: .werkzeuge\installation.tsv could not be written: $_") }
 }
 
 function LnkZiel([string]$pfad) {   # Ziel einer Verknüpfung oder ""
@@ -532,7 +584,7 @@ function PfadDateiSchreiben {   # .werkzeuge\fenster\pfad.txt: ein Menüeintrag 
     try {
         New-Item -ItemType Directory -Force -Path (Join-Path $Wurzel ".werkzeuge\fenster") | Out-Null
         [IO.File]::WriteAllText((Join-Path $Wurzel ".werkzeuge\fenster\pfad.txt"), (($ordner -join "`n") + "`n"), $Utf8)
-    } catch { Warn "pfad.txt ließ sich nicht schreiben: $_" }
+    } catch { Warn (L "pfad.txt ließ sich nicht schreiben: $_" "pfad.txt could not be written: $_") }
 }
 
 function EintragAnlegen([string]$art, [string]$pfad, [string]$name, [string]$symbol) {   # -> $true, wenn er danach da ist
@@ -541,8 +593,8 @@ function EintragAnlegen([string]$art, [string]$pfad, [string]$name, [string]$sym
         if (-not $eigen) {   # Manifest verloren: zeigt er auf diesen Ordner, stammt er von hier
             $eigen = (LnkZiel $pfad).StartsWith($Wurzel.TrimEnd([char]92) + "\", [StringComparison]::OrdinalIgnoreCase)
         }
-        if (-not $eigen -and -not ($Interaktiv -and (Frage "Es gibt schon einen Eintrag '$name' ($pfad), der nicht von dieser Installation stammt. Bei 'Nein' bleibt er, wie er ist, und dieses genUt startest du mit start.bat in seinem Ordner. Ersetzen?" "n" "verknuepfungen_ersetzen"))) {
-            Warn "Eintrag nicht angelegt: $pfad gibt es schon und stammt nicht von dieser Installation."
+        if (-not $eigen -and -not ($Interaktiv -and (Frage (L "Es gibt schon einen Eintrag '$name' ($pfad), der nicht von dieser Installation stammt. Bei 'Nein' bleibt er, wie er ist, und dieses genUt startest du mit start.bat in seinem Ordner. Ersetzen?" "There is already an entry '$name' ($pfad) that does not come from this installation. If you choose 'No', it stays as it is and you start this genUt with start.bat in its folder. Replace it?") "n" "verknuepfungen_ersetzen"))) {
+            Warn (L "Eintrag nicht angelegt: $pfad gibt es schon und stammt nicht von dieser Installation." "Entry not created: $pfad already exists and does not come from this installation.")
             return $false
         }
     }
@@ -555,16 +607,16 @@ function EintragAnlegen([string]$art, [string]$pfad, [string]$name, [string]$sym
         $lnk.Arguments = "-X utf8 -m genut fenster"
         $lnk.WorkingDirectory = $Wurzel
         $lnk.IconLocation = (Join-Path $Wurzel "ui\symbol\$symbol.ico") + ",0"
-        $lnk.Description = "Aus Mitschriften werden Lernseiten"
+        $lnk.Description = (L "Aus Mitschriften werden Lernseiten" "Turns your notes into study pages")
         $lnk.Save()
     } catch {
-        Warn "Eintrag nicht angelegt: ${pfad}: $_"
+        Warn (L "Eintrag nicht angelegt: ${pfad}: $_" "Entry not created: ${pfad}: $_")
         return $false
     }
     $ziel = LnkZiel $pfad
     if (-not $ziel -or -not (Test-Path -LiteralPath $ziel)) {   # WScript.Shell kann nur Zeichen der Windows-Codepage
         Remove-Item -LiteralPath $pfad -Force -ErrorAction SilentlyContinue
-        Warn "Eintrag nicht angelegt: Der Ordnername enthält Zeichen, die Windows in Verknüpfungen nicht kann ($Wurzel)."
+        Warn (L "Eintrag nicht angelegt: Der Ordnername enthält Zeichen, die Windows in Verknüpfungen nicht kann ($Wurzel)." "Entry not created: the folder name contains characters that Windows cannot use in shortcuts ($Wurzel).")
         return $false
     }
     return $true
@@ -572,25 +624,25 @@ function EintragAnlegen([string]$art, [string]$pfad, [string]$name, [string]$sym
 
 function Verknuepfungen {
     if ($OhneVerknuepfung -or ($Nur -and $Nur -ne "verknuepfung")) { return }
-    Schritt "verknuepfungen" "Verknüpfungen"
+    Schritt "verknuepfungen" (L "Verknüpfungen" "Shortcuts")
     if (IstGit) {
-        Info "Keine Einträge im System: Dieser Ordner ist ein Git-Arbeitsordner (Entwicklung). Starten mit start.bat."
+        Info (L "Keine Einträge im System: Dieser Ordner ist ein Git-Arbeitsordner (Entwicklung). Starten mit start.bat." "No entries in the system: this folder is a Git working folder (development). Start it with start.bat.")
         return
     }
     $n = JsonLesen (& $VenvPy -c "import json; from genut.config import WURZEL; from genut.funktionen.fenster import browser, version; n = version.namen(version.aktive_version(WURZEL)); b = browser.finden(); print(json.dumps({'name': n['anzeigename'], 'symbol': n['symbol'], 'browser': b.art if b else ''}))" 2>$null)
     if (-not $n -or -not $n.name) {
-        Warn "Keine Einträge im System: Das App-Fenster fehlt in dieser Version. Starten mit start.bat."
+        Warn (L "Keine Einträge im System: Das App-Fenster fehlt in dieser Version. Starten mit start.bat." "No entries in the system: the app window is missing in this version. Start it with start.bat.")
         return
     }
     if (-not (Test-Path -LiteralPath (Join-Path $Wurzel ".venv\Scripts\pythonw.exe"))) {
-        Warn "Keine Einträge im System: pythonw.exe fehlt in der Python-Umgebung. Starten mit start.bat."
+        Warn (L "Keine Einträge im System: pythonw.exe fehlt in der Python-Umgebung. Starten mit start.bat." "No entries in the system: pythonw.exe is missing in the Python environment. Start it with start.bat.")
         return
     }
     PfadDateiSchreiben
     if (-not $n.browser) {
-        Warn "genUt braucht Chrome oder Edge: für ein eigenes Fenster und die Spracherkennung in der Prüfung. Ohne sie öffnet sich genUt als Tab im normalen Browser."
+        Warn (L "genUt braucht Chrome oder Edge: für ein eigenes Fenster und die Spracherkennung in der Prüfung. Ohne sie öffnet sich genUt als Tab im normalen Browser." "genUt needs Chrome or Edge for its own window and for speech recognition in the oral exam. Without them genUt opens as a tab in your normal browser.")
         $vorgabe = "j"; if ($Gui) { $vorgabe = "n" }
-        if ($Interaktiv -and (Frage "Download-Seite jetzt öffnen?" $vorgabe "browser_laden")) { BrowserOeffnen "https://www.google.com/chrome/" }
+        if ($Interaktiv -and (Frage (L "Download-Seite jetzt öffnen?" "Open the download page now?") $vorgabe "browser_laden")) { BrowserOeffnen "https://www.google.com/chrome/" }
     }
     $name = [string]$n.name
     $programme = [Environment]::GetFolderPath("Programs")
@@ -598,7 +650,7 @@ function Verknuepfungen {
         $pfad = Join-Path $programme "$name.lnk"
         if (EintragAnlegen "startmenue" $pfad $name $n.symbol) {
             ManifestEintrag @("startmenue", "genut", $pfad)
-            $script:EintragOrte += "im Startmenü"
+            $script:EintragOrte += (L "im Startmenü" "in the Start menu")
         }
     }
     $desktop = [Environment]::GetFolderPath("Desktop")
@@ -606,37 +658,38 @@ function Verknuepfungen {
         $pfad = Join-Path $desktop "$name.lnk"
         if (EintragAnlegen "verknuepfung" $pfad $name $n.symbol) {
             ManifestEintrag @("verknuepfung", "genut", $pfad)
-            $script:EintragOrte += "auf dem Desktop"
+            $script:EintragOrte += (L "auf dem Desktop" "on the desktop")
             # Verknüpfung früherer Setups auf start.bat: durch die neue ersetzt
             $alt = Join-Path $desktop "gen_Ut.lnk"
             if ((Test-Path -LiteralPath $alt) -and ((ImManifest "verknuepfung" $alt) -or (LnkZiel $alt) -eq (Join-Path $Wurzel "start.bat"))) {
                 Remove-Item -LiteralPath $alt -Force -ErrorAction SilentlyContinue
                 if (-not (Test-Path -LiteralPath $alt)) {
                     ManifestEntfernen "verknuepfung" $alt
-                    Info "Die alte Verknüpfung gen_Ut auf dem Desktop ist durch $name ersetzt."
+                    Info (L "Die alte Verknüpfung gen_Ut auf dem Desktop ist durch $name ersetzt." "The old shortcut gen_Ut on the desktop has been replaced by $name.")
                 }
             }
         }
     }
     if ($script:EintragOrte.Count -gt 0) {
         $script:EintragName = $name
-        Ok "Eingerichtet: $name $($script:EintragOrte -join ' und ')"
+        Ok (L "Eingerichtet: $name $($script:EintragOrte -join ' und ')" "Set up: $name $($script:EintragOrte -join ' and ')")
     }
 }
 
 function Abschluss {   # wie man startet und entfernt, zeigt im Protokoll-Modus der Installer selbst
     if ($Gui) {
     } elseif ($EintragName) {
-        Write-Host "Starten: $EintragName $($EintragOrte -join ' oder ') - öffnet ein eigenes Fenster, Fenster zu = genUt beendet."
-        Write-Host "         start.bat für die Fehlersuche (mit sichtbarer Ausgabe)"
+        Write-Host (L "Starten: $EintragName $($EintragOrte -join ' oder ') - öffnet ein eigenes Fenster, Fenster zu = genUt beendet." "Start: $EintragName $($EintragOrte -join ' or ') - opens its own window, closing the window quits genUt.")
+        Write-Host (L "         start.bat für die Fehlersuche (mit sichtbarer Ausgabe)" "       start.bat for troubleshooting (with visible output)")
     } else {
-        Write-Host "Starten: start.bat doppelklicken – dann öffnet sich genUt im Browser."
+        Write-Host (L "Starten: start.bat doppelklicken – dann öffnet sich genUt im Browser." "Start: double-click start.bat – genUt then opens in your browser.")
     }
-    if (-not $Gui) { Write-Host "Entfernen: deinstallieren.bat doppelklicken" }
-    if ($EintragName -and $Interaktiv -and (Frage "genUt jetzt starten?" "j" "jetzt_starten")) {
+    if (-not $Gui) { Write-Host (L "Entfernen: deinstallieren.bat doppelklicken" "Remove: double-click deinstallieren.bat") }
+    if ($EintragName -and $Interaktiv -and (Frage (L "genUt jetzt starten?" "Start genUt now?") "j" "jetzt_starten")) {
         try {
+            $env:GENUT_SPRACHE = $null   # ginge dem Umschalter in den Einstellungen vor
             Start-Process -FilePath (Join-Path $Wurzel ".venv\Scripts\pythonw.exe") -ArgumentList "-X utf8 -m genut fenster" -WorkingDirectory $Wurzel -ErrorAction Stop | Out-Null
-        } catch { Warn "genUt ließ sich nicht starten: $_" }
+        } catch { Warn (L "genUt ließ sich nicht starten: $_" "genUt could not be started: $_") }
     }
     Beenden 0
 }
@@ -645,11 +698,11 @@ function Abschluss {   # wie man startet und entfernt, zeigt im Protokoll-Modus 
 if ($Nur -eq "verknuepfung") {
     $da = $false
     if (Test-Path -LiteralPath $VenvPy) { & $VenvPy -c "import genut" 2>$null | Out-Null; $da = ($LASTEXITCODE -eq 0) }
-    if (-not $da) { Abbruch "genUt ist noch nicht eingerichtet. Zuerst: setup.bat" }
+    if (-not $da) { Abbruch (L "genUt ist noch nicht eingerichtet. Zuerst: setup.bat" "genUt is not set up yet. First run: setup.bat") }
     if (Test-Path -LiteralPath $NodeExe) { $NodeDir = Split-Path $NodeExe }
     else { $sys = Befehl "node"; if ($sys) { $NodeDir = Split-Path $sys } }
     Verknuepfungen
-    if ($Gui) { Schritt "fertig" "Fertig" } else { Write-Host "" }
+    if ($Gui) { Schritt "fertig" (L "Fertig" "Done") } else { Write-Host "" }
     Abschluss
 }
 
@@ -680,16 +733,16 @@ function UmgebungEinsetzen {   # -> $true, wenn das mitgebrachte Python jetzt di
     if (-not (Test-Path -LiteralPath $py)) { return $false }
     $grund = & $py -m genut.pakete_stand mitgebracht 2>&1
     if ($LASTEXITCODE -ne 0) {
-        Warn "Das mitgelieferte Python läuft hier nicht. Python und Pakete werden stattdessen geladen."
+        Warn (L "Das mitgelieferte Python läuft hier nicht. Python und Pakete werden stattdessen geladen." "The included Python does not run here. Python and the packages will be downloaded instead.")
         if ($Gui) { @($grund) | Select-Object -Last 25 | ForEach-Object { LogZeile "$_" } } else { Info (Zeilen $grund) }
         return $false
     }
     if (Test-Path -LiteralPath ".venv") {
         OrdnerWeg ".werkzeuge\venv-vorher"
-        if (-not (OrdnerNach ".venv" ".werkzeuge\venv-vorher")) { Notiz "Die alte Python-Umgebung ist in Benutzung: $OrdnerFehler"; return $false }
+        if (-not (OrdnerNach ".venv" ".werkzeuge\venv-vorher")) { Notiz (L "Die alte Python-Umgebung ist in Benutzung: $OrdnerFehler" "The old Python environment is in use: $OrdnerFehler"); return $false }
     }
     if ((OrdnerNach "$Mit\umgebung" ".venv") -and (VenvOk)) { PaketeMerken; return $true }
-    Notiz "Das mitgelieferte Python ließ sich nicht einsetzen: $OrdnerFehler"
+    Notiz (L "Das mitgelieferte Python ließ sich nicht einsetzen: $OrdnerFehler" "The included Python could not be put in place: $OrdnerFehler")
     VenvZurueck
     return $false
 }
@@ -699,13 +752,13 @@ if (Test-Path -LiteralPath ".werkzeuge\venv-vorher") {   # Rest eines abgeschoss
 }
 
 if ((VenvOk) -and (PaketePassen)) {
-    Ok "Python-Umgebung .venv ist schon da ($(& $VenvPy --version))"
+    Ok (L "Python-Umgebung .venv ist schon da ($(& $VenvPy --version))" "The Python environment .venv is already there ($(& $VenvPy --version))")
 } elseif (UmgebungEinsetzen) {
-    Fortschritt "-" "Python wird vorbereitet"
+    Fortschritt "-" (L "Python wird vorbereitet" "Preparing Python")
     & $VenvPy -m compileall -q -j 0 .venv\Lib genut 2>&1 | Out-Null   # sonst dauert der erste Start
-    Ok "Python eingerichtet ($(& $VenvPy --version))"
+    Ok (L "Python eingerichtet ($(& $VenvPy --version))" "Python set up ($(& $VenvPy --version))")
 } elseif (VenvOk) {
-    Ok "Python-Umgebung .venv ist schon da ($(& $VenvPy --version))"
+    Ok (L "Python-Umgebung .venv ist schon da ($(& $VenvPy --version))" "The Python environment .venv is already there ($(& $VenvPy --version))")
 } else {
     if (Test-Path ".venv") { Remove-Item -Recurse -Force ".venv" }
     # 1. Python-Launcher "py", 2. python.exe (nicht der Microsoft-Store-Platzhalter)
@@ -724,26 +777,26 @@ if ((VenvOk) -and (PaketePassen)) {
         $angelegt = VenvOk
     }
     if ($angelegt) {
-        Ok "Python-Umgebung mit $(& $VenvPy --version) angelegt"
+        Ok (L "Python-Umgebung mit $(& $VenvPy --version) angelegt" "Python environment created with $(& $VenvPy --version)")
     } else {
         if (Test-Path ".venv") { Remove-Item -Recurse -Force ".venv" }
-        Warn "Kein passendes Python 3.11 oder neuer gefunden."
+        Warn (L "Kein passendes Python 3.11 oder neuer gefunden." "No suitable Python 3.11 or later found.")
         $Uv = UvFinden
         if (-not $Uv) {
-            if (-not (Frage "Python über 'uv' in deinen Benutzerordner installieren (ohne Admin-Rechte, ca. 50 MB)?" "j" "py_holen")) {
-                Abbruch "Ohne Python geht es nicht. Installiere Python 3.11+ von https://www.python.org (Haken bei 'Add Python to PATH') und starte das Setup neu."
+            if (-not (Frage (L "Python über 'uv' in deinen Benutzerordner installieren (ohne Admin-Rechte, ca. 50 MB)?" "Install Python through 'uv' into your home folder (no administrator rights needed, about 50 MB)?") "j" "py_holen")) {
+                Abbruch (L "Ohne Python geht es nicht. Installiere Python 3.11+ von https://www.python.org (Haken bei 'Add Python to PATH') und starte das Setup neu." "It does not work without Python. Install Python 3.11+ from https://www.python.org (tick 'Add Python to PATH') and start the setup again.")
             }
-            if (-not (InstallerAusfuehren "https://astral.sh/uv/install.ps1" "uv")) { Warn "Der uv-Installer meldet einen Fehler." }
+            if (-not (InstallerAusfuehren "https://astral.sh/uv/install.ps1" "uv")) { Warn (L "Der uv-Installer meldet einen Fehler." "The uv installer reports an error.") }
             $Uv = UvFinden
-            if (-not $Uv) { Abbruch "uv konnte nicht installiert werden." }
+            if (-not $Uv) { Abbruch (L "uv konnte nicht installiert werden." "uv could not be installed.") }
             ManifestEintrag @("fremd", "nie", "uv", $Uv)
         }
-        Info "Lade Python 3.12 und lege .venv an …"
-        Fortschritt "-" "Python wird geladen"
+        Info (L "Lade Python 3.12 und lege .venv an …" "Downloading Python 3.12 and creating .venv …")
+        Fortschritt "-" (L "Python wird geladen" "Downloading Python")
         & $Uv venv --python 3.12 .venv 2>&1 | Out-Null
         & $Uv pip install --python $VenvPy pip 2>&1 | Out-Null
-        if (-not (VenvOk)) { Abbruch "Die Python-Umgebung funktioniert nicht." }
-        Ok "Python-Umgebung mit $(& $VenvPy --version) angelegt"
+        if (-not (VenvOk)) { Abbruch (L "Die Python-Umgebung funktioniert nicht." "The Python environment does not work.") }
+        Ok (L "Python-Umgebung mit $(& $VenvPy --version) angelegt" "Python environment created with $(& $VenvPy --version)")
     }
 }
 
@@ -751,11 +804,11 @@ $genutDa = $false
 if ($Nur) { & $VenvPy -c "import genut" 2>$null | Out-Null; $genutDa = ($LASTEXITCODE -eq 0) }
 if (-not $genutDa) { $genutDa = PaketePassen }
 if ($genutDa) {
-    Ok "Python-Pakete sind schon installiert"
+    Ok (L "Python-Pakete sind schon installiert" "Python packages are already installed")
 } else {
-    if ($Gui) { Schritt "pakete" "Pakete installieren" }
-    Info "Installiere die Python-Pakete (beim ersten Mal ein paar Minuten) …"
-    Fortschritt "-" "Python-Pakete werden installiert (beim ersten Mal ein paar Minuten)"
+    if ($Gui) { Schritt "pakete" (L "Pakete installieren" "Installing packages") }
+    Info (L "Installiere die Python-Pakete (beim ersten Mal ein paar Minuten) …" "Installing the Python packages (a few minutes the first time) …")
+    Fortschritt "-" (L "Python-Pakete werden installiert (beim ersten Mal ein paar Minuten)" "Installing Python packages (a few minutes the first time)")
     function PipProtokoll { Get-Content ".werkzeuge\pip.log" -Tail 25 | ForEach-Object { if ($Gui) { LogZeile "$_" } else { $_ } } }
     # uv ist beim ersten Mal rund 40 % schneller als pip (017 R8), wird dafür aber nicht eigens geladen
     $Uv = UvFinden
@@ -769,11 +822,11 @@ if ($genutDa) {
         & $VenvPy -m pip install --disable-pip-version-check -e . *> ".werkzeuge\pip.log"
         if ($LASTEXITCODE -ne 0) {
             PipProtokoll
-            Abbruch "pip install ist fehlgeschlagen (ganzes Protokoll: .werkzeuge\pip.log)."
+            Abbruch (L "pip install ist fehlgeschlagen (ganzes Protokoll: .werkzeuge\pip.log)." "pip install failed (full log: .werkzeuge\pip.log).")
         }
     }
     PaketeMerken
-    Ok "Python-Pakete installiert"
+    Ok (L "Python-Pakete installiert" "Python packages installed")
 }
 
 # ---------------------------------------------------------------- Node.js
@@ -786,7 +839,7 @@ function NodeLaeuft([string]$exe) {
 }
 if (NodeLaeuft (Join-Path $Wurzel "$Mit\node\node.exe")) {
     OrdnerWeg ".werkzeuge\node"
-    if (-not (OrdnerNach "$Mit\node" ".werkzeuge\node")) { Notiz "Das mitgelieferte Node.js ließ sich nicht einsetzen: $OrdnerFehler" }
+    if (-not (OrdnerNach "$Mit\node" ".werkzeuge\node")) { Notiz (L "Das mitgelieferte Node.js ließ sich nicht einsetzen: $OrdnerFehler" "The included Node.js could not be put in place: $OrdnerFehler") }
 }
 if (NodeLaeuft $NodeExe) {
     $NodeDir = Split-Path $NodeExe
@@ -800,12 +853,12 @@ if (NodeLaeuft $NodeExe) {
     if ($sysOk) {
         $NodeDir = Split-Path $sys
     } else {
-        if ($sys) { Warn "Node.js $(& $sys --version) ist zu alt (mindestens 20)." } else { Warn "Node.js fehlt." }
-        if (-not (Frage "Node.js (LTS) in den genUt-Ordner herunterladen (ohne Admin-Rechte, ca. 30 MB)?" "j" "node_holen")) {
-            Abbruch "Ohne Node.js geht es nicht. Installiere es von https://nodejs.org und starte das Setup neu."
+        if ($sys) { Warn (L "Node.js $(& $sys --version) ist zu alt (mindestens 20)." "Node.js $(& $sys --version) is too old (at least 20 needed).") } else { Warn (L "Node.js fehlt." "Node.js is missing.") }
+        if (-not (Frage (L "Node.js (LTS) in den genUt-Ordner herunterladen (ohne Admin-Rechte, ca. 30 MB)?" "Download Node.js (LTS) into the genUt folder (no administrator rights needed, about 30 MB)?") "j" "node_holen")) {
+            Abbruch (L "Ohne Node.js geht es nicht. Installiere es von https://nodejs.org und starte das Setup neu." "It does not work without Node.js. Install it from https://nodejs.org and start the setup again.")
         }
         $arch = "x64"; if ($env:PROCESSOR_ARCHITECTURE -eq "ARM64") { $arch = "arm64" }
-        try { $index = Invoke-RestMethod -Uri "https://nodejs.org/dist/index.json" -ErrorAction Stop } catch { Abbruch "Keine Verbindung zu nodejs.org: $_" }
+        try { $index = Invoke-RestMethod -Uri "https://nodejs.org/dist/index.json" -ErrorAction Stop } catch { Abbruch (L "Keine Verbindung zu nodejs.org: $_" "No connection to nodejs.org: $_") }
         # neueste LTS je Hauptversion (ab 20), neueste zuerst
         $versionen = @(); $gesehen = @{}
         foreach ($r in $index) {
@@ -813,18 +866,18 @@ if (NodeLaeuft $NodeExe) {
             if ($r.lts -and $major -ge 20 -and -not $gesehen.ContainsKey($major)) { $gesehen[$major] = $true; $versionen += $r.version }
         }
         foreach ($nv in $versionen) {
-            Info "Lade Node.js $nv …"
-            Fortschritt "-" "Node.js wird geladen"
+            Info (L "Lade Node.js $nv …" "Downloading Node.js $nv …")
+            Fortschritt "-" (L "Node.js wird geladen" "Downloading Node.js")
             $zip = ".werkzeuge\node.zip"
-            try { Laden "https://nodejs.org/dist/$nv/node-$nv-win-$arch.zip" $zip } catch { Warn "Download fehlgeschlagen."; continue }
+            try { Laden "https://nodejs.org/dist/$nv/node-$nv-win-$arch.zip" $zip } catch { Warn (L "Download fehlgeschlagen." "Download failed."); continue }
             if (Test-Path ".werkzeuge\node") { Remove-Item -Recurse -Force ".werkzeuge\node" }
             Expand-Archive -Path $zip -DestinationPath ".werkzeuge" -Force
             Remove-Item $zip
             Rename-Item ".werkzeuge\node-$nv-win-$arch" "node"
             if (NodeLaeuft $NodeExe) { $NodeDir = Split-Path $NodeExe; break }
-            Warn "Node.js $nv startet hier nicht – probiere eine ältere Version."
+            Warn (L "Node.js $nv startet hier nicht – probiere eine ältere Version." "Node.js $nv does not start here – trying an older version.")
         }
-        if (-not $NodeDir) { Abbruch "Keine Node.js-Version läuft hier. Bitte Node.js 20+ von https://nodejs.org installieren." }
+        if (-not $NodeDir) { Abbruch (L "Keine Node.js-Version läuft hier. Bitte Node.js 20+ von https://nodejs.org installieren." "No Node.js version runs here. Please install Node.js 20+ from https://nodejs.org.") }
     }
 }
 Ok "Node.js $(& (Join-Path $NodeDir 'node.exe') --version)"
@@ -847,7 +900,7 @@ function StdAusConfig([string]$datei) {
 function KiZustand([string]$name) {
     $roh = & $VenvPy -m genut ki zustand --json $name 2>$null
     $d = JsonLesen $roh
-    $z = [pscustomobject]@{ Zustand = "problem"; Ursache = "Prüfung fehlgeschlagen"; Aktion = ""; Befehl = "" }
+    $z = [pscustomobject]@{ Zustand = "problem"; Ursache = (L "Prüfung fehlgeschlagen" "The check failed"); Aktion = ""; Befehl = "" }
     if ($d -and $d.zustand) {
         $z.Zustand = [string]$d.zustand
         $z.Ursache = [string]$d.ursache
@@ -882,70 +935,72 @@ function KiSetzen([string]$schluessel, [string]$wert) {   # -> $true bei Erfolg
 
 
 # ---------------------------------------------------------------- config.toml
-Schritt "config" "Konfiguration"
+Schritt "config" (L "Konfiguration" "Configuration")
 $Vorlage = "genut"
 if ($Aktiv -eq "" -or $Aktiv -eq "genut") {
 } elseif (@("claude", "gemini", "lokal") -contains $Aktiv) {
-    Info "versionen\AKTIV nennt die alte Version '$Aktiv' – es gibt nur noch genUt mit allen KIs."
+    Info (L "versionen\AKTIV nennt die alte Version '$Aktiv' – es gibt nur noch genUt mit allen KIs." "versionen\AKTIV names the old version '$Aktiv' – there is only genUt with all AIs now.")
 } elseif ($Aktiv -match '^[A-Za-z0-9_-]+$' -and (Test-Path -LiteralPath "versionen\$Aktiv.toml")) {
     $Vorlage = $Aktiv
 } else {
-    Warn "versionen\$Aktiv.toml fehlt – nehme versionen\genut.toml."
+    Warn (L "versionen\$Aktiv.toml fehlt – nehme versionen\genut.toml." "versionen\$Aktiv.toml is missing – using versionen\genut.toml.")
 }
 $ConfigNeu = $false
 if (-not (Test-Path -LiteralPath "config.toml")) {
-    if (-not (Test-Path -LiteralPath "versionen\$Vorlage.toml")) { Abbruch "versionen\$Vorlage.toml fehlt (ist das der genUt-Ordner?)" }
+    if (-not (Test-Path -LiteralPath "versionen\$Vorlage.toml")) { Abbruch (L "versionen\$Vorlage.toml fehlt (ist das der genUt-Ordner?)" "versionen\$Vorlage.toml is missing (is this the genUt folder?)") }
     Copy-Item -LiteralPath "versionen\$Vorlage.toml" -Destination "config.toml"
     $ConfigNeu = $true
-    Ok "config.toml angelegt (Vorlage: versionen\$Vorlage.toml)"
+    Ok (L "config.toml angelegt (Vorlage: versionen\$Vorlage.toml)" "config.toml created (template: versionen\$Vorlage.toml)")
 } elseif ($KiDa) {
     # vorhandene Datei: nur fehlende KIs in [modell] auswahl ergänzen (vorher config.toml.bak), sonst nichts ändern
     $ausgabe = & $VenvPy -m genut ki auswahl-ergaenzen 2>&1
     $code = $LASTEXITCODE
     $meldung = Zeilen $ausgabe
     if ($code -eq 0) {
-        if ($meldung -like "*nzt:*") { Ok "$meldung (Sicherung: config.toml.bak)" } else { Ok "config.toml ist schon da ($meldung)" }
+        if ($meldung -like "*nzt:*" -or $meldung -like "Added to the menu:*") { Ok (L "$meldung (Sicherung: config.toml.bak)" "$meldung (backup: config.toml.bak)") } else { Ok (L "config.toml ist schon da ($meldung)" "config.toml is already there ($meldung)") }
     } else {
-        Warn "config.toml ließ sich nicht ergänzen: $meldung"
+        Warn (L "config.toml ließ sich nicht ergänzen: $meldung" "config.toml could not be extended: $meldung")
     }
 } else {
-    Ok "config.toml ist schon da"
+    Ok (L "config.toml ist schon da" "config.toml is already there")
 }
+# Sprache der App: neu wie hier, eine ältere Installation bleibt deutsch
+& $VenvPy -c "import sys; from genut.config import sprache_vom_setup; sprache_vom_setup(sys.argv[1])" $Sprache 2>$null | Out-Null
 
 # ---------------------------------------------------------------- Claude
 function ClaudePfadEintragen($z) {   # liegt die CLI nicht im Suchpfad, kommt ihr voller Pfad in config.toml
     if ($z.Befehl -and -not (Befehl "claude")) {
-        if (KiSetzen "claude_code.befehl" $z.Befehl) { Notiz "Voller Pfad in config.toml eingetragen: $($z.Befehl)" }
+        if (KiSetzen "claude_code.befehl" $z.Befehl) { Notiz (L "Voller Pfad in config.toml eingetragen: $($z.Befehl)" "Full path entered in config.toml: $($z.Befehl)") }
     }
 }
 
 function ClaudeAnmelden($z) {
     $cl = $z.Befehl; if (-not $cl) { $cl = "claude" }
     if (-not $Interaktiv) {
-        Warn "Melde dich einmal an (Claude-Abo Pro oder höher): in einem Terminal '$cl' starten, anmelden, mit /exit beenden."
+        Warn (L "Melde dich einmal an (Claude-Abo Pro oder höher): in einem Terminal '$cl' starten, anmelden, mit /exit beenden." "Sign in once (Claude subscription Pro or higher): start '$cl' in a terminal, sign in, quit with /exit.")
         return
     }
-    Info "Zum Anmelden startet Claude in diesem Fenster: folge der Anmeldung (Browser), danach mit /exit beenden."
-    if (Frage "Claude jetzt zum Anmelden starten?") {
+    Info (L "Zum Anmelden startet Claude in diesem Fenster: folge der Anmeldung (Browser), danach mit /exit beenden." "Claude starts in this window so you can sign in: follow the sign-in (browser), then quit with /exit.")
+    if (Frage (L "Claude jetzt zum Anmelden starten?" "Start Claude now to sign in?")) {
         $exe = $z.Befehl; if (-not $exe) { $exe = Befehl "claude" }
         if ($exe) { Ausfuehren $exe @() | Out-Null }
         $z2 = KiZustand "claude_code"
-        if ($z2.Zustand -eq "bereit") { Ok "Claude ist angemeldet und bereit"; return }
+        if ($z2.Zustand -eq "bereit") { Ok (L "Claude ist angemeldet und bereit" "Claude is signed in and ready"); return }
     }
-    Warn "Claude ist noch nicht angemeldet. Später: in einem Terminal '$cl' starten und anmelden."
+    Warn (L "Claude ist noch nicht angemeldet. Später: in einem Terminal '$cl' starten und anmelden." "Claude is not signed in yet. Later: start '$cl' in a terminal and sign in.")
 }
 
 function GitPruefen {   # Claude Code braucht unter Windows Git for Windows (Git Bash)
     if (Befehl "git") { return }
-    Warn "Claude Code braucht unter Windows 'Git for Windows'."
+    Warn (L "Claude Code braucht unter Windows 'Git for Windows'." "On Windows, Claude Code needs 'Git for Windows'.")
     $winget = Befehl "winget"
-    if ($winget -and (InstallierenErlaubt "Git for Windows mit winget installieren?" "claude" "j" "git_installieren")) {
+    if ($winget -and (InstallierenErlaubt (L "Git for Windows mit winget installieren?" "Install Git for Windows with winget?") "claude" "j" "git_installieren")) {
         $code = Ausfuehren $winget @("install", "--id", "Git.Git", "-e", "--source", "winget", "--accept-package-agreements", "--accept-source-agreements")
-        if ($code -ne 0) { Warn "winget meldet einen Fehler (Code $code)." }
+        if ($code -ne 0) { Warn (L "winget meldet einen Fehler (Code $code)." "winget reports an error (code $code).") }
         PfadNeuLaden
         if ($code -eq 0) { ManifestEintrag @("fremd", "nie", "git", "winget:Git.Git") }
     } else {
-        Warn "Bitte Git von https://git-scm.com/download/win installieren."
+        Warn (L "Bitte Git von https://git-scm.com/download/win installieren." "Please install Git from https://git-scm.com/download/win.")
     }
 }
 
@@ -954,40 +1009,40 @@ function SchrittClaude {
     KiKurz "claude_code"
     $z = KiZustand "claude_code"
     if ($z.Zustand -eq "bereit") {
-        if ($z.Befehl) { Ok "Claude gefunden und schon angemeldet: $($z.Befehl)" } else { Ok "Claude gefunden und schon angemeldet" }
+        if ($z.Befehl) { Ok (L "Claude gefunden und schon angemeldet: $($z.Befehl)" "Claude found and already signed in: $($z.Befehl)") } else { Ok (L "Claude gefunden und schon angemeldet" "Claude found and already signed in") }
         ClaudePfadEintragen $z
         return
     }
     if ($z.Zustand -eq "problem") {
         ClaudePfadEintragen $z
         if ($z.Aktion -eq "anmelden") {
-            Warn "Claude ist installiert, aber nicht angemeldet."
+            Warn (L "Claude ist installiert, aber nicht angemeldet." "Claude is installed but not signed in.")
             ClaudeAnmelden $z
         } else {
-            $u = $z.Ursache; if (-not $u) { $u = "unbekannt" }
-            Warn "Claude: Problem ($u)."
+            $u = $z.Ursache; if (-not $u) { $u = (L "unbekannt" "unknown") }
+            Warn (L "Claude: Problem ($u)." "Claude: problem ($u).")
         }
         return
     }
-    if ($Interaktiv) { Info "Claude (ab 18) braucht ein Claude-Abo (Pro oder höher) und liefert die beste Qualität." }
-    if (-not (InstallierenErlaubt "Claude einrichten (offizieller Installer von claude.ai, ohne Admin-Rechte)?" "claude" "j" "claude_installieren")) {
-        Info "Claude übersprungen. Später: im Tool oben auf Claude klicken oder .\setup.ps1 -Nur claude"
+    if ($Interaktiv) { Info (L "Claude (ab 18) braucht ein Claude-Abo (Pro oder höher) und liefert die beste Qualität." "Claude (from 18) needs a Claude subscription (Pro or higher) and delivers the best quality.") }
+    if (-not (InstallierenErlaubt (L "Claude einrichten (offizieller Installer von claude.ai, ohne Admin-Rechte)?" "Set up Claude (official installer from claude.ai, no administrator rights needed)?") "claude" "j" "claude_installieren")) {
+        Info (L "Claude übersprungen. Später: im Tool oben auf Claude klicken oder .\setup.ps1 -Nur claude" "Claude skipped. Later: click Claude at the top of genUt or .\setup.ps1 -Nur claude")
         return
     }
     GitPruefen
-    Info "Installiere Claude Code …"
-    Fortschritt "-" "Claude wird installiert"
-    if (-not (InstallerAusfuehren "https://claude.ai/install.ps1" "claude")) { Warn "Die Installation meldet einen Fehler." }
+    Info (L "Installiere Claude Code …" "Installing Claude Code …")
+    Fortschritt "-" (L "Claude wird installiert" "Installing Claude")
+    if (-not (InstallerAusfuehren "https://claude.ai/install.ps1" "claude")) { Warn (L "Die Installation meldet einen Fehler." "The installation reports an error.") }
     $z = KiZustand "claude_code"
     if ($z.Zustand -eq "nicht_eingerichtet") {
-        Warn "Claude Code wurde nicht gefunden. Anleitung: https://claude.com/claude-code"
+        Warn (L "Claude Code wurde nicht gefunden. Anleitung: https://claude.com/claude-code" "Claude Code was not found. Instructions: https://claude.com/claude-code")
         return
     }
-    if ($z.Befehl) { Ok "Claude Code installiert: $($z.Befehl)" } else { Ok "Claude Code installiert" }
+    if ($z.Befehl) { Ok (L "Claude Code installiert: $($z.Befehl)" "Claude Code installed: $($z.Befehl)") } else { Ok (L "Claude Code installiert" "Claude Code installed") }
     $claudePfad = $z.Befehl; if (-not $claudePfad) { $claudePfad = "claude" }
     ManifestEintrag @("fremd", "nie", "claude", $claudePfad)
     ClaudePfadEintragen $z
-    if ($z.Zustand -eq "bereit") { Ok "Claude ist bereit" } else { ClaudeAnmelden $z }
+    if ($z.Zustand -eq "bereit") { Ok (L "Claude ist bereit" "Claude is ready") } else { ClaudeAnmelden $z }
 }
 
 # ---------------------------------------------------------------- Gemini
@@ -1012,55 +1067,55 @@ function GeminiUmgebungLeeren {   # ab jetzt zählt .env
 }
 
 function SchluesselLesen {   # verdeckte Eingabe, Leerzeichen und Zeilenumbrüche fallen weg
-    $s = Read-Host "Schlüssel einfügen (wird nicht angezeigt, Enter = überspringen)" -AsSecureString
+    $s = Read-Host (L "Schlüssel einfügen (wird nicht angezeigt, Enter = überspringen)" "Paste the key (it is not shown, Enter = skip)") -AsSecureString
     if (-not $s) { return "" }
     $b = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($s)
     try { return ([string][Runtime.InteropServices.Marshal]::PtrToStringBSTR($b)) -replace '\s', '' } finally { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($b) }
 }
 
 function GeminiEingeben {   # fragt verdeckt nach dem Schlüssel; bei "abgelehnt" einmal neu
-    Zeile "Gemini ist gratis mit einem Schlüssel von Google AI Studio:"
-    Zeile "  1. https://aistudio.google.com/apikey öffnen und mit einem Google-Konto anmelden"
-    Zeile "  2. 'Create API key' klicken und den Schlüssel kopieren"
-    if ((Frage "Seite jetzt im Browser öffnen?")) { BrowserOeffnen "https://aistudio.google.com/apikey" }
+    Zeile (L "Gemini ist gratis mit einem Schlüssel von Google AI Studio:" "Gemini is free with a key from Google AI Studio:")
+    Zeile (L "  1. https://aistudio.google.com/apikey öffnen und mit einem Google-Konto anmelden" "  1. Open https://aistudio.google.com/apikey and sign in with a Google account")
+    Zeile (L "  2. 'Create API key' klicken und den Schlüssel kopieren" "  2. Click 'Create API key' and copy the key")
+    if ((Frage (L "Seite jetzt im Browser öffnen?" "Open the page in your browser now?"))) { BrowserOeffnen "https://aistudio.google.com/apikey" }
     for ($versuch = 1; $versuch -le 2; $versuch++) {
         $key = SchluesselLesen
-        if (-not $key) { Info "Gemini übersprungen. Später: im Tool oben auf Gemini klicken oder .\setup.ps1 -Nur gemini"; return }
+        if (-not $key) { Info (L "Gemini übersprungen. Später: im Tool oben auf Gemini klicken oder .\setup.ps1 -Nur gemini" "Gemini skipped. Later: click Gemini at the top of genUt or .\setup.ps1 -Nur gemini"); return }
         $code = GeminiPruefen $key
         if ($code -eq 0) { GeminiUmgebungLeeren; return }
         if ($code -eq 3) {
-            if (Frage "Schlüssel trotzdem ungeprüft speichern?" "n" "gemini_ungeprueft") {
-                if (GeminiUngeprueftSpeichern $key) { Ok "Schlüssel ungeprüft in .env gespeichert"; GeminiUmgebungLeeren }
-                else { Warn "Schlüssel ließ sich nicht speichern." }
+            if (Frage (L "Schlüssel trotzdem ungeprüft speichern?" "Save the key without checking it?") "n" "gemini_ungeprueft") {
+                if (GeminiUngeprueftSpeichern $key) { Ok (L "Schlüssel ungeprüft in .env gespeichert" "Key saved in .env without checking it"); GeminiUmgebungLeeren }
+                else { Warn (L "Schlüssel ließ sich nicht speichern." "The key could not be saved.") }
             }
             return
         }
-        if ($versuch -lt 2) { Info "Prüfe den Schlüssel auf aistudio.google.com und füge ihn noch einmal ein." }
+        if ($versuch -lt 2) { Info (L "Prüfe den Schlüssel auf aistudio.google.com und füge ihn noch einmal ein." "Check the key on aistudio.google.com and paste it again.") }
     }
-    Warn "Gemini übersprungen. Später: im Tool oben auf Gemini klicken oder .\setup.ps1 -Nur gemini"
+    Warn (L "Gemini übersprungen. Später: im Tool oben auf Gemini klicken oder .\setup.ps1 -Nur gemini" "Gemini skipped. Later: click Gemini at the top of genUt or .\setup.ps1 -Nur gemini")
 }
 
 function SchrittGemini {
     Schritt "gemini" "Gemini"
     KiKurz "gemini"
     if ($env:GEMINI_API_KEY) {
-        Info "Prüfe den Schlüssel aus GEMINI_API_KEY …"
+        Info (L "Prüfe den Schlüssel aus GEMINI_API_KEY …" "Checking the key from GEMINI_API_KEY …")
         $code = GeminiPruefen ($env:GEMINI_API_KEY -replace '\s', '')
         if ($code -eq 1 -and $Interaktiv) { GeminiEingeben }
         return
     }
     $z = KiZustand "gemini"
-    if ($z.Zustand -eq "bereit") { Ok "Gemini ist bereit (Schlüssel in .env)"; return }
+    if ($z.Zustand -eq "bereit") { Ok (L "Gemini ist bereit (Schlüssel in .env)" "Gemini is ready (key in .env)"); return }
     if ($z.Aktion -ne "schluessel") {
         $u = $z.Ursache; if (-not $u) { $u = "Problem" }
-        Warn "Gemini: $u. Der gespeicherte Schlüssel bleibt; später nochmal prüfen."
+        Warn (L "Gemini: $u. Der gespeicherte Schlüssel bleibt; später nochmal prüfen." "Gemini: $u. The saved key stays; check again later.")
         return
     }
     if ($z.Zustand -eq "problem") { Warn "Gemini: $($z.Ursache)." }
     if ($Interaktiv) {
         GeminiEingeben
     } else {
-        Info "Gemini übersprungen (ohne Konsole nur mit GEMINI_API_KEY=...)."
+        Info (L "Gemini übersprungen (ohne Konsole nur mit GEMINI_API_KEY=...)." "Gemini skipped (without a console only with GEMINI_API_KEY=...).")
     }
 }
 
@@ -1075,7 +1130,7 @@ function OllamaHat([string]$m) {
 }
 function OllamaStarten {   # -> $true, wenn Ollama läuft
     if (OllamaLaeuft) { return $true }
-    Info "Starte Ollama …"
+    Info (L "Starte Ollama …" "Starting Ollama …")
     try { Start-Process -FilePath $script:Ollama -ArgumentList "serve" -WindowStyle Hidden -ErrorAction Stop | Out-Null } catch { return $false }
     for ($n = 0; $n -lt 10; $n++) {
         if (OllamaLaeuft) { return $true }
@@ -1087,22 +1142,22 @@ function OllamaStarten {   # -> $true, wenn Ollama läuft
 # OllamaSetup.exe installiert laut https://docs.ollama.com/windows ohne Admin-Rechte nach
 # %LOCALAPPDATA%\Programs\Ollama und trägt sich in den Benutzer-PATH ein; diese Sitzung bekommt den Ordner dazu.
 function OllamaInstallieren {   # -> $true, wenn Ollama danach da ist
-    if (-not (InstallierenErlaubt "Ollama fehlt. Installieren (offizieller Installer von ollama.com, ohne Admin-Rechte, über 1 GB)?" "lokal" "j" "ollama_installieren")) {
-        Warn "Ollama fehlt: von https://ollama.com/download installieren, danach .\setup.ps1 -Nur lokal"
+    if (-not (InstallierenErlaubt (L "Ollama fehlt. Installieren (offizieller Installer von ollama.com, ohne Admin-Rechte, über 1 GB)?" "Ollama is missing. Install it (official installer from ollama.com, no administrator rights needed, over 1 GB)?") "lokal" "j" "ollama_installieren")) {
+        Warn (L "Ollama fehlt: von https://ollama.com/download installieren, danach .\setup.ps1 -Nur lokal" "Ollama is missing: install it from https://ollama.com/download, then .\setup.ps1 -Nur lokal")
         return $false
     }
     $temp = $env:TEMP; if (-not $temp) { $temp = Join-Path $Wurzel ".werkzeuge" }
     $setup = Join-Path $temp "OllamaSetup.exe"
-    Info "Lade den Ollama-Installer (das kann eine Weile dauern) …"
-    Fortschritt "-" "Ollama wird geladen (über 1 GB)"
-    try { Laden "https://ollama.com/download/OllamaSetup.exe" $setup } catch { Warn "Download fehlgeschlagen: $_"; return $false }
-    Info "Installiere Ollama …"
+    Info (L "Lade den Ollama-Installer (das kann eine Weile dauern) …" "Downloading the Ollama installer (this can take a while) …")
+    Fortschritt "-" (L "Ollama wird geladen (über 1 GB)" "Downloading Ollama (over 1 GB)")
+    try { Laden "https://ollama.com/download/OllamaSetup.exe" $setup } catch { Warn (L "Download fehlgeschlagen: $_" "Download failed: $_"); return $false }
+    Info (L "Installiere Ollama …" "Installing Ollama …")
     $still = "/SILENT"; if (-not $Interaktiv) { $still = "/VERYSILENT" }
     $code = Ausfuehren $setup @($still, "/NORESTART", "/SUPPRESSMSGBOXES")
     Remove-Item -LiteralPath $setup -Force -ErrorAction SilentlyContinue
-    if ($code -ne 0) { Warn "Der Ollama-Installer meldet einen Fehler (Code $code)." }
-    if (-not (OllamaFinden)) { Warn "Ollama wurde nach der Installation nicht gefunden."; return $false }
-    Ok "Ollama installiert"
+    if ($code -ne 0) { Warn (L "Der Ollama-Installer meldet einen Fehler (Code $code)." "The Ollama installer reports an error (code $code).") }
+    if (-not (OllamaFinden)) { Warn (L "Ollama wurde nach der Installation nicht gefunden." "Ollama was not found after the installation."); return $false }
+    Ok (L "Ollama installiert" "Ollama installed")
     ManifestEintrag @("fremd", "nie", "ollama", "installer")
     return $true
 }
@@ -1113,20 +1168,21 @@ function ModellWaehlen {
     $script:Modell = ""; $script:ModellPlatz = $false
     $roh = & $VenvPy -m genut ki modelle --json 2>$null
     $d = JsonLesen $roh
-    if (-not $d -or -not $d.vorschlaege) { Warn "Die Modellvorschläge ließen sich nicht ermitteln."; return }
+    if (-not $d -or -not $d.vorschlaege) { Warn (L "Die Modellvorschläge ließen sich nicht ermitteln." "The model suggestions could not be determined."); return }
     $liste = @($d.vorschlaege)
     $vorwahl = 1
-    Write-Host "Modelle, die Fotos verstehen (Urteil für diesen Computer):"
+    Write-Host (L "Modelle, die Fotos verstehen (Urteil für diesen Computer):" "Models that understand photos (rating for this computer):")
     for ($n = 0; $n -lt $liste.Count; $n++) {
         $v = $liste[$n]
-        $gb = ([double]$v.download_gb).ToString("g", [Globalization.CultureInfo]::InvariantCulture).Replace(".", ",")
+        $gb = ([double]$v.download_gb).ToString("g", [Globalization.CultureInfo]::InvariantCulture)
+        if ($Sprache -ne "en") { $gb = $gb.Replace(".", ",") }
         $zeile = "  $($n + 1)) $($v.name) ($gb GB) – $($v.begruendung)"
-        if ($v.vorgewaehlt) { $zeile += " [Vorwahl]"; $vorwahl = $n + 1 }
-        if ($v.vorhanden) { $zeile += " [schon geladen]" } elseif ($v.platz_warnung) { $zeile += " [Speicherplatz knapp]" }
+        if ($v.vorgewaehlt) { $zeile += (L " [Vorwahl]" " [suggested]"); $vorwahl = $n + 1 }
+        if ($v.vorhanden) { $zeile += (L " [schon geladen]" " [already downloaded]") } elseif ($v.platz_warnung) { $zeile += (L " [Speicherplatz knapp]" " [not much space left]") }
         Write-Host $zeile
     }
-    if ($d.keins_gut) { Warn "Kein Modell läuft auf diesem Computer gut. Empfehlung: Gemini (ab 18). Wählen kannst du trotzdem." }
-    $w = Read-Host "Modell wählen [1-$($liste.Count), Enter = $vorwahl, 0 = keins]"
+    if ($d.keins_gut) { Warn (L "Kein Modell läuft auf diesem Computer gut. Empfehlung: Gemini (ab 18). Wählen kannst du trotzdem." "No model runs well on this computer. We recommend Gemini (from 18). You can still choose one.") }
+    $w = Read-Host (L "Modell wählen [1-$($liste.Count), Enter = $vorwahl, 0 = keins]" "Choose a model [1-$($liste.Count), Enter = $vorwahl, 0 = none]")
     $w = "$w".Trim()
     if (-not $w) { $w = "$vorwahl" }
     if ($w -eq "0") { return }
@@ -1136,16 +1192,16 @@ function ModellWaehlen {
             $script:Modell = [string]$liste[$k - 1].name
             $script:ModellPlatz = [bool]$liste[$k - 1].platz_warnung
         } else {
-            Warn "Keine gültige Nummer – kein Modell gewählt."
+            Warn (L "Keine gültige Nummer – kein Modell gewählt." "Not a valid number – no model selected.")
         }
         return
     }
-    if ($w -match '[^A-Za-z0-9._:/-]') { Warn "Ungültiger Modellname – kein Modell gewählt."; return }
+    if ($w -match '[^A-Za-z0-9._:/-]') { Warn (L "Ungültiger Modellname – kein Modell gewählt." "Invalid model name – no model selected."); return }
     $script:Modell = $w   # eigener Modellname
 }
 
 function SchrittLokal {   # nur auf Wunsch (-Nur lokal, -LokalModell): installiert und startet Ollama
-    Schritt "lokal" "Lokal (Ollama)"
+    Schritt "lokal" (L "Lokal (Ollama)" "Local (Ollama)")
     $z = KiZustand "ollama"
     # installiert, aber nicht gestartet: erst starten, vielleicht ist dann alles da
     if ($z.Aktion -eq "starten") {
@@ -1153,67 +1209,67 @@ function SchrittLokal {   # nur auf Wunsch (-Nur lokal, -LokalModell): installie
     }
     $jetzt = KonfigModell
     if ($z.Zustand -eq "bereit" -and (-not $LokalModell -or $LokalModell -eq $jetzt)) {
-        Ok "Lokal ist bereit (Modell $jetzt)"
+        Ok (L "Lokal ist bereit (Modell $jetzt)" "Local is ready (model $jetzt)")
         return
     }
     if (-not (OllamaFinden)) {
         if (-not (OllamaInstallieren)) { return }
     }
     if (-not (OllamaStarten)) {
-        Warn "Ollama startet nicht. Starte die Ollama-App (oder 'ollama serve') und dann .\setup.ps1 -Nur lokal"
+        Warn (L "Ollama startet nicht. Starte die Ollama-App (oder 'ollama serve') und dann .\setup.ps1 -Nur lokal" "Ollama does not start. Start the Ollama app (or 'ollama serve') and then .\setup.ps1 -Nur lokal")
         return
     }
-    Ok "Ollama läuft"
+    Ok (L "Ollama läuft" "Ollama is running")
     $script:Modell = $LokalModell; $script:ModellPlatz = $false
     if (-not $script:Modell) {
-        if (-not $Interaktiv) { Info "Kein Modell vorgegeben (-LokalModell) – übersprungen."; return }
+        if (-not $Interaktiv) { Info (L "Kein Modell vorgegeben (-LokalModell) – übersprungen." "No model given (-LokalModell) – skipped."); return }
         ModellWaehlen
-        if (-not $script:Modell) { Info "Kein Modell gewählt. Später: .\setup.ps1 -Nur lokal"; return }
+        if (-not $script:Modell) { Info (L "Kein Modell gewählt. Später: .\setup.ps1 -Nur lokal" "No model selected. Later: .\setup.ps1 -Nur lokal"); return }
     }
     $m = $script:Modell
     if (OllamaHat $m) {
-        Ok "Modell $m ist schon geladen"
+        Ok (L "Modell $m ist schon geladen" "Model $m is already downloaded")
     } else {
-        if ($script:ModellPlatz -and -not (Frage "Der freie Speicherplatz reicht vielleicht nicht. Trotzdem laden?" "n" "lokal_platz")) {
-            Info "Nicht geladen. Später: .\setup.ps1 -Nur lokal"
+        if ($script:ModellPlatz -and -not (Frage (L "Der freie Speicherplatz reicht vielleicht nicht. Trotzdem laden?" "There may not be enough free space. Download it anyway?") "n" "lokal_platz")) {
+            Info (L "Nicht geladen. Später: .\setup.ps1 -Nur lokal" "Not downloaded. Later: .\setup.ps1 -Nur lokal")
             return
         }
-        Info "Lade $m (das kann eine Weile dauern) …"
+        Info (L "Lade $m (das kann eine Weile dauern) …" "Downloading $m (this can take a while) …")
         $code = Ausfuehren $script:Ollama @("pull", $m)
         if ($code -ne 0) {
-            Warn "Download von $m fehlgeschlagen. Nochmal versuchen: .\setup.ps1 -Nur lokal (setzt fort, wo möglich)"
+            Warn (L "Download von $m fehlgeschlagen. Nochmal versuchen: .\setup.ps1 -Nur lokal (setzt fort, wo möglich)" "Downloading $m failed. Try again: .\setup.ps1 -Nur lokal (continues where possible)")
             return
         }
-        Ok "Modell $m geladen"
+        Ok (L "Modell $m geladen" "Model $m downloaded")
     }
-    if (KiSetzen "ollama.modell" $m) { Ok "Lokales Modell in config.toml: $m" }
+    if (KiSetzen "ollama.modell" $m) { Ok (L "Lokales Modell in config.toml: $m" "Local model in config.toml: $m") }
 }
 
 # ---------------------------------------------------------------- Standard-KI
 function StandardSetzen([string]$ki) {
     if ($ki -ne (StdAusConfig "config.toml")) {
-        if (-not (KiSetzen "modell.standard" $ki)) { Warn "Standard-KI ließ sich nicht setzen."; return }
+        if (-not (KiSetzen "modell.standard" $ki)) { Warn (L "Standard-KI ließ sich nicht setzen." "The default AI could not be set."); return }
     }
-    Ok "Standard-KI für neue Projekte: $(KiTitel $ki)"
+    Ok (L "Standard-KI für neue Projekte: $(KiTitel $ki)" "Default AI for new projects: $(KiTitel $ki)")
 }
 
 function SchrittStandard {
-    Schritt "standard" "Standard-KI"
+    Schritt "standard" (L "Standard-KI" "Default AI")
     AlleZustaende
     $jetzt = StdAusConfig "config.toml"
     $anzahl = @($script:Bereit).Count
     if ($Standard) {
         StandardSetzen $Standard
-        if (-not (IstBereit $Standard)) { Warn "$(KiTitel $Standard) ist noch nicht bereit." }
+        if (-not (IstBereit $Standard)) { Warn (L "$(KiTitel $Standard) ist noch nicht bereit." "$(KiTitel $Standard) is not ready yet.") }
     }
     if ($anzahl -eq 0) {
-        Warn "Ohne KI kann genUt nichts erzeugen. Später: im Tool oben auf eine KI klicken oder .\setup.ps1 -Nur gemini"
+        Warn (L "Ohne KI kann genUt nichts erzeugen. Später: im Tool oben auf eine KI klicken oder .\setup.ps1 -Nur gemini" "genUt cannot create anything without an AI. Later: click an AI at the top of genUt or .\setup.ps1 -Nur gemini")
     }
     if ($Standard -or $anzahl -eq 0) { return }
     # vorhandene config.toml: die bisherige Standard-KI bleibt, solange sie bereit ist (FR-017)
     if (-not $ConfigNeu -and (IstBereit $jetzt)) {
         $vorschlag = $jetzt
-        if ($Nur -or $anzahl -eq 1 -or -not $Interaktiv) { Ok "Standard-KI bleibt $(KiTitel $jetzt)"; return }
+        if ($Nur -or $anzahl -eq 1 -or -not $Interaktiv) { Ok (L "Standard-KI bleibt $(KiTitel $jetzt)" "The default AI stays $(KiTitel $jetzt)"); return }
     } else {
         $d = JsonLesen (& $VenvPy -m genut ki standard-vorschlag --json 2>$null)
         $vorschlag = ""; if ($d) { $vorschlag = [string]$d.standard }
@@ -1225,30 +1281,30 @@ function SchrittStandard {
         }
         if ($ConfigNeu -and ($anzahl -eq 1 -or -not $Interaktiv)) { StandardSetzen $vorschlag; return }
         if (-not $ConfigNeu -and ($anzahl -eq 1 -or $Nur)) {
-            if (Frage "Standard-KI auf $(KiTitel $vorschlag) umstellen? (bisher: $(KiTitel $jetzt), nicht bereit)" "j" "standard_umstellen") {
+            if (Frage (L "Standard-KI auf $(KiTitel $vorschlag) umstellen? (bisher: $(KiTitel $jetzt), nicht bereit)" "Change the default AI to $(KiTitel $vorschlag)? (so far: $(KiTitel $jetzt), not ready)") "j" "standard_umstellen") {
                 StandardSetzen $vorschlag
             } else {
-                Warn "Standard-KI bleibt $(KiTitel $jetzt) (nicht bereit). Umstellen: im Tool oben oder .\setup.ps1 -Standard ..."
+                Warn (L "Standard-KI bleibt $(KiTitel $jetzt) (nicht bereit). Umstellen: im Tool oben oder .\setup.ps1 -Standard ..." "The default AI stays $(KiTitel $jetzt) (not ready). Change it at the top of genUt or .\setup.ps1 -Standard ...")
             }
             return
         }
         if (-not $Interaktiv) {
-            Warn "Standard-KI bleibt $(KiTitel $jetzt) (nicht bereit). Umstellen: im Tool oben oder .\setup.ps1 -Standard ..."
+            Warn (L "Standard-KI bleibt $(KiTitel $jetzt) (nicht bereit). Umstellen: im Tool oben oder .\setup.ps1 -Standard ..." "The default AI stays $(KiTitel $jetzt) (not ready). Change it at the top of genUt or .\setup.ps1 -Standard ...")
             return
         }
     }
     # mehrere bereit, mit Konsole: Auswahl mit Vorwahl
-    Write-Host "Mehrere KIs sind bereit. Welche soll neue Projekte erzeugen? (im Tool jederzeit umschaltbar)"
+    Write-Host (L "Mehrere KIs sind bereit. Welche soll neue Projekte erzeugen? (im Tool jederzeit umschaltbar)" "Several AIs are ready. Which one should create new projects? (you can switch at any time in genUt)")
     $reihe = @(); $vorwahl = 1
     foreach ($n in @("claude_code", "gemini", "ollama")) {
         if (IstBereit $n) {
             $reihe += $n
             if ($n -eq $vorschlag) { $vorwahl = $reihe.Count }
-            $zusatz = ""; if ($n -eq $jetzt -and -not $ConfigNeu) { $zusatz = " (bisher)" }
+            $zusatz = ""; if ($n -eq $jetzt -and -not $ConfigNeu) { $zusatz = (L " (bisher)" " (so far)") }
             Write-Host "  $($reihe.Count)) $(KiTitel $n)$zusatz"
         }
     }
-    $w = Read-Host "Auswahl [Enter = $vorwahl]"
+    $w = Read-Host (L "Auswahl [Enter = $vorwahl]" "Choice [Enter = $vorwahl]")
     $w = "$w".Trim()
     if (-not $w) { $w = "$vorwahl" }
     $wahl = ""
@@ -1256,7 +1312,7 @@ function SchrittStandard {
         $k = [int]$w
         if ($k -ge 1 -and $k -le $reihe.Count) { $wahl = $reihe[$k - 1] }
     }
-    if (-not $wahl) { Warn "Keine gültige Nummer – nehme $(KiTitel $vorschlag)."; $wahl = $vorschlag }
+    if (-not $wahl) { Warn (L "Keine gültige Nummer – nehme $(KiTitel $vorschlag)." "Not a valid number – using $(KiTitel $vorschlag)."); $wahl = $vorschlag }
     StandardSetzen $wahl
 }
 
@@ -1271,25 +1327,28 @@ function Zusammenfassung {
         else { $fehlt += $t }
     }
     Write-Host ""
-    if ($bereit.Count -gt 0) { Ok "bereit: $($bereit -join ', ')" } else { Warn "bereit: keine" }
-    if ($fehlt.Count -gt 0) { Info "nicht eingerichtet: $($fehlt -join ', ')" }
-    if ($problem.Count -gt 0) { Warn "Problem: $($problem -join ', ')" }
+    if ($bereit.Count -gt 0) { Ok (L "bereit: $($bereit -join ', ')" "ready: $($bereit -join ', ')") } else { Warn (L "bereit: keine" "ready: none") }
+    if ($fehlt.Count -gt 0) { Info (L "nicht eingerichtet: $($fehlt -join ', ')" "not set up: $($fehlt -join ', ')") }
+    if ($problem.Count -gt 0) { Warn (L "Problem: $($problem -join ', ')" "Problem: $($problem -join ', ')") }
     if ($fehlt.Count -gt 0 -or $problem.Count -gt 0) {
-        Info "Fehlende KIs kannst du später im Tool einrichten: oben in der KI-Auswahl auf die KI klicken."
+        Info (L "Fehlende KIs kannst du später im Tool einrichten: oben in der KI-Auswahl auf die KI klicken." "You can set up missing AIs later in genUt: click the AI in the AI menu at the top.")
     }
 }
 
 # ---------------------------------------------------------------- KI-Schritte
+$KiGewollt = $false
 if ($Gui) {   # der Installer installiert nur, die KI richtet man in genUt ein
 } elseif ($KiDa) {
-    # Von selbst kommt nur Claude dran. Gemini braucht -Nur gemini oder einen vorgegebenen GEMINI_API_KEY, Lokal -Nur lokal oder -LokalModell. Den Rest richtet man in genUt über den KI-Schalter ein.
-    if (-not $Nur -or $Nur -eq "claude") { SchrittClaude }
+    # Nur auf ausdrücklichen Wunsch (Rustam, 2026-12-29). Sonst kommt die Frage nach der KI beim ersten Öffnen in genUt.
+    # Vorher merken: Ein gespeicherter GEMINI_API_KEY wird danach gelöscht.
+    $KiGewollt = [bool]($Nur -or $Standard -or $LokalModell -or $AltVorschlag -or $env:GEMINI_API_KEY)
+    if ($Nur -eq "claude") { SchrittClaude }
     if ($Nur -eq "gemini" -or (-not $Nur -and $env:GEMINI_API_KEY)) { SchrittGemini }
     if ($Nur -eq "lokal" -or (-not $Nur -and $LokalModell)) { SchrittLokal }
-    SchrittStandard
+    if ($KiGewollt) { SchrittStandard }
 } else {
-    Schritt "standard" "KI"
-    Warn "Die KI-Einrichtung fehlt in dieser Version – Claude, Gemini und Lokal bitte selbst einrichten (siehe README)."
+    Schritt "standard" (L "KI" "AI")
+    Warn (L "Die KI-Einrichtung fehlt in dieser Version – Claude, Gemini und Lokal bitte selbst einrichten (siehe README)." "The AI setup is missing in this version – please set up Claude, Gemini and Local yourself (see README).")
 }
 
 # ---------------------------------------------------------------- Startbefehl
@@ -1308,12 +1367,12 @@ function BatPfad([string]$pfad) {
     return $vorne + $rest.Replace("%", "%%")
 }
 
-Schritt "start" "Startbefehl"
+Schritt "start" (L "Startbefehl" "Start command")
 $pfadExtra = @(PfadExtra)
 $batPfade = @()
 foreach ($p in $pfadExtra) {
     $b = BatPfad $p
-    if ($b) { $batPfade += $b } else { Warn "Ordner mit Sonderzeichen nicht in start.bat aufgenommen: $p" }
+    if ($b) { $batPfade += $b } else { Warn (L "Ordner mit Sonderzeichen nicht in start.bat aufgenommen: $p" "Folder with special characters not included in start.bat: $p") }
 }
 $start = @(
     '@echo off',
@@ -1325,11 +1384,11 @@ if ($batPfade.Count -gt 0) { $start += 'set "PATH=' + ($batPfade -join ";") + ';
 $start += @(
     'for /f %%p in (''.venv\Scripts\python.exe -c "from genut.config import laden; print(laden()[''server''][''port''])"'') do set PORT=%%p',
     'start "" /b cmd /c "timeout /t 3 /nobreak >nul & start http://127.0.0.1:%PORT%"',
-    'echo genUt laeuft auf http://127.0.0.1:%PORT% - Fenster offen lassen, beenden mit Strg+C',
+    ('echo ' + (L 'genUt laeuft auf http://127.0.0.1:%PORT% - Fenster offen lassen, beenden mit Strg+C' 'genUt is running at http://127.0.0.1:%PORT% - keep this window open, quit with Ctrl+C')),
     '.venv\Scripts\python.exe -m genut serve'
 )
 [IO.File]::WriteAllText((Join-Path $Wurzel "start.bat"), (($start -join "`r`n") + "`r`n"), $Utf8)
-Ok "start.bat angelegt"
+Ok (L "start.bat angelegt" "start.bat created")
 ManifestEintrag @("ordner", "genut", ".")
 ManifestEintrag @("startbefehl", "genut", "start.bat")
 
@@ -1339,11 +1398,12 @@ Verknuepfungen
 # (node\paket\); gelöscht wird nur, was dieses Setup angelegt hat, und nie in einem Git-Arbeitsordner.
 OrdnerWeg $Mit
 if ((Test-Path -LiteralPath "node_modules\.genut-stand") -and -not (Test-Path -LiteralPath ".git")) { OrdnerWeg "node_modules" }
-if ($Gui) { Schritt "fertig" "Fertig" } else { Zeitmarke "" }
+if ($Gui) { Schritt "fertig" (L "Fertig" "Done") } else { Zeitmarke "" }
 OrdnerWeg ".werkzeuge\venv-vorher"
 if (-not $Gui) {
-    if ($KiDa) { Zusammenfassung }
+    if ($KiGewollt) { Zusammenfassung }
     Write-Host ""
-    Write-Host "Fertig! genUt ist eingerichtet." -ForegroundColor Green
+    Write-Host (L "Fertig! genUt ist eingerichtet." "Done! genUt is set up.") -ForegroundColor Green
+    if ($KiDa -and -not $KiGewollt) { Write-Host (L "Welche KI es benutzt, wählst du in genUt: beim ersten Öffnen oder oben in der KI-Auswahl." "You choose which AI it uses in genUt: when you first open it or in the AI menu at the top.") }
 }
 Abschluss

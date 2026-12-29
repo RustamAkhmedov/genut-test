@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import HTMLResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from ... import sprache
 from ...projekt import Projekt
@@ -34,7 +34,7 @@ def _antwort(s: stand.Stand, doc: Dokument) -> dict:
     """Gespeicherte Auswahl; `fehlend` zählt, was es nicht mehr gibt."""
     a, q = logik.waehlbar(doc)
     auswahl = {"aufgaben": [i for i in s.aufgaben if i in a], "fragen": [i for i in s.fragen if i in q]}
-    return {"titel": s.titel, "auswahl": auswahl, "startwert": s.startwert,
+    return {"titel": s.titel, "auswahl": auswahl, "startwert": s.startwert, "gruppen": s.gruppen, "loesungen": s.loesungen,
             "fehlend": len(s.aufgaben) + len(s.fragen) - sum(map(len, auswahl.values()))}
 
 
@@ -63,6 +63,8 @@ class Aenderung(BaseModel):
     aufgaben: list[str] | None = None
     fragen: list[str] | None = None
     neu_mischen: bool = False
+    gruppen: int | None = Field(None, ge=1, le=len(logik.GRUPPEN))
+    loesungen: bool | None = None
 
 
 @router.put("", dependencies=[Depends(schreibschutz)])
@@ -80,6 +82,10 @@ def speichern(slug: str, a: Aenderung):
             setattr(s, feld, ids)
         if a.titel is not None:
             s.titel = " ".join(a.titel.split())[:120]
+        if a.gruppen is not None:
+            s.gruppen = a.gruppen
+        if a.loesungen is not None:
+            s.loesungen = a.loesungen
         if a.neu_mischen:
             alt = s.startwert
             while s.startwert == alt:

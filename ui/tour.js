@@ -2,7 +2,7 @@
 // driver.js (MIT, mitgeliefert unter ui/vendor/driver/) wird erst geladen, wenn die Tour startet. Alle Texte sind fest
 // im Code, nichts kommt aus Dateien oder vom Server. Am Ende (Fertig, Überspringen, Escape) merkt sich der Server,
 // dass die Tour gesehen wurde (`POST /api/hinweise/tour`).
-import { t } from './sprache.js?v=18';
+import { t } from './sprache.js?v=19';
 
 let laden = null;      // Promise: Skript und Stil sind geladen
 let aktiv = false;     // läuft gerade eine Tour?

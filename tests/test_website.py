@@ -13,6 +13,7 @@ import pytest
 
 WURZEL = Path(__file__).resolve().parents[1]
 DOCS = WURZEL / "docs"
+SPRACHEN = {"de": "", "en": "en/"}   # Ordner je Sprache; Pfade und Anker sind in beiden gleich
 PRIVAT = (WURZEL / "werkzeuge" / "website.py").is_file()
 nur_privat = pytest.mark.skipif(not PRIVAT, reason="Vorlagen der Website liegen nur im privaten Repo")
 if PRIVAT:
@@ -67,6 +68,12 @@ class _Seite(HTMLParser):
 
 
 GELESEN = {p: _Seite(p) for p in SEITEN}
+
+
+def _sprache(pfad: str) -> str:
+    return "en" if pfad.startswith("en/") else "de"
+
+
 ERLAUBT = {  # Links nach außen: nur diese Seiten (Quellen der Tutorials, GitHub, offizielle Downloads)
     "github.com", "docs.github.com", "learn.microsoft.com", "support.microsoft.com", "support.apple.com",
     "aistudio.google.com", "ai.google.dev", "support.google.com", "myaccount.google.com", "policies.google.com", "families.google.com",
@@ -143,7 +150,7 @@ def test_stil_und_skript_ohne_fremdes():
 def test_download_nennt_die_dateien_des_installers():
     sys.path.insert(0, str(WURZEL / "installer"))
     from bauen import DATEIEN, KOMPLETT
-    for seite in ("index.html", "download.html"):
+    for seite in ("index.html", "download.html", "en/index.html", "en/download.html"):
         ziele = [a["href"] for a in GELESEN[seite].links]
         for name in (*DATEIEN.values(), *KOMPLETT.values()):
             assert f"https://github.com/RustamAkhmedov/genut-test/releases/latest/download/{name}" in ziele
@@ -158,7 +165,7 @@ def test_version_json_nach_schema():
     assert set(d["dateien"]) == set(d["komplett"]) == {"windows", "macos", "linux"}
     for e in (*d["dateien"].values(), *d["komplett"].values(), d["zip"]):
         assert e["name"] and e["bytes"] > 0 and re.fullmatch(r"[0-9a-f]{64}", e["sha256"])
-        assert e["sha256"] in GELESEN["download.html"].roh
+        assert e["sha256"] in GELESEN["download.html"].roh and e["sha256"] in GELESEN["en/download.html"].roh
 
 
 # ---------------------------------------------------------------- 4. docs/ passt zu den Vorlagen
@@ -169,9 +176,13 @@ def test_docs_entspricht_den_vorlagen():
 
 
 @nur_privat
-def test_alter_und_kosten_stehen_wie_in_den_hinweisen():
-    for k in website.kis().values():
-        text = _nur_text(k["seite"])
+@pytest.mark.parametrize("sprache", SPRACHEN)
+def test_alter_und_kosten_stehen_wie_in_den_hinweisen(sprache):
+    from genut.sprache import mit_sprache
+    with mit_sprache(sprache):
+        kis = website.kis()
+    for k in kis.values():
+        text = _nur_text(SPRACHEN[sprache] + k["seite"])
         assert _glatt(k["alter"]) in text and _glatt(k["kosten"]) in text, k["name"]
 
 
@@ -217,17 +228,36 @@ def test_katalog_kennt_jede_fehlerart_der_app():
 
 
 @nur_privat
-def test_jedes_problem_steht_im_tutorial_seiner_anbieter():
-    for p in website.probleme()[0]:
-        for a in p["anbieter"]:
-            seite = website.ANBIETER[a][2]
-            assert f"p-{p['kennung']}" in GELESEN[seite].ids, (p["kennung"], seite)
-        assert any(l["href"].endswith(f"#p-{p['kennung']}") for l in GELESEN["hilfe.html"].links), p["kennung"]
+def test_katalog_auf_englisch_vollstaendig():
+    """Je Kennung dieselben Felder, gleich viele Schritte und dieselben Links und Befehle wie im Deutschen."""
+    import tomllib
+    de = {p["kennung"]: p for p in website.probleme()[0]}
+    en = {p["kennung"]: p for p in tomllib.loads((website.QUELLE / "probleme.en.toml").read_text(encoding="utf-8"))["problem"]}
+    assert list(en) == list(de)
+    for k, p in en.items():
+        assert set(p) == {"kennung", "titel", "warum", "tun"} | ({"alternative"} & set(de[k])), k
+        assert type(p["tun"]) is type(de[k]["tun"]) and (isinstance(p["tun"], str) or len(p["tun"]) == len(de[k]["tun"])), k
+        for feld in ("warum", "tun", "alternative"):
+            a, b = str(de[k].get(feld, "")), str(p.get(feld, ""))
+            for muster in (r"\]\(([^)]+)\)", r"`([^`]+)`"):
+                assert sorted(re.findall(muster, a)) == sorted(re.findall(muster, b)), (k, feld)
 
 
 @nur_privat
-def test_hilfe_nennt_alle_fehler_des_installers():
-    texte, hilfe = website.installer_fehler(), _nur_text("hilfe.html")
+@pytest.mark.parametrize("sprache", SPRACHEN)
+def test_jedes_problem_steht_im_tutorial_seiner_anbieter(sprache):
+    ordner = SPRACHEN[sprache]
+    for p in website.probleme()[0]:
+        for a in p["anbieter"]:
+            seite = ordner + website.ANBIETER[a][2]
+            assert f"p-{p['kennung']}" in GELESEN[seite].ids, (p["kennung"], seite)
+        assert any(l["href"].endswith(f"#p-{p['kennung']}") for l in GELESEN[ordner + "hilfe.html"].links), p["kennung"]
+
+
+@nur_privat
+@pytest.mark.parametrize("sprache", SPRACHEN)
+def test_hilfe_nennt_alle_fehler_des_installers(sprache):
+    texte, hilfe = website.installer_fehler(sprache), _nur_text(SPRACHEN[sprache] + "hilfe.html")
     assert len(texte) > 15
     assert [c for c, t in texte.items() if _glatt(t) not in hilfe] == []
 
@@ -248,14 +278,14 @@ def test_keine_platzhalter_sobald_die_seite_online_ist():
 @pytest.mark.parametrize("pfad", SEITEN)
 def test_aufbau_der_seite(pfad):
     s = GELESEN[pfad]
-    assert s.html.get("lang") == "de"
+    assert s.html.get("lang") == _sprache(pfad)
     assert s.h.count(1) == 1 and s.h[0] == 1
     assert all(b - a <= 1 for a, b in zip(s.h, s.h[1:])), s.h
     assert len(s.ids) == len(set(s.ids))
     assert all(b.get("aria-label") or t.strip() for b, t in s.knoepfe)
     for f in s.felder:
         assert f.get("aria-label") or f'for="{f.get("id")}"' in s.roh or re.search(r"<label[^>]*>(?:(?!</label>).)*<input", s.roh, re.S), f
-    assert sum("aria-current" in a for a in s.links) == (0 if pfad.split(".")[0] in ("datenschutz", "offenlegung", "lizenzen", "signierung") else 1)
+    assert sum("aria-current" in a for a in s.links) == (0 if pfad.removeprefix("en/").split(".")[0] in ("datenschutz", "offenlegung", "lizenzen", "signierung") else 1)
 
 
 def _leuchtkraft(h: str) -> float:
@@ -281,27 +311,91 @@ def test_kontrast_der_farben():
         assert _kontrast(f["auf-marker"], f["marker"]) >= 4.5 and _kontrast(f["fg"], f["mark"]) >= 4.5
 
 
+# ---------------------------------------------------------------- 8b. Zwei Sprachen (017 FR-020 bis FR-022)
+
+DEUTSCH = [p for p in SEITEN if _sprache(p) == "de"]
+
+
+def _ziele(pfad: str) -> list[str]:
+    """Links einer Seite ohne die zur anderen Sprache (`hreflang`); eigene Seiten ab der Startseite ihrer Sprache, fremde ohne deren Sprachteil."""
+    aus = []
+    for a in GELESEN[pfad].links:
+        u = urlsplit(a["href"])
+        if "hreflang" in a:
+            continue
+        if u.scheme:
+            aus.append(re.sub(r"/(?:en-gb|en-us|de-at|de-de)/", "/", a["href"]))
+        else:
+            ziel = ((DOCS / pfad).parent / u.path).resolve().relative_to(DOCS.resolve()).as_posix() if u.path else pfad
+            aus.append(ziel.removeprefix("en/") + "#" + u.fragment)
+    return sorted(aus)
+
+
+def test_beide_sprachen_haben_dieselben_seiten():
+    assert [p.removeprefix("en/") for p in SEITEN if _sprache(p) == "en"] == DEUTSCH
+
+
+@pytest.mark.parametrize("pfad", DEUTSCH)
+def test_englische_seite_ist_gleich_aufgebaut(pfad):
+    de, en = GELESEN[pfad], GELESEN["en/" + pfad]
+    assert en.h == de.h
+    assert en.ids == de.ids, "Anker heißen in beiden Sprachen gleich"
+    assert _ziele("en/" + pfad) == _ziele(pfad)
+    namen = [[re.sub(r"^(\.\./)*bilder/(en/)?", "", b["src"].split("?")[0]) for b in s.bilder] for s in (de, en)]
+    assert namen[0] == namen[1]
+
+
+@pytest.mark.parametrize("pfad", DEUTSCH)
+def test_umschalter_fuehrt_zur_selben_seite(pfad):
+    for von, nach, sprache in ((pfad, "en/" + pfad, "en"), ("en/" + pfad, pfad, "de")):
+        (a,) = [a for a in GELESEN[von].links if "sprache" in (a.get("class") or "").split()]
+        assert ((DOCS / von).parent / a["href"]).resolve() == (DOCS / nach).resolve()
+        assert a["hreflang"] == a["lang"] == sprache
+        adressen = dict(re.findall(r'<link rel="alternate" hreflang="([^"]+)" href="([^"]+)"', GELESEN[von].roh))
+        heim = "https://rustamakhmedov.github.io/genut-test/"
+        assert adressen == {"de": heim + pfad, "en": heim + "en/" + pfad, "x-default": heim + "en/" + pfad}
+
+
+@pytest.mark.parametrize("pfad", ["en/" + p for p in DEUTSCH])
+def test_auf_englischen_seiten_bleibt_kein_deutscher_satz(pfad):
+    text = _nur_text(pfad)
+    text = re.sub(r"\bDeutsch\b", "", text)
+    assert not re.findall(r"[^.]*\b(?:und|oder|nicht|eine|dein|deine|wird|dem|für|mit|auf|kann)\b[^.]*", text)
+
+
+@pytest.mark.parametrize("name", ["datenschutz", "lizenzen", "offenlegung"])
+def test_rechtstexte_verweisen_auf_die_deutsche_fassung(name):
+    assert "The German version is the binding one." in _nur_text(f"en/{name}.html")
+    assert "binding" not in _nur_text(f"{name}.html")
+
+
 # ---------------------------------------------------------------- 9. Größe
 
-def test_startseite_hoechstens_anderthalb_megabyte():
-    s = GELESEN["index.html"]
-    dateien = {q.split("?")[0] for q in s.quellen} | {f"assets/{q}" for q in re.findall(r"url\((schriften/[^)]+)\)", (DOCS / "assets/site.css").read_text())}
+@pytest.mark.parametrize("pfad", ["index.html", "en/index.html"])
+def test_startseite_hoechstens_anderthalb_megabyte(pfad):
+    s = GELESEN[pfad]
+    dateien = {q.split("?")[0].removeprefix("../") for q in s.quellen} | {f"assets/{q}" for q in re.findall(r"url\((schriften/[^)]+)\)", (DOCS / "assets/site.css").read_text())}
     assert sum((DOCS / d).stat().st_size for d in dateien) + len(s.roh.encode()) <= 1_500_000
 
 
 # ---------------------------------------------------------------- Beispiele
 
 @nur_privat
+@pytest.mark.parametrize("sprache", SPRACHEN)
 @pytest.mark.parametrize("name", website.beispiele() if PRIVAT else [])
-def test_beispiel_ist_geprueft_und_klein_genug(name):
+def test_beispiel_ist_geprueft_und_klein_genug(name, sprache):
     from genut.pruefer import elemente, pruefe
     from genut.schema import Dokument
-    ordner = website.beispiel_ordner(name)
+    from genut.sprache import mit_sprache
+    ordner = website.beispiel_ordner(name, sprache)
     roh = (ordner / "inhalt.json").read_text(encoding="utf-8")
     assert "Testfall" not in roh and "Absichtlich" not in roh
     doc = Dokument.model_validate_json(roh)
-    assert {p.status for p in pruefe(doc, set(elemente(doc)), ordner / "fotos").values()} <= {"ok", "ungeprueft"}
-    datei = DOCS / f"beispiele/{name}.html"
+    assert doc.projekt.sprache == sprache
+    with mit_sprache(sprache):
+        assert {p.status for p in pruefe(doc, set(elemente(doc)), ordner / "fotos").values()} <= {"ok", "ungeprueft"}
+    datei = DOCS / f"{SPRACHEN[sprache]}beispiele/{name}.html"
+    assert f'<html lang="{sprache}"' in datei.read_text(encoding="utf-8")
     assert datei.stat().st_size <= 1_500_000
     assert not re.search(r'<(?:script|img|iframe)[^>]+src="https?:|<link[^>]+href="https?:', datei.read_text(encoding="utf-8"))
 

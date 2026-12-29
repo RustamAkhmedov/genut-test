@@ -1,4 +1,4 @@
-"""Modul Arbeitsblatt (Feature 017, US8): aus Aufgaben und Quizfragen eines Projekts Blatt A und B mit Lösungen zum Drucken.
+"""Modul Arbeitsblatt (Feature 017, US8): aus Aufgaben und Quizfragen eines Projekts Blatt A und B (oder nur eines) mit Lösungen zum Drucken.
 Ohne KI. Entfernbar: Ordner löschen genügt (Constitution V).
 
 `logik.py` mischt, `stand.py` liest und schreibt `<projekt>/arbeitsblatt.json`, `druck.py` baut die Druckseite aus

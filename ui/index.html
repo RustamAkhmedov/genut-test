@@ -7,8 +7,8 @@
 <title>genUt</title>
 <link rel="icon" type="image/svg+xml" href="/symbol.svg">
 <link rel="stylesheet" href="/schemata.css">
-<link rel="stylesheet" href="app.css?v=18">
-<script src="tex_sicher.js?v=18"></script>
+<link rel="stylesheet" href="app.css?v=19">
+<script src="tex_sicher.js?v=19"></script>
 <script>
   window.MathJax = {
     tex: { inlineMath: [['\\(', '\\)']], displayMath: [['\\[', '\\]']], processEscapes: false },
@@ -27,7 +27,7 @@
 <header class="kopf">
   <a class="marke" href="#/"><span class="marke-z">genUt</span><span class="marke-s">{{ t("Fotos → Lernseiten") }}</span></a>
   <div class="ki-schalter">
-    <button type="button" class="ki-wahl" aria-expanded="false" aria-controls="kiFeld"><span class="ki-l">KI</span><span class="ki-wahl-name"></span><span class="ki-wahl-zustand"></span></button>
+    <button type="button" class="ki-wahl" aria-expanded="false" aria-controls="kiFeld"><span class="ki-l">{{ t("KI") }}</span><span class="ki-wahl-name"></span><span class="ki-wahl-zustand"></span></button>
     <span data-hilfe="ki.schalter" data-name="{{ t("KI-Auswahl") }}"></span>
     <div class="ki-feld" id="kiFeld" role="radiogroup" aria-label="{{ t("KI für neue Projekte und das geöffnete Projekt") }}" hidden></div>
   </div>
@@ -39,6 +39,6 @@
 <dialog id="dlg"><form method="dialog" id="dlgForm"></form></dialog>
 <dialog id="hinweis" class="hinweis" aria-labelledby="hinweisTitel"></dialog>
 <div id="toast" role="status" hidden></div>
-<script type="module" src="app.js?v=18"></script>
+<script type="module" src="app.js?v=19"></script>
 </body>
 </html>

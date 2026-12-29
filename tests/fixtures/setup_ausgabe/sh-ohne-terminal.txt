@@ -11,24 +11,14 @@ genUt – Einrichtung (Linux)
 == Konfiguration ==
 ✓ config.toml angelegt (Vorlage: versionen/genut.toml)
 
-== Claude ==
-▸ Claude (Abo): Fotos und Texte gehen an Anthropic, Training lässt sich in den Claude-Einstellungen abschalten, Mindestalter laut Anthropic 18.
-▸ Claude übersprungen. Später: im Tool oben auf Claude klicken oder ./setup.sh --nur claude
-
-== Standard-KI ==
-! Ohne KI kann genUt nichts erzeugen. Später: im Tool oben auf eine KI klicken oder ./setup.sh --nur gemini
-
 == Startbefehl ==
 ✓ start.sh angelegt
 
 == Verknüpfungen ==
 ✓ Eingerichtet: genUt in der App-Suche
 
-! bereit: keine
-▸ nicht eingerichtet: Claude, Gemini, Lokal
-▸ Fehlende KIs kannst du später im Tool einrichten: oben in der KI-Auswahl auf die KI klicken.
-
 Fertig! genUt ist eingerichtet.
+Welche KI es benutzt, wählst du in genUt: beim ersten Öffnen oder oben in der KI-Auswahl.
 Starten:  genUt in der App-Suche – öffnet ein eigenes Fenster, Fenster zu = genUt beendet.
           ./start.sh für die Fehlersuche (mit sichtbarer Ausgabe)
 Entfernen: ./deinstallieren.sh

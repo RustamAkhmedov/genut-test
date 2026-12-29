@@ -11,11 +11,6 @@ genUt – Einrichtung (Linux)
 == Konfiguration ==
 ✓ config.toml angelegt (Vorlage: versionen/genut.toml)
 
-== Claude ==
-▸ Claude (Abo): Fotos und Texte gehen an Anthropic, Training lässt sich in den Claude-Einstellungen abschalten, Mindestalter laut Anthropic 18.
-✓ Claude gefunden und schon angemeldet: <HOME>/.local/bin/claude
-▸ Voller Pfad in config.toml eingetragen: <HOME>/.local/bin/claude
-
 == Gemini ==
 ▸ Gemini: Fotos und Texte gehen an Google; in der EU gelten auch im Gratis-Kontingent die Datenregeln des bezahlten Zugangs; Mindestalter laut Google 18.
 ▸ Prüfe den Schlüssel aus GEMINI_API_KEY …

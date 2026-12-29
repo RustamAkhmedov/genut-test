@@ -21,9 +21,6 @@ SPRACHEN = ("de", "en")
 PROBE = "xx"           # nur über GENUT_SPRACHE: setzt jeden Text in ⟦…⟧, ohne Klammern ist er vergessen (Tests)
 TRENNER = "\u241f"     # zwischen Text und Kontext im Schlüssel
 TEXTE_PFAD = Path(__file__).resolve().parent / "daten" / "texte" / "en.json"
-# Bis 017 T036 gilt überall Deutsch, Umschalter und Projektwahl sind versteckt. GENUT_ENGLISCH=1 schaltet für Tests und
-# zum Ansehen um.
-ENGLISCH_FERTIG = os.environ.get("GENUT_ENGLISCH") == "1"
 
 _KONTEXT: ContextVar[str | None] = ContextVar("genut_sprache", default=None)
 _vorlaeufig: str | None = None   # festgelegt, aber config.toml ließ sich nicht schreiben
@@ -37,8 +34,6 @@ def aktuell() -> str:
     umgebung = os.environ.get("GENUT_SPRACHE", "")
     if umgebung == PROBE:
         return PROBE
-    if not ENGLISCH_FERTIG:
-        return "de"
     gewaehlt = _KONTEXT.get()
     if gewaehlt:
         return gewaehlt
@@ -75,7 +70,7 @@ def festlegen(accept_language: str | None) -> None:
     """Beim ersten Öffnen der Oberfläche die Sprache speichern (research R4). Wer schon ein Projekt hat oder den
     Starthinweis kennt, hat eine bestehende Installation und bleibt bei Deutsch."""
     global _vorlaeufig
-    if not ENGLISCH_FERTIG or os.environ.get("GENUT_SPRACHE") or _eingestellt():
+    if os.environ.get("GENUT_SPRACHE") or _eingestellt():
         return
     from . import hinweise
     from .config import wert_setzen

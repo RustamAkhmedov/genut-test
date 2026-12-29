@@ -8,6 +8,7 @@ dabei echte Einträge an und läuft deshalb nur mit eigenem HOME (macOS, Linux) 
 from __future__ import annotations
 
 import os
+import re
 import subprocess
 import sys
 import tarfile
@@ -35,7 +36,7 @@ def auspacken(paket: Path, tmp: Path) -> Path:
 
 def komplett(programm: Path, tmp: Path) -> None:
     ziel = tmp / "Lea Müller" / "genUt"
-    env = {**os.environ, "GENUT_INSTALLER_TEST": "1", "GENUT_INSTALLER_SPERRE": str(tmp / "sperre"),
+    env = {**os.environ, "GENUT_SPRACHE": "en", "GENUT_INSTALLER_TEST": "1", "GENUT_INSTALLER_SPERRE": str(tmp / "sperre"),
            **{n: "http://127.0.0.1:9" for n in ("HTTPS_PROXY", "HTTP_PROXY", "ALL_PROXY", "https_proxy", "http_proxy", "all_proxy")}}
     if os.name != "nt":
         env["HOME"] = str(tmp / "home")
@@ -58,6 +59,8 @@ def komplett(programm: Path, tmp: Path) -> None:
                             "from genut.render.renderer import stuecke_rendern\n"
                             "assert '<svg' in str(stuecke_rendern([r'<p>\\(x^2\\)</p>']))"]):
             subprocess.run([str(python), *teil], cwd=ziel, env=env, check=True, timeout=120)
+        text = (ziel / "config.toml").read_text(encoding="utf-8")   # echtes Paket mit fertiger config.toml: trotzdem neu
+        assert re.search(r'^sprache = "en"', text, re.M), "genUt hat nicht die Sprache des Installers"
         assert not [n for n in ("mitgebracht", "venv-vorher") if (ziel / ".werkzeuge" / n).exists()], "Reste"
 
     lauf("Neuinstallation ohne Netz")
@@ -80,7 +83,7 @@ def main() -> int:
         ziel, fehler = tmp / "Lea Müller" / "genUt", tmp / "fehler"
         release = MiniRelease()
         threading.Thread(target=release.serve_forever, daemon=True).start()
-        env = {**os.environ, "GENUT_INSTALLER_TEST": "1", "GENUT_MINI_FEHLER": str(fehler), "GENUT_INSTALLER_SPERRE": str(tmp / "sperre")}
+        env = {**os.environ, "GENUT_SPRACHE": "de", "GENUT_INSTALLER_TEST": "1", "GENUT_MINI_FEHLER": str(fehler), "GENUT_INSTALLER_SPERRE": str(tmp / "sperre")}
 
         def lauf(name: str, code: int, *mehr: str) -> str:
             e = subprocess.run([str(programm), "--ohne-fenster", "--ziel", str(ziel), "--quelle", release.adresse, *mehr],

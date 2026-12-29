@@ -19,19 +19,17 @@ VERMERK = "beispiel.json"   # im Projektordner statt in `projekt.json`: Ältere 
 _sperre = threading.Lock()   # Doppelklick
 
 
-class GibtSchonProjekte(Exception):
-    pass
-
-
 def ist_beispiel(p: Projekt) -> bool:
     return (p.ordner / VERMERK).exists()
 
 
 def anlegen() -> Projekt:
-    """Legt das Beispiel in der Sprache der App an, prüft und baut es. `RuntimeError`, wenn nichts angelegt wurde."""
+    """Legt das Beispiel in der Sprache der App an, prüft und baut es; gibt es schon eines, kommt dieses zurück.
+    `RuntimeError`, wenn nichts angelegt wurde."""
     with _sperre:
-        if Projekt.alle():
-            raise GibtSchonProjekte
+        schon = next((p for p in Projekt.alle() if ist_beispiel(p)), None)
+        if schon is not None:
+            return schon
         code, p = sprache.von_projekt(sprache.aktuell()), None
         quelle = ORDNER / code
         try:

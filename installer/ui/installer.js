@@ -5,6 +5,7 @@ import {SPRACHE, TEXTE} from "./texte.js";
 // Der deutsche Satz ist der Schlüssel (wie in genUt); fehlt die Übersetzung, erscheint Deutsch.
 const t = (satz, werte = {}) => (TEXTE[satz] || satz).replace(/\{(\w+)\}/g, (_, name) => werte[name] ?? "");
 document.documentElement.lang = SPRACHE;
+for (const e of document.querySelectorAll("[data-aria]")) e.setAttribute("aria-label", t(e.getAttribute("aria-label")));
 const feste = [...document.querySelectorAll("[data-t]")].map((e) => [e, e.textContent.trim()]);
 
 const $ = (id) => document.getElementById(id);
@@ -142,8 +143,8 @@ function fertigZeichnen() {
   $("wo").textContent = !eintrag ? t("Zum Starten öffnest du {datei} im genUt-Ordner.", {datei: {windows: "start.bat", darwin: "start.command"}[z.plattform] || "start.sh"})
     : z.plattform === "darwin" ? t("Du findest genUt ab jetzt im Ordner Programme und in Spotlight.")
     : z.plattform !== "windows" ? t("Du findest genUt ab jetzt in der App-Suche.")
-    : !eintrag.includes("Startmenü") ? t("Du findest genUt ab jetzt auf dem Desktop.")
-    : !eintrag.includes("Desktop") ? t("Du findest genUt ab jetzt im Startmenü.")
+    : !/Startmenü|Start menu/.test(eintrag) ? t("Du findest genUt ab jetzt auf dem Desktop.")
+    : !/desktop/i.test(eintrag) ? t("Du findest genUt ab jetzt im Startmenü.")
     : t("Du findest genUt ab jetzt im Startmenü und auf dem Desktop.");
   $("wo").append(" ", t("Dieser Installer wird nicht mehr gebraucht."));
 }

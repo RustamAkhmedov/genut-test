@@ -1,6 +1,6 @@
 // KI-Einrichtung (Feature 005b). Wird von ui/app.js als Modul geladen: export function start(hooks).
 // Zustände im KI-Schalter, Hinweis ohne bereite KI, Prüfung vor jedem Auftrag und der Dialog je KI.
-import { t, zahl as zahlText } from '../sprache.js?v=18';
+import { t, website, zahl as zahlText } from '../sprache.js?v=19';
 let H = null;
 const esc = (s) => H.esc(s);
 
@@ -157,7 +157,7 @@ const WAHL_TEXT = {
   ollama: t('Läuft ganz auf deinem Rechner, nichts verlässt ihn. Braucht einen kräftigen Rechner und ein paar GB Platz.'),
 };
 
-const UNTER_18 = 'https://rustamakhmedov.github.io/genut-test/tutorials/alter-bestaetigen.html#unter-18';
+const UNTER_18 = website('tutorials/alter-bestaetigen.html#unter-18');
 
 /** Auswahl zwischen den KIs; die Einrichtung folgt im selben Dialog. Fertig, wenn er zugeht. */
 function kiWahl() {
@@ -454,7 +454,7 @@ async function auftragZeigen(element, name, kennung, lebt, ende) {
         balken.classList.remove('unbestimmt');
         balken.setAttribute('aria-valuenow', a.fortschritt);
         balken.firstElementChild.style.width = `${a.fortschritt}%`;
-        prozent.textContent = `${a.fortschritt} %`; prozent.hidden = false;
+        prozent.textContent = t('{prozent} %', { prozent: a.fortschritt }); prozent.hidden = false;
       }
       if (!anmeldung && a.meldung && a.meldung !== letzte) {
         letzte = a.meldung;

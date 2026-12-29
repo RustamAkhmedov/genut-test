@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Licences · genUt</title>
+<meta name="description" content="Licences of genUt, the fonts on this website and the libraries used.">
+<meta name="robots" content="noindex, nofollow">
+<meta name="color-scheme" content="light dark">
+<meta property="og:title" content="Licences">
+<meta property="og:description" content="Licences of genUt, the fonts on this website and the libraries used.">
+<meta property="og:image" content="https://rustamakhmedov.github.io/genut-test/bilder/en/teilen.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="en_GB">
+<link rel="alternate" hreflang="de" href="https://rustamakhmedov.github.io/genut-test/lizenzen.html">
+<link rel="alternate" hreflang="en" href="https://rustamakhmedov.github.io/genut-test/en/lizenzen.html">
+<link rel="alternate" hreflang="x-default" href="https://rustamakhmedov.github.io/genut-test/en/lizenzen.html">
+<script>(function(d){d.className='js';try{var m=localStorage.getItem('genut-modus');if(m==='hell'||m==='dunkel')d.dataset.modus=m}catch(e){}})(document.documentElement)</script>
+<link rel="preload" href="../assets/schriften/newsreader.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../assets/site.css?v=07bd5425">
+<link rel="icon" href="../assets/symbol.svg" type="image/svg+xml">
+<script src="../assets/site.js?v=c4abd760" defer></script>
+</head>
+<body class="seite-">
+<a class="sprung" href="#inhalt">Skip to content</a>
+<p style="margin:0;padding:.6rem 1rem;text-align:center;background:#7a1f1f;color:#fff">Testversion: nur zum Ausprobieren, nicht weitergeben.</p>
+<header class="leiste">
+<div class="breite">
+  <a class="marke" href="index.html">genUt</a>
+  <button class="menue" type="button" aria-expanded="false" aria-controls="nav">Menu</button>
+  <nav id="nav" aria-label="Main menu">
+    <ul>
+      <li><a href="index.html">Home</a></li>
+      <li><a href="download.html">Download</a></li>
+      <li><a href="tutorials/index.html">Tutorials</a></li>
+      <li><a href="beispiele/index.html">Examples</a></li>
+      <li><a href="hilfe.html">Help</a></li>
+    </ul>
+  </nav>
+  <a class="sprache" href="../lizenzen.html" lang="de" hreflang="de" title="Diese Seite auf Deutsch">Deutsch</a>
+  <button class="modus" type="button" aria-label="Dark mode" title="Light or dark"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><circle cx="10" cy="10" r="7.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 2.75a7.25 7.25 0 0 1 0 14.5z" fill="currentColor"/></svg></button>
+  <a class="knopf voll laden" href="download.html">Get genUt</a>
+</div>
+</header>
+<main id="inhalt" tabindex="-1">
+<article class="breite artikel">
+  <header class="artikel-kopf">
+    <h1>Licences. <span>What genUt is built with.</span></h1>
+  </header>
+  <nav class="verzeichnis" aria-label="On this page"><p>On this page</p><ol><li><a href="#genut">genUt</a></li><li><a href="#schriften">Fonts on this website</a></li><li><a href="#programm">In the program and on the study pages</a></li><li><a href="#installer">Installer</a></li><li><a href="#marken">Trademarks</a></li></ol></nav>
+  <div class="text">
+    <div class="kasten" role="note"><p>This is a translation. The German version is the binding one. <a href="../lizenzen.html" hreflang="de">Deutsche Fassung</a></p></div>
+<h2 id="genut">genUt</h2>
+<p>genUt and the installer are released under the <a href="https://github.com/RustamAkhmedov/genut-test/blob/HEAD/LICENSE" rel="noopener">MIT licence</a>. You may use, change and pass on the code as long as the licence text stays with it.</p>
+<h2 id="schriften">Fonts on this website</h2>
+<ul>
+  <li>Newsreader: <a href="../assets/schriften/OFL-newsreader.txt">SIL Open Font License 1.1</a></li>
+  <li>JetBrains Mono: <a href="../assets/schriften/OFL-jetbrains-mono.txt">SIL Open Font License 1.1</a></li>
+  <li>Caveat: <a href="../assets/schriften/OFL-caveat.txt">SIL Open Font License 1.1</a></li>
+</ul>
+<h2 id="programm">In the program and on the study pages</h2>
+<table class="stapel">
+  <thead><tr><th scope="col">Licence</th><th scope="col">Libraries</th></tr></thead>
+  <tbody>
+    <tr><th scope="row">MIT</th><td data-t="Parts">FastAPI, Pydantic, markdown-it-py, python-pptx, Beautiful Soup, markdownify, Mermaid, PDFKit, SVG-to-PDFKit, sql.js, driver.js</td></tr>
+    <tr><th scope="row">BSD</th><td data-t="Parts">Uvicorn, Jinja2, SymPy, NumPy, pi-heif, HTTPX, Mammoth, RDKit</td></tr>
+    <tr><th scope="row">Apache 2.0</th><td data-t="Parts">MathJax, python-multipart, pypdfium2 (also BSD)</td></tr>
+    <tr><th scope="row">MIT-CMU</th><td data-t="Parts">Pillow</td></tr>
+    <tr><th scope="row">Fonts</th><td data-t="Parts">Source Serif 4 (OFL 1.1), DejaVu (its own free licence)</td></tr>
+  </tbody>
+</table>
+<p>The full texts come with the packages in the genUt folder.</p>
+<h2 id="installer">Installer</h2>
+<p>The installer is written in Go and contains the Go runtime and standard library (<a href="https://go.dev/LICENSE" rel="noopener">BSD licence</a>). You will find the texts there under “Technical details”.</p>
+<p>The full version also includes Python (<a href="https://github.com/python/cpython/blob/main/LICENSE" rel="noopener">PSF licence</a>, plus OpenSSL, SQLite and other parts), Node.js (<a href="https://github.com/nodejs/node/blob/main/LICENSE" rel="noopener">MIT licence</a>) and the Python packages from the table. All licence texts are then in the genUt folder in <code>.venv/LIZENZEN.txt</code> and <code>.werkzeuge/node/LICENSE</code>.</p>
+<h2 id="marken">Trademarks</h2>
+<p>Gemini and Google, Claude, ChatGPT and OpenAI, Mistral, Grok and xAI, Ollama, LM Studio and all other names belong to their owners. We only show pictures of their pages to explain the steps.</p>
+  </div>
+</article>
+</main>
+<footer class="fuss">
+<div class="breite">
+  <p><span class="marke">genUt</span> Version 0.4.15. Free, open source, MIT licence.</p>
+  <ul>
+    <li><a href="datenschutz.html">Privacy</a></li>
+    <li><a href="offenlegung.html">Legal notice</a></li>
+    <li><a href="lizenzen.html">Licences</a></li>
+    <li><a href="https://github.com/RustamAkhmedov/genut-test" rel="noopener">GitHub</a></li>
+  </ul>
+</div>
+</footer>
+</body>
+</html>

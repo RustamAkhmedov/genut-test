@@ -250,3 +250,9 @@ func TestKomplett(t *testing.T) {
 		t.Errorf("älteres Paket: %+v", z)
 	}
 }
+
+// Die Tests prüfen deutsche Texte, die Rechner bei GitHub sind englisch.
+func TestMain(m *testing.M) {
+	os.Setenv("GENUT_SPRACHE", "de")
+	os.Exit(m.Run())
+}

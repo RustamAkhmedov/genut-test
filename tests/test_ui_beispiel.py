@@ -17,7 +17,7 @@ def test_beispiel_ansehen_bis_zum_loeschen(tmp_path, monkeypatch, pw, breite):  
         pg.on("pageerror", lambda e: fehler.append(str(e)))
         pg.goto(basis + "/ui/")
         pg.wait_for_selector(".karte.projekt")
-        assert pg.get_by_text("Beispiel ansehen").count() == 0   # es gibt schon Projekte
+        assert pg.locator(".so-gehts").get_by_role("button", name="Beispiel ansehen").count() == 1   # neben Projekten nur unter „So geht’s“
         for p in projekte:
             _api(basis, "DELETE", f"/projekte/{p['slug']}")
         pg.reload()
@@ -38,7 +38,11 @@ def test_beispiel_ansehen_bis_zum_loeschen(tmp_path, monkeypatch, pw, breite):  
         _kein_querscroll(pg)
         pg.evaluate("location.hash = '#/'")
         pg.wait_for_selector(".karte.projekt")
-        assert pg.get_by_text("Beispiel ansehen").count() == 0
+        pg.evaluate("document.querySelector('.so-gehts').open = true")
+        pg.click(".so-gehts #beispielBtn")   # öffnet das vorhandene, kein zweites
+        pg.wait_for_function("location.hash === '#/p/integralrechnung/vorschau'")
+        pg.evaluate("location.hash = '#/'")
+        pg.wait_for_selector(".karte.projekt")
         assert pg.locator(".karte.projekt .chip", has_text="Beispiel").count() == 1
         pg.click(".karte.projekt h3")
         pg.click("#delBtn")
