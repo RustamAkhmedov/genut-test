@@ -37,7 +37,7 @@ let kiNamenKarte = {};   // KI-Kennung → Anzeigename (eingebaute + Profile)
 const SCHEMA_IDS = ['aussehen.schema', 'aussehen.lernseiten', 'standards.farbschema'];
 
 function schemaName(kennung) {
-  if (kennung === 'standard') return t('Wie Standard ({name})', { name: schemaName(stand.werte['aussehen.lernseiten']) });
+  if (kennung === 'standard') return t('Wie unter Aussehen ({name})', { name: schemaName(stand.werte['aussehen.lernseiten']) });
   return (stand.schemata.find(s => s.kennung === kennung) || { name: kennung }).name;
 }
 

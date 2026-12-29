@@ -1,44 +1,44 @@
 {
- "version": "0.4.15",
+ "version": "0.4.16",
  "datum": "2026-12-29",
  "pfad": "https://github.com/RustamAkhmedov/genut-test/releases/latest/download/",
  "dateien": {
   "windows": {
    "name": "genUt-Installer-windows-x64.exe",
-   "bytes": 8562176,
-   "sha256": "9b6fc34cb8d099badc3234a784e38bef7000f8e958aa42eeab2e387ed47bb4f9"
+   "bytes": 8564736,
+   "sha256": "d16b06c9be82b279716d6c4e0bc54aa7ba9164a05a0a0482ddb596f32146bfcf"
   },
   "macos": {
    "name": "genUt-Installer-macos.zip",
-   "bytes": 6958509,
-   "sha256": "f81c4032d2ae2e9f825b28a75e8f65dec1f5722582705cf60b6ec3a839e8461a"
+   "bytes": 6959609,
+   "sha256": "3aa25807caa0fad8dc8768835ad262129e6b56cd67e8437895a5dcd41872fd8c"
   },
   "linux": {
    "name": "genUt-Installer-linux-x64.tar.gz",
-   "bytes": 3477522,
-   "sha256": "42aa44d6cc906b881a2f09330541bdfcd62e918dbeec7d2a7e1ba99d259b46c7"
+   "bytes": 3478042,
+   "sha256": "2e659bf43411e5553bb1d4aadb1226d0b096f741d789f7d37b634db4b4975cc6"
   }
  },
  "komplett": {
   "windows": {
    "name": "genUt-Installer-komplett-windows-x64.exe",
-   "bytes": 120800768,
-   "sha256": "7bacc0946a11e18d942fea3482c7b4565037fe51e57cd05b9a339fd87ec709ff"
+   "bytes": 120803840,
+   "sha256": "8c6494cd00466a1ae6fe4561439249714c0a71648bc5c18a76204d953ef82257"
   },
   "macos": {
    "name": "genUt-Installer-komplett-macos-apple-chip.zip",
-   "bytes": 122582295,
-   "sha256": "8458a2576b8746435fee5487b4034fb05fd3a6b67f8dfaf1213441b1e11e8fcb"
+   "bytes": 122584508,
+   "sha256": "c444430020cca260ade9c9157116b330ea35edef4342ac0bc1af45528cbad83b"
   },
   "linux": {
    "name": "genUt-Installer-komplett-linux-x64.tar.gz",
-   "bytes": 143677478,
-   "sha256": "333c88b11010ea15d560e5b6070e62944d18dc621bddfaa063a1d8d93e705ea2"
+   "bytes": 143679658,
+   "sha256": "9146e21d03912a3d8f9b1f1ab3270aebf6744dbb335fe7f0d70bd0ab16530d17"
   }
  },
  "zip": {
-  "name": "genut-v0.4.15.zip",
-  "bytes": 11667197,
-  "sha256": "12cd77242bc7cd9ff927c63e7e5723943c28e7dfa09462b82990c5e2b5e75ce6"
+  "name": "genut-v0.4.16.zip",
+  "bytes": 11668574,
+  "sha256": "371e5b7462f2a9f61aed1289b8587c465a0dbb4576477b33ec6e88833ea25eaa"
  }
 }

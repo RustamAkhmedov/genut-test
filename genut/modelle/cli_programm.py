@@ -271,7 +271,7 @@ class CliProgramm:
         namen = {z.split()[0] for z in stdout.splitlines() if z.split()}
         fehlen = [f for f in self.vorlage.features_aus if f not in namen]
         if code != 0 or fehlen:
-            grund = (f"diese Version kennt {', '.join(f'„{f}“' for f in fehlen)} nicht" if fehlen and code == 0
+            grund = (tx("diese Version kennt {namen} nicht", namen=", ".join(f"„{f}“" for f in fehlen)) if fehlen and code == 0
                      else tx("die Liste der Einstellungen ließ sich nicht lesen"))
             raise ModellFehler(tx("genUt kann die Einstellungen von {programm} nicht abschalten: {grund} (vielleicht "
                                   "eine neue Version). Bitte melde das.", programm=self.programm, grund=grund))

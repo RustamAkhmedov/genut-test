@@ -16,7 +16,7 @@ export const HILFE = {
   'einst.standards.probeaufgaben_pro_thema': t('So viele Probeaufgaben mit Lösungsweg entstehen zu jedem Thema. Gilt nur für neue Projekte.'),
   'einst.standards.erklaerstil': t('Knapp hält die Erklärungen kurz, ausführlich erklärt Schritt für Schritt. Gilt nur für neue Projekte.'),
   'einst.standards.max_korrekturrunden': t('Findet genUt einen Fehler, darf die KI ihn so oft verbessern. Mehr Runden dauern länger. Gilt nur für neue Projekte.'),
-  'einst.standards.farbschema': t('Mit diesen Farben startet die Lernseite neuer Projekte. „Wie Standard“ folgt der Einstellung unter Aussehen.'),
+  'einst.standards.farbschema': t('Mit diesen Farben startet die Lernseite neuer Projekte. „Wie unter Aussehen“ übernimmt die Farben, die du dort für Lernseiten gewählt hast.'),
   'einst.app.sprache': t('In dieser Sprache zeigt genUt Knöpfe und Texte. Deine Projekte behalten ihre eigene Sprache.'),
   'einst.app.rolle': t('Beim Unterrichten steht auf der Startseite „Unterricht starten“, beim Lernen „Verbinden“ für den Unterricht deiner Lehrperson. Die Karte „Eigene Adresse“ gibt es nur beim Unterrichten.'),
   'einst.funktionen.lernplan': t('Der Lernplan hilft dir, vor einer Schularbeit Tage und Themen einzuteilen. Ausgeschaltet verschwindet er aus dem Menü.'),

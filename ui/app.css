@@ -45,7 +45,7 @@ a{color:var(--accent);text-decoration-thickness:1px;text-underline-offset:.2em}
 .ki-wahl[aria-expanded="true"]::after{transform:translateY(2px) rotate(225deg)}
 .ki-l{font-size:.75rem;color:var(--leise)}
 .ki-wahl-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.4}
-.ki-wahl-zustand{flex:none;font-size:.75rem;color:var(--warn)}
+.ki-wahl-zustand{flex:none;font-size:.75rem;color:color-mix(in srgb,var(--warn) 65%,var(--ink))}
 .ki-wahl-zustand.bereit{font-size:.625rem;color:var(--ok)}
 .ki-feld{position:absolute;z-index:40;top:calc(100% + 6px);right:0;display:flex;flex-direction:column;gap:6px;width:max-content;min-width:16rem;max-width:min(22rem,calc(100vw - 2*var(--rand)));max-height:calc(100vh - 96px);overflow:auto;padding:8px;border:1px solid var(--border);border-radius:14px;background:var(--surface);box-shadow:0 12px 32px rgb(0 0 0/.16)}
 .ki-gruppe{display:flex;flex-direction:column;gap:2px}
@@ -469,7 +469,7 @@ dialog.hinweis::backdrop{background:rgba(0,0,0,.5)}
 .hinweis-text h3{margin-top:8px;font-size:1rem}
 .hinweis-text p{margin:0;line-height:1.55}
 .hinweis-aktionen{flex:none;padding:14px 24px;border-top:1px solid var(--border)}
-.sprachwahl{flex:none;padding:16px 24px 0}
+.sprachwahl{flex:none;padding:16px 24px 12px;border-bottom:1px solid var(--border)}
 
 /* lange Wörter (Projekt- und Profilnamen) dürfen umbrechen */
 h1,h2,h3,.karte.projekt .titel{overflow-wrap:anywhere}

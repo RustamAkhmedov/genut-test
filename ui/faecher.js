@@ -82,7 +82,8 @@ async function dialogZeigen(modus) {
   dlg.innerHTML = `<form class="schule-box" novalidate>
     <div class="schule-inhalt">
       <h2 id="schuleTitel">${t('Deine Schule')}</h2>
-      <p class="muted">${t('Wähle deine Schulform. Dann zeigt genUt die Fächer, die du am ehesten brauchst. Du kannst später alles ändern.')}</p>
+      <p class="muted">${t('Wähle deine Schulform. Dann zeigt genUt die Fächer, die du am ehesten brauchst. Du kannst später alles ändern.')}
+        ${t('Die Schulformen sind aus Österreich. Passt keine, nimm „Andere Schule“.')}</p>
       <fieldset class="schule-wahl"><legend>${t('Schulform')}</legend><div>${katalog.schulformen.map(s => radio('schulform', s.key, s.name, s.key === form)).join('')}</div></fieldset>
       <fieldset class="schule-wahl" data-teil="richtung" hidden><legend></legend><div></div></fieldset>
       <div data-teil="faecher"></div>

@@ -42,7 +42,7 @@ function frage(titel, html, ja = 'OK', gefahr = false, nein = t('Abbrechen')) {
   return new Promise((resolve) => {
     const d = $('#dlg'), f = $('#dlgForm');
     f.innerHTML = `<h2>${esc(titel)}</h2><div>${html}</div>
-      <div class="reihe ende"><button class="btn" value="nein">${esc(nein)}</button><button class="btn ${gefahr ? 'gefahr' : 'primary'}" value="ja">${esc(ja)}</button></div>`;
+      <div class="reihe ende"><button class="btn" value="nein" formnovalidate>${esc(nein)}</button><button class="btn ${gefahr ? 'gefahr' : 'primary'}" value="ja">${esc(ja)}</button></div>`;
     d.onclose = () => resolve(d.returnValue === 'ja');
     // Enter in einem Textfeld bestätigt (letzter Knopf), statt den ersten Knopf „Abbrechen“ auszulösen
     f.onkeydown = (ev) => { if (ev.key === 'Enter' && ev.target.matches('input')) { ev.preventDefault(); f.querySelector('button[value="ja"]').click(); } };

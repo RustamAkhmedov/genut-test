@@ -156,6 +156,7 @@ async function startseite(ort) {
   try {
     const { faellig, neu } = await H.api('GET', '/wiederholung/zahl');
     const summe = faellig + neu;
+    ort.querySelector('.wh-start')?.remove();
     if (!summe) return;
     const a = el('a', 'btn wh-start', t('Heute fällig'));
     a.href = '#/wiederholung';
@@ -176,4 +177,6 @@ export function start(hooks) {
   H.route('wiederholung', (_, ziel) => seite(ziel));
   H.bereich('projektliste-aktionen', startseite);
   document.addEventListener('keydown', taste);
+  // Ein zweites Fenster oder der nächste Tag: Kommt das Fenster wieder nach vorne, stimmt die Zahl
+  window.addEventListener('focus', () => { const a = document.querySelector('.wh-start'); if (a) startseite(a.parentElement); });
 }

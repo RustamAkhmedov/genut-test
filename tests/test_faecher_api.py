@@ -21,6 +21,14 @@ def felder(client) -> dict:
     return {f["key"]: f for f in client.get("/api/faecher").json()}
 
 
+def test_kurzname_wie_der_name_wird_uebersetzt(client, monkeypatch):
+    """„Physics (Physik)“ stand in der englischen Fachliste (Bot-Runde 5); echte Kürzel bleiben."""
+    monkeypatch.setenv("GENUT_SPRACHE", "en")
+    f = felder(client)
+    assert (f["physik"]["name"], f["physik"]["kurz"]) == ("Physics", "Physics") and f["chemie"]["kurz"] == "Chemistry"
+    assert f["mathe"]["kurz"] == "AM"
+
+
 def test_liste_ohne_wahl(client):
     liste = client.get("/api/faecher").json()
     assert [f["name"] for f in liste] == [

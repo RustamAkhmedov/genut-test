@@ -198,6 +198,9 @@ def test_enter_im_gruppendialog_legt_an(seite):
     pg, *_ = seite
     basis = pg.url.split("/ui/")[0]
     pg.click("#gruppeNeuBtn")
+    pg.get_by_role("button", name="Abbrechen").click()   # auch mit leerem Pflichtfeld (Bot-Runde 5)
+    assert not pg.locator("#dlg").is_visible()
+    pg.click("#gruppeNeuBtn")
     pg.fill("#gruppeName", "Enter Gruppe")
     pg.press("#gruppeName", "Enter")
     pg.wait_for_selector('.gruppe-name:text-is("Enter Gruppe")')

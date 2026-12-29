@@ -16,10 +16,10 @@ from ...projekt import NAME_MAX, Projekt, atomar_schreiben
 from .einlesen import Geprueft
 from .schema import Herkunft
 from ... import sprache
-from ...sprache import tx
+from ...sprache import t, tx
 
 HERKUNFT = "herkunft.json"
-OHNE_NAMEN = "Importiertes Projekt"
+OHNE_NAMEN = tx("Importiertes Projekt")
 MAX_ORDNERNAME = 80  # Zeichen des Namens für den Ordner (aus „ä“ wird „ae“, Dateisysteme erlauben 255)
 MAX_DATEINAME = 120
 
@@ -58,7 +58,7 @@ def _freier_name(name: str) -> str:
 def _anlegen(g: Geprueft) -> Projekt:
     pp = g.paket.projekt
     with _sperre:
-        name = _freier_name(pp.name.strip() or OHNE_NAMEN)
+        name = _freier_name(pp.name.strip() or t(OHNE_NAMEN))
         vorher = _ordner()
         try:
             p = Projekt.anlegen(name[:MAX_ORDNERNAME], fach=pp.fach, modell=laden()["modell"]["standard"],

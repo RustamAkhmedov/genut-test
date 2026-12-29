@@ -20,7 +20,7 @@ PROBE_JS = Path(__file__).with_name("probesprache.js")
 # Eigene Namen, Marken, Dateien und Kürzel von Fächern sind keine Texte von genUt
 ERLAUBT = re.compile(r"""^\W*(genUt|Claude|Gemini|Ollama|GitHub|English|Deutsch|Sprache\ /\ Language|Schularbeit\ Jänner|Alpha\ Test|Zellen
     |Integrale|Test\ Integral|Bestimmtes\ Integral|Bogenlänge|Oberstufe|\d+\.jpg|[A-ZÄÖÜ]{3,5}|\S+\.(toml|html|pdf|zip|json)
-    |v?\d[\w.+-]*|(\S+/)+\S*|Physik|Chemie|Hauptsatz\ der\ Differential-\ und\ Integralrechnung)\W*$""", re.X)
+    |v?\d[\w.+-]*|(\S+/)+\S*|Hauptsatz\ der\ Differential-\ und\ Integralrechnung)\W*$""", re.X)
 
 
 def _deutsch(satz: str) -> bool:

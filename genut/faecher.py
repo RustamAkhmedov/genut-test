@@ -192,7 +192,8 @@ def pruefen_katalog(roh: dict) -> Katalog:
         bereich_ = _text(e, "bereich")
         if bereich_ not in bereiche:
             raise _Eintrag(f"den Fachbereich „{bereich_}“ gibt es nicht")
-        faecher[key] = Fach(_name(e), _text(e, "kurz", KURZ_MAX), profil_,
+        kurz = _text(e, "kurz", KURZ_MAX)
+        faecher[key] = Fach(_name(e), _name(e) if kurz == e["name"] else kurz, profil_,   # „Physik“ wird mit übersetzt, „AM“ nicht
                             _text(e, "hinweis", pflicht=False), frozenset(_texte(e, "bloecke")), bereich_)
 
     def schulform(e: dict) -> None:

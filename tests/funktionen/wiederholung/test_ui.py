@@ -100,3 +100,20 @@ def test_projekt_abwaehlen(tool, pw):  # noqa: F811
     pg.get_by_role("checkbox", name="Zellen").uncheck()
     pg.wait_for_selector(".leer")
     assert "Alle Projekte abgewählt" in pg.inner_text(".leer h2")
+
+
+def test_offenes_fenster_zeigt_die_neue_zahl(tool, pw):  # noqa: F811
+    """Bot-Runde 5: In einem Fenster gelernt, im anderen blieb auf der Startseite die alte Zahl stehen."""
+    basis, _ = tool
+    ctx = pw.new_context()
+    start, lernen = ctx.new_page(), ctx.new_page()
+    start.goto(basis + "/ui/")
+    assert start.locator(".wh-start .wh-zahl").inner_text() == "4"
+    lernen.goto(basis + "/ui/#/wiederholung")
+    lernen.wait_for_selector(".wh-karte")
+    lernen.keyboard.press("Space")
+    with lernen.expect_response(lambda r: r.request.method == "POST" and "/wiederholung/" in r.url):
+        lernen.keyboard.press("2")
+    start.evaluate("window.dispatchEvent(new Event('focus'))")
+    start.wait_for_function("document.querySelector('.wh-start .wh-zahl')?.innerText === '3'")
+    assert start.locator(".wh-start").count() == 1

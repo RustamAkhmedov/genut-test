@@ -139,7 +139,7 @@ func Neu(e Einstellungen) (*Ablauf, error) {
 	}
 	a := &Ablauf{e: e, Verlauf: &Verlauf{}, hoerer: map[chan Ereignis]bool{}}
 	a.z = Zustand{Phase: Start, Ziel: e.Ziel, Standardordner: standard, Plattform: runtime.GOOS, Installer: e.Version, Prozent: -1, Komplett: e.Paket != nil}
-	a.Verlauf.Zeile(fmt.Sprintf("genUt-Installer %s, %s/%s, Ziel %s", e.Version, runtime.GOOS, runtime.GOARCH, e.Ziel))
+	a.Verlauf.Zeile(fmt.Sprintf("genUt-Installer %s, %s/%s, %s", e.Version, runtime.GOOS, runtime.GOARCH, e.Ziel))
 	return a, nil
 }
 
@@ -200,7 +200,7 @@ func (a *Ablauf) schritt(phase string) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	a.z.Phase, a.z.Prozent, a.z.Text, a.z.Teil, a.z.TeilID, a.z.Frage, a.z.Fehler = phase, -1, "", "", "", nil, nil
-	a.Verlauf.Zeile("== " + schritte[phase])
+	a.Verlauf.Zeile("== " + texte.T(schritte[phase]))
 	a.senden("schritt", map[string]string{"id": phase, "titel": texte.T(schritte[phase])})
 }
 
@@ -216,7 +216,7 @@ func (a *Ablauf) fortschritt(prozent int, text string) {
 
 func (a *Ablauf) scheitern(err error, terminal bool) {
 	f := fehler.Von(err)
-	a.Verlauf.Zeile("FEHLER " + f.Error())
+	a.Verlauf.Zeile(strings.ToUpper(texte.T("Fehler")) + " " + f.Error())
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	a.z.Phase, a.z.Frage = Fehler, nil
@@ -302,7 +302,7 @@ func (a *Ablauf) ermitteln(ctx context.Context) (installation.Stand, release.Rel
 		if err != nil {
 			return s, r, err
 		}
-		a.Verlauf.Zeile("Neueste Version: " + r.Version)
+		a.Verlauf.Zeile(texte.T("Neueste Version: %s", r.Version))
 		bekannt = &r
 	}
 	phase := Willkommen
@@ -350,10 +350,11 @@ func (a *Ablauf) Starten(ziel, modus string) error {
 		if ziel != "" {
 			a.aendern(func(z *Zustand) { z.Ziel = strings.TrimSpace(ziel) })
 		}
+		a.Verlauf.Zeile(texte.T("Ordner: %s", a.Zustand().Ziel)) // kann seit der ersten Zeile ein anderer sein
 		err := a.ausfuehren(ctx, modus)
 		z := a.Zustand()
 		if ctx.Err() != nil && err != nil {
-			a.Verlauf.Zeile("Abgebrochen")
+			a.Verlauf.Zeile(texte.T("Abgebrochen"))
 			a.mu.Lock()
 			a.z.Phase, a.z.Frage = Abgebrochen, nil
 			a.senden("abgebrochen", map[string]string{})
@@ -418,7 +419,7 @@ func (a *Ablauf) ausfuehren(ctx context.Context, modus string) error {
 	}
 	if !s.Installation && !s.Zieht {
 		if err := v.Behalten(); err != nil {
-			a.Verlauf.Zeile("Vermerk zum Fortsetzen: " + err.Error())
+			a.Verlauf.Zeile(texte.T("Vermerk zum Fortsetzen: %s", err.Error()))
 		}
 	} else if s.Unfertig { // was beim abgebrochenen Versuch geschah, bleibt lesbar
 		VorherSichern(installation.Innen(s.Ordner))
@@ -428,7 +429,7 @@ func (a *Ablauf) ausfuehren(ctx context.Context, modus string) error {
 		if ctx.Err() == nil && !s.Installation && !s.Zieht {
 			// Die Programmdateien sind vollständig: behalten, „Nochmal versuchen“ macht beim Einrichten weiter.
 			if e := v.Abschliessen(); e != nil {
-				a.Verlauf.Zeile("Aufräumen: " + e.Error())
+				a.Verlauf.Zeile(texte.T("Aufräumen: %s", e.Error()))
 			}
 			return err
 		}
@@ -436,7 +437,7 @@ func (a *Ablauf) ausfuehren(ctx context.Context, modus string) error {
 	}
 	installation.Eingerichtet(s.Ordner)
 	if err := v.Abschliessen(); err != nil {
-		a.Verlauf.Zeile("Aufräumen (der nächste Start holt es nach): " + err.Error())
+		a.Verlauf.Zeile(texte.T("Aufräumen (der nächste Start holt es nach): %s", err.Error()))
 	}
 	if ok, meldung := installation.Umziehen(s); meldung != "" {
 		art := map[bool]string{true: "ok", false: "warn"}[ok]
@@ -471,7 +472,7 @@ func (a *Ablauf) laden(ctx context.Context, r release.Release, v *installation.V
 		return err
 	}
 	a.schritt(PruefenPhase)
-	a.Verlauf.Zeile("SHA-256 stimmt: " + r.SHA256)
+	a.Verlauf.Zeile(texte.T("SHA-256 stimmt: %s", r.SHA256))
 	a.schritt(Entpacken)
 	return entpacken.Entpacken(ctx, v.Zip(), v.Neu(), func(p int) { a.fortschritt(p, "") })
 }
@@ -511,7 +512,14 @@ func (a *Ablauf) setupEreignis(e setup.Ereignis) {
 	}
 	text := e.Text
 	if e.Art != "BROWSER" {
-		a.Verlauf.Zeile(e.Art + " " + strings.TrimSpace(e.ID+" "+text))
+		art := e.Art // Kennung des Protokolls, für den Verlauf übersetzt
+		switch art {
+		case "SCHRITT":
+			art = texte.T("SCHRITT")
+		case "FRAGE":
+			art = texte.T("FRAGE")
+		}
+		a.Verlauf.Zeile(art + " " + strings.TrimSpace(e.ID+" "+text))
 	}
 	a.mu.Lock()
 	defer a.mu.Unlock()
@@ -545,7 +553,7 @@ func (a *Ablauf) setupEreignis(e setup.Ereignis) {
 		a.hinweise = nil
 		if wert, da := selbst[e.ID]; da || a.e.Automatik {
 			if err := a.antworten(f, wert); err != nil {
-				a.Verlauf.Zeile("Antwort " + f.ID + ": " + err.Error())
+				a.Verlauf.Zeile(texte.T("Antwort %s: %s", f.ID, err.Error()))
 			}
 			return
 		}
@@ -566,7 +574,7 @@ func (a *Ablauf) antworten(f Frage, wert string) error {
 	if err := a.lauf.Antworten(f.ID, wert); err != nil {
 		return err
 	}
-	a.Verlauf.Zeile("Antwort " + f.ID + ": " + wert)
+	a.Verlauf.Zeile(texte.T("Antwort %s: %s", f.ID, wert))
 	return nil
 }
 

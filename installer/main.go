@@ -221,7 +221,7 @@ func mitFenster(a *ablauf.Ablauf, signale chan os.Signal) int {
 	defer s.Schliessen()
 	sperre, err := fenster.Sperren(s.Adresse)
 	if err != nil {
-		a.Verlauf.Zeile("Sperrdatei: " + err.Error())
+		a.Verlauf.Zeile(texte.T("Sperrdatei: %s", err.Error()))
 	}
 	defer sperre.Freigeben()
 	go func() { // erst jetzt steht die Sprache fest, und damit die Texte im Zustand
@@ -265,7 +265,7 @@ func warten(a *ablauf.Ablauf, s *server.Server, f *fenster.Fenster, signale chan
 				return
 			}
 			// Der Browser ging sofort wieder zu, ohne die Seite zu laden: normaler Browser als Ersatz
-			a.Verlauf.Zeile("Das App-Fenster ließ sich nicht öffnen, nehme den Standardbrowser")
+			a.Verlauf.Zeile(texte.T("Das App-Fenster ließ sich nicht öffnen, nehme den Standardbrowser"))
 			frist = 10 * time.Minute
 			if err := system.AdresseOeffnen(s.Adresse); err != nil {
 				system.Melden("genUt-Installer", texte.T("Es ließ sich kein Browser öffnen. Öffne diese Adresse selbst:\n%s", s.Adresse))
@@ -273,7 +273,7 @@ func warten(a *ablauf.Ablauf, s *server.Server, f *fenster.Fenster, signale chan
 		case <-takt.C:
 			gesehen, verbunden, seit := s.Leben()
 			if !verbunden && (gesehen && seit > frist || seit > 10*time.Minute) {
-				a.Verlauf.Zeile("Kein Fenster mehr offen")
+				a.Verlauf.Zeile(texte.T("Kein Fenster mehr offen"))
 				return
 			}
 		}

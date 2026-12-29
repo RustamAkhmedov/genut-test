@@ -377,6 +377,10 @@ def test_fenster_in_der_sprache_des_browsers(bauen):
     expect(i.s.locator("#wo")).to_contain_text("From now on you will find genUt in the app search.")
     _nur_englisch(i)
     bild(i, "en-6-fertig")
+    i.s.locator("#technik summary").click()
+    protokoll = i.s.locator("#protokoll")
+    expect(protokoll).to_contain_text("STEP ")   # auch die technischen Details (Bot-Runde 5)
+    assert not re.search(r"\b(Ziel|Einrichten|Entpacken|Prüfen|Fertig|SCHRITT|FRAGE|Antwort)\b", protokoll.inner_text()), protokoll.inner_text()
     i.knopf("Open genUt").click()
     i.titel("genUt is opening")
     assert i.prozess.wait(10) == 0 and not i.konsole

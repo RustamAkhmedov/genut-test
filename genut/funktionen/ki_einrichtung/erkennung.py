@@ -40,11 +40,11 @@ SPEICHERZEIT = 15.0    # Sekunden, die ein Ergebnis gilt
 GEMINI_BASIS = _gemini.BASIS
 
 # Ursachen (data-model.md KiZustand)
-NICHT_ANGEMELDET = "nicht angemeldet"
+NICHT_ANGEMELDET = tx("nicht angemeldet")
 KEINE_ANTWORT = tx("keine Antwort")
 STARTET_NICHT = tx("Claude Code startet nicht richtig")
 SCHLUESSEL_ABGELEHNT = tx("Schlüssel wird nicht akzeptiert")
-KEINE_VERBINDUNG = "keine Verbindung"
+KEINE_VERBINDUNG = tx("keine Verbindung")
 PRUEFUNG_GESCHEITERT = tx("Prüfung fehlgeschlagen")
 
 # Tests setzen hier einen `httpx.MockTransport` ein; None = echtes Netz.
