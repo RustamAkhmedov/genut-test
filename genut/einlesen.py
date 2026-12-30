@@ -10,11 +10,11 @@ import base64
 import hashlib
 import io
 import itertools
-import math
 import re
 import zipfile
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Callable
 
 from PIL import Image
 
@@ -36,7 +36,7 @@ SCAN_MIN_ZEICHEN = 40            # PDF-Seite mit weniger Text gilt als Scan
 
 @dataclass
 class Bild:
-    bild: Image.Image
+    bild: Image.Image | None      # None: schon gespeichert (`_Sammler(ablegen)`)
     alt: str = ""
 
 
@@ -52,6 +52,9 @@ GOOGLE_HINWEIS = (tx("Diese Datei ist eine gespeicherte Google-Docs-Bearbeitungs
                      "und es sind nur die Seiten dabei, die beim Speichern sichtbar waren – längere Dokumente sind unvollständig. "
                      "Die enthaltenen Seiten werden wie Fotos abgeschrieben. Besser: in Google Docs „Datei → Herunterladen → "
                      "Microsoft Word (.docx)“ wählen und die .docx hochladen."))
+
+
+SCAN_HINWEIS = tx("Gescannte PDF-Seiten ohne Text werden wie Fotos von der KI abgeschrieben.")
 
 
 def _google_editor_seiten(html: str) -> list[Image.Image] | None:
@@ -103,8 +106,10 @@ def _verkleinert(im: Image.Image) -> Image.Image:
 class _Sammler:
     """Sammelt Bilder ohne Duplikate und Icons; gibt Platzhalter zurück."""
 
-    def __init__(self):
+    def __init__(self, ablegen: Callable[[int, Image.Image], None] | None = None):
+        """`ablegen(nummer, bild)`: jedes Bild sofort speichern, statt alle bis zum Schluss im Speicher zu halten."""
         self.bilder: list[Bild] = []
+        self._ablegen = ablegen
         self._gesehen: set[str] = set()
 
     def add(self, daten: bytes | Image.Image, alt: str = "") -> str:
@@ -121,7 +126,11 @@ class _Sammler:
         if h in self._gesehen:
             return ""
         self._gesehen.add(h)
-        self.bilder.append(Bild(_verkleinert(im), " ".join(alt.split())[:200]))
+        klein: Image.Image | None = _verkleinert(im)
+        if self._ablegen:
+            self._ablegen(len(self.bilder) + 1, klein)
+            klein = None
+        self.bilder.append(Bild(klein, " ".join(alt.split())[:200]))
         return f"\n\n[[BILD {len(self.bilder)}]]\n\n"
 
 
@@ -343,40 +352,19 @@ def _pptx(daten: bytes, sammler: _Sammler) -> str:
 
 
 def _pdf(daten: bytes, sammler: _Sammler) -> tuple[str, list[Image.Image], int]:
-    """Text, gescannte Seiten und wie viele gescannte Seiten wegen der Grenze fehlen."""
-    import pypdfium2 as pdfium
-    import pypdfium2.raw as pdfium_c
+    """Text, gescannte Seiten und wie viele gescannte Seiten wegen der Grenze fehlen. Nur noch für PDFs, die vor Feature 021
+    hochgeladen wurden („Neu einlesen“), sonst siehe `unterlagen.py`."""
+    from . import pdf
 
-    try:
-        pdf = pdfium.PdfDocument(daten)
-    except Exception as e:  # noqa: BLE001
-        raise EinleseFehler(tx("PDF nicht lesbar ({grund})", grund=sprache.roh(e))) from e
     teile, scans, fehlen = [], [], 0
-    try:
-        for i in range(len(pdf)):
-            seite = pdf[i]
-            text = seite.get_textpage().get_text_range()
-            if len(text.strip()) < SCAN_MIN_ZEICHEN:
-                if len(scans) < MAX_SCANS:   # die Seitengröße steht in der Datei, ein Plakat hätte sonst Hunderte Megapixel
-                    groesse = seite.render(scale=min(2, MAX_SEITE / max(1, *seite.get_size())))
-                    scans.append(groesse.to_pil().convert("RGB"))
-                else:
-                    fehlen += 1
-                continue
-            text = re.sub(r"(\w)-\r?\n(\w)", r"\1\2", text)          # Silbentrennung am Zeilenende
-            text = text.replace("\r\n", "\n").replace("\r", "\n")
-            teile.append(f"## Seite {i + 1}\n\n{text.strip()}")
-            for obj in seite.get_objects(filter=[pdfium_c.FPDF_PAGEOBJ_IMAGE]):
-                try:
-                    if len(sammler.bilder) >= MAX_BILDER or math.prod(obj.get_px_size()) > MAX_BILD_PIXEL:
-                        continue
-                    marke = sammler.add(obj.get_bitmap(render=True).to_pil().convert("RGB"))
-                except Exception:  # noqa: BLE001
-                    marke = ""
-                if marke:
-                    teile.append(marke.strip())
-    finally:
-        pdf.close()
+    for seite in pdf.lesen(daten, sammler=sammler, leere_als_scan=True):
+        if seite.md:
+            teile.append(seite.md)
+        elif seite.zeichen == pdf.SCAN:
+            if len(scans) < MAX_SCANS:
+                scans.append(seite.bild())
+            else:
+                fehlen += 1
     return _aufraeumen("\n\n".join(teile)) if teile else "", scans, fehlen
 
 
@@ -408,7 +396,7 @@ def einlesen(name: str, daten: bytes) -> Eingelesen:
         md = html_zu_md(html, sammler)
     if not md.strip() and not scans:
         raise EinleseFehler(tx("In {name} wurde kein Text gefunden", name=name))
-    hinweise = [tx("Gescannte PDF-Seiten ohne Text werden wie Fotos von der KI abgeschrieben.")] if scans else []
+    hinweise = [SCAN_HINWEIS] if scans else []
     if fehlen:
         hinweise.append(tx("Nur die ersten {max} gescannten Seiten sind dabei, {fehlen} fehlen. Teile die PDF auf und lade den Rest einzeln hoch.",
                            max=MAX_SCANS, fehlen=fehlen))

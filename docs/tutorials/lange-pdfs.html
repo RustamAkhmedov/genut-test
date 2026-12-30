@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lange Skripten · genUt</title>
+<meta name="description" content="So lernst du mit genUt aus einer PDF mit mehreren hundert Seiten: Kapitel oder Seiten wählen, Lernseite bauen, das nächste Kapitel dazuholen.">
+<meta name="robots" content="noindex, nofollow">
+<meta name="color-scheme" content="light dark">
+<meta property="og:title" content="Lange Skripten">
+<meta property="og:description" content="So lernst du mit genUt aus einer PDF mit mehreren hundert Seiten: Kapitel oder Seiten wählen, Lernseite bauen, das nächste Kapitel dazuholen.">
+<meta property="og:image" content="https://rustamakhmedov.github.io/genut-test/bilder/teilen.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="de_AT">
+<link rel="alternate" hreflang="de" href="https://rustamakhmedov.github.io/genut-test/tutorials/lange-pdfs.html">
+<link rel="alternate" hreflang="en" href="https://rustamakhmedov.github.io/genut-test/en/tutorials/lange-pdfs.html">
+<link rel="alternate" hreflang="x-default" href="https://rustamakhmedov.github.io/genut-test/en/tutorials/lange-pdfs.html">
+<script>(function(d){d.className='js';try{var m=localStorage.getItem('genut-modus');if(m==='hell'||m==='dunkel')d.dataset.modus=m}catch(e){}})(document.documentElement)</script>
+<link rel="preload" href="../assets/schriften/newsreader.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../assets/site.css?v=07bd5425">
+<link rel="icon" href="../assets/symbol.svg" type="image/svg+xml">
+<script src="../assets/site.js?v=c4abd760" defer></script>
+</head>
+<body class="seite-tutorials">
+<a class="sprung" href="#inhalt">Zum Inhalt</a>
+<p style="margin:0;padding:.6rem 1rem;text-align:center;background:#7a1f1f;color:#fff">Testversion: nur zum Ausprobieren, nicht weitergeben.</p>
+<header class="leiste">
+<div class="breite">
+  <a class="marke" href="../index.html">genUt</a>
+  <button class="menue" type="button" aria-expanded="false" aria-controls="nav">Menü</button>
+  <nav id="nav" aria-label="Hauptmenü">
+    <ul>
+      <li><a href="../index.html">Start</a></li>
+      <li><a href="../download.html">Download</a></li>
+      <li><a href="../tutorials/index.html" aria-current="page">Tutorials<span class="strich"></span></a></li>
+      <li><a href="../beispiele/index.html">Beispiele</a></li>
+      <li><a href="../hilfe.html">Hilfe</a></li>
+    </ul>
+  </nav>
+  <a class="sprache" href="../en/tutorials/lange-pdfs.html" lang="en" hreflang="en" title="This page in English">English</a>
+  <button class="modus" type="button" aria-label="Dunkle Ansicht" title="Hell oder dunkel"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><circle cx="10" cy="10" r="7.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 2.75a7.25 7.25 0 0 1 0 14.5z" fill="currentColor"/></svg></button>
+  <a class="knopf voll laden" href="../download.html">Herunterladen</a>
+</div>
+</header>
+<main id="inhalt" tabindex="-1">
+<article class="breite artikel">
+  <header class="artikel-kopf">
+<p class="pfad"><a href="../tutorials/index.html">Tutorials</a></p>    <h1>Lange Skripten. <span>Kapitel für Kapitel, zum Beispiel an der Uni.</span></h1>
+<svg class="zeichnung" viewBox="0 0 260 130" aria-hidden="true"><path pathLength="1" class="m" d="M80 57C90 56 100 55 110 55"/><path pathLength="1" d="M57 17C95 13 134 11 172 11C176 45 178 80 179 114C141 118 102 121 64 121C60 87 58 52 57 17Z"/><path pathLength="1" class="duenn" d="M78 36c4-6 6 5 10-1s6 5 10-1 6 5 10-1 6 5 10-1 6 4 13-2"/><path pathLength="1" class="duenn" d="M80 57c4-6 6 5 10-1s6 5 10-1 6 4 11-1"/><path pathLength="1" class="duenn" d="M81 79c4-6 6 5 10-1s6 5 10-1 6 3 9-1"/><path pathLength="1" class="duenn" d="M82 100c4-6 6 5 10-1s6 5 10-1 6 4 11-1"/><path pathLength="1" class="a" d="M144 47C160 45 171 57 171 72C171 88 160 98 145 98C130 98 119 87 119 72C120 58 130 48 146 47"/><path pathLength="1" class="a" d="M162 91C175 101 188 110 200 120M166 87C179 97 192 107 204 116C206 119 203 122 200 120"/><path pathLength="1" class="duenn" d="M131 66C141 65 151 65 160 66M132 79C139 78 146 78 153 79"/></svg>  </header>
+  <nav class="verzeichnis" aria-label="Auf dieser Seite"><p>Auf dieser Seite</p><ol><li><a href="#waehlen">Das erste Kapitel</a></li><li><a href="#seiten">Ohne Verzeichnis: Seiten eintragen</a></li><li><a href="#weiter">Das nächste Kapitel</a></li><li><a href="#viel">„Das ist viel Text für eine Lernseite“</a></li><li><a href="#scans">Gescannte Seiten</a></li><li><a href="#datei">Wo die PDF bleibt</a></li></ol></nav>
+  <div class="text">
+<p class="einstieg">Ein Skript mit 400 Seiten auf einmal ergibt keine gute Lernseite. Nimm ein Kapitel, mach daraus die Lernseite und hol das nächste dazu, wenn es in der Vorlesung dran war.</p>
+<h2 id="waehlen">Das erste Kapitel</h2>
+<ol class="schritte">
+  <li><p>Leg ein Projekt für die Lehrveranstaltung an, zum Beispiel „Mikroökonomie“, und zieh die PDF in den Schritt <strong>Fotos</strong>.</p></li>
+  <li><p>Ab etwa 30 Seiten fragt genUt von selbst, welche du brauchst. Hake das Kapitel an. Der Pfeil davor zeigt die Unterkapitel.</p></li>
+  <li><p>Klicke auf <strong>Seiten übernehmen</strong>. Danach geht es weiter wie immer: Text kontrollieren, dann generieren.</p></li>
+</ol>
+<figure class="bild " style="--b:560px"><img src="../bilder/app/lange-pdf.webp" alt="Auswahl der Seiten: oben die Kapitel zum Anhaken, darunter das Feld für Seiten" width="560" height="762" decoding="async"></figure>
+<h2 id="seiten">Ohne Verzeichnis: Seiten eintragen</h2>
+<p>Die Kapitel stammen aus den Lesezeichen der PDF. Hat sie keine, siehst du nur das Feld <strong>Seiten</strong>. Schreib hinein, was du brauchst, wie beim Drucken: <code>1–20, 45</code>.</p>
+<p>genUt zählt ab der ersten Seite der Datei, so wie dein PDF-Programm. Die aufgedruckte Zahl ist oft kleiner, weil Titelblatt und Inhaltsverzeichnis nicht mitgezählt sind.</p>
+<h2 id="weiter">Das nächste Kapitel</h2>
+<ol class="schritte">
+  <li><p>Öffne dasselbe Projekt, wieder im Schritt <strong>Fotos</strong>. Unter <strong>Deine PDFs</strong> steht, welche Seiten schon dabei sind.</p></li>
+  <li><p>Klicke auf <strong>Weitere Seiten</strong> und hake das nächste Kapitel an.</p></li>
+  <li><p>Kontrolliere den Text und klicke auf <strong>Generieren</strong>. An die KI geht nur das neue Kapitel, die neuen Themen kommen auf dieselbe Lernseite.</p></li>
+</ol>
+<p>Hast du dich verwählt, nimm <strong>Seiten ändern</strong>. Das geht, bis aus den Seiten eine Lernseite entstanden ist. Auch bei einer kurzen PDF kommst du so an die Auswahl.</p>
+<h2 id="viel">„Das ist viel Text für eine Lernseite“</h2>
+<p>Je mehr Text auf einmal an die KI geht, desto weniger bleibt für jedes Thema übrig, und manche Antwort bricht ab. Darum warnt genUt. Weitermachen darfst du trotzdem. Bei einer KI auf deinem eigenen Computer kommt die Warnung viel früher, weil sie weniger Text auf einmal verarbeitet.</p>
+<h2 id="scans">Gescannte Seiten</h2>
+<p>Hat eine Seite keinen Text, muss die KI sie abschreiben wie ein Foto. Jede kostet eine Anfrage. genUt zeigt vorher, wie viele das sind, und nimmt höchstens 100 auf einmal. Den Rest holst du danach.</p>
+<h2 id="datei">Wo die PDF bleibt</h2>
+<p>Sie liegt im Projektordner auf deinem Computer. In Lernseiten, geteilten Projekten und im Lernraum ist sie nie. Löschst du das Projekt, ist sie endgültig weg. Skripten sind oft urheberrechtlich geschützt: Das gilt auch für eine Lernseite, die viel daraus übernimmt. Frag nach, bevor du sie weitergibst.</p>
+    <p class="weiter"><span>Weiter mit</span> <a href="markiertes.html">Nur Markiertes lernen</a></p>
+  </div>
+</article>
+</main>
+<footer class="fuss">
+<div class="breite">
+  <p><span class="marke">genUt</span> Version 0.4.18. Kostenlos, quelloffen, MIT-Lizenz.</p>
+  <ul>
+    <li><a href="../datenschutz.html">Datenschutz</a></li>
+    <li><a href="../offenlegung.html">Offenlegung</a></li>
+    <li><a href="../lizenzen.html">Lizenzen</a></li>
+    <li><a href="https://github.com/RustamAkhmedov/genut-test" rel="noopener">GitHub</a></li>
+  </ul>
+</div>
+</footer>
+</body>
+</html>

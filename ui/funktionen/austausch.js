@@ -1,6 +1,6 @@
 // Projekt-Austausch (Feature 007). Wird von ui/app.js als Modul geladen: export async function start(hooks).
 // Haken beim Herunterladen (US1), Import per Knopf oder Ziehen auf die Projektliste (US2), Herkunft (US3).
-import { datum, t } from '../sprache.js?v=19';
+import { datum, t } from '../sprache.js?v=20';
 let H = null;
 const esc = (s) => H.esc(s);
 

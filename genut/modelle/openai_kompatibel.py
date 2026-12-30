@@ -11,12 +11,13 @@ import mimetypes
 import re
 from collections.abc import Callable
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import httpx
 
 from .. import vorgang
 from . import lauf, netz
-from .base import ModellFehler, anhang_hinweis, b64, bild_hinweis_einsetzen, json_aus_text, schema_im_prompt
+from .base import TEXT_GRENZE, TEXT_GRENZE_LOKAL, ModellFehler, anhang_hinweis, b64, bild_hinweis_einsetzen, json_aus_text, schema_im_prompt
 from ..sprache import tx
 
 TIMEOUT = 900   # s je Aufruf (harte Obergrenze)
@@ -50,6 +51,12 @@ class OpenAIKompatibel:
         self.beispiele = beispiele
         self.schluessel_pflicht = schluessel_pflicht
         self.zuletzt_stufe: int | None = None   # Stufe der letzten erfolgreichen json()-Antwort (Verbindungstest)
+
+    @property
+    def text_grenze(self) -> int:
+        """Ein Modell auf diesem Rechner hat meist ein ähnlich kleines Fenster wie bei Ollama."""
+        hier = urlsplit(self.basis_url).hostname in ("localhost", "127.0.0.1", "::1")
+        return TEXT_GRENZE_LOKAL if self.lokal or hier else TEXT_GRENZE
 
     def info(self) -> dict:
         return {"ki": self.anzeige, "modell": self.modell}

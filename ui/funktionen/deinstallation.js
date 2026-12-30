@@ -2,7 +2,7 @@
 // Bereich „genUt entfernen“ unter Einstellungen → Daten, Module und Info und der Dialog in vier Schritten:
 // fragen → (Zip sichern als Vorgang aus 008) → bestätigen → letzte Seite. Alle Texte, Pfade und Fehlermeldungen
 // gehen nur über textContent (Constitution VI): nichts davon wird je als HTML gesetzt.
-import { mitKnoten, t } from '../sprache.js?v=19';
+import { mitKnoten, t } from '../sprache.js?v=20';
 let H = null;
 let dlg = null;   // offener Dialog
 let z = null;     // Zustand des Dialogs; null = zu

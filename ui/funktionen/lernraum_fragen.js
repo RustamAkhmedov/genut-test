@@ -2,7 +2,7 @@
 // Fragen kommen fertig gerendert vom Server (genut/funktionen/lernraum/fragen.py, HTML darin ist schon Text), alles andere
 // geht über textContent.
 import { T } from './lernraum_texte.js';
-import { datum, vergleiche } from '../sprache.js?v=19';
+import { datum, vergleiche } from '../sprache.js?v=20';
 
 const MAX_FRAGEN = 30;
 let H, el, knopf, raum;   // raum: { laeuft(), auffrischen() } aus lernraum.js

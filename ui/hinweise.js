@@ -1,7 +1,7 @@
 // gen_Ut – Hinweis-Popup beim ersten Start und KI-Hinweis vor dem ersten Vorgang je KI (Feature 010, contracts/ui.md).
 // Alle Texte kommen vom Server (`GET /api/hinweise`) und gehen nur über `textContent` in die Seite (Constitution VI).
 // Den Zwang setzt der Server (409 mit `hinweis`); diese Datei sorgt dafür, dass die Person den Hinweis vorher sieht.
-import { datum, SPRACHE, t } from './sprache.js?v=19';
+import { datum, SPRACHE, t } from './sprache.js?v=20';
 
 let H = { api: null, toast: null, nachStart: async () => {} };   // nachStart(ersterStart): Rolle (016), Dialog „Deine Schule“ (014)
 
@@ -132,7 +132,7 @@ export async function popupPruefen() {
     if (!d.start.bestaetigt) await startPopup(d);
     const erstes = !d.start.bestaetigt && !d.tour;
     await H.nachStart(erstes);
-    if (erstes) await (await import('./tour.js?v=19')).tourStarten();
+    if (erstes) await (await import('./tour.js?v=20')).tourStarten();
   } catch (e) { /* ohne Antwort des Servers kein Popup: der Server sperrt Aufträge ohnehin */ }
 }
 

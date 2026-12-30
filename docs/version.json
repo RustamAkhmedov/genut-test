@@ -1,44 +1,44 @@
 {
- "version": "0.4.17",
+ "version": "0.4.18",
  "datum": "2026-12-30",
  "pfad": "https://github.com/RustamAkhmedov/genut-test/releases/latest/download/",
  "dateien": {
   "windows": {
    "name": "genUt-Installer-windows-x64.exe",
    "bytes": 8659968,
-   "sha256": "a1efbe06ad5a22dc72f1e3af1cce63056cd394a98e4ce8a28bf46f2260be17ab"
+   "sha256": "fe005e8ddf8bba64f9adc5b5d6fef2a72c80e481e2294a0662c60dac4f5df49f"
   },
   "macos": {
    "name": "genUt-Installer-macos.zip",
-   "bytes": 7035848,
-   "sha256": "1a3433060332b9abbe75ae3b7b5cd61cfdef7b055a9d9b4e664b788bc01fbcec"
+   "bytes": 7035860,
+   "sha256": "74ed7b6ac73ed6b16ca7040c1866c85f41261529c736fe3bae3d49779d42bd0a"
   },
   "linux": {
    "name": "genUt-Installer-linux-x64.tar.gz",
    "bytes": 3518466,
-   "sha256": "aef8e43dd68d757c691b310ca3d62123675a27eb6699e5e10a08ca894c86fa44"
+   "sha256": "e266cc5caa5864cc91e0ae850ba81c5af9d3ad71e7152986bbf5f4fabe748702"
   }
  },
  "komplett": {
   "windows": {
    "name": "genUt-Installer-komplett-windows-x64.exe",
-   "bytes": 120264704,
-   "sha256": "46538bfc21fe38b46249f6b4db42ed9a4738027edc69ae1358090c6e5952f424"
+   "bytes": 120382464,
+   "sha256": "67d54f660a5b06376b3d52ee084cbc86561b92622ab6b57b329b600d549dfd1a"
   },
   "macos": {
    "name": "genUt-Installer-komplett-macos-apple-chip.zip",
-   "bytes": 122015153,
-   "sha256": "17db1bee35306d66ac7455c332e674a51434d0b7127033c9b164e13023b1a633"
+   "bytes": 122130745,
+   "sha256": "bfd8d214d3f58ef050a7ccf3174fa811bbbaa0e41734e9b3bc11e2ea688632d6"
   },
   "linux": {
    "name": "genUt-Installer-komplett-linux-x64.tar.gz",
-   "bytes": 143110806,
-   "sha256": "de281a13db0fc4a861226a5b1eddd5021296944b4ef2fe832d1b2769789977fd"
+   "bytes": 143229265,
+   "sha256": "c505af7737ffe0b64fadb91b83e140af98570677815b706b003d6548a5bbb4d2"
   }
  },
  "zip": {
-  "name": "genut-v0.4.17.zip",
-  "bytes": 11031948,
-  "sha256": "a6f411d0a75699e2b5456f7bc1638b60f72afcea50c1e8786873cb9245fe6f2a"
+  "name": "genut-v0.4.18.zip",
+  "bytes": 11149677,
+  "sha256": "6f1d6217c7c5cc4e4e40d8cbdf71d8e9e3e1d3a3080b3bacf983b7236bbc14c1"
  }
 }

@@ -6,7 +6,7 @@ from pathlib import Path
 import httpx
 
 from . import lauf, netz
-from .base import ModellFehler, anhang_hinweis, b64, bild_hinweis_einsetzen, json_aus_text
+from .base import TEXT_GRENZE_LOKAL, ModellFehler, anhang_hinweis, b64, bild_hinweis_einsetzen, json_aus_text
 from .. import sprache
 from ..sprache import tx
 
@@ -15,6 +15,7 @@ TIMEOUT = 1800
 
 class Ollama:
     name = "ollama"
+    text_grenze = TEXT_GRENZE_LOKAL    # passt zu `num_ctx` unten
     beispiele = True   # kleines Modell: Beispiel-Patch im Prompt hilft beim Format
 
     def __init__(self, cfg: dict):

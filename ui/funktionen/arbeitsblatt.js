@@ -1,7 +1,7 @@
 // Arbeitsblatt (Feature 017, US8). Wird von ui/app.js als Modul geladen: export function start(hooks).
 // Links wählen, rechts die fertige Druckseite. Titel der Aufgaben und Fragen kommen fertig gerendert vom Server
 // (genut/funktionen/arbeitsblatt/routen.py, HTML darin ist schon Text), alles andere geht über textContent.
-import { t } from '../sprache.js?v=19';
+import { t } from '../sprache.js?v=20';
 
 let H = null;
 

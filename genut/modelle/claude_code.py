@@ -21,7 +21,7 @@ import subprocess  # noqa: F401  (Tests stellen `claude_code.subprocess.Popen` u
 from pathlib import Path
 
 from . import lauf, prozess
-from .base import ModellFehler, bild_hinweis_einsetzen, json_aus_text, schema_im_prompt
+from .base import TEXT_GRENZE_GROSS, ModellFehler, bild_hinweis_einsetzen, json_aus_text, schema_im_prompt
 from .cli_vorlagen import UMGEBUNG_ENTFERNEN
 from ..sprache import tx
 
@@ -120,6 +120,7 @@ def _befehl_finden(befehl: str) -> str:
 
 class ClaudeCode:
     name = "claude_code"
+    text_grenze = TEXT_GRENZE_GROSS
 
     def __init__(self, cfg: dict):
         self.befehl = _befehl_finden(cfg.get("befehl") or "claude")

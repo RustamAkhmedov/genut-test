@@ -2,7 +2,7 @@
  * Abo-Programme (Codex, Grok, Vibe; Nachtrag CLI): Schritt 1 → „p“ (Programm und Anmeldung) → 5 → 6.
  * Alle Texte von außen (Modellnamen, Gründe, Namen) gehen nur über textContent. Der Schlüssel steht nur im
  * Eingabefeld von Schritt 3 und im JS-Speicher des offenen Dialogs; nach dem Weitergehen ist das Feld weg. */
-import { t } from '../sprache.js?v=19';
+import { t } from '../sprache.js?v=20';
 
 let H = null;
 let dlg = null;

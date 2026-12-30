@@ -1,7 +1,7 @@
 // Fortschrittsanzeige für laufende Vorgänge (Feature 008). ES-Modul, kein Build.
 // Alle Texte aus Ereignissen laufen über textContent (Constitution VI); nur `optionen.zusammenfassung`
 // liefert fertiges HTML der aufrufenden Stelle (dort ist alles bereits mit esc() gebaut).
-import { t, zahl } from './sprache.js?v=19';
+import { t, zahl } from './sprache.js?v=20';
 
 const LEBEN_STILL_S = 15;
 let helfer = { frage: null, toast: null };

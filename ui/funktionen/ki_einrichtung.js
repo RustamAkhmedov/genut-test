@@ -1,6 +1,6 @@
 // KI-Einrichtung (Feature 005b). Wird von ui/app.js als Modul geladen: export function start(hooks).
 // Zustände im KI-Schalter, Hinweis ohne bereite KI, Prüfung vor jedem Auftrag und der Dialog je KI.
-import { t, website, zahl as zahlText } from '../sprache.js?v=19';
+import { t, website, zahl as zahlText } from '../sprache.js?v=20';
 let H = null;
 const esc = (s) => H.esc(s);
 

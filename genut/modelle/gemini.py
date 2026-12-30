@@ -16,7 +16,7 @@ import httpx
 
 from ..config import WURZEL, daten_ordner
 from . import lauf, netz
-from .base import ModellFehler, anhang_hinweis, b64, bild_hinweis_einsetzen, json_aus_text, schema_im_prompt
+from .base import TEXT_GRENZE_GROSS, ModellFehler, anhang_hinweis, b64, bild_hinweis_einsetzen, json_aus_text, schema_im_prompt
 from .. import sprache
 from ..sprache import tx
 
@@ -61,6 +61,7 @@ def _konfig(modell: str, basis: dict) -> dict:
 
 class Gemini:
     name = "gemini"
+    text_grenze = TEXT_GRENZE_GROSS
     bbox_format = "box_2d"   # Gemini ist auf [ymin, xmin, ymax, xmax] 0–1000 trainiert
     beispiele = True         # Beispiel-Patch im Prompt (pipeline.beispiel_text)
 

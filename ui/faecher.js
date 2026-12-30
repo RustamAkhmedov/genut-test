@@ -1,7 +1,7 @@
 // gen_Ut – Fächerwahl (Feature 014, contracts/ui.md): Dialog „Deine Schule“, Einstellungsbereich „Meine Fächer“,
 // Formular „Eigenes Fach“ und das Auswahlfeld bei „Neues Projekt“. Namen (Katalog, eigene Fächer) gehen nur über `esc`
 // bzw. `textContent` in die Seite.
-import { t, vergleiche } from './sprache.js?v=19';
+import { t, vergleiche } from './sprache.js?v=20';
 
 let H = null;   // Helfer aus app.js: { api, esc, toast, frage }
 

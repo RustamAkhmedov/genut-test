@@ -324,6 +324,40 @@ code{font-family:var(--mono);font-size:.9em;background:var(--surface-2);padding:
 .skizze-bild img{max-width:100%;max-height:240px;border-radius:8px;border:1px solid var(--border);display:block}
 .skizze-bild figcaption{font-size:.8rem;color:var(--muted)}
 .thema-zeile.gesperrt{opacity:.45;cursor:default}
+/* Gespeicherte PDFs und Auswahl ihrer Seiten (Feature 021) */
+.pdfs{margin-top:20px}
+.pdfs ul{list-style:none;margin:0;padding:0}
+.pdfs li{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;padding:10px 0;border-top:1px solid var(--border)}
+.pdfs li>div:first-child{flex:1 1 14rem;min-width:0;display:flex;flex-direction:column;gap:2px;overflow-wrap:anywhere}
+.pdfs li>div:first-child strong{color:var(--ink)}
+.kapitel-wahl{padding-bottom:12px}
+.kapitel-liste{max-height:min(32vh,22rem);overflow:auto}
+.kapitel{position:relative;padding-left:calc(var(--ebene)*20px)}
+.mit-unter .kapitel{padding-left:calc(var(--ebene)*20px + 32px)}
+.kapitel .thema-zeile{min-height:36px}
+.kapitel .thema-zeile input{flex:none;margin:0}
+.kapitel .thema-zeile.dabei{cursor:default}
+.kapitel .thema-zeile.dabei>span:first-of-type{color:var(--leise)}
+.kapitel .chip{flex:none}
+.kapitel-seiten{flex:none;white-space:nowrap;font-variant-numeric:tabular-nums}
+.kapitel-auf{position:absolute;left:calc(var(--ebene)*20px);top:0;bottom:0;margin:auto 0;width:32px;height:32px;padding:0;border:0;border-radius:8px;background:none;color:var(--leise);cursor:pointer}
+.kapitel-auf::before{content:"";display:block;width:7px;height:7px;margin:auto;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(-45deg);transition:transform var(--klick)}
+.kapitel-auf[aria-expanded="true"]::before{transform:rotate(45deg)}
+.kapitel-auf:hover{background:var(--surface-2);color:var(--ink)}
+.seiten-feld{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end}
+.seiten-feld p{grid-column:1/-1;margin:0}
+#dlgForm h2[autofocus]{outline:none}
+/* Zusammenfassung und Knöpfe bleiben stehen, auch wenn der Dialog höher ist als das Fenster */
+.seiten-fuss{position:sticky;bottom:0;z-index:1;display:flex;flex-direction:column;gap:12px;margin:0 -24px -24px;padding:12px 24px 18px;border-top:1px solid var(--border);background:var(--surface)}
+#seitenStand{min-height:3em;max-height:34vh;overflow:auto;font-size:.9375rem;line-height:1.5}
+#seitenStand .hinweis-box{margin:8px 0 0}
+#seitenStand p{margin:0}
+.seiten-fehler{color:var(--err)}
+@media (max-width:480px){
+  .kapitel .thema-zeile{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:2px 8px;min-height:40px}
+  .kapitel .thema-zeile .chip{grid-area:2/2;justify-self:start}
+  .kapitel .kapitel-seiten{grid-area:1/3}
+}
 
 /* Formelsammlung (Schritt „Formelsammlung“) */
 .fs-kopf{display:flex;flex-direction:column;gap:10px;margin-bottom:14px;min-width:0}

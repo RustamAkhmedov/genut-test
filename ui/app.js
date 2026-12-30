@@ -1,13 +1,14 @@
 // gen_Ut – Werkzeug-UI (Vanilla JS, kein Build).
-import { vorgangZeigen, vorgangHelfer, alleStoppen, laufendeVorgaenge } from './vorgang.js?v=19';
-import { HILFE, hilfeEinsetzen, hilfeErgaenzen, leer } from './hilfe.js?v=19';
-import { ZEICHNUNG } from './zeichnungen.js?v=19';
-import { einstellungenStart, seiteEinstellungen } from './einstellungen.js?v=19';
-import { hinweiseStart, popupPruefen, hinweiseVorAuftrag, hinweisModul, mitHinweis } from './hinweise.js?v=19';
-import { faecherStart, schuleBeimStart, fachAuswahlHtml, fachMerken } from './faecher.js?v=19';
-import { fortschrittStart, fortschrittAbgleichen, vorschauLaden } from './fortschritt.js?v=19';
-import { anzahl as markierungenZahl, umschalten as markierungUmschalten, blockZeilen, texStellen, ersetzeStellen, ueberschriften as ueberschriftenListe } from './markierung.js?v=19';
-import { datum, SPRACHE, t, zeit } from './sprache.js?v=19';
+import { vorgangZeigen, vorgangHelfer, alleStoppen, laufendeVorgaenge } from './vorgang.js?v=20';
+import { HILFE, hilfeEinsetzen, hilfeErgaenzen, leer } from './hilfe.js?v=20';
+import { ZEICHNUNG } from './zeichnungen.js?v=20';
+import { einstellungenStart, seiteEinstellungen } from './einstellungen.js?v=20';
+import { hinweiseStart, popupPruefen, hinweiseVorAuftrag, hinweisModul, mitHinweis } from './hinweise.js?v=20';
+import { faecherStart, schuleBeimStart, fachAuswahlHtml, fachMerken } from './faecher.js?v=20';
+import { fortschrittStart, fortschrittAbgleichen, vorschauLaden } from './fortschritt.js?v=20';
+import { anzahl as markierungenZahl, umschalten as markierungUmschalten, blockZeilen, texStellen, ersetzeStellen, ueberschriften as ueberschriftenListe } from './markierung.js?v=20';
+import { inSeiten, seitenWaehlen } from './seitenwahl.js?v=20';
+import { datum, SPRACHE, t, zahl, zeit } from './sprache.js?v=20';
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
 const app = $('#app');
@@ -151,10 +152,22 @@ async function auftragErlaubt(slug, auftrag) {
   const modell = auftrag.modell || (await api('GET', `/projekte/${slug}`)).modell;
   // Zuerst die Hinweise (Starthinweis, Hinweis der KI), dann die Prüfungen der Module
   if (await hinweiseVorAuftrag({ art: auftrag.art, slug, modell }) === false) return false;
+  if (await textmengeErlaubt(slug, auftrag, modell) === false) return false;
   for (const fn of VOR_AUFTRAG) {
     if (await fn({ art: auftrag.art, slug, modell }) === false) return false;
   }
   return true;
+}
+/** Sehr viel Text in einer Anfrage (Feature 021): warnen, weitermachen bleibt möglich. */
+async function textmengeErlaubt(slug, auftrag, modell) {
+  if (!['generieren', 'ergaenzen'].includes(auftrag.art)) return true;
+  const m = await api('GET', `/projekte/${slug}/textmenge?art=${auftrag.art}&neu=${Boolean(auftrag.neu)}`);
+  if (!m.zu_viel) return true;
+  const rat = auftrag.art === 'ergaenzen' || auftrag.neu
+    ? t('Dabei gehen alle Texte dieses Projekts noch einmal an die KI. Für ein weiteres Kapitel nimm im Schritt Fotos „Weitere Seiten“ und dann „Generieren“, das schickt nur das neue.')
+    : t('Besser geht es kapitelweise: Lass im Schritt Fotos nur ein Kapitel übrig, erzeuge die Lernseite und hol das nächste über „Weitere Seiten“ dazu. Es kommt auf dieselbe Lernseite.');
+  return frage(t('Das ist sehr viel Text'), `<p>${t('An die KI gehen rund {seiten} volle Seiten auf einmal. Mit {ki} empfiehlt genUt höchstens etwa {grenze}, sonst wird die Lernseite oberflächlich oder bricht ab.',
+    { seiten: inSeiten(m.zeichen), ki: esc(kiName(modell)), grenze: inSeiten(m.grenze) })}</p><p>${rat}</p>`, t('Trotzdem weitermachen'));
 }
 async function jobStarten(slug, auftrag, ziel, optionen = {}) {
   if (!await auftragErlaubt(slug, auftrag)) throw new StillerAbbruch(t('Auftrag nicht gestartet'));
@@ -856,7 +869,7 @@ async function seiteProjekt(slug, tab, extra) {
   const leiste = $('.stepper', app), aktiv = $('[aria-current]', leiste);   // am Handy: aktueller Schritt in die Mitte
   if (aktiv) leiste.scrollLeft = aktiv.offsetLeft - (leiste.clientWidth - aktiv.offsetWidth) / 2;
   $('#delBtn').onclick = async () => {
-    if (await frage(t('Projekt löschen?'), `<p>${t('„{name}“ wird in den Papierkorb (<code>projekte/.geloescht/</code>) verschoben.', { name: esc(p.name) })}</p>`, t('Löschen'), true)) {
+    if (await frage(t('Projekt löschen?'), `<p>${t('„{name}“ wird in den Papierkorb (<code>projekte/.geloescht/</code>) verschoben.', { name: esc(p.name) })}${(p.unterlagen || []).length ? ' ' + t('Die gespeicherten PDFs werden dabei endgültig gelöscht.') : ''}</p>`, t('Löschen'), true)) {
       try { await api('DELETE', `/projekte/${slug}`); location.hash = '#/'; } catch (e) { toast(e.message, true); }
     }
   };
@@ -929,7 +942,19 @@ async function projektEinstellungen(p) {
 }
 
 /* ---------------- Tab: Fotos ---------------- */
+/** Eine gespeicherte PDF (Feature 021): was schon übernommen ist und wie man an die übrigen Seiten kommt. */
+function pdfZeile(u) {
+  const stand = !u.dabei ? t('{anzahl} Seiten, noch keine gewählt', { anzahl: zahl(u.seiten) })
+    : u.alle ? (u.seiten === 1 ? t('1 Seite, schon dabei') : t('Alle {anzahl} Seiten sind dabei', { anzahl: zahl(u.seiten) }))
+      : t('{anzahl} Seiten, schon dabei: {dabei}', { anzahl: zahl(u.seiten), dabei: u.dabei });
+  return `<li data-pdf="${esc(u.id)}"><div><strong>${esc(u.name)}</strong><span class="muted klein">${esc(stand)}</span></div><div class="reihe">
+    ${u.aenderbar && u.seiten > 1 ? `<button class="btn klein leise" data-seiten="aendern" type="button">${t('Seiten ändern')}</button>` : ''}
+    ${u.alle ? '' : `<button class="btn klein" data-seiten="mehr" type="button">${u.dabei ? t('Weitere Seiten') : t('Seiten wählen')}</button>`}
+    <button class="btn klein leise gefahr" data-pdf-weg type="button" aria-label="${esc(t('PDF {name} löschen', { name: u.name }))}">✕</button></div></li>`;
+}
+
 async function tabFotos(p, ziel) {
+  const pdfs = p.unterlagen || [];
   const neu = p.fotos.filter(f => f.status === 'hochgeladen').length;
   const dran = neu || !p.fotos.length;   // zuerst ablesen lassen, sonst weiter: der wichtigere Knopf steht rechts
   const weiter = `<a class="btn${dran ? '' : ' primary'}" href="#/p/${p.slug}/transkripte">${t('Weiter zu den Transkripten')}</a>`;
@@ -939,11 +964,12 @@ async function tabFotos(p, ziel) {
     ${schrittKopf(t('Fotos'), p.fotos.length ? (neu ? t('{anzahl} hochgeladen, {neu} noch nicht abgelesen. Die Reihenfolge änderst du per Ziehen.', { anzahl: p.fotos.length, neu }) : t('{anzahl} hochgeladen, alle abgelesen. Die Reihenfolge änderst du per Ziehen.', { anzahl: p.fotos.length })) : t('Lade deine Mitschrift hoch. Danach liest die KI sie ab.'),
       dran ? weiter + ablesen : ablesen + weiter)}
     <div class="abstand" id="vg" hidden></div>
-    ${p.fotos.length ? '' : '<div data-leer="fotos"></div>'}
+    ${p.fotos.length || pdfs.length ? '' : '<div data-leer="fotos"></div>'}
     <label class="drop${p.fotos.length ? ' schmal' : ''}" id="drop" tabindex="0">
       <input type="file" id="datei" multiple accept=".jpg,.jpeg,.png,.webp,.heic,.heif,image/*,.pdf,.docx,.pptx,.html,.htm,.md,.markdown,.txt" hidden>
       <span>${t('<strong>Fotos oder Dateien hierher ziehen</strong> oder klicken zum Auswählen')}</span><span class="klein">${t('Fotos: JPG, PNG, WebP, HEIC · Dateien: PDF, Word (.docx), PowerPoint (.pptx), gespeicherte Webseiten (.html), Markdown, Text')}</span>
     </label>
+    ${pdfs.length ? `<section class="block pdfs"><h3 class="block-kopf"><span>${t('Deine PDFs')} <span data-hilfe="feld.pdfs" data-name="${t('Deine PDFs')}"></span></span></h3><ul>${pdfs.map(pdfZeile).join('')}</ul></section>` : ''}
     <div class="fotos" id="fotos">${p.fotos.map(f => `
       <div class="foto" draggable="true" data-datei="${esc(f.datei)}">
         ${f.art === 'dokument' ? `<div class="dok-kachel" title="${esc(f.original)}"><span class="dok-typ">${esc(f.datei.split('.').pop().toUpperCase())}</span><span class="dok-name">${esc(f.original)}</span></div>`
@@ -963,8 +989,12 @@ async function tabFotos(p, ziel) {
     drop.innerHTML = `<strong>${t('Lade hoch …')}</strong>`;
     try {
       const r = await api('POST', `/projekte/${p.slug}/fotos`, fd);
-      const dok = r.neu.filter(f => f.art === 'dokument').length, foto = r.neu.length - dok;
-      toast([dok ? dok === 1 ? t('1 Datei eingelesen') : t('{anzahl} Dateien eingelesen', { anzahl: dok }) : '', foto ? foto === 1 ? t('1 Foto zum Ablesen') : t('{anzahl} Fotos zum Ablesen', { anzahl: foto }) : ''].filter(Boolean).join(' · '));
+      let dok = r.neu.filter(f => f.art === 'dokument').length, foto = r.neu.length - dok;
+      for (const id of r.auswahl) {   // lange PDFs: erst fragen, welche Seiten
+        const a = await seitenWaehlen({ api, esc, kiName }, p.slug, id);
+        if (a) for (const f of a.neu) if (f.art === 'dokument') dok++; else foto++;
+      }
+      if (dok || foto) toast([dok ? dok === 1 ? t('1 Datei eingelesen') : t('{anzahl} Dateien eingelesen', { anzahl: dok }) : '', foto ? foto === 1 ? t('1 Foto zum Ablesen') : t('{anzahl} Fotos zum Ablesen', { anzahl: foto }) : ''].filter(Boolean).join(' · '));
     }
     catch (e) { toast(e.message, true); }
     route();
@@ -977,8 +1007,20 @@ async function tabFotos(p, ziel) {
 
   $$('[data-del]').forEach(b => b.onclick = async (e) => {
     e.preventDefault();
-    if (!await frage(t('Löschen?'), `<p>${t('{datei} und das Transkript werden gelöscht.', { datei: esc(b.dataset.del) })}</p>`, t('Löschen'), true)) return;
+    const pdf = pdfs.find(u => u.eintraege.length === 1 && u.eintraege[0] === b.dataset.del);   // der letzte Eintrag nimmt die PDF mit
+    if (!await frage(t('Löschen?'), `<p>${t('{datei} und das Transkript werden gelöscht.', { datei: esc(b.dataset.del) })}</p>${pdf ? `<p>${t('Auch die gespeicherte PDF „{name}“ wird gelöscht. Willst du nur andere Seiten, nimm „Seiten ändern“.', { name: esc(pdf.name) })}</p>` : ''}`, t('Löschen'), true)) return;
     try { await api('DELETE', `/projekte/${p.slug}/fotos/${b.dataset.del}`); route(); } catch (err) { toast(err.message, true); }
+  });
+
+  $$('[data-seiten]').forEach(b => b.onclick = async () => {
+    try {
+      if (await seitenWaehlen({ api, esc, kiName }, p.slug, b.closest('[data-pdf]').dataset.pdf, b.dataset.seiten === 'aendern')) { toast(t('Seiten übernommen')); route(); }
+    } catch (err) { toast(err.message, true); }
+  });
+  $$('[data-pdf-weg]').forEach(b => b.onclick = async () => {
+    const u = pdfs.find(x => x.id === b.closest('[data-pdf]').dataset.pdf);
+    if (!await frage(t('PDF löschen?'), `<p>${t('„{name}“ wird aus dem Projekt gelöscht, weitere Seiten kannst du dann nicht mehr holen. Schon übernommene Texte bleiben.', { name: esc(u.name) })}</p>`, t('Löschen'), true)) return;
+    try { await api('DELETE', `/projekte/${p.slug}/unterlagen/${u.id}`); route(); } catch (err) { toast(err.message, true); }
   });
 
   // Umsortieren per Drag & Drop

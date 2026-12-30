@@ -1,7 +1,7 @@
 // gen_Ut – Hilfe-Symbole („?“) und leere Ansichten (Feature 010, contracts/ui.md, research R9).
 // Alle Hilfetexte der App stehen hier an einer Stelle. Texte: höchstens 3 Sätze, 300 Zeichen, du-Form, ohne Fachwörter.
 // Module ergänzen eigene Texte über `hilfeErgaenzen` (Präfix = Modulname, z. B. `lernplan.…`).
-import { t } from './sprache.js?v=19';
+import { t } from './sprache.js?v=20';
 
 export const HILFE = {
   // ---- Einstellungsseite (Kennung = `einst.<abschnitt.schluessel>` aus dem Register in genut/einstellungen.py)
@@ -43,6 +43,9 @@ export const HILFE = {
   'feld.sprache': t('In dieser Sprache schreibt die KI die Lernseite, auch wenn deine Fotos in einer anderen Sprache sind. In Sprachfächern bleiben Vokabeln und Beispiele in der Zielsprache.'),
   'feld.korrekturrunden': t('Findet genUt einen Fehler, darf die KI ihn so oft verbessern. Mehr Runden dauern länger.'),
   'feld.farbschema': t('Mit diesen Farben startet die Lernseite dieses Projekts. Auf der Seite selbst kannst du immer umschalten. „Wie Standard“ folgt deiner Einstellung.'),
+
+  'feld.seiten': t('Schreib Seiten wie beim Drucken, zum Beispiel 1–20, 45. Hakst du oben Kapitel an, füllt sich das Feld von selbst.'),
+  'feld.pdfs': t('genUt behält deine PDFs in diesem Projekt, damit du später weitere Seiten holen kannst. Sie kommen nie in eine Lernseite, einen Export oder den Unterricht. Mit ✕ löschst du nur die PDF.'),
 
   // ---- Knöpfe
   'knopf.transkribieren': t('Die KI liest deine Fotos ab und schreibt den Text auf. Danach kontrollierst du ihn.'),

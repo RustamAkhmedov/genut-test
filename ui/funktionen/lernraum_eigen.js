@@ -1,7 +1,7 @@
 // Eigene Adresse für den Unterricht (Feature 019, Beta): Karte unter Einstellungen → Daten, Module und Info,
 // nur für Unterrichtende (Rolle) oder wenn schon etwas eingetragen ist: Sonst ließe es sich nicht mehr entfernen.
 // Der Schlüssel geht nur hinein: Der Server sagt bloß, ob einer gespeichert ist.
-import { website } from '../sprache.js?v=19';
+import { website } from '../sprache.js?v=20';
 import { T } from './lernraum_texte.js';
 
 const E = T.eigen;

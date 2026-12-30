@@ -41,12 +41,16 @@ def atomar_schreiben(pfad: Path, text: str) -> None:
     os.replace(tmp, pfad)
 
 
-def _bytes_atomar(pfad: Path, daten: bytes) -> None:
+def bytes_atomar(pfad: Path, daten: bytes) -> None:
     pfad.parent.mkdir(parents=True, exist_ok=True)
     fd, tmp = tempfile.mkstemp(dir=pfad.parent, prefix=f".{pfad.name}.")
-    with os.fdopen(fd, "wb") as f:
-        f.write(daten)
-    os.replace(tmp, pfad)
+    try:
+        with os.fdopen(fd, "wb") as f:
+            f.write(daten)
+        os.replace(tmp, pfad)
+    except OSError:     # Platte voll: keine halbe Datei liegen lassen
+        Path(tmp).unlink(missing_ok=True)
+        raise
 
 
 def ordner_schuetzen() -> None:
@@ -70,6 +74,11 @@ class Projekt:
     @property
     def fotos(self) -> Path:
         return self.ordner / "fotos"
+
+    @property
+    def unterlagen(self) -> Path:
+        """Gespeicherte PDFs (genut/unterlagen.py): oft geschützt, deshalb nie in Export, Lernseite oder Lernraum."""
+        return self.ordner / "unterlagen"
 
     @property
     def transkripte(self) -> Path:
@@ -138,7 +147,9 @@ class Projekt:
     def loeschen(self) -> None:
         papierkorb = projekte_ordner() / ".geloescht"
         papierkorb.mkdir(exist_ok=True)
-        shutil.move(str(self.ordner), papierkorb / f"{self.slug}-{datetime.now():%Y%m%d-%H%M%S}")
+        ziel = papierkorb / f"{self.slug}-{datetime.now():%Y%m%d-%H%M%S}"
+        shutil.move(str(self.ordner), ziel)
+        shutil.rmtree(Projekt(ziel).unterlagen, ignore_errors=True)   # die PDFs kommen nicht in den Papierkorb
 
     # ---------------------------------------------------------------- Inhalt
     def hat_inhalt(self) -> bool:
@@ -196,7 +207,7 @@ class Projekt:
                 if b is None:
                     d.unlink(missing_ok=True)
                 else:
-                    _bytes_atomar(d, b)
+                    bytes_atomar(d, b)
             m = self.meta()
             for f in m.fotos:
                 if f.datei in status:

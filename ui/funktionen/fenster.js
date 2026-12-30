@@ -2,7 +2,7 @@
 // Puls: sagt dem Server jede Minute, dass noch eine genut-Seite offen ist. Ohne eigenes Fenster (Ersatz-Tab, macOS)
 // beendet sich genUt, wenn er 10 Minuten ausbleibt. Fehler sind egal: Der nächste Puls kommt gleich.
 // Browser-Leiste: Im Ersatz-Tab (weder Chrome noch Edge gefunden) steht über der Kopfzeile, was damit besser geht.
-import { t } from '../sprache.js?v=19';
+import { t } from '../sprache.js?v=20';
 const TAKT_MS = 60000;
 const ZU = 'genut.browser_leiste_zu';   // „×“: bis genUt (und damit der Tab) neu startet
 

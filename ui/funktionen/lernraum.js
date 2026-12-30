@@ -1,7 +1,7 @@
 // Modul „lernraum“ (Feature 016): Seite der Lehrperson unter #/unterricht (specs/016-lernraum/contracts/lokal.md).
 // Der Stand kommt aus Abfragen, die nur geänderte Abschnitte liefern. Namen und Dateinamen sind fremd: nur textContent.
 import { T } from './lernraum_texte.js';
-import { t, vergleiche } from '../sprache.js?v=19';
+import { t, vergleiche } from '../sprache.js?v=20';
 import { fragenStart, fragenBlock, fragenFuellen, fruehere, auswertungSeite } from './lernraum_fragen.js';
 import { chatStart, chatAnwenden, chatBlock, chatFuellen, chatUngelesen } from './lernraum_chat.js';
 import { verbindenStart } from './lernraum_verbinden.js';

@@ -3,9 +3,9 @@
 // wird sofort per `PATCH` gespeichert. Sonderteile (KI verwalten, Standards, Aussehen, Daten) hängen sich an die
 // Platzhalter `[data-bereich="einstellungen-…"]` bzw. kommen in späteren Aufgaben dazu.
 
-import { leer } from './hilfe.js?v=19';
-import { bereichFaecher } from './faecher.js?v=19';
-import { SPRACHE, t } from './sprache.js?v=19';
+import { leer } from './hilfe.js?v=20';
+import { bereichFaecher } from './faecher.js?v=20';
+import { SPRACHE, t } from './sprache.js?v=20';
 
 let H = null;   // Helfer aus app.js: { api, esc, toast, frage, bereichFuellen, kiSchalterZeigen, hilfeEinsetzen }
 
@@ -447,10 +447,10 @@ function datenVerdrahten(wurzel) {
   });
   // Hinweise und Tour kommen aus eigenen Dateien; fehlen sie, tut der Knopf nichts Schlimmes.
   knopf('hinweise-lesen')?.addEventListener('click', async () => {
-    try { await (await import('./hinweise.js?v=19')).hinweiseLesen(); } catch (e) { H.toast(t('Die Hinweise lassen sich gerade nicht öffnen.'), true); }
+    try { await (await import('./hinweise.js?v=20')).hinweiseLesen(); } catch (e) { H.toast(t('Die Hinweise lassen sich gerade nicht öffnen.'), true); }
   });
   knopf('tour-starten')?.addEventListener('click', async () => {
-    try { await (await import('./tour.js?v=19')).tourStarten(); } catch (e) { H.toast(t('Die Tour gibt es in dieser Version noch nicht.'), true); }
+    try { await (await import('./tour.js?v=20')).tourStarten(); } catch (e) { H.toast(t('Die Tour gibt es in dieser Version noch nicht.'), true); }
   });
 }
 

@@ -19,7 +19,7 @@ from typing import Literal
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel, ValidationError
+from pydantic import BaseModel, Field, ValidationError
 
 from . import beispiel
 from . import faecher
@@ -28,6 +28,7 @@ from . import farbschemata
 from . import fehlertexte
 from . import formelsammlung
 from . import funktionen
+from . import einlesen
 from . import einstellungen
 from . import export
 from . import gruppen
@@ -37,7 +38,9 @@ from . import projektliste
 from . import protokolle
 from . import sprache
 from . import svg_sicher
+from . import textmenge
 from . import themen as themen_umfang
+from . import unterlagen
 from . import vorgang
 from .config import WURZEL, config_pfad, laden, projekte_ordner, wert_setzen
 from .schutz import ABGESCHOTTET, RAHMEN_UND_BILDER, NurEigeneOberflaeche, cookie_erneuern, schreibschutz
@@ -74,7 +77,7 @@ app = FastAPI(title="genUt", docs_url=None, redoc_url=None, openapi_url=None, li
 app.add_middleware(NurEigeneOberflaeche)   # vor allen Routen, auch denen der Module
 UI = WURZEL / "ui"
 VERSION_AKTIV = WURZEL / "versionen" / "AKTIV"  # Name der Version, fehlt auf master
-UI_STAND = 19  # steht auch in ui/index.html; nur nötig, um einmal alte Einträge im Browser-Cache zu umgehen
+UI_STAND = 20  # steht auch in ui/index.html; nur nötig, um einmal alte Einträge im Browser-Cache zu umgehen
 MATHJAX = WURZEL / "node" / "paket" / "tex-svg-full.js"
 
 
@@ -93,6 +96,7 @@ def uebersicht(p: Projekt, markierungen: bool = True) -> dict:
     m = p.meta()
     d = m.model_dump()
     if markierungen:
+        d["unterlagen"] = unterlagen.uebersicht(p, m)
         for f, eintrag in zip(m.fotos, d["fotos"]):
             md = p.transkript(f.datei) if f.art == "foto" and f.status != "hochgeladen" else ""
             eintrag["markiert"] = markierung.anzahl(md) > 0
@@ -921,11 +925,12 @@ async def fotos_hoch(slug: str, request: Request):   # ohne `UploadFile`-Paramet
         tx("Das ist zu viel auf einmal (höchstens {anzahl} Dateien und {mb} MB). Lade es in mehreren Schritten hoch.",
            anzahl=HOCH_ANZAHL, mb=HOCH_GESAMT // (1024 * 1024)), tx("Es wurde keine Datei ausgewählt."))
     daten = [(name or "foto.jpg", inhalt) for name, inhalt in dateien]
+    auswahl: list[str] = []
     try:
-        neu = await asyncio.to_thread(fotos_hinzufuegen, p, daten)
+        neu = await asyncio.to_thread(fotos_hinzufuegen, p, daten, auswahl)
     except ValueError as e:
         raise HTTPException(400, sprache.roh(e))
-    return {"neu": [f.model_dump() for f in neu], "projekt": uebersicht(p)}
+    return {"neu": [f.model_dump() for f in neu], "auswahl": list(dict.fromkeys(auswahl)), "projekt": uebersicht(p)}
 
 
 class Reihenfolge(BaseModel):
@@ -962,6 +967,7 @@ def foto_loeschen(slug: str, datei: str):
         (p.fotos / "original" / datei).unlink(missing_ok=True)
         for b in p.fotos.glob(f"{stamm}-b*.jpg"):
             b.unlink()
+    unterlagen.eintrag_geloescht(p, datei)
     return uebersicht(p)
 
 
@@ -972,6 +978,73 @@ def foto(slug: str, datei: str):
     if pfad.parent != p.fotos.resolve() or not pfad.exists():
         raise HTTPException(404)
     return FileResponse(pfad)
+
+
+# ---------------------------------------------------------------- Gespeicherte PDFs (Feature 021)
+
+def _unterlage(p: Projekt, id_: str) -> unterlagen.Unterlage:
+    try:
+        return unterlagen.holen(p, id_)
+    except FileNotFoundError:
+        raise HTTPException(404, tx("Diese PDF ist nicht mehr gespeichert."))
+
+
+@app.get("/api/projekte/{slug}/unterlagen/{id_}")
+def unterlage_lesen(slug: str, id_: str):
+    """Für die Auswahl: Kapitel, schon übernommene Seiten und wie viel Text schon auf die nächste Anfrage wartet. Die PDF selbst
+    liefert keine Route aus."""
+    p = projekt(slug)
+    u, m = _unterlage(p, id_), p.meta()
+    return {**u.model_dump(include={"id", "name", "seiten", "kapitel", "gekuerzt"}), "dabei": sorted(unterlagen.dabei(u, m)),
+            "eigene_zeichen": textmenge.wartet(p, [f for f in m.fotos if f.datei in u.eintraege]),
+            "wartet": textmenge.wartet(p, m.fotos), "grenze": textmenge.grenze(m.modell), "ki": m.modell,
+            "scan_zeichen": textmenge.SCAN_GESCHAETZT, "max_scans": einlesen.MAX_SCANS}
+
+
+@app.get("/api/projekte/{slug}/unterlagen/{id_}/zeichen")
+def unterlage_zeichen(slug: str, id_: str):
+    p = projekt(slug)
+    try:
+        return {"zeichen": unterlagen.zeichen(p, _unterlage(p, id_))}
+    except ValueError as e:
+        raise HTTPException(400, sprache.roh(e))
+
+
+class SeitenAuswahl(BaseModel):
+    seiten: str = Field(max_length=5000)
+    aendern: bool = False
+
+
+@app.post("/api/projekte/{slug}/unterlagen/{id_}/uebernehmen")
+def unterlage_uebernehmen(slug: str, id_: str, daten: SeitenAuswahl):
+    p = projekt(slug)
+    _unterlage(p, id_)
+    if daten.aendern and JOBS.laufend(slug):
+        raise HTTPException(409, tx("Auftrag läuft noch"))
+    try:
+        neu = (unterlagen.aendern if daten.aendern else unterlagen.uebernehmen)(p, id_, daten.seiten)
+    except ValueError as e:
+        raise HTTPException(400, sprache.roh(e))
+    return {"neu": [f.model_dump() for f in neu], "projekt": uebersicht(p)}
+
+
+@app.delete("/api/projekte/{slug}/unterlagen/{id_}")
+def unterlage_loeschen(slug: str, id_: str):
+    p = projekt(slug)
+    _unterlage(p, id_)
+    try:
+        unterlagen.entfernen(p, id_)
+    except ValueError as e:
+        raise HTTPException(409, sprache.roh(e))
+    return uebersicht(p)
+
+
+@app.get("/api/projekte/{slug}/textmenge")
+def textmenge_lesen(slug: str, art: str, neu: bool = False):
+    """Wie viel Text der Auftrag an die KI schickt: Die Oberfläche warnt vor dem Start, wenn es zu viel für eine Anfrage ist."""
+    p = projekt(slug)
+    zeichen, grenze = textmenge.auftrag(p, art, neu), textmenge.grenze(p.meta().modell)
+    return {"zeichen": zeichen, "grenze": grenze, "zu_viel": zeichen > grenze}
 
 
 # ---------------------------------------------------------------- Transkripte
@@ -1008,6 +1081,17 @@ def dokument_neu_einlesen(slug: str, datei: str):
     if f.status == "verarbeitet":
         raise HTTPException(400, tx("Schon verarbeitet"))
     orig = p.fotos / "original" / datei
+    if u := unterlagen.fuer_eintrag(p, datei):
+        try:
+            neue_hinweise = unterlagen.neu_einlesen(p, u, datei)
+        except ValueError as ex:
+            raise HTTPException(400, sprache.roh(ex))
+        f.status, f.ausgeschlossen = "transkribiert", []
+        f.hinweise = neue_hinweise or f.hinweise
+        p.meta_speichern(m)
+        return {"ok": True}
+    if not orig.is_file():
+        raise HTTPException(400, tx("Die Datei ist nicht mehr gespeichert. Lade sie noch einmal hoch."))
     try:
         e = einlesen(f.original, orig.read_bytes())
     except (EinleseFehler, OSError) as ex:

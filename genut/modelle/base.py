@@ -11,6 +11,11 @@ from .. import sprache
 from ..sprache import tx
 
 PLATZHALTER = "{{bild_hinweis}}"
+# Zeichen Transkript, ab denen genUt vor einer Lernseite warnt (genut/textmenge.py, Gründe in specs/021-lange-pdfs/spec.md).
+# Adapter ohne eigenes `text_grenze` bekommen TEXT_GRENZE.
+TEXT_GRENZE = 60_000            # unbekanntes Modell, angenommen 32 000 Tokens
+TEXT_GRENZE_GROSS = 100_000     # Claude, Gemini: Es bremst die Länge der Antwort, nicht das Fenster
+TEXT_GRENZE_LOKAL = 18_000      # 16 384 Tokens für Auftrag, Text und Antwort zusammen
 
 
 class ModellFehler(Exception):

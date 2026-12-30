@@ -76,14 +76,14 @@ def fach_werte(fach: str) -> dict[str, str]:
             "profil_transkript": faecher.PROFILE[f.profil].transkript}
 
 
-def _naechste_nr(p: Projekt, meta) -> int:
+def naechste_nr(p: Projekt, meta) -> int:
     vorhanden = [int(Path(f.datei).stem) for f in meta.fotos if Path(f.datei).stem.isdigit()]
     alle_nr = vorhanden + [int(x.stem.split("-")[0]) for x in p.fotos.glob("*.jpg") if x.stem.split("-")[0].isdigit()]
     alle_nr += [int(x.stem) for x in (p.fotos / "original").glob("*") if x.stem.isdigit()]
     return max(alle_nr, default=0)
 
 
-def _bild_speichern(im, ziel: Path) -> None:
+def bild_speichern(im, ziel: Path) -> None:
     from PIL import Image
 
     from .einlesen import auf_weiss
@@ -93,27 +93,65 @@ def _bild_speichern(im, ziel: Path) -> None:
     im.save(ziel, "JPEG", quality=88)
 
 
-def dokument_transkript(nr: int, eingelesen, fotos: Path) -> str:
-    """Speichert die Bilder eines Dokuments als <nr>-bNN.jpg und ersetzt die Platzhalter durch SKIZZE-Zeilen."""
-    md = eingelesen.md
-    for i, b in enumerate(eingelesen.bilder, 1):
-        datei = f"{nr:03d}-b{i:02d}.jpg"
-        _bild_speichern(b.bild, fotos / datei)
+def bild_name(nr: int, i: int) -> str:
+    """Datei des i-ten Bildes aus dem Dokument `nr`."""
+    return f"{nr:03d}-b{i:02d}.jpg"
+
+
+def platzhalter_ersetzen(md: str, nr: int, bilder: list) -> str:
+    for i, b in enumerate(bilder, 1):
         beschr = (b.alt or "Abbildung aus dem Dokument").replace('"', "'")
-        md = md.replace(f"[[BILD {i}]]", f'[[SKIZZE art=bild foto={datei} bbox=0,0,1,1 beschreibung="{beschr}"]]')
+        md = md.replace(f"[[BILD {i}]]", f'[[SKIZZE art=bild foto={bild_name(nr, i)} bbox=0,0,1,1 beschreibung="{beschr}"]]')
     return md
 
 
-def fotos_hinzufuegen(p: Projekt, dateien: list[tuple[str, bytes]]) -> list[FotoEintrag]:
+def dokument_transkript(nr: int, eingelesen, fotos: Path) -> str:
+    """Speichert die Bilder eines Dokuments als <nr>-bNN.jpg und ersetzt die Platzhalter durch SKIZZE-Zeilen."""
+    for i, b in enumerate(eingelesen.bilder, 1):
+        bild_speichern(b.bild, fotos / bild_name(nr, i))
+    return platzhalter_ersetzen(eingelesen.md, nr, eingelesen.bilder)
+
+
+def fotos_hinzufuegen(p: Projekt, dateien: list[tuple[str, bytes]], auswahl: list[str] | None = None) -> list[FotoEintrag]:
     """Fotos: Original speichern, vorbereiten (EXIF, 2000 px, JPEG). Dokumente: ohne KI einlesen; ihre Bilder
-    werden Bilddateien, gescannte Seiten werden Fotos. Gibt alle neuen Einträge zurück."""
+    werden Bilddateien, gescannte Seiten werden Fotos. Gibt alle neuen Einträge zurück. PDFs bleiben im Projekt gespeichert
+    (Feature 021). `auswahl`: Hier landen die Kennungen langer PDFs, deren Seiten erst gewählt werden; ohne Liste zählt alles."""
+    from . import unterlagen
+
+    angelegt: list[str] = []
+    try:
+        return _hinzufuegen(p, dateien, auswahl, angelegt)
+    except BaseException:
+        for id_ in angelegt:
+            unterlagen.entfernen(p, id_)
+        raise
+
+
+def _hinzufuegen(p: Projekt, dateien: list[tuple[str, bytes]], auswahl: list[str] | None, angelegt: list[str]) -> list[FotoEintrag]:
+    from . import unterlagen
     from .einlesen import DOK_ENDUNGEN, EinleseFehler, einlesen
 
     meta = p.meta()
-    nr = _naechste_nr(p, meta)
+    nr = naechste_nr(p, meta)
     neu = []
     for name, daten in dateien:
         endung = Path(name).suffix.lower()
+        if endung == ".pdf":
+            try:
+                u, frisch = unterlagen.anlegen(p, name, daten)
+                if frisch:
+                    angelegt.append(u.id)
+                if auswahl is not None and u.seiten >= unterlagen.LANG_AB:
+                    auswahl.append(u.id)
+                    continue
+                paare = unterlagen.eintraege_erzeugen(p, u, list(range(1, u.seiten + 1)), nr, kuerzen=True)
+            except ValueError as ex:       # auch EinleseFehler
+                raise ValueError(tx("{name}: {grund}", name=name, grund=roh(ex))) from ex
+            unterlagen.merken(p, u, paare)
+            nr += len(paare)
+            meta.fotos += [f for f, _ in paare]
+            neu += [f for f, _ in paare]
+            continue
         if endung in DOK_ENDUNGEN:
             try:
                 e = einlesen(name, daten)
@@ -130,7 +168,7 @@ def fotos_hinzufuegen(p: Projekt, dateien: list[tuple[str, bytes]]) -> list[Foto
                 neu.append(eintrag)
             for k, seite in enumerate(e.scanseiten, 1):
                 nr += 1
-                _bild_speichern(seite, p.fotos / f"{nr:03d}.jpg")
+                bild_speichern(seite, p.fotos / f"{nr:03d}.jpg")
                 eintrag = FotoEintrag(datei=f"{nr:03d}.jpg", original=f"{name} (Seite {k})",
                                       hinweise=e.hinweise if not e.md.strip() and k == 1 else [])
                 meta.fotos.append(eintrag)
