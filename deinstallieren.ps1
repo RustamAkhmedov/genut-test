@@ -12,12 +12,13 @@
 # und Git bleiben immer; der Bericht am Ende sagt, wie man sie selbst entfernt. Ohne Admin-Rechte, ohne Internet.
 # Gleiche Regeln und Texte wie deinstallieren.sh (specs/011-deinstallation/contracts/skripte.md).
 #
-# deinstallieren.bat kopiert dieses Skript nach %TEMP% und startet die Kopie mit -Wurzel: Windows kann einen
+# deinstallieren.bat kopiert dieses Skript in einen neuen Ordner in %TEMP% und startet die Kopie mit -Wurzel: Windows kann einen
 # Ordner nicht löschen, in dem ein laufendes Skript oder das aktuelle Verzeichnis eines Prozesses liegt.
 #
 # Sicherheitsregeln (research.md R2–R4, R6, R9): alles wird VOR der ersten Änderung geprüft (genut-Merkmale,
 # Git-Arbeitsordner, Schul-Version, Projektordner); die Merkmale (pyproject.toml, genut\, setup.*) gehen zuletzt;
-# außerhalb des genut-Ordners wird nur gelöscht, was nachweislich auf ihn zeigt.
+# außerhalb des genut-Ordners wird nur gelöscht, was nachweislich auf ihn zeigt. Im genut-Ordner wird nur gelöscht, was in
+# $Eigene steht; alles andere hat jemand selbst hineingelegt, es bleibt und steht im Bericht.
 #
 # Bewusst ohne param()-Block: Die Schalter werden von Hand gelesen, damit auch die Schreibweise von
 # deinstallieren.sh (--kein-zip, --projekte=loeschen) über deinstallieren.bat ankommt.
@@ -62,6 +63,8 @@ $Fremd = @{}                                              # programm -> angabe
 $Aussen = New-Object System.Collections.Generic.List[object]   # @(art, pfad)
 $Entfernt = New-Object System.Collections.Generic.List[string]
 $Uebrig = New-Object System.Collections.Generic.List[string]
+$Geblieben = New-Object System.Collections.Generic.List[string]   # nicht von genUt
+$InnenGeblieben = $false; $LiesmichFremd = $false
 $ZipPfad = ""; $ZipFehler = ""; $ProjErgebnis = ""; $PyExe = ""; $PyVorab = @()
 $Geaendert = $false; $BerichtFertig = $false
 
@@ -73,6 +76,12 @@ function Warn([string]$t)  { Write-Host "!  $t" -ForegroundColor Yellow }
 function Fehler([string]$t) { Write-Host "X  $t" -ForegroundColor Red }
 function Notiz-Entfernt([string]$t) { $script:Entfernt.Add("- $t") }
 function Notiz-Uebrig([string]$p, [string]$grund) { $script:Uebrig.Add("- $p ($grund)") }
+function Notiz-Geblieben([string]$p) {   # kein Fehler: jemand hat es selbst hineingelegt
+    if ($p -eq $script:Proj) { $grund = (L "enthält Dateien, die nicht zu genUt gehören, und bleibt" "contains files that do not belong to genUt and stays") }
+    else { $grund = (L "gehört nicht zu genUt und bleibt" "does not belong to genUt and stays") }
+    $script:Geblieben.Add("- $p ($grund)")
+    if (Unter $p $script:Wurzel) { $script:InnenGeblieben = $true }
+}
 
 function Konsole {   # Doppelklick oder Konsole: dann wartet das Skript am Ende auf eine Taste
     try { return ((-not [Console]::IsInputRedirected) -and [Environment]::UserInteractive) } catch { return $false }
@@ -91,6 +100,8 @@ function Beenden([int]$code) {
     try {
         if ($PSCommandPath -and $env:TEMP -and (Unter $PSCommandPath ([IO.Path]::GetFullPath($env:TEMP)))) {
             Remove-Item -LiteralPath $PSCommandPath -Force -ErrorAction SilentlyContinue
+            $ordner = Split-Path -Parent $PSCommandPath
+            if ((Split-Path -Leaf $ordner) -like "genut-deinstallieren-*") { [IO.Directory]::Delete($ordner, $false) }   # nur leer
         }
     } catch { }
     exit $code
@@ -563,32 +574,71 @@ function Geschuetzt([string]$name) {   # Namen in der Wurzel, die erst zum Schlu
               "deinstallieren.bat", "LIESMICH.txt") -contains $name)
 }
 
-function Leeren([string]$ordner) {   # alles darin außer den geschützten Namen (nur in der Wurzel) und dem behaltenen Projektordner
+# Oberste Namen im genut-Ordner: ausgeliefert, vom Setup oder von der App angelegt. Gleiche Liste wie EIGENE in
+# deinstallieren.sh; tests/test_deinstallieren_sh.py vergleicht beide und meldet neue Dateien, die hier fehlen.
+$Eigene = @("genut", "ui", "node", "docs", "installer", "tests", "versionen", "pyproject.toml", "package.json",
+            "package-lock.json", "README.md", "LICENSE", ".gitattributes", ".gitignore", "installer-schutz.txt",
+            "setup.sh", "setup.ps1", "setup.bat", "deinstallieren.sh", "deinstallieren.ps1", "deinstallieren.bat",
+            "start.sh", "start.command", "start.bat", "config.toml", "config.toml.bak", ".env", ".venv",
+            ".werkzeuge", "node_modules", "genut.egg-info", "__pycache__", ".installation-laeuft")
+
+function Belanglos([string]$name) {   # legt das System von selbst an
+    return (@(".DS_Store", ".localized", ".directory", "desktop.ini", "Thumbs.db") -contains $name)
+}
+
+function Eigen([string]$name) {   # gehört ein oberster Eintrag des genut-Ordners zu genUt?
+    return (($script:Eigene -ccontains $name) -or (Belanglos $name) -or
+            ($name -match '^\.(env|config\.toml)\.[a-z0-9_]{8}$'))   # Zwischendatei eines abgebrochenen Schreibvorgangs
+}
+
+function Leeren([string]$ordner) {   # in der Wurzel nur $Eigene ohne die geschützten Namen, darunter alles; ein übriger Projektordner bleibt
+    $oben = ((Voll $ordner) -eq $script:Wurzel)
+    $projDa = ($script:ProjInnen -and (Test-Path -LiteralPath $script:Proj -PathType Container))
     foreach ($e in @(Get-ChildItem -LiteralPath $ordner -Force -ErrorAction SilentlyContinue)) {
-        if ((Voll $ordner) -eq $script:Wurzel -and (Geschuetzt $e.Name)) { continue }
+        if ($oben -and (Geschuetzt $e.Name)) { continue }
         $punkt = [bool]($e.Attributes -band [IO.FileAttributes]::ReparsePoint)
-        if ($script:BehaltenInnen -and -not $punkt) {
+        if ($projDa -and -not $punkt) {
             if ((Voll $e.FullName) -eq $script:Proj) { continue }
-            if (Unter $script:Proj $e.FullName) { Leeren $e.FullName; continue }
+            if (Unter $script:Proj $e.FullName) {
+                if (-not $oben -or (Eigen $e.Name)) { Leeren $e.FullName }
+                continue
+            }
         }
+        if ($oben -and -not (Eigen $e.Name)) { Notiz-Geblieben $e.FullName; continue }
         $null = Weg $e.FullName
     }
 }
 
-function ProjekteLoeschen {   # research R9: nur Projekte und genut-Dateien, der Ordner nur, wenn er dann leer ist
+function OrdnerWegWennLeer([string]$p) {   # $true, wenn er leer war und weg ist
+    try { [IO.Directory]::Delete($p, $false); return $true } catch { return $false }
+}
+
+function ProjektresteLoeschen {   # Verwaltungsdateien von genUt im Projektordner; der Ordner nur, wenn er dann leer ist
+    $gut = $true
+    foreach ($e in @(Get-ChildItem -LiteralPath $script:Proj -Force -ErrorAction SilentlyContinue)) {
+        $eigen = ((@(".lernplaene", ".geloescht", ".lernraum") -contains $e.Name) -or (Belanglos $e.Name) -or
+                  ($e.Name -match '^(gruppen|faecher|zustand)\.json(\.kaputt)?$') -or
+                  ($e.Name -match '^\.(gruppen|faecher|zustand)\.json\.[a-z0-9_]{8}$'))
+        if ($eigen -and -not (Weg $e.FullName)) { $gut = $false }
+    }
+    if ((OrdnerWegWennLeer $script:Proj) -and $script:ProjInnen) {   # leere Ordner dazwischen, z. B. daten\projekte
+        $oben = Split-Path -Parent $script:Proj
+        while ($oben -and $oben -ne $script:Wurzel -and (Unter $oben $script:Wurzel) -and (OrdnerWegWennLeer $oben)) { $oben = Split-Path -Parent $oben }
+    }
+    return $gut
+}
+
+function ProjekteLoeschen {   # research R9: nur Projekte und genut-Dateien
     if (-not (Test-Path -LiteralPath $script:Proj -PathType Container)) { return }
     $fehler = $false
     foreach ($d in @(Get-ChildItem -LiteralPath $script:Proj -Directory -ErrorAction SilentlyContinue)) {
         if (Test-Path -LiteralPath (Join-Path $d.FullName "projekt.json") -PathType Leaf) { if (-not (Weg $d.FullName)) { $fehler = $true } }
     }
-    foreach ($n in @("gruppen.json", ".lernplaene", ".geloescht", "zustand.json")) {
-        if (-not (Weg (Join-Path $script:Proj $n))) { $fehler = $true }
-    }
-    if (@(Get-ChildItem -LiteralPath $script:Proj -Force -ErrorAction SilentlyContinue).Count -eq 0) {
-        Remove-Item -LiteralPath $script:Proj -Force -ErrorAction SilentlyContinue
-    }
-    if ($fehler) { $script:ProjErgebnis = "teilweise" }
-    else { Notiz-Entfernt (L "$($script:Anzahl) Projekte in $($script:Proj)" "$($script:Anzahl) projects in $($script:Proj)"); $script:ProjErgebnis = "geloescht" }
+    if (-not (ProjektresteLoeschen)) { $fehler = $true }
+    if ($fehler) { $script:ProjErgebnis = "teilweise"; return }
+    Notiz-Entfernt (L "$($script:Anzahl) Projekte in $($script:Proj)" "$($script:Anzahl) projects in $($script:Proj)")
+    $script:ProjErgebnis = "geloescht"
+    if (Existiert $script:Proj) { Notiz-Geblieben $script:Proj }
 }
 
 function LnkZiel([string]$lnk) {   # Ziel einer Verknüpfung oder ""
@@ -637,6 +687,7 @@ function AussenEntfernen {   # Verknüpfungen und Manifest-Einträge außerhalb 
 
 function LiesmichSchreiben {   # Kennzeile für einen späteren Lauf (Rest), Text je nach Fall
     $datei = Join-Path $script:Wurzel "LIESMICH.txt"
+    if ($script:LiesmichFremd) { return }
     try {
         if ($script:BehaltenInnen) {
             $rel = $script:Proj.Substring($script:Wurzel.Length).TrimStart([char]92)
@@ -647,12 +698,22 @@ function LiesmichSchreiben {   # Kennzeile für einen späteren Lauf (Rest), Tex
                 $wieder = @((L "So nutzt du sie wieder: Installiere genUt neu und kopiere den Inhalt von '$rel'" "To use them again: install genUt again and copy the contents of '$rel'"),
                             (L "in den Ordner 'projekte' der neuen Installation." "into the folder 'projekte' of the new installation."))
             }
+            if ($script:InnenGeblieben) {
+                $weg = @((L "So löschst du sie: Lösche den Ordner '$rel'." "To delete them: delete the folder '$rel'."), "",
+                         (L "Die übrigen Dateien hier sind nicht von genUt, deshalb sind sie geblieben." "The other files here are not from genUt, that is why they stayed."))
+            } else { $weg = @((L "So löschst du sie: Lösche diesen ganzen Ordner." "To delete them: delete this whole folder.")) }
             TextSchreiben $datei (@(
                 "genut-deinstalliert",
                 (L "genUt wurde am $((Get-Date).ToString("dd.MM.yyyy")) aus diesem Ordner entfernt." "genUt was removed from this folder on $((Get-Date).ToString("dd MMM yyyy", [Globalization.CultureInfo]::InvariantCulture))."),
                 "",
                 (L "Im Ordner '$rel' liegen deine Projekte, unverändert." "Your projects are in the folder '$rel', unchanged."),
-                "") + $wieder + @((L "So löschst du sie: Lösche diesen ganzen Ordner." "To delete them: delete this whole folder.")))
+                "") + $wieder + $weg)
+        } elseif ($script:InnenGeblieben) {
+            TextSchreiben $datei @(
+                "genut-deinstalliert",
+                (L "genUt wurde am $((Get-Date).ToString("dd.MM.yyyy")) aus diesem Ordner entfernt." "genUt was removed from this folder on $((Get-Date).ToString("dd MMM yyyy", [Globalization.CultureInfo]::InvariantCulture))."),
+                "",
+                (L "Was hier noch liegt, ist nicht von genUt. Deshalb ist es geblieben." "What is still here is not from genUt. That is why it stayed."))
         } else {
             TextSchreiben $datei @(
                 "genut-deinstalliert",
@@ -715,7 +776,9 @@ function BerichtText {
     if ($script:Entfernt.Count) { foreach ($e in $script:Entfernt) { $z.Add($e) } } else { $z.Add((L "- nichts" "- nothing")) }
     $z.Add("")
     $z.Add((L "== Nicht entfernt ==" "== Not removed =="))
-    if ($script:Uebrig.Count) { foreach ($e in $script:Uebrig) { $z.Add($e) } } else { $z.Add((L "- nichts, was zu genUt gehört" "- nothing that belongs to genUt")) }
+    foreach ($e in $script:Uebrig) { $z.Add($e) }
+    foreach ($e in $script:Geblieben) { $z.Add($e) }
+    if ($script:Uebrig.Count + $script:Geblieben.Count -eq 0) { $z.Add((L "- nichts, was zu genUt gehört" "- nothing that belongs to genUt")) }
     if ($script:ManifestHinweis) { $z.Add("- " + $script:ManifestHinweis) }
     $z.Add("")
     $z.Add((L "== Deine Projekte ==" "== Your projects =="))
@@ -770,6 +833,7 @@ function Uebersicht {
     Info (L "genUt-Ordner: $($script:Wurzel)" "genUt folder: $($script:Wurzel)")
     Info (L "Das wird entfernt: der genUt-Ordner mit Programm, Python-Umgebung (.venv), Node-Paketen, Einstellungen," "This will be removed: the genUt folder with the program, the Python environment (.venv), Node packages, settings,")
     Info (L "  Schlüsseldatei (.env) und Startbefehlen, dazu die Einträge genUt im Startmenü und auf dem Desktop." "  the key file (.env) and start commands, and the entries genUt in the Start menu and on the desktop.")
+    Info (L "  Eigene Dateien, die du dazugelegt hast, bleiben." "  Files of your own that you put there stay.")
     Info (L "Das bleibt: Claude, Ollama, uv/Python und Git. Der Bericht am Ende sagt, wie du sie selbst entfernst." "This stays: Claude, Ollama, uv/Python and Git. The report at the end tells you how to remove them yourself.")
     if ($script:Anzahl -gt 0) { Info (L "Projekte: $($script:Anzahl) in $($script:Proj) (bleiben, wenn du nichts anderes sagst)" "Projects: $($script:Anzahl) in $($script:Proj) (they stay unless you say otherwise)") }
     else { Info (L "Projekte: keine" "Projects: none") }
@@ -846,13 +910,15 @@ function Entfernen {   # Projekte (falls gewählt) -> außen -> Wurzel -> Merkma
     # Windows löscht keinen Ordner, der das aktuelle Verzeichnis eines Prozesses ist
     try { Set-Location -LiteralPath $env:USERPROFILE; [Environment]::CurrentDirectory = $env:USERPROFILE } catch { }
     if ($script:ProjInnen -and $script:ProjekteWahl -eq "behalten" -and (Test-Path -LiteralPath $script:Proj -PathType Container)) { $script:BehaltenInnen = $true }
-    if ($script:ProjekteWahl -eq "loeschen" -and -not $script:ProjInnen) {
+    if ((Existiert (Join-Path $script:Wurzel "LIESMICH.txt")) -and -not (IstRest)) { $script:LiesmichFremd = $true; Notiz-Geblieben (Join-Path $script:Wurzel "LIESMICH.txt") }
+    if ($script:ProjekteWahl -eq "loeschen" -and (-not $script:ProjInnen -or $script:Anzahl -gt 0)) {
         Info (L "Lösche die Projekte in $($script:Proj) ..." "Deleting the projects in $($script:Proj) ...")
         ProjekteLoeschen
-    } elseif ($script:ProjekteWahl -eq "loeschen" -and $script:Anzahl -gt 0) {
-        $script:ProjErgebnis = "geloescht"
     } elseif ($script:Anzahl -gt 0 -or $script:BehaltenInnen) {
         $script:ProjErgebnis = "behalten"
+    } elseif ($script:ProjInnen -and (Test-Path -LiteralPath $script:Proj -PathType Container)) {   # keine Projekte: Reste von genUt weg, Fremdes bleibt
+        $null = ProjektresteLoeschen
+        if (Existiert $script:Proj) { Notiz-Geblieben $script:Proj }
     }
     AussenEntfernen
     Info (L "Lösche den genUt-Ordner $($script:Wurzel) ..." "Deleting the genUt folder $($script:Wurzel) ...")
@@ -861,14 +927,18 @@ function Entfernen {   # Projekte (falls gewählt) -> außen -> Wurzel -> Merkma
     foreach ($n in @("genut", "pyproject.toml", "setup.sh", "setup.ps1", "deinstallieren.sh", "deinstallieren.bat")) {
         $null = Weg (Join-Path $script:Wurzel $n)
     }
-    $eigene = Join-Path $script:Wurzel "deinstallieren.ps1"
+    $skript = Join-Path $script:Wurzel "deinstallieren.ps1"
     if ($script:BehaltenInnen) {
-        $null = Weg $eigene
+        $null = Weg $skript
         $rel = $script:Proj.Substring($script:Wurzel.Length).TrimStart([char]92)
-        Notiz-Entfernt (L "alles im genUt-Ordner $($script:Wurzel) außer '$rel' und LIESMICH.txt" "everything in the genUt folder $($script:Wurzel) except '$rel' and LIESMICH.txt")
+        if ($script:InnenGeblieben) { Notiz-Entfernt (L "alles von genUt im Ordner $($script:Wurzel); '$rel' und LIESMICH.txt bleiben" "everything from genUt in the folder $($script:Wurzel); '$rel' and LIESMICH.txt stay") }
+        else { Notiz-Entfernt (L "alles im genUt-Ordner $($script:Wurzel) außer '$rel' und LIESMICH.txt" "everything in the genUt folder $($script:Wurzel) except '$rel' and LIESMICH.txt") }
+    } elseif ($script:InnenGeblieben) {
+        $null = Weg $skript
+        Notiz-Entfernt (L "alles von genUt im Ordner $($script:Wurzel)" "everything from genUt in the folder $($script:Wurzel)")
     } else {
         $null = Weg (Join-Path $script:Wurzel "LIESMICH.txt")
-        $null = Weg $eigene
+        $null = Weg $skript
         try { [IO.Directory]::Delete($script:Wurzel, $false) } catch { }
         if (Existiert $script:Wurzel) { Notiz-Uebrig $script:Wurzel (L "Ordner ist nicht leer oder in Benutzung" "the folder is not empty or in use") }
         else { Notiz-Entfernt (L "$($script:Wurzel) (genUt-Ordner mit Programm, Python-Umgebung, Node-Paketen, Einstellungen, Schlüsseldatei und Startbefehlen)" "$($script:Wurzel) (genUt folder with the program, Python environment, Node packages, settings, key file and start commands)") }
@@ -938,4 +1008,5 @@ try {
 BerichtAusgeben
 if ($Uebrig.Count -gt 0) { Warn (L "Fertig, aber nicht alles ließ sich entfernen (siehe 'Nicht entfernt')." "Done, but not everything could be removed (see 'Not removed')."); Beenden 1 }
 Ok (L "genUt ist entfernt." "genUt has been removed.")
+if ($Geblieben.Count -gt 0) { Info (L "Was nicht zu genUt gehört, ist geblieben (siehe 'Nicht entfernt')." "What does not belong to genUt has stayed (see 'Not removed').") }
 Beenden 0

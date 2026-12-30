@@ -33,6 +33,7 @@ import httpx
 from ... import einstellungen, installation
 from ...config import laden, wert_setzen
 from ...modelle.claude_code import umgebung as claude_umgebung
+from ...modelle.cli_vorlagen import UMGEBUNG_ENTFERNEN
 from ...prozess import CREATE_NEW_PROCESS_GROUP, losgeloest, ohne_fenster
 from . import daten, env, erkennung, modellwahl, rechner
 from .daten import Einrichtungsauftrag, KiZustand
@@ -229,8 +230,10 @@ def gemini_schluessel(roh: object) -> KiZustand:
         env.schluessel_speichern(schluessel)
     except (OSError, ValueError):
         raise Fehler(500, tx("Der Schlüssel funktioniert, ließ sich aber nicht in .env speichern")) from None
-    # `gemini.schluessel()` liest zuerst die Umgebung: ein alter Wert dort würde sonst weiter gelten.
-    os.environ["GEMINI_API_KEY"] = schluessel
+    # `gemini.schluessel()` liest zuerst die Umgebung: Ein alter Wert dort würde sonst weiter gelten. Der neue bleibt in `.env`,
+    # in der Umgebung bekäme ihn jedes Programm, das genUt startet.
+    for name in ("GEMINI_API_KEY", "GOOGLE_API_KEY"):
+        os.environ.pop(name, None)
     _standard_nachziehen("gemini")
     erkennung.leeren()
     return erkennung.gemini_zustand("ok")
@@ -244,9 +247,10 @@ def _installer_befehl() -> list[str]:
     if erkennung._windows():
         return ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command",
                 f"irm {CLAUDE_INSTALLER_PS1} | iex"]
+    # erst ganz laden: Bricht die Verbindung ab, liefe sonst ein halbes Skript
     return ["bash", "-c",
-            "set -o pipefail; if command -v curl >/dev/null 2>&1; "
-            f"then curl -fsSL {CLAUDE_INSTALLER_SH}; else wget -qO- {CLAUDE_INSTALLER_SH}; fi | bash"]
+            "set -e; s=$(mktemp); trap 'rm -f \"$s\"' EXIT; if command -v curl >/dev/null 2>&1; "
+            f"then curl -fsSL --proto '=https' --proto-redir '=https' -o \"$s\" {CLAUDE_INSTALLER_SH}; else wget -qO \"$s\" {CLAUDE_INSTALLER_SH}; fi; bash \"$s\" </dev/null"]
 
 
 def _claude_pfad_eintragen(pfad: str) -> None:
@@ -266,10 +270,15 @@ def _manifest_eintragen(programm: str, pfad: str) -> None:
         _log.warning("Manifest: %s ließ sich nicht eintragen (%s)", programm, e)
 
 
+def ohne_schluessel() -> dict[str, str]:
+    """Umgebung für Installer und Ollama: Die Schlüssel der Anbieter gehen sie nichts an."""
+    return {k: v for k, v in os.environ.items() if k.upper() not in UMGEBUNG_ENTFERNEN}
+
+
 def _claude_installieren(melden: Melden) -> str:
     melden(tx("Lade den Installer von claude.ai …"))
     # Modulpfad einer PowerShell 7 nicht vererben: die Windows PowerShell findet damit ihre eigenen Befehle nicht
-    umgebung = {k: v for k, v in os.environ.items() if k.upper() != "PSMODULEPATH"} | {"NO_COLOR": "1"}
+    umgebung = {k: v for k, v in ohne_schluessel().items() if k.upper() != "PSMODULEPATH"} | {"NO_COLOR": "1"}
     try:
         p = _popen(_installer_befehl(), stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
                    stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace",
@@ -455,8 +464,8 @@ def _tag_name(m: dict) -> str:
 def versteht_bilder(url: str, name: str) -> bool:
     """`POST /api/show`: `capabilities` enthält `vision` (R9). Ohne diese Angabe: nein."""
     try:
-        with erkennung._client(httpx.Timeout(erkennung.ZEITLIMIT, connect=erkennung.VERBINDUNGSZEIT)) as c:
-            r = c.post(f"{url}/api/show", json={"model": name})
+        r = erkennung.anfrage(httpx.Timeout(erkennung.ZEITLIMIT, connect=erkennung.VERBINDUNGSZEIT),
+                              "POST", f"{url}/api/show", json={"model": name})
         r.raise_for_status()
         faehigkeiten = r.json().get("capabilities")
     except (httpx.HTTPError, ValueError, AttributeError):
@@ -511,8 +520,23 @@ def _modell_setzen(name: str) -> None:
         raise AuftragFehler(tx("Das Modell ließ sich nicht in config.toml eintragen")) from None
 
 
+MAX_ZEILE = 1024 * 1024
+MAX_TEILE = 1000       # ein Modell besteht aus etwa fünf
+
+
 def _gb(wert: float) -> str:
     return f"{wert / _GIB:.1f}".replace(".", ",")
+
+
+def _zeilen(r: httpx.Response):
+    """Wie `r.iter_lines()`, aber eine Zeile ohne Ende füllt nicht den Speicher."""
+    rest = b""
+    for stueck in r.iter_bytes():
+        *zeilen, rest = (rest + stueck).split(b"\n")
+        yield from zeilen
+        if len(rest) > MAX_ZEILE:
+            raise AuftragFehler(tx("Download abgebrochen: Ollama antwortet unlesbar"))
+    yield rest
 
 
 def _laden(url: str, name: str, melden: Melden) -> str:
@@ -528,7 +552,7 @@ def _laden(url: str, name: str, melden: Melden) -> str:
             if r.status_code != 200:
                 raise AuftragFehler(tx("Download abgebrochen: Ollama antwortet mit Fehler {status}",
                                        status=r.status_code))
-            for zeile in r.iter_lines():
+            for zeile in _zeilen(r):
                 try:
                     obj = json.loads(zeile) if zeile.strip() else None
                 except ValueError:
@@ -541,8 +565,10 @@ def _laden(url: str, name: str, melden: Melden) -> str:
                     fertig = True
                     continue
                 gesamt, erledigt = obj.get("total"), obj.get("completed") or 0
-                if isinstance(gesamt, (int, float)) and gesamt > 0 and isinstance(erledigt, (int, float)):
-                    teile[str(obj.get("digest") or obj.get("status") or "")] = (min(erledigt, gesamt), gesamt)
+                teil = str(obj.get("digest") or obj.get("status") or "")
+                if (isinstance(gesamt, (int, float)) and gesamt > 0 and isinstance(erledigt, (int, float))
+                        and (teil in teile or len(teile) < MAX_TEILE)):
+                    teile[teil] = (min(erledigt, gesamt), gesamt)
                     summe_e, summe_g = sum(t[0] for t in teile.values()), sum(t[1] for t in teile.values())
                     bisher = max(bisher, min(99, int(summe_e * 100 / summe_g)))
                     melden(tx("Lade {name}: {geladen} von {gesamt} GB", name=name, geladen=_gb(summe_e), gesamt=_gb(summe_g)), bisher)
@@ -584,7 +610,7 @@ def ollama_modell(roh: object) -> KiZustand | str:
 
 def _serve_umgebung(url: str) -> dict[str, str]:
     """Steht in config.toml ein anderer lokaler Port als 11434, soll `ollama serve` dort lauschen."""
-    umgebung = dict(os.environ)
+    umgebung = ohne_schluessel()
     teile = urlsplit(url)
     if teile.hostname in ("localhost", "127.0.0.1") and teile.port and teile.port != 11434:
         umgebung["OLLAMA_HOST"] = f"{teile.hostname}:{teile.port}"

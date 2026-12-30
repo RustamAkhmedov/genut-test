@@ -50,6 +50,7 @@ Das Mini-Release in `testdaten/mini/` spricht dasselbe Protokoll wie das echte S
 | `internal/ablauf`, `server`, `fenster` | Zustand, Schnittstelle zur Oberfläche, Browserfenster |
 | `ui/` | Oberfläche (reines HTML, CSS, JavaScript; Aussehen in `DESIGN.md`) |
 | `laufzeit.py`, `laufzeit.toml`, `pakete.txt`, `lizenzen/` | Python, Node.js und Pakete der Komplett-Fassung: Versionen, Prüfsummen, Lizenzen |
+| `pakete.txt`, `downloads.txt` | Was `setup.sh` und `setup.ps1` laden: Python-Pakete, uv und Node.js in fester Fassung mit Prüfsumme |
 | `paket/` | Vorlagen für `.app`, `.exe` und `.desktop` |
 
 Die Programme sind nicht signiert. Windows und macOS warnen deshalb beim ersten Start.

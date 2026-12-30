@@ -212,7 +212,7 @@ def alle(slug: str) -> list[Pruefung]:
 
 
 def loeschen(slug: str, id: str) -> bool:
-    """Löscht die Prüfung. True, wenn es sie gab."""
+    """Löscht die Prüfung samt ihren Protokollen, dort stehen die Antworten im Wortlaut. True, wenn es sie gab."""
     try:
         pfad = _pfad(slug, id)
     except ValueError:
@@ -222,6 +222,8 @@ def loeschen(slug: str, id: str) -> bool:
             pfad.unlink()
         except FileNotFoundError:
             return False
+        for d in (pfad.parent.parent / "logs").glob(f"*-pruefung-*-{id}.json"):
+            d.unlink(missing_ok=True)
     return True
 
 
@@ -322,7 +324,9 @@ def _beispiel(datei: str) -> str:
 
 
 def _sprache_wort(code: str) -> str:
-    return _SPRACHEN.get((code or "de").split("-")[0].lower(), code or "Deutsch")
+    """Der Code kommt aus dem Projekt, also vielleicht von fremd: höchstens ein kurzes Kürzel geht unübersetzt durch."""
+    kurz = (code or "de").split("-")[0].lower()
+    return _SPRACHEN.get(kurz) or (kurz if re.fullmatch(r"[a-z]{2,3}", kurz) else "Deutsch")
 
 
 def _fach(projekt: Projekt) -> str:
@@ -345,9 +349,14 @@ def _zeile(text: str) -> str:
     return re.sub(r"\s+", " ", text or "").strip()
 
 
+def _id(kennung: str) -> str:
+    """Themen-ID in einem Auftrag außerhalb der Daten-Bereiche: einzeilig, kurz, ohne Backticks."""
+    return entschaerfen(_zeile(kennung))[:80].replace("`", "")
+
+
 def _themen_liste(doc: Dokument, ids: Sequence[str]) -> str:
     titel = {t.id: t.titel for t in doc.themen}
-    return "\n".join(f"- `{i}`: {entschaerfen(_zeile(titel.get(i, '(Thema nicht mehr im Projekt)')))}" for i in ids)
+    return "\n".join(f"- `{_id(i)}`: {entschaerfen(_zeile(titel.get(i, '(Thema nicht mehr im Projekt)')))}" for i in ids)
 
 
 def _stoff(doc: Dokument, ids: Sequence[str], gesamt: int) -> str:
@@ -364,13 +373,13 @@ def _stoff(doc: Dokument, ids: Sequence[str], gesamt: int) -> str:
         alt = f"## {titel[i]}"
         if text.startswith(alt):
             text = text[len(alt):].lstrip("\n")
-        teile.append((f"### Thema `{i}`: {_zeile(titel[i])}\n" + text)[:anteil].rstrip())
+        teile.append((f"### Thema `{_id(i)}`: {_zeile(titel[i])}\n" + text)[:anteil].rstrip())
     return entschaerfen("\n\n".join(teile)[:gesamt])
 
 
 # ---------------------------------------------------------------- KI-Aufruf mit einem Wiederholungsversuch
 
-def _ki_json(projekt: Projekt, schritt: str, prompt: str, modell_cls: type[BaseModel],
+def _ki_json(projekt: Projekt, id: str, schritt: str, prompt: str, modell_cls: type[BaseModel],
              regeln: Callable[[BaseModel], list[str]] | None = None,
              nachsicht: Callable[[BaseModel], BaseModel] | None = None):
     """Wie Pipeline._ki_json: Aufruf, Pydantic-Prüfung, Regeln; bei Fehlern genau ein Wiederholungsversuch mit
@@ -389,7 +398,7 @@ def _ki_json(projekt: Projekt, schritt: str, prompt: str, modell_cls: type[BaseM
             obj = modell_cls.model_validate(roh)
             probleme = regeln(obj) if regeln else []
             if not probleme:
-                _log(projekt, schritt, versuch=versuch, prompt=p, antwort=roh, dauer_s=round(time.time() - t, 1))
+                _log(projekt, id, schritt, versuch=versuch, prompt=p, antwort=roh, dauer_s=round(time.time() - t, 1))
                 return obj
             fehler = "\n".join(probleme)
         except ValidationError as e:
@@ -397,9 +406,9 @@ def _ki_json(projekt: Projekt, schritt: str, prompt: str, modell_cls: type[BaseM
         except ModellFehler as e:
             fehler = str(e)
             if "kein gültiges JSON" not in fehler:  # CLI nicht da, Kontingent erschöpft …: nicht wiederholen
-                _log(projekt, schritt, versuch=versuch, prompt=p, fehler=fehler)
+                _log(projekt, id, schritt, versuch=versuch, prompt=p, fehler=fehler)
                 raise
-        _log(projekt, schritt, versuch=versuch, prompt=p, antwort=roh, fehler=fehler,
+        _log(projekt, id, schritt, versuch=versuch, prompt=p, antwort=roh, fehler=fehler,
              dauer_s=round(time.time() - t, 1))
         if versuch == 2 and obj is not None and nachsicht is not None:
             return nachsicht(obj)
@@ -408,9 +417,10 @@ def _ki_json(projekt: Projekt, schritt: str, prompt: str, modell_cls: type[BaseM
     raise ModellFehler(f"Prüfung ({schritt}): keine gültige Antwort nach 2 Versuchen: {fehler[:500]}")
 
 
-def _log(projekt: Projekt, schritt: str, **daten) -> None:
+def _log(projekt: Projekt, id: str, schritt: str, **daten) -> None:
+    """Die Nummer der Prüfung steht im Dateinamen, damit `loeschen` ihre Protokolle findet."""
     try:
-        projekt.log(f"pruefung-{schritt}", {"modell": projekt.meta().modell or "claude_code", **daten})
+        projekt.log(f"pruefung-{schritt}-{id}", {"modell": projekt.meta().modell or "claude_code", **daten})
     except OSError:
         pass  # ein fehlendes Protokoll darf die Prüfung nicht stören
 
@@ -514,9 +524,10 @@ def starten(projekt: Projekt, themen: Sequence[str], fragen: int = 6) -> Pruefun
                               fragen=str(fragen), themen=_themen_liste(doc, reihenfolge),
                               material=_stoff(doc, reihenfolge, PLAN_GRENZE), beispiel=_beispiel("plan.json"),
                               sprache_regel=_regel(projekt, doc.projekt.sprache))
-        plan = _ki_json(projekt, "plan", prompt, PruefungsPlan, regeln=lambda pl: plan_fehler(pl, reihenfolge, fragen))
+        id = _neue_id(projekt.slug)
+        plan = _ki_json(projekt, id, "plan", prompt, PruefungsPlan, regeln=lambda pl: plan_fehler(pl, reihenfolge, fragen))
         pr = Pruefung(
-            id=_neue_id(projekt.slug), erstellt=datetime.now().replace(microsecond=0), themen=reihenfolge,
+            id=id, erstellt=datetime.now().replace(microsecond=0), themen=reihenfolge,
             fragen_anzahl=fragen, sprache=doc.projekt.sprache or "de",
             plan=[PlanFrageGespeichert(nr=i, thema_id=f.thema_id, frage=f.frage.strip(),
                                        erwartung=[e.strip() for e in f.erwartung])
@@ -636,8 +647,8 @@ def _zug(projekt: Projekt, pr: Pruefung) -> Pruefung:
             dialog.append(f"Schüler: {n.text or KEINE_ANTWORT}")
     doc = _doc(projekt)
     prompt = prompt_bauen(
-        "zug", fach=_fach(projekt), sprache=_sprache_wort(pr.sprache), frage=f.frage,
-        erwartung="\n".join(f"- {e}" for e in f.erwartung),
+        "zug", fach=_fach(projekt), sprache=_sprache_wort(pr.sprache), frage=entschaerfen(f.frage),
+        erwartung=entschaerfen("\n".join(f"- {e}" for e in f.erwartung)),
         material=_stoff(doc, [f.thema_id], THEMA_GRENZE),
         dialog=entschaerfen("\n".join(dialog) if dialog else ERSTE_ANTWORT),
         antwort=KEINE_ANTWORT if leer else entschaerfen(antwort.text),
@@ -659,7 +670,7 @@ def _zug(projekt: Projekt, pr: Pruefung) -> Pruefung:
         return Pruefungszug(aktion="weiter", punkte=punkte,
                             anmerkung=(z.anmerkung + " " if z.anmerkung else "") + erzwungen)
 
-    zug = _ki_json(projekt, "zug", prompt, Pruefungszug, regeln=regeln, nachsicht=nachsicht)
+    zug = _ki_json(projekt, pr.id, "zug", prompt, Pruefungszug, regeln=regeln, nachsicht=nachsicht)
 
     antwort.status = "bewertet"
     if zug.aktion == "nachfrage":
@@ -696,7 +707,7 @@ def bewerten(projekt: Projekt, pr: Pruefung, verkuerzt: bool) -> Pruefung:
         prompt = prompt_bauen(
             "bewertung", fach=_fach(projekt), sprache=_sprache_wort(pr.sprache),
             verkuerzt="ja" if verkuerzt else "nein", themen=_themen_liste(doc, pr.themen),
-            uebersicht="\n".join(f"- Frage {f.nr} · Thema `{f.thema_id}` · {punkte[f.nr].punkte} von 2 Punkten"
+            uebersicht="\n".join(f"- Frage {f.nr} · Thema `{_id(f.thema_id)}` · {punkte[f.nr].punkte} von 2 Punkten"
                                  for f in beantwortet),
             material=_stoff(doc, [f.thema_id for f in beantwortet],
                             THEMA_GRENZE * len({f.thema_id for f in beantwortet})),
@@ -704,7 +715,7 @@ def bewerten(projekt: Projekt, pr: Pruefung, verkuerzt: bool) -> Pruefung:
             sprache_regel=_regel(projekt, pr.sprache),
         )
         nrs = [f.nr for f in beantwortet]
-        bew = _ki_json(projekt, "bewertung", prompt, Pruefungsbewertung,
+        bew = _ki_json(projekt, pr.id, "bewertung", prompt, Pruefungsbewertung,
                        regeln=lambda b: bewertung_fehler(b, pr.themen, nrs))
         titel = {t.id: t.titel for t in doc.themen}
         ergebnis.begruendung = bew.begruendung.strip()
@@ -730,7 +741,7 @@ def _bewertungs_dialog(pr: Pruefung, beantwortet: Sequence[PlanFrageGespeichert]
     punkte = {p.nr: p for p in pr.punkte}
     teile = []
     for f in beantwortet:
-        z = [f"### Frage {f.nr} (Thema `{f.thema_id}`)", f"Frage: {f.frage}", "Erwartung:",
+        z = [f"### Frage {f.nr} (Thema `{_id(f.thema_id)}`)", f"Frage: {f.frage}", "Erwartung:",
              *[f"- {e}" for e in f.erwartung]]
         for n in pr.verlauf:
             if n.nr != f.nr or (n.art == "pruefer" and n.typ == "frage"):

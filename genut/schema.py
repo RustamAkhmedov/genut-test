@@ -18,7 +18,23 @@ Quelle = Literal["foto", "ki"]
 
 
 class _M(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+    # Unendlich und NaN stünden als `null` in der Datei, und das Projekt ließe sich nicht mehr lesen
+    model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
+
+
+def nur_server_leeren(obj):
+    """Setzt in einer Antwort der KI alle Felder zurück, die nur der Server schreibt. Im Schema fehlen sie, angenommen würden sie
+    trotzdem, und `ausdruck_js` landet als Programm in der Lernseite."""
+    if isinstance(obj, (list, tuple)):
+        for e in obj:
+            nur_server_leeren(e)
+    elif isinstance(obj, BaseModel):
+        for name, feld in type(obj).model_fields.items():
+            if any(isinstance(m, SkipJsonSchema) for m in feld.metadata):
+                setattr(obj, name, feld.get_default(call_default_factory=True))
+            else:
+                nur_server_leeren(getattr(obj, name))
+    return obj
 
 
 class Pruefung(_M):

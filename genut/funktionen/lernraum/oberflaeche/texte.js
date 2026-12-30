@@ -8,6 +8,12 @@ const DE = {
   beitreten: 'Beitreten',
   beitrittLaeuft: 'Einen Moment …',
   beitrittHinweis: 'Deinen Namen sieht die Lehrperson. Schreibst du in den Chat, sehen ihn alle. Nach dem Unterricht ist er gelöscht.',
+  wieder: (name) => `Bist du ${name}?`,
+  wiederText: 'Auf diesem Gerät war schon jemand im Raum. Nimm nur dann denselben Namen, wenn du das warst.',
+  wiederWeiter: (name) => `Weiter als ${name}`,
+  wiederAndere: 'Ich bin jemand anderes',
+  verlassen: 'Raum verlassen',
+  verlassenHinweis: 'und auf diesem Gerät vergessen, wer du warst.',
   aendern: 'ändern',
   nameAendern: 'Name ändern',
   nameNeu: 'Neuer Name',
@@ -62,6 +68,7 @@ const DE = {
   schluss: {
     abgesperrt: ['Der Raum ist geschlossen', 'Die Lehrperson lässt gerade niemanden herein. Lass die Seite offen, sobald der Raum aufgeht, geht es weiter.'],
     entfernt: ['Du bist nicht mehr im Raum', 'Die Lehrperson hat dich aus dem Lernraum entfernt.'],
+    verlassen: ['Du hast den Raum verlassen', 'Dieses Gerät weiß nicht mehr, wer du warst. Lade die Seite neu, wenn du oder jemand anderes wieder hineinwill.'],
     beendet: ['Der Unterricht ist beendet', 'Was du heruntergeladen hast, gehört dir. Diese Seite kannst du schließen.'],
   },
   fehler: {
@@ -86,6 +93,12 @@ const EN = {
   beitreten: 'Join',
   beitrittLaeuft: 'One moment …',
   beitrittHinweis: 'Your teacher sees your name. If you write in the chat, everyone sees it. After the lesson it is deleted.',
+  wieder: (name) => `Are you ${name}?`,
+  wiederText: 'Someone has already joined the room on this device. Only keep the name if that was you.',
+  wiederWeiter: (name) => `Continue as ${name}`,
+  wiederAndere: 'I am someone else',
+  verlassen: 'Leave the room',
+  verlassenHinweis: 'and make this device forget who you were.',
   aendern: 'change',
   nameAendern: 'Change name',
   nameNeu: 'New name',
@@ -140,6 +153,7 @@ const EN = {
   schluss: {
     abgesperrt: ['The room is closed', 'Your teacher is not letting anyone in right now. Leave this page open, it continues as soon as the room opens.'],
     entfernt: ['You are no longer in the room', 'Your teacher has removed you from the classroom.'],
+    verlassen: ['You have left the room', 'This device no longer knows who you were. Reload the page if you or someone else wants to join again.'],
     beendet: ['The lesson has ended', 'What you have downloaded is yours to keep. You can close this page.'],
   },
   fehler: {

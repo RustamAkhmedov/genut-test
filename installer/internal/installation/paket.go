@@ -77,6 +77,9 @@ func umzugPruefen(s *Stand) {
 	}
 }
 
+// einstellungen liegen bei einem Paket außerhalb der App.
+var einstellungen = []string{"config.toml", "config.toml.bak", ".env"}
+
 func projekteIn(ordner string) bool {
 	treffer, _ := os.ReadDir(filepath.Join(ordner, "projekte"))
 	for _, e := range treffer {
@@ -95,7 +98,7 @@ func (v *Vorgang) DatenHolen(s Stand) error {
 	}
 	daten := Daten(s.Ordner)
 	kopie := map[string]string{}
-	for _, name := range []string{"config.toml", "config.toml.bak", ".env"} {
+	for _, name := range einstellungen {
 		kopie[name] = filepath.Join(daten, name)
 		v.j.Daten = append(v.j.Daten, kopie[name])
 	}

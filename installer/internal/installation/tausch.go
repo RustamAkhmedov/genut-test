@@ -8,10 +8,12 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
 	"genut/installer/internal/fehler"
+	"genut/installer/internal/system"
 )
 
 // journal steht als Marker im Arbeitsordner, bevor sich am Ziel etwas ändert. Daraus stellt der nächste Start nach einem
@@ -143,6 +145,9 @@ func (v *Vorgang) Einsetzen() error {
 		warDa := fehlt == nil
 		if warDa && oben(schutz, e.Name()) {
 			continue
+		}
+		if warDa && v.j.Neu && !belanglos[strings.ToLower(e.Name())] { // kein genUt da: Das hat jemand selbst hineingelegt
+			return fehler.Neu("E_ZIEL", fmt.Errorf("%s liegt schon dort", e.Name()))
 		}
 		v.j.Eintraege = append(v.j.Eintraege, tausch{e.Name(), warDa})
 	}
@@ -402,12 +407,21 @@ func Aufraeumen(ziel string) error {
 	if err != nil || !info.IsDir() {
 		return fehler.Neu("E_REST", fmt.Errorf("%s: %v", ordner, err))
 	}
+	// Neben dem Ziel kann jeder etwas ablegen, der dort schreiben darf: Nur Eigenes zählt
+	for _, n := range []string{"", Marker, "alt", "neu", "weg", "genut.zip"} {
+		if err := system.NurMeins(filepath.Join(ordner, n)); err != nil {
+			return fehler.Neu("E_FREMD", err)
+		}
+	}
 	v := &Vorgang{ordner: ordner}
 	text, err := os.ReadFile(filepath.Join(ordner, Marker))
 	if err == nil {
 		err = json.Unmarshal(text, &v.j)
 	}
-	if err != nil || filepath.Dir(v.j.Ziel) != filepath.Dir(ordner) {
+	if err == nil {
+		err = v.j.pruefen(ordner)
+	}
+	if err != nil {
 		if alt, _ := os.ReadDir(filepath.Join(ordner, "alt")); len(alt) > 0 {
 			return fehler.Neu("E_REST", fmt.Errorf("%s enthält einen alten Stand, aber keinen lesbaren Vermerk: %v", ordner, err))
 		}
@@ -427,6 +441,25 @@ func Aufraeumen(ziel string) error {
 		return fehler.Neu("E_REST", err)
 	}
 	return nil
+}
+
+// pruefen: Aus dem Vermerk werden Pfade, die der Installer verschiebt und löscht. Erlaubt sind nur Einträge des Ziels neben dem
+// Arbeitsordner und die Einstellungen, die DatenHolen kopiert.
+func (j journal) pruefen(ordner string) error {
+	if filepath.Clean(j.Ziel) != j.Ziel || filepath.Dir(j.Ziel) != filepath.Dir(ordner) {
+		return fmt.Errorf("fremdes Ziel %q", j.Ziel)
+	}
+	for _, e := range j.Eintraege {
+		if e.Name == "." || !filepath.IsLocal(e.Name) || strings.ContainsAny(e.Name, `/\:`) {
+			return fmt.Errorf("ungültiger Eintrag %q", e.Name)
+		}
+	}
+	for _, d := range j.Daten {
+		if !slices.ContainsFunc(einstellungen, func(n string) bool { return d == filepath.Join(Daten(j.Ziel), n) }) {
+			return fmt.Errorf("fremde Datei %q", d)
+		}
+	}
+	return nurMeins(j.Ziel)
 }
 
 // umbenennen und loeschen warten kurz: Unter Windows hält ein Virenscanner neue Dateien oft einen Moment fest.

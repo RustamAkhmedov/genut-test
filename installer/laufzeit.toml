@@ -1,9 +1,12 @@
-# Was der Komplett-Installer mitbringt (020 T003). Neue Version: Nummer, Adresse und Prüfsumme gemeinsam ändern.
+# Was der Komplett-Installer mitbringt (020 T003). Neue Version: Nummer, Adresse und Prüfsumme gemeinsam ändern, danach
+# `python installer/laufzeit.py --downloads-neu` für das Setup der kleinen Fassung (installer/downloads.txt).
 # Python: https://github.com/astral-sh/python-build-standalone/releases, Node.js: https://nodejs.org/dist/<version>/SHASUMS256.txt
 # Pakete: installer/pakete.txt, erzeugt mit `python installer/laufzeit.py --pakete-neu`
 
 python = "3.12.16"
 node = "24.24.0"
+node_alt = "22.24.0"     # für Systeme, auf denen die neue nicht startet; nur im Setup
+uv = "0.14.0"            # holt im Setup Python, wenn keines da ist
 
 [windows]
 arch = "x64"

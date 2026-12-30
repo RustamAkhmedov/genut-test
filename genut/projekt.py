@@ -49,6 +49,18 @@ def _bytes_atomar(pfad: Path, daten: bytes) -> None:
     os.replace(tmp, pfad)
 
 
+def ordner_schuetzen() -> None:
+    """Fotos, Protokolle und Lernseiten sind privat: Nur dieses Konto kommt in den Projektordner (unter Windows regelt das der
+    Benutzerordner). Nimmt nur Rechte weg, und nur beim eigenen Ordner."""
+    basis = projekte_ordner()
+    try:
+        st = basis.stat()
+        if os.name != "nt" and st.st_uid == os.getuid() and st.st_mode & 0o077:
+            basis.chmod(st.st_mode & 0o700)
+    except OSError:
+        pass   # gibt es noch nicht, oder das Dateisystem kennt keine Rechte
+
+
 class Projekt:
     def __init__(self, ordner: Path):
         self.ordner = ordner
@@ -96,6 +108,7 @@ class Projekt:
         ordner = basis / kandidat
         for d in ("fotos/original", "transkript", "verlauf", "logs", "out"):
             (ordner / d).mkdir(parents=True, exist_ok=True)
+        ordner_schuetzen()
         p = cls(ordner)
         p.meta_speichern(ProjektMeta(name=name, slug=kandidat, **meta))
         return p

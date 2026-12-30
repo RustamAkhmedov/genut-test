@@ -44,6 +44,14 @@ func AdresseOeffnen(adresse string) error {
 	return losschicken(oeffner(adresse))
 }
 
+// SeiteOeffnen zeigt eine eigene HTML-Datei im Standardbrowser.
+func SeiteOeffnen(datei string) error {
+	if s, err := os.Stat(datei); err != nil || !s.Mode().IsRegular() || filepath.Ext(datei) != ".html" {
+		return errors.New("keine Seite")
+	}
+	return losschicken(oeffner(datei))
+}
+
 // OrdnerOeffnen zeigt einen vorhandenen Ordner im Dateimanager.
 func OrdnerOeffnen(ordner string) error {
 	if s, err := os.Stat(ordner); err != nil || !s.IsDir() {

@@ -20,6 +20,8 @@ CHECK_EXTRA = {"integrate", "diff", "limit", "oo", "Sum", "Rational", "Eq", "sol
 GRIECHISCH = {"alpha", "beta", "gamma", "delta", "phi", "theta", "lamda", "mu", "omega", "sigma", "tau", "rho"}
 
 _VERBOTEN = re.compile(r"__|import|lambda|;|\n|\r|['\"`\\]|[A-Za-z_]\w*\s*\.")
+# Ein Punkt gehört nur in eine Kommazahl
+_ZAHL = re.compile(r"(?<![\w.])(?:\d+\.\d*|\.\d+)(?![\w.])")
 _BEZ = re.compile(r"[A-Za-z_]\w*")
 _VARIABLE = re.compile(r"^[A-Za-z](_?\d+)?$")
 
@@ -35,7 +37,7 @@ def bezeichner_pruefen(text: str, erlaubt: set[str], variablen: set[str] | None 
     """
     if len(text) > 500:
         raise Unsicher(tx("Ausdruck länger als 500 Zeichen"))
-    if _VERBOTEN.search(text):
+    if not text.isascii() or _VERBOTEN.search(text) or "." in _ZAHL.sub("0", text):
         raise Unsicher(tx("unzulässige Zeichen in {text}", text=repr(text)))
     for name in _BEZ.findall(text):
         if name in erlaubt:
@@ -69,7 +71,23 @@ def parsen(text: str, erlaubt: set[str], variablen: set[str] | None = None):
 
 # ---------------------------------------------------------------- Arbeiterprozess
 
+MAX_SPEICHER = 4 * 1024 ** 3   # Adressraum; SymPy und RDKit belegen davon rund 1 GB
+
+
+def _speicher_begrenzen() -> None:
+    """Eine zu große Rechnung soll am Prozess scheitern, nicht am Rechner. Unter Windows und
+    macOS gibt es diese Grenze nicht, dort bleiben die Zeitgrenze und die Grenzen in `_sql_verbindung`."""
+    try:
+        import resource
+        hart = resource.getrlimit(resource.RLIMIT_AS)[1]
+        grenze = MAX_SPEICHER if hart == resource.RLIM_INFINITY else min(MAX_SPEICHER, hart)
+        resource.setrlimit(resource.RLIMIT_AS, (grenze, hart))
+    except (ImportError, OSError, ValueError):
+        pass
+
+
 def _arbeiter(verbindung):
+    _speicher_begrenzen()
     from . import aufgaben  # in diesem Prozess importiert (SymPy-lastig)
     while True:
         auftrag = verbindung.recv()

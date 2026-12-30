@@ -1,6 +1,6 @@
 """Kommandozeile.
 
-python -m genut serve                     Web-UI auf 127.0.0.1:8765
+python -m genut serve [--oeffnen]         Web-UI auf 127.0.0.1:8765, der Link zum Öffnen steht im Terminal
 python -m genut render <ordner> [ziel]    inhalt.json in <ordner> prüfen und rendern (ohne KI)
 python -m genut run <slug>                ganze Pipeline für ein Projekt im Terminal (ohne Kontrolle)
 python -m genut neu <name> <fotos…>       Projekt anlegen und Fotos hinzufügen
@@ -10,6 +10,9 @@ from __future__ import annotations
 import argparse
 import atexit
 import sys
+import threading
+import webbrowser
+from functools import partial
 from pathlib import Path
 
 from .installation import pid_datei_loeschen, pid_datei_schreiben
@@ -65,14 +68,29 @@ def _neu(args):
 def _serve(args):
     import uvicorn
 
+    from . import zugang
     from .config import laden
+    from .sprache import t
 
     cfg = laden()["server"]
-    if cfg["host"] not in ("127.0.0.1", "localhost", "::1"):
+    host, port = str(cfg["host"]), int(cfg["port"])
+    if host not in ("127.0.0.1", "localhost", "::1"):
         sys.exit("server.host muss lokal sein (127.0.0.1)")
-    pid_datei_schreiben(int(cfg["port"]))
+    sock = zugang.binden(zugang.feste_adresse(host), port)   # zuerst der Port: Schlüssel und PID gehören dem, der ihn hat
+    if sock is None:
+        sys.exit(t("Port {port} ist belegt. Läuft genUt schon? Dann öffne es über das Symbol.", port=port))
+    pid_datei_schreiben(port)
     atexit.register(pid_datei_loeschen)
-    uvicorn.run("genut.server:app", host=cfg["host"], port=int(cfg["port"]), log_level="info")
+    adresse = partial(zugang.aktivieren(port).adresse, port, "localhost" if host == "::1" else "127.0.0.1")
+    atexit.register(zugang.loeschen)
+    print(t("genUt öffnen (der Link gilt einmal): {url}", url=adresse()), flush=True)
+    if args.oeffnen:   # im Hintergrund, mancher Browser kehrt erst beim Schließen zurück
+        threading.Thread(target=webbrowser.open, args=(adresse(),), daemon=True).start()
+    server = uvicorn.Server(uvicorn.Config("genut.server:app", host=host, port=port, log_level="info"))
+    try:
+        server.run(sockets=[sock])
+    except KeyboardInterrupt:
+        pass
 
 
 def main(argv=None):
@@ -86,6 +104,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser(prog="genut")
     sub = ap.add_subparsers(dest="cmd", required=True)
     s = sub.add_parser("serve")
+    s.add_argument("--oeffnen", action="store_true", help="dazu der Standardbrowser")
     s.set_defaults(fn=_serve)
     r = sub.add_parser("render")
     r.add_argument("ordner")

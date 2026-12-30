@@ -6,9 +6,11 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import hmac
 import io
 import json
 import re
+import secrets
 import zipfile
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -32,6 +34,14 @@ def mini_zip(version: str, dazu: dict[str, str] | None = None) -> bytes:
         for name, text in (dazu or {}).items():
             z.writestr(f"genut-v{version}/{name}", text)
     return puffer.getvalue()
+
+
+def adresse(sperre: Path) -> str:
+    """Neue Adresse für das Fenster eines laufenden Installers, wie `zugang.Adresse` in Go; jede gilt genau einmal."""
+    z = json.loads((sperre / "laeuft.json").read_text(encoding="utf-8"))
+    nummer = secrets.token_hex(24)
+    siegel = hmac.new(z["schluessel"].encode(), b"oeffnen\0" + nummer.encode(), hashlib.sha256).hexdigest()
+    return f"http://{z['host']}/?t={nummer}.{siegel}"
 
 
 class MiniRelease(ThreadingHTTPServer):

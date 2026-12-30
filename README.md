@@ -113,7 +113,7 @@ git clone https://github.com/RustamAkhmedov/genut-test.git
 
 ### 3. Was das Setup macht
 
-1. **Python 3.11+:** Ist es nicht vorhanden, lädt das Setup es nach Rückfrage über [uv](https://docs.astral.sh/uv/) in deinen Benutzerordner. Dann legt es eine eigene Python-Umgebung `.venv` an und installiert die Pakete.
+1. **Python 3.11 bis 3.15:** Ist es nicht vorhanden, lädt das Setup es nach Rückfrage mit [uv](https://docs.astral.sh/uv/) in den genUt-Ordner. Dann legt es eine eigene Python-Umgebung `.venv` an und installiert die Pakete in festen Fassungen mit Prüfsumme (`installer/pakete.txt`).
 2. **Node.js 20+:** Fehlt es, lädt das Setup nach Rückfrage eine eigene Kopie in den Ordner `.werkzeuge/`. MathJax, Mermaid, sql.js und die PDF-Bausteine (PDFKit) liegen genUt schon bei.
 3. **`config.toml`** anlegen (aus `versionen/genut.toml`).
 4. **KI:** Danach fragt das Setup nicht. Welche KI genUt benutzt, wählst du beim ersten Öffnen in genUt oder später oben in der KI-Auswahl. Willst du eine KI lieber gleich im Terminal einrichten, geht das mit einem Schalter:
@@ -175,9 +175,9 @@ Es öffnet sich ein eigenes Fenster. **Schließt du das Fenster, ist genUt beend
 
 **Chrome oder Edge:** Das eigene Fenster und die Spracherkennung in der mündlichen Prüfung brauchen Google Chrome oder Microsoft Edge. genUt nutzt dafür ein eigenes Browser-Profil und ändert nichts an deinem. Hast du beide nicht, öffnet sich genUt als Tab in deinem normalen Browser. Es beendet sich dann von selbst, etwa 10 Minuten nachdem du den letzten Tab geschlossen hast und nichts mehr läuft.
 
-**Für die Fehlersuche** startest du genUt mit sichtbarer Ausgabe: `start.bat` (Windows), `./start.sh` (Linux, macOS mit Zip) oder `bash ~/Applications/genUt.app/Contents/Resources/genut/start.sh` (Mac-App). Der Browser öffnet sich mit **http://127.0.0.1:8765**, und das Terminal muss offen bleiben. Beenden kannst du mit **Strg+C**.
+**Für die Fehlersuche** startest du genUt mit sichtbarer Ausgabe: `start.bat` (Windows), `./start.sh` (Linux, macOS mit Zip) oder `bash ~/Applications/genUt.app/Contents/Resources/genut/start.sh` (Mac-App). genUt öffnet sich dann im Browser, und das Terminal muss offen bleiben. Beenden kannst du mit **Strg+C**.
 
-genUt ist nur auf deinem eigenen Computer erreichbar, nicht im Netzwerk.
+genUt ist nur auf deinem eigenen Computer erreichbar, nicht im Netzwerk. Öffne es immer über das Symbol: Ein Lesezeichen auf die Adresse geht nicht, damit andere Konten am selben Computer nicht an deine Projekte kommen.
 
 ---
 
@@ -466,7 +466,7 @@ npm ci                                     # nur nötig, wenn du node/paket/ neu
 Befehle:
 
 ```bash
-python -m genut serve                                   # Web-Oberfläche
+python -m genut serve                                   # Web-Oberfläche, der Link zum Öffnen steht im Terminal
 python -m genut neu "Titel" foto1.jpg foto2.heic        # Projekt im Terminal anlegen
 python -m genut run <slug>                              # ganze Pipeline ohne Kontrolle (zum Testen)
 python -m genut render tests/fixtures/integral x.html   # Beispiel-Dokument ohne KI rendern

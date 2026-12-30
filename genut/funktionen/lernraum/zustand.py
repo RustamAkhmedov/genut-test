@@ -14,7 +14,7 @@ import secrets
 import threading
 import time
 import unicodedata
-from collections import deque
+from collections import OrderedDict, deque
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable
@@ -23,7 +23,9 @@ from urllib.parse import urlsplit
 MAX_TEILNEHMER = 60
 MAX_NAME = 30
 DA_S = 30             # „da“ heißt: Abfrage in den letzten 30 s
-MAX_VERSUCHE = 120    # Beitritte je Minute im ganzen Raum: durch den Tunnel kommen alle von 127.0.0.1
+NIE_DA_S = 10         # wer nach dem Beitreten nie etwas abgefragt hat, verliert in einem vollen Raum so schnell den Platz
+MAX_VERSUCHE = 90     # neue Leute je Minute und Quelle: Eine ganze Klasse im Schulnetz teilt sich eine Adresse
+MAX_VERDRAENGT = 240  # so viele Leute ohne Platz merkt sich der Raum
 MAX_DATEIEN = 20
 MAX_FRAGEN = 30
 MAX_TEXT = 500
@@ -90,8 +92,10 @@ class Teilnehmer:
     name: str
     sitzung: str
     abruf: str
+    blick: str              # nur in der Adresse einer Lernseite, die ihr Skript lesen kann: öffnet nichts anderes
     geraet: str
     zuletzt_da: float
+    war_da: bool = False    # hat schon einmal etwas abgefragt
     stumm: bool = False
     nr: int = 0             # letzte Änderung des Abschnitts „ich“
     nr_antworten: int = 0   # … und des Abschnitts „antworten“
@@ -197,7 +201,8 @@ class Raum:
 
     def __post_init__(self):
         self._gesperrte_geraete: set[str] = set()
-        self._versuche: deque[float] = deque()
+        self._versuche: deque[tuple[float, str]] = deque()   # (Zeit, Quelle) jedes neuen Beitritts
+        self._verdraengt: OrderedDict[str, Teilnehmer] = OrderedDict()   # Sitzung → Person ohne Platz (`_platz`)
         self._freigabe_ids: dict[str, str] = {}   # slug -> id, bleibt nach dem Zurücknehmen (Lernfortschritt)
         self._da_zuletzt: frozenset[str] = frozenset()
         self._chat: deque[Nachricht] = deque(maxlen=MAX_NACHRICHTEN)
@@ -278,14 +283,38 @@ class Raum:
 
     # ---------------------------------------------------------------- Teilnehmer
 
-    def versuch_zaehlen(self) -> None:
+    def _versuche_pruefen(self, quelle: str) -> None:
+        """Nur neue Leute zählen, und je Quelle: Sonst sperrt ein Einzelner mit lauter Versuchen die Klasse aus."""
         jetzt = self.uhr()
-        with SPERRE:
-            while self._versuche and jetzt - self._versuche[0] > 60:
-                self._versuche.popleft()
-            if len(self._versuche) >= MAX_VERSUCHE:
-                raise Abgelehnt("zu_viele")
-            self._versuche.append(jetzt)
+        while self._versuche and jetzt - self._versuche[0][0] > 60:
+            self._versuche.popleft()
+        if sum(q == quelle for _, q in self._versuche) >= MAX_VERSUCHE:
+            raise Abgelehnt("zu_viele")
+
+    def _platz(self) -> None:
+        """Ist der Raum voll, macht Platz, wer am längsten nichts mehr abgefragt hat, zuerst wer nie da war. Wer da war,
+        bekommt den Platz samt Antworten und Stummschaltung wieder, sobald seine Seite sich meldet (`person`)."""
+        if len(self.teilnehmer) < MAX_TEILNEHMER:
+            return
+        jetzt = self.uhr()
+        weg = [t for t in self.teilnehmer.values() if jetzt - t.zuletzt_da > (DA_S if t.war_da else NIE_DA_S)]
+        if not weg:
+            raise Abgelehnt("voll")
+        t = min(weg, key=lambda t: (t.war_da, t.zuletzt_da))
+        del self.teilnehmer[t.id]
+        if t.war_da:
+            self._verdraengt[t.sitzung] = t
+            if len(self._verdraengt) > MAX_VERDRAENGT:
+                self._verdraengt.popitem(last=False)
+
+    def _zurueckholen(self, t: Teilnehmer) -> Teilnehmer:
+        self._platz()
+        del self._verdraengt[t.sitzung]
+        t.name = self._freier_name(t.name)
+        t.zuletzt_da = self.uhr()
+        t.nr = self._geaendert("teilnehmer")
+        self.teilnehmer[t.id] = t
+        return t
 
     def _freier_name(self, name: str, ausser: Teilnehmer | None = None) -> str:
         vergeben = {t.name.casefold() for t in self.teilnehmer.values() if t is not ausser}
@@ -295,7 +324,7 @@ class Raum:
             kandidat, n = name[:MAX_NAME - len(zusatz)].rstrip() + zusatz, n + 1
         return kandidat
 
-    def beitreten(self, name, geraet) -> Teilnehmer:
+    def beitreten(self, name, geraet, quelle: str = "") -> Teilnehmer:
         """Neue Person, oder dieselbe noch einmal, wenn das Gerät schon drin ist: Dann ging die erste Antwort verloren,
         oder sie ändert ihren Namen."""
         if not isinstance(geraet, str) or not _GERAET.fullmatch(geraet):
@@ -306,6 +335,9 @@ class Raum:
             if geraet in self._gesperrte_geraete:
                 raise Abgelehnt("entfernt")
             da = next((t for t in self.teilnehmer.values() if t.geraet == geraet), None)
+            if da is None and (alt := next((t for t in self._verdraengt.values() if t.geraet == geraet), None)):
+                name_bereinigen(name)
+                da = self._zurueckholen(alt)
             if da is None and self.zustand == "abgesperrt":
                 raise Abgelehnt("abgesperrt")
             name = self._freier_name(name_bereinigen(name), da)
@@ -313,9 +345,10 @@ class Raum:
                 if da.name != name:
                     self._umbenennen(da, name)
                 return da
-            if len(self.teilnehmer) >= MAX_TEILNEHMER:
-                raise Abgelehnt("voll")
-            t = Teilnehmer(secrets.token_hex(8), name, secrets.token_urlsafe(24), secrets.token_urlsafe(24), geraet,
+            self._versuche_pruefen(quelle)
+            self._platz()
+            self._versuche.append((self.uhr(), quelle))
+            t = Teilnehmer(secrets.token_hex(8), name, secrets.token_urlsafe(24), secrets.token_urlsafe(24), secrets.token_urlsafe(24), geraet,
                            self.uhr())
             t.nr = self._geaendert("teilnehmer")
             self.teilnehmer[t.id] = t
@@ -335,24 +368,33 @@ class Raum:
             self._umbenannt[t.id] = (self._geaendert("chat"), name)
 
     # Nachschlagen über ein dict-Attribut wäre schneller, bei 60 Personen ist der Vergleich in fester Zeit wichtiger
-    def _finden(self, feld: str, wert) -> Teilnehmer | None:
+    def _finden(self, feld: str, wert, leute=None) -> Teilnehmer | None:
         if not isinstance(wert, str) or not wert or not wert.isascii():
             return None
         treffer = None
         with SPERRE:
-            for t in self.teilnehmer.values():
+            for t in (self.teilnehmer if leute is None else leute).values():
                 if secrets.compare_digest(getattr(t, feld), wert):
                     treffer = t
         return treffer
 
     def person(self, sitzung) -> Teilnehmer | None:
-        return self._finden("sitzung", sitzung)
+        """`Abgelehnt("voll")`, wenn die Person ihren Platz abgeben musste und gerade keiner frei ist."""
+        with SPERRE:
+            if (t := self._finden("sitzung", sitzung)) is None \
+                    and (alt := self._finden("sitzung", sitzung, self._verdraengt)) is not None:
+                t = self._zurueckholen(alt)
+            return t
 
     def person_abruf(self, abruf) -> Teilnehmer | None:
         return self._finden("abruf", abruf)
 
+    def person_blick(self, blick) -> Teilnehmer | None:
+        return self._finden("blick", blick)
+
     def gesehen(self, t: Teilnehmer) -> None:
         t.zuletzt_da = self.uhr()
+        t.war_da = True
 
     def _da(self) -> frozenset[str]:
         jetzt = self.uhr()
@@ -558,7 +600,7 @@ class Raum:
             return d
 
     def stand_lokal(self, seit: int) -> dict:
-        """Was die Lehrperson sieht. `sitzung`, `abruf` und `geraet` bleiben auch hier draußen."""
+        """Was die Lehrperson sieht. `sitzung`, `abruf`, `blick` und `geraet` bleiben auch hier draußen."""
         with SPERRE:
             da = self._da()
             if da != self._da_zuletzt:   # „weg“ ist kein Ereignis, es fällt erst bei der Abfrage auf

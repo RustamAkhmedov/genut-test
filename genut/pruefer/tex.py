@@ -2,21 +2,18 @@
 from __future__ import annotations
 
 import json
-import re
 import subprocess
 
 from ..config import WURZEL, node_befehl
 from ..prozess import ohne_fenster
 from ..sprache import tx
-
-TEX_RE = re.compile(r"\\\((.+?)\\\)|\\\[(.+?)\\\]", re.S)
+from ..textstellen import klammern
 
 
 def aus_md(md: str | None) -> list[tuple[str, bool]]:
     if not md:
         return []
-    return [(m.group(1) if m.group(1) is not None else m.group(2), m.group(2) is not None)
-            for m in TEX_RE.finditer(md)]
+    return [(s.inhalt, s.art == 1) for s in klammern(md)]   # (Formel, abgesetzt)
 
 
 def pruefen(eintraege: list[dict]) -> dict[str, list[str]]:

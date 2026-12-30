@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import ipaddress
 import re
+import itertools
 import sqlite3
 from collections import Counter
 from decimal import Decimal
@@ -227,14 +228,24 @@ def check_struktur(smiles: str, summenformel: str, halbstruktur: str | None = No
 # ---------------------------------------------------------------- SQL (DBI)
 
 MAX_ZEILEN = 200
+MAX_SQL_WERT = 1_000_000          # Byte je Wert und je Anweisung
+MAX_SQL_SEITEN = 25_000           # zu 4 KB, also rund 100 MB je Datenbank
+MAX_SQL_ERGEBNIS = 2_000_000      # Zeichen im ganzen Ergebnis
 
 
 def _sql_verbindung() -> sqlite3.Connection:
     con = sqlite3.connect(":memory:")
 
-    def waechter(aktion, *_):
-        # keine fremden Datenbankdateien öffnen
-        return sqlite3.SQLITE_DENY if aktion in (sqlite3.SQLITE_ATTACH, sqlite3.SQLITE_DETACH) else sqlite3.SQLITE_OK
+    con.setlimit(sqlite3.SQLITE_LIMIT_LENGTH, MAX_SQL_WERT)
+    con.execute(f"PRAGMA max_page_count = {MAX_SQL_SEITEN}")
+
+    def waechter(aktion, name, *_):
+        # keine fremden Datenbankdateien öffnen, die Grenze oben nicht verstellen
+        if aktion in (sqlite3.SQLITE_ATTACH, sqlite3.SQLITE_DETACH):
+            return sqlite3.SQLITE_DENY
+        if aktion == sqlite3.SQLITE_PRAGMA and str(name).lower() in ("max_page_count", "page_size"):
+            return sqlite3.SQLITE_DENY
+        return sqlite3.SQLITE_OK
 
     con.set_authorizer(waechter)
     return con
@@ -257,7 +268,12 @@ def sql_ausfuehren(schema_sql: str, abfrage: str) -> dict:
             if cur is None or cur.description is None:
                 return {"spalten": [], "zeilen": [], "fehler": None}
             spalten = [d[0] for d in cur.description]
-            zeilen = [list(z) for z in cur.fetchmany(MAX_ZEILEN)]
+            zeilen, groesse = [], 0
+            for z in itertools.islice(cur, MAX_ZEILEN):
+                groesse += sum(len(v) if isinstance(v, (str, bytes)) else 20 for v in z)
+                if groesse > MAX_SQL_ERGEBNIS:
+                    return {"spalten": [], "zeilen": [], "fehler": tx("Das Ergebnis der Abfrage ist zu groß.")}
+                zeilen.append(list(z))
             return {"spalten": spalten, "zeilen": zeilen, "fehler": None}
         except sqlite3.Error as e:
             return {"spalten": [], "zeilen": [], "fehler": tx("Fehler in der Abfrage: {grund}", grund=sprache.roh(e))}

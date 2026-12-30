@@ -14,7 +14,7 @@
   const EIGENSCHAFT = /^(color|background-color|border(-(top|right|bottom|left))?(-(width|style|color))?|padding(-(top|right|bottom|left))?|margin(-(top|right|bottom|left))?|outline(-(width|style|color))?|font-(family|size|style|weight|variant)|opacity|text-shadow|vertical-align|letter-spacing)$/i;
 
   function wertOk(wert) {
-    return !/[\\@<>]/.test(wert) && !wert.replace(/(rgb|hsl)a?\([\d.%,\s]*\)/gi, '').includes('(');
+    return !/[\\@<>"'&]/.test(wert) && !wert.replace(/(rgb|hsl)a?\([\d.%,\s]*\)/gi, '').includes('(');
   }
 
   function css(text) {

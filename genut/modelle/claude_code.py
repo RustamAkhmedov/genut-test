@@ -4,6 +4,10 @@ Verifiziert mit Claude Code 2.1.x: Bei --output-format json und
 --json-schema liegt das Ergebnis im Feld `structured_output`, der Text in `result`.
 Bilder werden nicht angehängt, sondern per absolutem Pfad genannt und mit dem Read-Tool gelesen.
 
+Abschottung: Fotos und Projekttexte sind fremde Daten. Jeder Aufruf läuft in einem eigenen Temp-Ordner mit Kopien der
+Fotos; lesen darf Claude nur dort, ohne Fotos gibt es gar kein Werkzeug. MCP-Server, Hooks, Rechte und CLAUDE.md der
+Person bleiben draußen (`--strict-mcp-config`, `--setting-sources ""`), ebenso genuts Schlüssel.
+
 Abbrechbar (008, research R2): Der Prozess läuft in eigener Prozessgruppe, `communicate` mit 1 s Takt; bei Abbruch
 oder Zeitgrenze endet der ganze Prozessbaum.
 """
@@ -12,14 +16,17 @@ from __future__ import annotations
 import json
 import os
 import shutil
+import tempfile
 import subprocess  # noqa: F401  (Tests stellen `claude_code.subprocess.Popen` um)
 from pathlib import Path
 
 from . import lauf, prozess
 from .base import ModellFehler, bild_hinweis_einsetzen, json_aus_text, schema_im_prompt
+from .cli_vorlagen import UMGEBUNG_ENTFERNEN
 from ..sprache import tx
 
 TIMEOUT = 900
+ZU_ALT = tx("Claude Code ist zu alt für genUt. Aktualisiere es im Terminal mit „claude update“.")
 
 # Fehlerarten aus der Ausgabe der CLI (research R9), Muster in Kleinbuchstaben, von oben nach unten geprüft.
 # Gefunden als Zeichenketten in Claude Code 2.1.x.
@@ -98,8 +105,9 @@ def befehl_finden(befehl: str = "claude", windows: bool | None = None) -> str | 
 
 def umgebung(befehl: str) -> dict[str, str]:
     """Umgebung für die CLI: ihr Ordner steht vorne im PATH. Ein npm-Claude startet `node` von dort (nvm, Homebrew),
-    und das fehlt sonst, wenn genUt nicht aus dem Terminal gestartet wurde."""
-    env = dict(os.environ)
+    und das fehlt sonst, wenn genUt nicht aus dem Terminal gestartet wurde. Ohne genuts Variablen und fremde Schlüssel."""
+    weg = set(UMGEBUNG_ENTFERNEN) - {"ANTHROPIC_API_KEY"}
+    env = {k: v for k, v in os.environ.items() if not k.upper().startswith("GENUT_") and k.upper() not in weg}
     ordner = os.path.dirname(befehl)
     if ordner:
         env["PATH"] = os.pathsep.join(t for t in (ordner, env.get("PATH", "")) if t)
@@ -120,21 +128,30 @@ class ClaudeCode:
     def _hinweis(self, bilder: list[Path]) -> str:
         if not bilder:
             return ""
-        zeilen = "\n".join(f"- {b.resolve()}" for b in bilder)
+        zeilen = "\n".join(f"- {b}" for b in bilder)
         return ("Lies zuerst diese Fotos (in dieser Reihenfolge) mit dem Read-Tool. "
                 "Benutze sonst keine Werkzeuge.\n" + zeilen)
 
     def _aufruf(self, prompt: str, bilder: list[Path], schema: dict | None) -> dict:
+        with tempfile.TemporaryDirectory(prefix="genut-claude-", ignore_cleanup_errors=True) as t:
+            ordner = Path(t).resolve()      # macOS: /var ist ein Link, Claude vergleicht echte Pfade
+            kopien: list[Path] = []
+            for i, bild in enumerate(bilder, 1):
+                kopie = ordner / Path(bild).name
+                kopien.append(kopie if kopie not in kopien else ordner / f"{i}-{kopie.name}")
+                shutil.copyfile(bild, kopien[-1])
+            return self._im_ordner(prompt, ordner, kopien, schema)
+
+    def _im_ordner(self, prompt: str, ordner: Path, bilder: list[Path], schema: dict | None) -> dict:
         prompt = bild_hinweis_einsetzen(prompt, self._hinweis(bilder))
         # Der Prompt geht über stdin, nie als Argument: Transkripte machen ihn leicht größer,
         # als eine Kommandozeile sein darf (Errno 7 „Argument list too long“).
         cmd = [self.befehl, "-p", "--output-format", "json",
-               # Fotos sind fremde Daten: keine schreibenden oder ausführenden Werkzeuge
+               "--strict-mcp-config", "--setting-sources", "", "--no-session-persistence",
+               "--tools", "Read" if bilder else "",
                "--disallowedTools", "Bash,Edit,Write,NotebookEdit,WebFetch,WebSearch,Agent"]
         if bilder:
-            cmd += ["--allowedTools", "Read"]
-            for d in sorted({str(b.resolve().parent) for b in bilder}):
-                cmd += ["--add-dir", d]
+            cmd += ["--allowedTools", "Read(./**)"]
         if self.modell:
             cmd += ["--model", self.modell]
         if schema is not None:
@@ -146,12 +163,13 @@ class ClaudeCode:
                 cmd = mit_schema
             else:
                 prompt = schema_im_prompt(prompt, schema)
-        cwd = bilder[0].resolve().parent if bilder else None
-        stdout, stderr, returncode = self._ausfuehren(cmd, prompt, cwd)
+        stdout, stderr, returncode = self._ausfuehren(cmd, prompt, ordner)
         try:
             daten = json.loads(stdout)
         except json.JSONDecodeError as e:
             ausgabe = stderr or stdout
+            if "unknown option" in ausgabe:
+                raise ModellFehler(ZU_ALT) from e
             raise ModellFehler(tx("Claude Code (Exit {returncode}): {ausgabe}",
                                   returncode=returncode, ausgabe=ausgabe[-800:]), art=_fehlerart(ausgabe)) from e
         if not isinstance(daten, dict):

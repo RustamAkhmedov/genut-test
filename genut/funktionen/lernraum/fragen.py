@@ -5,6 +5,7 @@ Die Fragen kommen aus dem Projekt, vielleicht aus einem importierten: `stueck` m
 from __future__ import annotations
 
 import re
+from dataclasses import replace
 
 from ...render.nachweis import nachweis
 from ...render.renderer import _env, quiz_brauchbar, stueck, stuecke_rendern
@@ -59,14 +60,32 @@ def _rendern(doc: Dokument, ids: list[str], hoechstens: int | None) -> tuple[lis
         optionen = [next(rest) for _ in q.optionen] if mc else []
         fragen.append(PaketFrage(q.id, q.thema_id, titel.get(q.thema_id, ""), thema_html, q.art, frage_html, optionen,
                                  len(optionen) if mc else 2, q.richtig if mc else int(not q.wahr), erklaerung_html))
-    return fragen, zeichen
+    return _vorrat_trennen(fragen, zeichen)
+
+
+_ZEICHEN_PFAD = re.compile(r'<path id="([^"]+)"[^>]*></path>')
+
+
+def _vorrat_trennen(fragen: list[PaketFrage], zeichen: str) -> tuple[list[PaketFrage], str]:
+    """Zeichen, die nur in Erklärungen vorkommen, gehen erst mit der Erklärung hinaus: Im gemeinsamen Vorrat verrieten sie vor der
+    Antwort, was dort steht."""
+    def benutzt(*html: str) -> set[str]:
+        return {z for h in html for z in re.findall(r'href="#([^"]+)"', h)}
+
+    offen = benutzt(*(h for f in fragen for h in (f.thema_html, f.frage_html, *f.optionen_html)))
+    pfade = {m.group(1): m.group(0) for m in _ZEICHEN_PFAD.finditer(zeichen)}
+    for i, f in enumerate(fragen):
+        if extra := sorted(benutzt(f.erklaerung_html) - offen & pfade.keys()):
+            vorrat = f'<svg style="display: none;"><defs>{"".join(pfade[z] for z in extra)}</defs></svg>'
+            fragen[i] = replace(f, erklaerung_html=vorrat + f.erklaerung_html)
+    return fragen, _ZEICHEN_PFAD.sub(lambda m: m.group(0) if m.group(1) in offen else "", zeichen)
 
 
 # ---------------------------------------------------------------- Neue Erklärung und Übungen (FR-021)
 
 def _material(text: str, hoechstens: int = 1500) -> str:
     """Text aus der Lernseite für den Auftrag an die KI: kann die Abgrenzung nicht selbst schließen."""
-    return re.sub(r"</?\s*material", "material", text.strip()[:hoechstens], flags=re.I)
+    return re.sub(r"<(?=\s*/?\s*material)", "&lt;", text.strip()[:hoechstens], flags=re.I)
 
 
 def hinweis_text(thema: str, q: Frage, falsche: int | None) -> str:

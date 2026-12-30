@@ -19,6 +19,13 @@ from . import lauf
 from ..sprache import tx
 
 PRUEF_ABSTAND = 0.5
+MAX_ANTWORT = 50 * 1024 * 1024   # entpackt; echte Antworten bleiben unter 1 MB
+MAX_LISTE = 10 * 1024 * 1024     # GET fragt nur Modelllisten ab
+LISTE_FRIST = 60                 # Sekunden für eine ganze Liste, `timeout` gilt nur je Lesevorgang
+
+
+class ZuGross(httpx.HTTPError):
+    """Der Anbieter schickt mehr, als eine Antwort je hat."""
 
 
 def _keepalive() -> list[tuple[int, int, int]]:
@@ -52,13 +59,29 @@ def _umgebungs_proxies() -> dict[str, httpx.AsyncBaseTransport | None]:
     }
 
 
+async def _holen(client: httpx.AsyncClient, methode: str, url: str, kw: dict[str, Any]) -> httpx.Response:
+    """Wie `client.request`, liest aber nur bis zur Grenze. Entpackt ist schon hier, daher fällt `Content-Encoding` weg."""
+    hoechstens, frist = (MAX_LISTE, LISTE_FRIST) if methode == "GET" else (MAX_ANTWORT, None)
+    inhalt = bytearray()
+    try:
+        async with asyncio.timeout(frist), client.stream(methode, url, **kw) as r:
+            async for stueck in r.aiter_bytes():
+                inhalt += stueck
+                if len(inhalt) > hoechstens:
+                    raise ZuGross("response too big")
+            kopf = [(n, w) for n, w in r.headers.multi_items() if n.lower() not in ("content-encoding", "content-length", "transfer-encoding")]
+            return httpx.Response(r.status_code, headers=kopf, content=bytes(inhalt), request=r.request)
+    except TimeoutError:
+        raise httpx.ReadTimeout("response too slow") from None
+
+
 async def _anfrage(methode: str, url: str, timeout: float, kw: dict[str, Any]) -> httpx.Response:
     l = lauf.aktuell()
     l.pruefen()
     host = httpx.URL(url).host or url
     transport = httpx.AsyncHTTPTransport(socket_options=KEEPALIVE)
     async with httpx.AsyncClient(transport=transport, mounts=_umgebungs_proxies(), timeout=timeout) as client:
-        task = asyncio.ensure_future(client.request(methode, url, **kw))
+        task = asyncio.ensure_future(_holen(client, methode, url, kw))
         while True:
             fertig, _ = await asyncio.wait({task}, timeout=PRUEF_ABSTAND)
             if fertig:

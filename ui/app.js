@@ -5,8 +5,8 @@ import { ZEICHNUNG } from './zeichnungen.js?v=19';
 import { einstellungenStart, seiteEinstellungen } from './einstellungen.js?v=19';
 import { hinweiseStart, popupPruefen, hinweiseVorAuftrag, hinweisModul, mitHinweis } from './hinweise.js?v=19';
 import { faecherStart, schuleBeimStart, fachAuswahlHtml, fachMerken } from './faecher.js?v=19';
-import { fortschrittStart, fortschrittAbgleichen } from './fortschritt.js?v=19';
-import { anzahl as markierungenZahl, ohneKennzeichenZeile, umschalten as markierungUmschalten, blockZeilen } from './markierung.js?v=19';
+import { fortschrittStart, fortschrittAbgleichen, vorschauLaden } from './fortschritt.js?v=19';
+import { anzahl as markierungenZahl, umschalten as markierungUmschalten, blockZeilen, texStellen, ersetzeStellen, ueberschriften as ueberschriftenListe } from './markierung.js?v=19';
 import { datum, SPRACHE, t, zeit } from './sprache.js?v=19';
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
@@ -59,7 +59,7 @@ window.addEventListener('beforeunload', (e) => { if (laufendeVorgaenge() > 0) { 
 /* ---------------- Mini-Markdown für die Transkript-Vorschau ---------------- */
 function mdHtml(md, bildUrl) {
   const tex = [];
-  let s = md.replace(/\\\[[\s\S]+?\\\]|\\\([\s\S]+?\\\)/g, (m) => { tex.push(m); return `\u0001${tex.length - 1}\u0001`; });
+  let s = ersetzeStellen(md, texStellen(md), (m) => { tex.push(m); return `\u0001${tex.length - 1}\u0001`; });
   const zeilen = s.split('\n');
   const out = []; let liste = null, absatz = [];
   // Markierungen (Feature 012): <mark>…</mark> außerhalb von Inline-Code wird vor dem Escapen durch eigene Zeichen
@@ -90,7 +90,7 @@ function mdHtml(md, bildUrl) {
       else if (grenze === 'zu') { flush(); out.push('</div>'); }
       continue;
     }
-    if (/^\s*\|/.test(z) && /^\s*\|?\s*:?-{2,}/.test(zeilen[i + 1] || '')) {
+    if (/^\s*\|/.test(z) && /^\|?\s*:?-{2,}/.test((zeilen[i + 1] || '').trimStart())) {
       flush();
       const kopf = zellen(z); i += 2;
       const rows = [];
@@ -121,21 +121,7 @@ function mdHtml(md, bildUrl) {
   flush();
   return out.join('\n').replace(/\u0001(\d+)\u0001/g, (_, i) => esc(tex[+i]));
 }
-// Überschriften und Abschnitte (gleiche Regeln wie genut/einlesen.py: ueberschriften/abschnitte_filtern)
-function ueberschriftenListe(md) {
-  const zeilen = md.split('\n'), out = []; let code = false;
-  zeilen.forEach((z, i) => {
-    if (z.trim().startsWith('```')) { code = !code; return; }
-    const m = !code && /^(#{1,6})\s+(.+?)\s*#*\s*$/.exec(z);
-    if (m) out.push({ zeile: i, ebene: m[1].length, text: ohneKennzeichenZeile(m[2]) });   // ohne <mark> (012, R6)
-  });
-  out.forEach((u, k) => {
-    const n = out.slice(k + 1).find(x => x.ebene <= u.ebene);
-    u.ende = n ? n.zeile : zeilen.length;
-    u.zeichen = zeilen.slice(u.zeile + 1, u.ende).join('').length;
-  });
-  return out;
-}
+// Abschnitte (gleiche Regeln wie genut/einlesen.py: abschnitte_filtern)
 function abschnitteFiltern(md, aus) {
   if (!aus.length) return md;
   const zeilen = md.split('\n'), weg = new Set(aus), behalten = zeilen.map(() => true);
@@ -1343,7 +1329,8 @@ async function diagrammeZeichnen(slug, status) {
           htmlLabels: false, flowchart: { htmlLabels: false },
           gantt: { useWidth: 720, todayMarker: 'off', axisFormat: '%d.%m.', fontSize: 13, sectionFontSize: 13, barHeight: 24, barGap: 6 } });
         const { svg } = await mm.render(`dg-${d.hash}-${art}`, d.quelle);
-        svgs[art] = svg;
+        // Als XML schreiben: Der Server liest das SVG streng ein (genut/svg_sicher.py)
+        svgs[art] = new XMLSerializer().serializeToString(new DOMParser().parseFromString(svg, 'text/html').querySelector('svg'));
       }
       await api('PUT', `/projekte/${slug}/diagramme/${d.hash}`, svgs);
     } catch (e) {
@@ -1397,8 +1384,9 @@ const ART_NAME = {
 /** Markdown-Text ohne die Zeichen für fett, kursiv und Code. Formeln bleiben, wie sie sind: Dort ist * ein Malzeichen. */
 function ohneAuszeichnung(md) {
   const formeln = [];
-  return String(md).replace(/\\\([^]*?\\\)|\\\[[^]*?\\\]/g, (f) => `\u0001${formeln.push(f) - 1}\u0001`)
-    .replace(/`([^`]+)`/g, '$1').replace(/\*\*(?=\S)([^]*?\S)\*\*/g, '$1').replace(/(^|[^\w*])\*(?=[^\s*])([^*]*[^\s*])\*(?![\w*])/g, '$1$2')
+  return ersetzeStellen(String(md), texStellen(String(md), 0), (f) => `\u0001${formeln.push(f) - 1}\u0001`)
+    .replace(/`([^`]+)`/g, '$1').replace(/^[^]*\S\*\*/, (x) => x.replace(/\*\*(?=\S)([^]*?\S)\*\*/g, '$1'))   // nur bis zum letzten Ende: sonst quadratisch
+    .replace(/(^|[^\w*])\*(?=[^\s*])([^*]*[^\s*])\*(?![\w*])/g, '$1$2')
     .replace(/\u0001(\d+)\u0001/g, (_, i) => formeln[i]);
 }
 function kurztext(el) {
@@ -1414,7 +1402,7 @@ async function tabVorschau(p, ziel, extra) {
   ziel.innerHTML = `${schrittKopf(t('Vorschau'), t('So sieht deine Lernseite aus. Einzelne Elemente kannst du ändern oder neu schreiben lassen.'),
     `<span class="knopf-hilfe"><button class="btn" id="ergBtn" type="button" title="${t('Fehlende Themen oder Inhalte nachgenerieren lassen')}">${t('Ergänzen …')}</button><span data-hilfe="knopf.ergaenzen" data-name="${t('Ergänzen')}"></span></span><a class="btn primary" href="/api/projekte/${p.slug}/seite" target="_blank" rel="noopener" title="${t('Zum Üben im ganzen Fenster öffnen')}">${t('Zum Üben öffnen ↗')}</a>`)}
   <div class="vs">
-    <iframe id="ifr" src="/api/projekte/${p.slug}/seite?vorschau=1&t=${Date.now()}" title="${t('Vorschau der Lernseite')}"></iframe>
+    <iframe id="ifr" sandbox="allow-scripts allow-downloads allow-modals allow-popups" title="${t('Vorschau der Lernseite')}"></iframe>
     <div class="seitenleiste block">
       <div class="tabs"><button aria-pressed="true" data-t="baum">${t('Elemente')}</button><button aria-pressed="false" data-t="json">${t('JSON')}</button><span data-hilfe="knopf.element_neu" data-name="${t('Neu generieren (Element neu schreiben)')}"></span></div>
       <div class="baum" id="baum"></div>
@@ -1425,7 +1413,7 @@ async function tabVorschau(p, ziel, extra) {
       </div>
       <div id="vg" hidden></div>
     </div></div>`;
-  const ifr = $('#ifr');
+  let ifr = vorschauLaden($('#ifr'), p.slug);
   $('#ergBtn').onclick = () => {
     const d = $('#dlg'), f = $('#dlgForm');
     f.innerHTML = `<h2>${t('Ergänzen')}</h2><p class="muted">${t('Was fehlt auf der Seite? Die KI liefert nur Neues aus deinen Unterlagen – Bestehendes bleibt unverändert.')}</p>
@@ -1447,7 +1435,7 @@ async function tabVorschau(p, ziel, extra) {
     d.showModal();
   };
   diagrammeZeichnen(p.slug, (text) => toast(text)).then(n => {
-    if (n) { toast(t('{anzahl} Diagramm(e) gezeichnet', { anzahl: n })); ifr.src = `/api/projekte/${p.slug}/seite?vorschau=1&t=${Date.now()}`; }
+    if (n) { toast(t('{anzahl} Diagramm(e) gezeichnet', { anzahl: n })); ifr = vorschauLaden(ifr, p.slug); }
   });
   const zeige = (id) => { try { ifr.contentWindow.postMessage({ genutZeige: id }, '*'); } catch (e) { /* ignorieren */ } };
   if (extra) ifr.addEventListener('load', () => zeige(extra), { once: true });

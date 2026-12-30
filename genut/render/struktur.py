@@ -26,10 +26,17 @@ class StrukturFehler(ValueError):
     pass
 
 
+MAX_ATOME = 100          # ohne H; ein Fett aus drei Stearinsäuren hat 63
+MAX_SMILES = 1000
+
+
 def _mol(smiles: str):
     from rdkit import Chem, RDLogger
     RDLogger.DisableLog("rdApp.*")
-    m = Chem.MolFromSmiles((smiles or "").strip())
+    text = (smiles or "").strip()
+    m = Chem.MolFromSmiles(text) if len(text) <= MAX_SMILES else None
+    if len(text) > MAX_SMILES or m is not None and m.GetNumHeavyAtoms() > MAX_ATOME:
+        raise StrukturFehler(tx("Das Molekül ist zu groß (höchstens {max} Atome ohne Wasserstoff)", max=MAX_ATOME))
     if m is None or m.GetNumAtoms() == 0:
         raise StrukturFehler(tx("SMILES {smiles} ist nicht lesbar", smiles=repr(smiles)))
     return m

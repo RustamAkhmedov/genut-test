@@ -99,10 +99,15 @@ for (const item of items) {
   const w = svgEl && parseFloat(adaptor.getAttribute(svgEl, 'width') || '');
   if (!item.display && w > BREIT_EX) adaptor.setAttribute(root, 'breit', '');
 }
+const ROH = /^(style|datafld|datasrc|href|src|longdesc|usemap|cite|datetime|action|axis|profile|content|scheme)$/i;
 const DROP = ['data-mml-node', 'data-c', 'data-mjx-texclass', 'data-variant', 'role', 'focusable', 'xmlns', 'xmlns:xlink'];
 function clean(node, inSvg) {
   const kind = adaptor.kind(node);
   if (kind === '#text' || kind === '#comment') return;
+  // MathJax schreibt manche Attribute (style, href …) beim Ausgeben unverändert hin: Ein " beendete dort das Attribut
+  for (const at of adaptor.allAttributes(node)) {
+    if (ROH.test(at.name) && String(at.value).includes('"')) adaptor.setAttribute(node, at.name, String(at.value).replace(/"/g, '&quot;'));
+  }
   const svgHere = inSvg || kind === 'svg';
   if (svgHere && adaptor.getAttribute(node, 'id') !== 'MJX-SVG-global-cache') {
     for (const d of DROP) if (adaptor.hasAttribute(node, d)) adaptor.removeAttribute(node, d);

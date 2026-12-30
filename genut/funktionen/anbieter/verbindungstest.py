@@ -195,6 +195,18 @@ def vergessen() -> None:
 # ---------------------------------------------------------------- Schnittstelle
 
 
+def gespeicherter_schluessel(ziel: str, vorlage: str, url: str) -> str | None:
+    """Der gespeicherte Schlüssel des API-Profils `ziel`, aber nur für dessen eigene Vorlage und Adresse,
+    sonst `Fehler(400)`."""
+    schluessel = api_profile.schluessel(ziel) or None
+    if schluessel is None:
+        return None
+    profil = api_profile.holen(ziel)
+    if profil is None or profil.vorlage != vorlage or not api_profile.gleiche_adresse(profil.url, url):
+        raise Fehler(400, tx("Die Adresse ist neu. Bitte gib den Schlüssel noch einmal ein"))
+    return schluessel
+
+
 def starten(vorlage: str, url: str, modell: str, schluessel: str | None, ziel: str | None = None) -> str:
     """Startet einen Verbindungstest und liefert seine Kennung (`at-<16 Hex>`).
 
@@ -204,7 +216,7 @@ def starten(vorlage: str, url: str, modell: str, schluessel: str | None, ziel: s
     neu = schluessel.strip() if isinstance(schluessel, str) and schluessel.strip() else None
     benutzt = neu
     if benutzt is None and ziel:
-        benutzt = api_profile.schluessel(ziel) or None
+        benutzt = gespeicherter_schluessel(ziel, v.kennung, url)
     anbieter = _anbieter_name(v.name)
     with _sperre:
         _aufraeumen()

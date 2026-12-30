@@ -7,7 +7,7 @@ from __future__ import annotations
 import json
 import re
 
-from ...bilder import ausschnitt_base64
+from ...bilder import ausschnitt_base64, foto_pfad
 from ...projekt import Projekt
 from ...sprache import mit_sprache, t, von_projekt
 from .schema import FORMAT, bild_bloecke
@@ -36,9 +36,9 @@ def paket_bauen(p: Projekt) -> dict:
     m, doc = p.meta(), p.inhalt()
     bilder = {}
     for b in bild_bloecke(doc):
-        pfad = p.fotos / b.foto
+        pfad = foto_pfad(p.fotos, b.foto)
         bilder[b.id] = {"art": "datei" if AUS_DOKUMENT.search(b.foto) else "foto",
-                        "daten": ausschnitt_base64(pfad, b.bbox) if pfad.is_file() else ""}
+                        "daten": ausschnitt_base64(pfad, b.bbox) if pfad else ""}
     return {
         "art": "genut-projekt",
         "format": FORMAT,

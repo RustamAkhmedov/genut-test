@@ -9,12 +9,16 @@ from __future__ import annotations
 import base64
 import hashlib
 import io
+import itertools
+import math
 import re
+import zipfile
 from dataclasses import dataclass, field
 from pathlib import Path
 
 from PIL import Image
 
+from .bilder import MAX_SEITE, oeffnen
 from .markierung import ohne_kennzeichen_zeile
 from . import sprache
 from .sprache import tx
@@ -22,6 +26,11 @@ from .sprache import tx
 DOK_ENDUNGEN = {".md", ".markdown", ".txt", ".docx", ".pptx", ".pdf", ".html", ".htm"}
 MAX_BILDER = 40
 MIN_BILD_PIXEL = 140 * 140       # kleinere Bilder sind fast immer Icons/Aufzählungszeichen
+MAX_BILD_PIXEL = 50_000_000      # größere Bilder in Dokumenten fehlen im Transkript wie unlesbare
+MAX_SCANS = 100                  # Seiten ohne Text je Datei: Jede geht einzeln an die KI
+MAX_TEILE = 10_000               # Dateien in einem Word- oder PowerPoint-Archiv
+MAX_ENTPACKT = 400 * 1024 * 1024
+MAX_XML = 60 * 1024 * 1024       # je Archiv alles, was kein Bild ist: Daraus wird ein Vielfaches im Speicher
 SCAN_MIN_ZEICHEN = 40            # PDF-Seite mit weniger Text gilt als Scan
 
 
@@ -51,13 +60,14 @@ def _google_editor_seiten(html: str) -> list[Image.Image] | None:
         return None
     seiten = []
     for m in re.finditer(r"data:image/(?:png|jpeg|webp);base64,([A-Za-z0-9+/=]+)", html):
+        if len(seiten) >= MAX_SCANS:
+            break
         try:
-            im = Image.open(io.BytesIO(base64.b64decode(m.group(1))))
-            im.load()
+            im = _oeffnen(base64.b64decode(m.group(1)))
+            if im.width >= 700 and 1.25 <= im.height / im.width <= 1.6:  # A4/Letter-Seite
+                seiten.append(_verkleinert(im))
         except Exception:  # noqa: BLE001
             continue
-        if im.width >= 700 and 1.25 <= im.height / im.width <= 1.6:  # A4/Letter-Seite
-            seiten.append(auf_weiss(im))
     return seiten
 
 
@@ -75,6 +85,21 @@ def auf_weiss(im: Image.Image) -> Image.Image:
     return im.convert("RGB")
 
 
+def _oeffnen(daten: bytes) -> Image.Image:
+    """Bild aus einem Dokument, noch nicht dekodiert. Zu große fallen hier heraus, bevor sie Speicher brauchen."""
+    im = oeffnen(io.BytesIO(daten), "GIF", "BMP", "TIFF")
+    if im.width * im.height > MAX_BILD_PIXEL:
+        raise ValueError("too big")
+    return im
+
+
+def _verkleinert(im: Image.Image) -> Image.Image:
+    """So groß, wie es gespeichert wird: Bis dahin liegen alle Bilder eines Dokuments gleichzeitig im Speicher."""
+    im = auf_weiss(im)
+    im.thumbnail((MAX_SEITE, MAX_SEITE), Image.LANCZOS)
+    return im
+
+
 class _Sammler:
     """Sammelt Bilder ohne Duplikate und Icons; gibt Platzhalter zurück."""
 
@@ -86,17 +111,17 @@ class _Sammler:
         if len(self.bilder) >= MAX_BILDER:
             return ""
         try:
-            im = daten if isinstance(daten, Image.Image) else Image.open(io.BytesIO(daten))
+            im = daten if isinstance(daten, Image.Image) else _oeffnen(daten)
+            if im.width * im.height < MIN_BILD_PIXEL:
+                return ""
             im.load()
         except Exception:  # noqa: BLE001 – kaputte/unbekannte Bildformate (z. B. WMF) überspringen
-            return ""
-        if im.width * im.height < MIN_BILD_PIXEL:
             return ""
         h = hashlib.sha1(im.tobytes()[:200000]).hexdigest()
         if h in self._gesehen:
             return ""
         self._gesehen.add(h)
-        self.bilder.append(Bild(im, " ".join(alt.split())[:200]))
+        self.bilder.append(Bild(_verkleinert(im), " ".join(alt.split())[:200]))
         return f"\n\n[[BILD {len(self.bilder)}]]\n\n"
 
 
@@ -104,7 +129,8 @@ class _Sammler:
 
 def _aufraeumen(md: str) -> str:
     md = md.replace("\r\n", "\n").replace(" ", " ").replace("​", "")
-    md = re.sub(r"[ \t]+\n", "\n", md)
+    *zeilen, rest = md.split("\n")
+    md = "\n".join([*(z.rstrip(" \t") for z in zeilen), rest])
     md = re.sub(r"\n{3,}", "\n\n", md)
     md = re.sub(r"^(#{1,6})\s*\*\*(.+?)\*\*\s*$", r"\1 \2", md, flags=re.M)  # **fett** in Überschriften
     md = re.sub(r"^#{1,6}\s*$\n?", "", md, flags=re.M)                       # leere Überschriften
@@ -198,16 +224,35 @@ def _text(daten: bytes) -> str:
     return daten.decode("utf-8", errors="replace")
 
 
+_BILD_MD = re.compile(r"!\[([^\]]*)\]\([^)]*\)")
+
+
 def _markdown(daten: bytes) -> str:
     md = _text(daten)
-    md = re.sub(r"!\[([^\]]*)\]\([^)]*\)", lambda m: f"*[Bild: {m.group(1)}]*" if m.group(1) else "", md)
+    ende = md.rfind(")") + 1    # danach kann kein Bild mehr stehen
+    md = _BILD_MD.sub(lambda m: f"*[Bild: {m.group(1)}]*" if m.group(1) else "", md[:ende]) + md[ende:]
     md = re.sub(r"(?<!\\)\$\$(.+?)\$\$", lambda m: f"\\[{m.group(1).strip()}\\]", md, flags=re.S)
     md = re.sub(r"(?<![\\$\w])\$([^$\n]+?)\$(?!\w)", lambda m: f"\\({m.group(1).strip()}\\)", md)
     return _aufraeumen(md)
 
 
+def _archiv_pruefen(daten: bytes) -> None:
+    """Word- und PowerPoint-Dateien sind ZIP-Archive. Vor dem Entpacken zählen, was herauskäme; `zipfile` liest nie mehr als
+    die angegebene Größe. Kaputte Archive melden die Bibliotheken danach selbst."""
+    try:
+        with zipfile.ZipFile(io.BytesIO(daten)) as z:
+            teile = z.infolist()
+    except zipfile.BadZipFile:
+        return
+    xml = sum(t.file_size for t in teile if t.filename.lower().endswith((".xml", ".rels")))
+    if len(teile) > MAX_TEILE or sum(t.file_size for t in teile) > MAX_ENTPACKT or xml > MAX_XML:
+        raise EinleseFehler(tx("Die Datei ist entpackt zu groß. Teile sie auf oder speichere sie als PDF."))
+
+
 def _docx(daten: bytes, sammler: _Sammler) -> str:
     import mammoth
+
+    _archiv_pruefen(daten)
 
     bilder: dict[str, tuple[bytes, str]] = {}
 
@@ -230,7 +275,6 @@ def _docx(daten: bytes, sammler: _Sammler) -> str:
 
 
 def _docx_xml(daten: bytes) -> bytes:
-    import zipfile
     try:
         with zipfile.ZipFile(io.BytesIO(daten)) as z:
             return z.read("word/document.xml")
@@ -242,6 +286,7 @@ def _pptx(daten: bytes, sammler: _Sammler) -> str:
     from pptx import Presentation
     from pptx.enum.shapes import MSO_SHAPE_TYPE
 
+    _archiv_pruefen(daten)
     try:
         prs = Presentation(io.BytesIO(daten))
     except Exception as e:  # noqa: BLE001
@@ -297,7 +342,8 @@ def _pptx(daten: bytes, sammler: _Sammler) -> str:
     return _aufraeumen("\n\n".join(teile))
 
 
-def _pdf(daten: bytes, sammler: _Sammler) -> tuple[str, list[Image.Image]]:
+def _pdf(daten: bytes, sammler: _Sammler) -> tuple[str, list[Image.Image], int]:
+    """Text, gescannte Seiten und wie viele gescannte Seiten wegen der Grenze fehlen."""
     import pypdfium2 as pdfium
     import pypdfium2.raw as pdfium_c
 
@@ -305,19 +351,25 @@ def _pdf(daten: bytes, sammler: _Sammler) -> tuple[str, list[Image.Image]]:
         pdf = pdfium.PdfDocument(daten)
     except Exception as e:  # noqa: BLE001
         raise EinleseFehler(tx("PDF nicht lesbar ({grund})", grund=sprache.roh(e))) from e
-    teile, scans = [], []
+    teile, scans, fehlen = [], [], 0
     try:
         for i in range(len(pdf)):
             seite = pdf[i]
             text = seite.get_textpage().get_text_range()
             if len(text.strip()) < SCAN_MIN_ZEICHEN:
-                scans.append(seite.render(scale=2).to_pil().convert("RGB"))
+                if len(scans) < MAX_SCANS:   # die Seitengröße steht in der Datei, ein Plakat hätte sonst Hunderte Megapixel
+                    groesse = seite.render(scale=min(2, MAX_SEITE / max(1, *seite.get_size())))
+                    scans.append(groesse.to_pil().convert("RGB"))
+                else:
+                    fehlen += 1
                 continue
             text = re.sub(r"(\w)-\r?\n(\w)", r"\1\2", text)          # Silbentrennung am Zeilenende
             text = text.replace("\r\n", "\n").replace("\r", "\n")
             teile.append(f"## Seite {i + 1}\n\n{text.strip()}")
             for obj in seite.get_objects(filter=[pdfium_c.FPDF_PAGEOBJ_IMAGE]):
                 try:
+                    if len(sammler.bilder) >= MAX_BILDER or math.prod(obj.get_px_size()) > MAX_BILD_PIXEL:
+                        continue
                     marke = sammler.add(obj.get_bitmap(render=True).to_pil().convert("RGB"))
                 except Exception:  # noqa: BLE001
                     marke = ""
@@ -325,7 +377,7 @@ def _pdf(daten: bytes, sammler: _Sammler) -> tuple[str, list[Image.Image]]:
                     teile.append(marke.strip())
     finally:
         pdf.close()
-    return _aufraeumen("\n\n".join(teile)) if teile else "", scans
+    return _aufraeumen("\n\n".join(teile)) if teile else "", scans, fehlen
 
 
 def einlesen(name: str, daten: bytes) -> Eingelesen:
@@ -334,6 +386,7 @@ def einlesen(name: str, daten: bytes) -> Eingelesen:
         raise EinleseFehler(tx("Dateityp {endung} wird nicht unterstützt", endung=endung or '?'))
     sammler = _Sammler()
     scans: list[Image.Image] = []
+    fehlen = 0
     if endung in (".md", ".markdown"):
         md = _markdown(daten)
     elif endung == ".txt":
@@ -343,7 +396,7 @@ def einlesen(name: str, daten: bytes) -> Eingelesen:
     elif endung == ".pptx":
         md = _pptx(daten, sammler)
     elif endung == ".pdf":
-        md, scans = _pdf(daten, sammler)
+        md, scans, fehlen = _pdf(daten, sammler)
     else:
         html = _text(daten)
         seiten = _google_editor_seiten(html)
@@ -356,12 +409,26 @@ def einlesen(name: str, daten: bytes) -> Eingelesen:
     if not md.strip() and not scans:
         raise EinleseFehler(tx("In {name} wurde kein Text gefunden", name=name))
     hinweise = [tx("Gescannte PDF-Seiten ohne Text werden wie Fotos von der KI abgeschrieben.")] if scans else []
+    if fehlen:
+        hinweise.append(tx("Nur die ersten {max} gescannten Seiten sind dabei, {fehlen} fehlen. Teile die PDF auf und lade den Rest einzeln hoch.",
+                           max=MAX_SCANS, fehlen=fehlen))
     return Eingelesen(md=md if md.strip() else "", bilder=sammler.bilder, scanseiten=scans, hinweise=hinweise)
 
 
 # ---------------------------------------------------------------- Themenauswahl
 
-_UEBERSCHRIFT = re.compile(r"^(#{1,6})\s+(.+?)\s*#*\s*$")
+_UEBERSCHRIFT = re.compile(r"(#{1,6})\s")
+
+
+def ueberschrift(zeile: str) -> tuple[int, str] | None:
+    """`## Titel ##` → (2, „Titel“). Die Rauten am Ende ohne Suchmuster, das ist schneller."""
+    m = _UEBERSCHRIFT.match(zeile)
+    if not m:
+        return None
+    text = zeile[m.end():].lstrip()
+    if not text:    # nur Leerraum: Das letzte Zeichen ist der Text, wenn vorher noch eines trennt
+        return (len(m.group(1)), zeile[-1]) if len(zeile) > m.end() else None
+    return len(m.group(1)), text.rstrip().rstrip("#").rstrip() or text[0]
 
 
 def ueberschriften(md: str) -> list[dict]:
@@ -372,13 +439,15 @@ def ueberschriften(md: str) -> list[dict]:
         if z.strip().startswith("```"):
             im_code = not im_code
             continue
-        m = None if im_code else _UEBERSCHRIFT.match(z)
-        if m:
+        u = None if im_code else ueberschrift(z)
+        if u:
             # Markierungs-Kennzeichen (Feature 012) gehören nicht zum Überschriftstext der Themenauswahl
-            out.append({"zeile": i, "ebene": len(m.group(1)), "text": ohne_kennzeichen_zeile(m.group(2))})
-    for k, u in enumerate(out):
-        ende = next((x["zeile"] for x in out[k + 1:] if x["ebene"] <= u["ebene"]), len(zeilen))
-        u["zeichen"] = sum(len(z) for z in zeilen[u["zeile"] + 1:ende])
+            out.append({"zeile": i, "ebene": u[0], "text": ohne_kennzeichen_zeile(u[1])})
+    summe = [0, *itertools.accumulate(len(z) for z in zeilen)]
+    ende = [len(zeilen)] * 7                # je Ebene: Zeile der nächsten gleich hohen oder höheren Überschrift
+    for u in reversed(out):
+        u["zeichen"] = summe[ende[u["ebene"]]] - summe[u["zeile"] + 1]
+        ende[u["ebene"]:] = [u["zeile"]] * (7 - u["ebene"])
     return out
 
 
@@ -388,14 +457,17 @@ def abschnitte_filtern(md: str, ausgeschlossen: list[str]) -> str:
         return md
     weg = set(ausgeschlossen)
     zeilen = md.split("\n")
-    behalten = [True] * len(zeilen)
-    us = ueberschriften(md)
-    for k, u in enumerate(us):
-        if u["text"] in weg:
-            ende = next((x["zeile"] for x in us[k + 1:] if x["ebene"] <= u["ebene"]), len(zeilen))
-            for i in range(u["zeile"], ende):
-                behalten[i] = False
-    return "\n".join(z for z, b in zip(zeilen, behalten) if b)
+    grenzen = {u["zeile"]: u for u in ueberschriften(md)}
+    behalten, ohne = [], 0                  # ohne: Ebene des abgewählten Abschnitts, in dem die Zeile steht
+    for i, z in enumerate(zeilen):
+        if u := grenzen.get(i):
+            if ohne and u["ebene"] <= ohne:
+                ohne = 0
+            if not ohne and u["text"] in weg:
+                ohne = u["ebene"]
+        if not ohne:
+            behalten.append(z)
+    return "\n".join(behalten)
 
 
 __all__ = ["einlesen", "Eingelesen", "EinleseFehler", "DOK_ENDUNGEN", "ueberschriften", "abschnitte_filtern",

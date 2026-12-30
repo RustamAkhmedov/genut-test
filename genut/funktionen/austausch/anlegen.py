@@ -15,7 +15,7 @@ from ...pipeline import Pipeline
 from ...projekt import NAME_MAX, Projekt, atomar_schreiben
 from .einlesen import Geprueft
 from .schema import Herkunft
-from ... import sprache
+from ... import pruefer, sprache
 from ...sprache import t, tx
 
 HERKUNFT = "herkunft.json"
@@ -80,6 +80,9 @@ def _anlegen(g: Geprueft) -> Projekt:
     return p
 
 
+PRUEFZEIT = 120    # Sekunden für alle Rechnungen einer fremden Datei, was danach käme, gilt als nicht nachgerechnet
+
+
 def _bild_schreiben(pfad: Path, daten: bytes) -> None:
     fd, tmp = tempfile.mkstemp(dir=pfad.parent, prefix=f".{pfad.name}.")
     with os.fdopen(fd, "wb") as f:
@@ -108,7 +111,8 @@ def importieren(g: Geprueft, dateiname: str) -> dict:
 
     status, warnung = {}, None
     try:
-        status = Pipeline(p).pruefen_bauen()["status"]
+        with pruefer.zeitbudget(PRUEFZEIT):
+            status = Pipeline(p).pruefen_bauen()["status"]
     except Exception as e:
         warnung = (tx("Prüfen/Bauen fehlgeschlagen: {grund} Das Projekt wurde angelegt, bitte im Projekt neu bauen.",
                       grund=sprache.roh(e)))

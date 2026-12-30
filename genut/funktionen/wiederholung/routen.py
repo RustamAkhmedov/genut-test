@@ -1,12 +1,14 @@
 """Routen von „Heute fällig“ (specs/017-englisch/contracts/module.md)."""
 from __future__ import annotations
 
+import logging
+import subprocess
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, ValidationError
 
-from ... import sprache
 from ...projekt import Projekt
 from ...render.renderer import stueck, stuecke_rendern
 from ...schema import Dokument
@@ -16,6 +18,8 @@ from . import logik, stand
 
 router = APIRouter(prefix="/api/wiederholung")
 schreibend = [Depends(schreibschutz)]
+HERKUNFT = "herkunft.json"   # legt das Modul `austausch` in übernommene Projekte
+_log = logging.getLogger("genut.wiederholung")
 
 
 def heute() -> date:
@@ -35,6 +39,36 @@ def _html(doc: Dokument) -> dict[str, tuple[str, str]]:
     return seiten
 
 
+FRIST = 20      # Sekunden je Lauf; 500 Karten brauchen eine halbe
+
+
+def _formeln(karten: dict[str, dict[str, tuple[str, str]]]) -> tuple[dict[str, dict[str, tuple[str, str]]], str]:
+    """Formeln aller Karten setzen: (je Projekt die fertigen Karten, Zeichenvorrat). Die eigenen Projekte teilen sich einen Lauf,
+    jedes übernommene bekommt einen eigenen: Mit `\\def` könnte es sonst die Formeln der anderen ändern. Scheitert ein Lauf,
+    fehlen nur dessen Projekte."""
+    fertig, vorrat = {}, []
+
+    def lauf(slugs: list[str]) -> bool:
+        stellen = [(s, k) for s in slugs for k in karten[s]]
+        try:
+            html, zeichen = stuecke_rendern([x for s, k in stellen for x in karten[s][k]], FRIST)
+        except (RuntimeError, OSError, subprocess.TimeoutExpired) as e:
+            _log.warning("Formeln der Karten nicht umgewandelt (%s): %s", ", ".join(slugs), str(e)[:300])
+            return False
+        for i, (s, k) in enumerate(stellen):
+            fertig.setdefault(s, {})[k] = (html[2 * i], html[2 * i + 1])
+        vorrat.append(zeichen)
+        return True
+
+    fremd = [s for s in karten if (Projekt.laden(s).ordner / HERKUNFT).exists()]
+    eigene = [s for s in karten if s not in fremd]
+    if eigene and not lauf(eigene) and len(eigene) > 1:
+        fremd = eigene + fremd
+    with ThreadPoolExecutor(4) as pool:
+        list(pool.map(lambda s: lauf([s]), fremd))
+    return fertig, "".join(vorrat)
+
+
 @router.get("/zahl")
 def zahl():
     wahl = logik.auswaehlen(stand.alle(), heute())
@@ -44,7 +78,8 @@ def zahl():
 
 @router.get("/heute")
 def karten_heute():
-    """Alle Karten für heute fertig gerendert: ein Lauf für die Formeln, der Zeichenvorrat gehört auf dieselbe Seite."""
+    """Alle Karten für heute fertig gerendert, der Zeichenvorrat gehört auf dieselbe Seite. `ohne` nennt Projekte, deren
+    Formeln sich nicht umwandeln ließen."""
     tag, projekte = heute(), stand.alle()
     wahl = logik.auswaehlen(projekte, tag)
     namen, seiten = {}, {}
@@ -57,16 +92,13 @@ def karten_heute():
         except (OSError, ValidationError):   # beschädigt: Die Startseite meldet es, hier fehlt es nur
             continue
     wahl = [(s, k, n) for s, k, n in wahl if k in seiten.get(s, {})]
-    fertig, zeichen = [], ""
-    if wahl:
-        try:
-            fertig, zeichen = stuecke_rendern([x for s, k, _ in wahl for x in seiten[s][k]])
-        except (RuntimeError, OSError) as e:
-            raise HTTPException(500, tx("Die Formeln ließen sich nicht umwandeln: {grund}", grund=sprache.roh(e)))
+    fertig, zeichen = _formeln({s: {k: seiten[s][k] for s2, k, _ in wahl if s2 == s} for s in dict.fromkeys(s for s, *_ in wahl)})
+    ohne = [namen[s] for s in dict.fromkeys(s for s, *_ in wahl) if s not in fertig]
+    wahl = [(s, k, n) for s, k, n in wahl if s in fertig]
     termin = logik.naechster_termin(projekte, tag)
-    return {"karten": [{"projekt": s, "projekt_name": namen[s], "id": k, "vorne": fertig[2 * i], "hinten": fertig[2 * i + 1],
-                        "neu": n} for i, (s, k, n) in enumerate(wahl)],
-            "zeichen": zeichen,
+    return {"karten": [{"projekt": s, "projekt_name": namen[s], "id": k, "vorne": fertig[s][k][0], "hinten": fertig[s][k][1],
+                        "neu": n} for s, k, n in wahl],
+            "zeichen": zeichen, "ohne": ohne,
             "projekte": [{"slug": s, "name": namen[s], "aktiv": st.aktiv, "karten": len(ids)}
                          for s, (ids, st) in projekte.items() if s in namen],
             "naechster": termin.isoformat() if termin else None}

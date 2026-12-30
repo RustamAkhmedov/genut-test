@@ -1,22 +1,21 @@
 package fenster
 
 import (
+	"crypto/hmac"
 	"encoding/json"
 	"errors"
+	"io"
+	"net"
 	"net/http"
-	"net/url"
 	"os"
 	"path/filepath"
-	"strings"
 	"time"
+
+	"genut/installer/internal/zugang"
 )
 
-// Sperre sorgt dafür, dass nur ein Installer läuft: Die Datei (nur für dieses Konto lesbar) nennt die Adresse des ersten.
+// Sperre sorgt dafür, dass nur ein Installer läuft: Die Datei (nur für dieses Konto lesbar) nennt Port und Schlüssel des ersten.
 type Sperre struct{ datei string }
-
-type sperrInhalt struct {
-	Adresse string `json:"adresse"`
-}
 
 func sperrdatei() (string, error) {
 	ordner := os.Getenv("GENUT_INSTALLER_SPERRE")
@@ -30,40 +29,42 @@ func sperrdatei() (string, error) {
 	return filepath.Join(ordner, "laeuft.json"), os.MkdirAll(ordner, 0o700)
 }
 
-// Laufender liefert die Adresse eines schon laufenden Installers oder "".
+// Laufender liefert eine frische Adresse eines schon laufenden Installers oder "". Er muss beweisen, dass er den Schlüssel
+// aus der Sperrdatei kennt: Nach einem Absturz kann auf dem Port längst ein anderes Programm lauschen.
 func Laufender() string {
 	datei, err := sperrdatei()
 	if err != nil {
 		return ""
 	}
 	text, err := os.ReadFile(datei)
-	var s sperrInhalt
-	if err != nil || json.Unmarshal(text, &s) != nil {
+	var z zugang.Zugang
+	if err != nil || json.Unmarshal(text, &z) != nil || len(z.Schluessel) < 32 {
 		return ""
 	}
-	u, err := url.Parse(s.Adresse)
-	if err != nil || u.Scheme != "http" || u.Hostname() != "127.0.0.1" {
+	if name, _, err := net.SplitHostPort(z.Host); err != nil || name != "127.0.0.1" {
 		return ""
 	}
 	k := http.Client{Timeout: 2 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
-	a, err := k.Get(s.Adresse)
+	frage := zugang.Zufall()
+	a, err := k.Get("http://" + z.Host + "/beweis?frage=" + frage)
 	if err != nil {
 		return ""
 	}
-	a.Body.Close()
-	if a.StatusCode == http.StatusSeeOther && strings.HasPrefix(a.Header.Get("Set-Cookie"), "genut_installer_") {
-		return s.Adresse
+	defer a.Body.Close()
+	beweis, _ := io.ReadAll(io.LimitReader(a.Body, 200))
+	if a.StatusCode == http.StatusOK && hmac.Equal(beweis, []byte(z.Beweis(frage))) {
+		return z.Adresse()
 	}
 	return ""
 }
 
-// Sperren trägt die eigene Adresse ein.
-func Sperren(adresse string) (*Sperre, error) {
+// Sperren trägt den eigenen Zugang ein.
+func Sperren(z zugang.Zugang) (*Sperre, error) {
 	datei, err := sperrdatei()
 	if err != nil {
 		return nil, err
 	}
-	b, _ := json.Marshal(sperrInhalt{adresse})
+	b, _ := json.Marshal(z)
 	if err := os.Remove(datei); err != nil && !errors.Is(err, os.ErrNotExist) { // neu anlegen, damit die Rechte stimmen
 		return nil, err
 	}

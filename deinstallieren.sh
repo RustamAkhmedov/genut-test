@@ -11,6 +11,8 @@
 # - Die Merkmale (pyproject.toml, genut/, setup.*) werden zuletzt gelöscht: ein abgebrochener Lauf lässt sich
 #   wiederholen, ein kopiertes Skript außerhalb einer genut-Installation ändert nichts.
 # - Außerhalb des genut-Ordners wird nur gelöscht, was nachweislich zu genut gehört.
+# - Im genut-Ordner wird nur gelöscht, was in EIGENE steht. Alles andere hat jemand selbst hineingelegt: Es bleibt und
+#   steht im Bericht. Ein Projektordner verliert nur Projekte und die Verwaltungsdateien von genut.
 #
 # Bash 3.2 (macOS): keine assoziativen Arrays, kein ${v,,}, kein mapfile; Variablen vor Nicht-ASCII-Zeichen
 # immer als ${X}. Alles steht in Funktionen, die letzte Zeile startet main: Bash hat das Skript dann ganz gelesen,
@@ -85,6 +87,26 @@ oder --kein-zip sowie --projekte.
 EOF
 }
 
+# ---------------------------------------------------------------- Was genUt gehört
+# Oberste Namen im genut-Ordner: ausgeliefert, vom Setup oder von der App angelegt. Dieselbe Liste steht in
+# deinstallieren.ps1; tests/test_deinstallieren_sh.py vergleicht beide und meldet neue Dateien, die hier fehlen.
+EIGENE="genut ui node docs installer tests versionen pyproject.toml package.json package-lock.json README.md LICENSE .gitattributes .gitignore installer-schutz.txt setup.sh setup.ps1 setup.bat deinstallieren.sh deinstallieren.ps1 deinstallieren.bat start.sh start.command start.bat config.toml config.toml.bak .env .venv .werkzeuge node_modules genut.egg-info __pycache__ .installation-laeuft"
+
+eigen() {  # eigen <name>: gehört ein oberster Eintrag des genut-Ordners zu genUt?
+  case "$1" in
+    *[[:space:]]*) return 1 ;;
+    .env.????????|.config.toml.????????) return 0 ;;   # Zwischendatei eines abgebrochenen Schreibvorgangs
+  esac
+  if belanglos "$1"; then return 0; fi
+  case " $EIGENE " in *" $1 "*) return 0 ;; esac
+  return 1
+}
+
+belanglos() {  # legt das System von selbst an
+  case "$1" in .DS_Store|.localized|.directory|[Dd]esktop.ini|[Tt]humbs.db) return 0 ;; esac
+  return 1
+}
+
 # ---------------------------------------------------------------- Zustand
 WURZEL=""; WURZEL_ROH=""; SKRIPT=""
 APP=""; DATEN=""; ORT=""   # Mac-Paket: genUt.app, Ordner für Projekte und Einstellungen; ORT = was der Bericht nennt
@@ -92,7 +114,7 @@ JA=0; ZIP_ZIEL=""; KEIN_ZIP=0; ZIP_VORHANDEN=""; PROJEKTE_WAHL=""; WARTE_AUF="";
 INTERAKTIV=0
 PROJ=""; PROJ_INNEN=0; ANZAHL=0; BEHALTEN_INNEN=0
 MANIFEST_OK=0; MANIFEST_HINWEIS=""; FREMD=""; AUSSEN=""
-ENTFERNT=""; UEBRIG=""; ZIP_PFAD=""; ZIP_FEHLER=""; PROJ_ERGEBNIS=""
+ENTFERNT=""; UEBRIG=""; GEBLIEBEN=""; INNEN_GEBLIEBEN=0; LIESMICH_FREMD=0; ZIP_PFAD=""; ZIP_FEHLER=""; PROJ_ERGEBNIS=""
 GEAENDERT=0; BERICHT_FERTIG=0; ABGEBROCHEN=0
 NL=$'\n'; TAB=$'\t'; CR=$'\r'
 
@@ -109,6 +131,11 @@ fehler() { printf '%s✗ %s%s\n' "$R" "$*" "$N" >&2; }
 
 entfernt() { ENTFERNT="${ENTFERNT}- $*${NL}"; }
 uebrig()   { UEBRIG="${UEBRIG}- $1 (${2})${NL}"; }
+geblieben() {  # kein Fehler: jemand hat es selbst hineingelegt
+  GEBLIEBEN="${GEBLIEBEN}- $1 ($(if [ "$1" = "$PROJ" ]; then L "enthält Dateien, die nicht zu genUt gehören, und bleibt" "contains files that do not belong to genUt and stays"
+    else L "gehört nicht zu genUt und bleibt" "does not belong to genUt and stays"; fi))${NL}"
+  if unter "$1" "$WURZEL"; then INNEN_GEBLIEBEN=1; fi
+}
 
 # ---------------------------------------------------------------- Schalter
 wert() {  # wert <schalter> <wert>
@@ -421,30 +448,55 @@ geschuetzt() {  # Namen in der Wurzel, die erst zum Schluss gehen
   return 1
 }
 
-leeren() {  # leeren <ordner>: alles darin außer den geschützten Namen (nur in der Wurzel) und dem behaltenen Projektordner
-  local ordner="$1" e
+leeren() {  # leeren <ordner>: in der Wurzel nur EIGENE ohne die geschützten Namen, darunter alles; ein übriger Projektordner bleibt
+  local ordner="$1" e name
   for e in "$ordner"/* "$ordner"/.[!.]* "$ordner"/..?*; do
     [ -e "$e" ] || [ -L "$e" ] || continue
-    if [ "$ordner" = "$WURZEL" ] && geschuetzt "${e##*/}"; then continue; fi
-    if [ "$BEHALTEN_INNEN" = 1 ] && [ ! -L "$e" ]; then
+    name="${e##*/}"
+    if [ "$ordner" = "$WURZEL" ] && geschuetzt "$name"; then continue; fi
+    if [ "$PROJ_INNEN" = 1 ] && [ -d "$PROJ" ] && [ ! -L "$e" ]; then
       if [ "$e" = "$PROJ" ]; then continue; fi
-      if unter "$PROJ" "$e"; then leeren "$e"; continue; fi
+      if unter "$PROJ" "$e"; then
+        if [ "$ordner" != "$WURZEL" ] || eigen "$name"; then leeren "$e"; fi
+        continue
+      fi
     fi
+    if [ "$ordner" = "$WURZEL" ] && ! eigen "$name"; then geblieben "$e"; continue; fi
     weg "$e"
   done
 }
 
-projekte_loeschen() {  # research R9: nur Projekte und genut-Dateien, der Ordner nur, wenn er dann leer ist
+projektreste_loeschen() {  # Verwaltungsdateien von genUt im Projektordner; der Ordner nur, wenn er dann leer ist
+  local e name fehler=0 oben
+  for e in "$PROJ"/* "$PROJ"/.[!.]*; do
+    [ -e "$e" ] || [ -L "$e" ] || continue
+    name="${e##*/}"
+    case "$name" in
+      gruppen.json|faecher.json|zustand.json|gruppen.json.kaputt|faecher.json.kaputt|zustand.json.kaputt) ;;
+      .gruppen.json.????????|.faecher.json.????????|.zustand.json.????????) ;;
+      .lernplaene|.geloescht|.lernraum) ;;
+      *) belanglos "$name" || continue ;;
+    esac
+    weg "$e" || fehler=1
+  done
+  if rmdir "$PROJ" 2>/dev/null && [ "$PROJ_INNEN" = 1 ]; then   # leere Ordner dazwischen, z. B. daten/projekte
+    oben="$(dirname "$PROJ")"
+    while [ "$oben" != "$WURZEL" ] && unter "$oben" "$WURZEL" && rmdir "$oben" 2>/dev/null; do oben="$(dirname "$oben")"; done
+  fi
+  return "$fehler"
+}
+
+projekte_loeschen() {  # research R9: nur Projekte und genut-Dateien
   local d fehler=0
   [ -d "$PROJ" ] || return 0
   for d in "$PROJ"/*; do
     if [ -d "$d" ] && [ -f "$d/projekt.json" ]; then weg "$d" || fehler=1; fi
   done
-  for d in gruppen.json .lernplaene .geloescht zustand.json; do weg "$PROJ/$d" || fehler=1; done
-  rmdir "$PROJ" 2>/dev/null
+  projektreste_loeschen || fehler=1
   if [ "$fehler" = 0 ]; then
     entfernt "$(L "${ANZAHL} Projekte in ${PROJ}" "${ANZAHL} projects in ${PROJ}")"
     PROJ_ERGEBNIS=geloescht
+    if [ -d "$PROJ" ]; then geblieben "$PROJ"; fi
   else
     PROJ_ERGEBNIS=teilweise
   fi
@@ -522,6 +574,7 @@ EOF
 
 liesmich_schreiben() {  # LIESMICH.txt: Kennzeile für einen späteren Lauf (Rest), Text je nach Fall
   local rel
+  if [ "$LIESMICH_FREMD" = 1 ]; then return 0; fi
   if [ "$BEHALTEN_INNEN" = 1 ]; then
     rel="${PROJ#"$WURZEL"/}"
     {
@@ -535,7 +588,18 @@ liesmich_schreiben() {  # LIESMICH.txt: Kennzeile für einen späteren Lauf (Res
         zeile "So nutzt du sie wieder: Installiere genUt neu und kopiere den Inhalt von „${rel}“" "To use them again: install genUt again and copy the contents of “${rel}”"
         zeile "in den Ordner „projekte“ der neuen Installation." "into the folder “projekte” of the new installation."
       fi
-      zeile "So löschst du sie: Lösche diesen ganzen Ordner." "To delete them: delete this whole folder."
+      if [ "$INNEN_GEBLIEBEN" = 1 ]; then
+        zeile "So löschst du sie: Lösche den Ordner „${rel}“." "To delete them: delete the folder “${rel}”."; echo
+        zeile "Die übrigen Dateien hier sind nicht von genUt, deshalb sind sie geblieben." "The other files here are not from genUt, that is why they stayed."
+      else
+        zeile "So löschst du sie: Lösche diesen ganzen Ordner." "To delete them: delete this whole folder."
+      fi
+    } > "$WURZEL/LIESMICH.txt" 2>/dev/null
+  elif [ "$INNEN_GEBLIEBEN" = 1 ]; then
+    {
+      printf 'genut-deinstalliert\n'
+      zeile "genUt wurde am $(datum) aus diesem Ordner entfernt." "genUt was removed from this folder on $(datum)."; echo
+      zeile "Was hier noch liegt, ist nicht von genUt. Deshalb ist es geblieben." "What is still here is not from genUt. That is why it stayed."
     } > "$WURZEL/LIESMICH.txt" 2>/dev/null
   else
     {
@@ -550,13 +614,12 @@ paket_entfernen() {  # macOS: Einstellungen außerhalb und die App selbst; die P
   local n
   [ -n "$APP" ] || return 0
   if [ "$ANZAHL" = 0 ] && [ "$PROJEKTE_WAHL" != behalten ] && [ -d "$PROJ" ] && unter "$PROJ" "$DATEN"; then
-    for n in gruppen.json .lernplaene .geloescht zustand.json; do weg "$PROJ/$n"; done   # Reste ohne Projekte
-    rmdir "$PROJ" 2>/dev/null
+    projektreste_loeschen   # Reste ohne Projekte
   fi
   for n in config.toml config.toml.bak .env; do
     if [ -e "$DATEN/$n" ] && weg "$DATEN/$n"; then entfernt "${DATEN}/${n}"; fi
   done
-  if [ -d "$PROJ" ] && unter "$PROJ" "$DATEN"; then
+  if [ -d "$PROJ" ] && unter "$PROJ" "$DATEN" && [ "$PROJ_ERGEBNIS" != geloescht ]; then
     {
       printf 'genut-deinstalliert\n'
       zeile "genUt wurde am $(datum) entfernt." "genUt was removed on $(datum)."; echo
@@ -628,7 +691,7 @@ bericht_text() {
   if [ -n "$ENTFERNT" ]; then printf '%s' "$ENTFERNT"; else zeile "- nichts" "- nothing"; fi
 
   echo; zeile "== Nicht entfernt ==" "== Not removed =="
-  if [ -n "$UEBRIG" ]; then printf '%s' "$UEBRIG"; else zeile "- nichts, was zu genUt gehört" "- nothing that belongs to genUt"; fi
+  if [ -n "$UEBRIG$GEBLIEBEN" ]; then printf '%s' "$UEBRIG$GEBLIEBEN"; else zeile "- nichts, was zu genUt gehört" "- nothing that belongs to genUt"; fi
   if [ "$ABGEBROCHEN" = 1 ]; then
     zeile "- Die Deinstallation wurde abgebrochen. Starte deinstallieren.sh noch einmal, um den Rest zu entfernen." "- Uninstalling was cancelled. Start deinstallieren.sh again to remove the rest."
   fi
@@ -692,7 +755,7 @@ uebersicht() {
   titel "$(L "Übersicht" "Overview")"
   info "$(L "genUt-Ordner: ${ORT}" "genUt folder: ${ORT}")"
   info "$(L "Das wird entfernt: der genUt-Ordner mit Programm, Python-Umgebung (.venv), Node-Paketen, Einstellungen," "This will be removed: the genUt folder with the program, the Python environment (.venv), Node packages, settings,")"
-  info "$(L "  Schlüsseldatei (.env) und Startbefehlen." "  the key file (.env) and start commands.")"
+  info "$(L "  Schlüsseldatei (.env) und Startbefehlen. Eigene Dateien, die du dazugelegt hast, bleiben." "  the key file (.env) and start commands. Files of your own that you put there stay.")"
   info "$(L "Das bleibt: Claude, Ollama, uv/Python und Git. Der Bericht am Ende sagt, wie du sie selbst entfernst." "This stays: Claude, Ollama, uv/Python and Git. The report at the end tells you how to remove them yourself.")"
   if [ "$ANZAHL" -gt 0 ]; then
     info "$(L "Projekte: ${ANZAHL} in ${PROJ} (bleiben, wenn du nichts anderes sagst)" "Projects: ${ANZAHL} in ${PROJ} (they stay unless you say otherwise)")"
@@ -782,12 +845,14 @@ entfernen() {  # Schritt 7: Projekte (falls gewählt) → außen → Wurzel → 
   GEAENDERT=1
   titel "$(L "Entfernen" "Removing")"
   if [ "$PROJ_INNEN" = 1 ] && [ "$PROJEKTE_WAHL" = behalten ] && [ -d "$PROJ" ]; then BEHALTEN_INNEN=1; fi
-  if [ "$PROJEKTE_WAHL" = loeschen ] && [ "$PROJ_INNEN" = 0 ]; then
+  if [ -e "$WURZEL/LIESMICH.txt" ] && ! ist_rest; then LIESMICH_FREMD=1; geblieben "$WURZEL/LIESMICH.txt"; fi
+  if [ "$PROJEKTE_WAHL" = loeschen ] && { [ "$PROJ_INNEN" = 0 ] || [ "$ANZAHL" -gt 0 ]; }; then
     info "$(L "Lösche die Projekte in ${PROJ} …" "Deleting the projects in ${PROJ} …")"; projekte_loeschen
-  elif [ "$PROJEKTE_WAHL" = loeschen ] && [ "$ANZAHL" -gt 0 ]; then
-    PROJ_ERGEBNIS=geloescht   # liegen im genUt-Ordner, gehen mit ihm
   elif [ "$ANZAHL" -gt 0 ] || [ "$BEHALTEN_INNEN" = 1 ]; then
     PROJ_ERGEBNIS=behalten
+  elif [ "$PROJ_INNEN" = 1 ] && [ -d "$PROJ" ]; then   # keine Projekte: Reste von genUt weg, Fremdes bleibt
+    projektreste_loeschen
+    if [ -d "$PROJ" ]; then geblieben "$PROJ"; fi
   fi
   aussen_entfernen
   bekannte_eintraege_entfernen
@@ -797,7 +862,11 @@ entfernen() {  # Schritt 7: Projekte (falls gewählt) → außen → Wurzel → 
   weg "$WURZEL/genut"; weg "$WURZEL/pyproject.toml"; weg "$WURZEL/setup.sh"; weg "$WURZEL/setup.ps1"
   weg "$WURZEL/deinstallieren.ps1"; weg "$WURZEL/deinstallieren.bat"
   if [ "$BEHALTEN_INNEN" = 1 ]; then
-    entfernt "$(L "alles im genUt-Ordner ${WURZEL} außer „${PROJ#"$WURZEL"/}“ und LIESMICH.txt" "everything in the genUt folder ${WURZEL} except “${PROJ#"$WURZEL"/}” and LIESMICH.txt")"
+    if [ "$INNEN_GEBLIEBEN" = 1 ]; then entfernt "$(L "alles von genUt im Ordner ${WURZEL}; „${PROJ#"$WURZEL"/}“ und LIESMICH.txt bleiben" "everything from genUt in the folder ${WURZEL}; “${PROJ#"$WURZEL"/}” and LIESMICH.txt stay")"
+    else entfernt "$(L "alles im genUt-Ordner ${WURZEL} außer „${PROJ#"$WURZEL"/}“ und LIESMICH.txt" "everything in the genUt folder ${WURZEL} except “${PROJ#"$WURZEL"/}” and LIESMICH.txt")"; fi
+    if [ -f "$SKRIPT" ] && [ "$(dirname "$SKRIPT")" = "$WURZEL" ]; then rm -f -- "$SKRIPT"; fi
+  elif [ "$INNEN_GEBLIEBEN" = 1 ]; then
+    entfernt "$(L "alles von genUt im Ordner ${WURZEL}" "everything from genUt in the folder ${WURZEL}")"
     if [ -f "$SKRIPT" ] && [ "$(dirname "$SKRIPT")" = "$WURZEL" ]; then rm -f -- "$SKRIPT"; fi
   else
     weg "$WURZEL/LIESMICH.txt"
@@ -889,6 +958,7 @@ main() {
   esac
   if [ -n "$UEBRIG" ]; then warn "$(L "Fertig, aber nicht alles ließ sich entfernen (siehe „Nicht entfernt“)." "Done, but not everything could be removed (see “Not removed”).")"; return 1; fi
   ok "$(L "genUt ist entfernt." "genUt has been removed.")"
+  if [ -n "$GEBLIEBEN" ]; then info "$(L "Was nicht zu genUt gehört, ist geblieben (siehe „Nicht entfernt“)." "What does not belong to genUt has stayed (see “Not removed”).")"; fi
   return 0
 }
 

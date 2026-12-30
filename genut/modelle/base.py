@@ -56,9 +56,11 @@ def b64(pfad: Path) -> str:
 def json_aus_text(text: str) -> dict:
     """Fallback: JSON aus einer Textantwort holen (auch aus ```json-Blöcken)."""
     text = text.strip()
-    m = re.search(r"```(?:json)?\s*(\{.*\})\s*```", text, re.S)
-    if m:
-        text = m.group(1)
+    # Vom ersten Zaun bis zum letzten; findet der erste keinen Schluss, findet ihn auch kein späterer
+    auf = re.search(r"```(?:json)?\s*(?=\{)", text)
+    zu = [m.start() + 1 for m in re.finditer(r"\}\s*```", text)] if auf else []
+    if auf and zu and zu[-1] > auf.end():
+        text = text[auf.end():zu[-1]]
     else:
         a, b = text.find("{"), text.rfind("}")
         if a >= 0 and b > a:

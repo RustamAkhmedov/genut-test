@@ -1,0 +1,19 @@
+# Was setup.sh und setup.ps1 laden: Name, System, Version, Prüfsumme (SHA-256), Adresse. Erzeugt von installer/laufzeit.py --downloads-neu
+uv windows-x64 0.14.0 4599e5fcab7f4eb1c1524c2ead0a95f825971b5d32015cdc22477193b4b7e27f https://github.com/astral-sh/uv/releases/download/0.14.0/uv-x86_64-pc-windows-msvc.zip
+uv windows-arm64 0.14.0 8499027486706f43a068b484e8ff22cc2eafe84d9207da46de848832544ff404 https://github.com/astral-sh/uv/releases/download/0.14.0/uv-aarch64-pc-windows-msvc.zip
+uv macos-arm64 0.14.0 9f29a3f22aff771cb5695eb5e3f77e359177e6d09ea0278b0aa3928ec6b63fb1 https://github.com/astral-sh/uv/releases/download/0.14.0/uv-aarch64-apple-darwin.tar.gz
+uv macos-x64 0.14.0 07fdb9ee2c47f75a690aa112499a47795d16f4d4c6003e1fb039d129a7f75f45 https://github.com/astral-sh/uv/releases/download/0.14.0/uv-x86_64-apple-darwin.tar.gz
+uv linux-x64 0.14.0 5ef099434875a9c9178db4c6d058b829f9b0619aaf9258ee38dec848acc216b9 https://github.com/astral-sh/uv/releases/download/0.14.0/uv-x86_64-unknown-linux-gnu.tar.gz
+uv linux-arm64 0.14.0 8c02faed8eca1fba99194a9ee56c4795ff78d894bb28559cc2898257d7a88fef https://github.com/astral-sh/uv/releases/download/0.14.0/uv-aarch64-unknown-linux-gnu.tar.gz
+node windows-x64 24.24.0 97cde0e6f2bfc44422cdb37ea507ca06f257b8bd70852ee532d44684e46561fc https://nodejs.org/dist/v24.24.0/node-v24.24.0-win-x64.zip
+node windows-arm64 24.24.0 e182bd1026a6811c5ef22d8380dcc0bbb78006f752ee911f830f9b418e0da22f https://nodejs.org/dist/v24.24.0/node-v24.24.0-win-arm64.zip
+node macos-x64 24.24.0 584e8ea7a28ae61bd74d550c23883026b6febf7c0def35588a0ff62128875272 https://nodejs.org/dist/v24.24.0/node-v24.24.0-darwin-x64.tar.gz
+node macos-arm64 24.24.0 a729e07b7a04780eaf657544ab0a6d6c25a64a06f835cbc4caf50d9fe4126e14 https://nodejs.org/dist/v24.24.0/node-v24.24.0-darwin-arm64.tar.gz
+node linux-x64 24.24.0 dde10a3a9dc4b3a942ecd0aef322dd9ed3ad869eebe7988cfba8101efd6ea937 https://nodejs.org/dist/v24.24.0/node-v24.24.0-linux-x64.tar.gz
+node linux-arm64 24.24.0 b6f6681e3560e4d61ffbcd6686e25640624276f4b6b28015647bbeee0fb9a5a8 https://nodejs.org/dist/v24.24.0/node-v24.24.0-linux-arm64.tar.gz
+node-alt windows-x64 22.24.0 4263b6f719b291ceec663d4416100e745429f3981e76eb97d362409e635e3366 https://nodejs.org/dist/v22.24.0/node-v22.24.0-win-x64.zip
+node-alt windows-arm64 22.24.0 05f458a6f16a9f035b1ee8e007416892b081fc3e3ce89f8f60feba99a8efae61 https://nodejs.org/dist/v22.24.0/node-v22.24.0-win-arm64.zip
+node-alt macos-x64 22.24.0 c31d8e8e0312aa534472f9bbc08745cc00df11ec32038a29a52c34a486478741 https://nodejs.org/dist/v22.24.0/node-v22.24.0-darwin-x64.tar.gz
+node-alt macos-arm64 22.24.0 3c50870c74752340f1413be9b5005f1b1d71dbbe8e1a890a9425568614a75b5b https://nodejs.org/dist/v22.24.0/node-v22.24.0-darwin-arm64.tar.gz
+node-alt linux-x64 22.24.0 041b90ba23e6cdf953295aa9eb437e4eba1e161eb492d52b63c1860ae428a463 https://nodejs.org/dist/v22.24.0/node-v22.24.0-linux-x64.tar.gz
+node-alt linux-arm64 22.24.0 c43161714546e5d65752727747aa2cec49248b03429bc26d406a8c1b097cee85 https://nodejs.org/dist/v22.24.0/node-v22.24.0-linux-arm64.tar.gz

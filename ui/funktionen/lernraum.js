@@ -259,6 +259,10 @@ function raumFuellen(d) {
         if (!await H.frage(T.entfernenFrage(tn.name), `<p>${H.esc(T.entfernenText)}</p>`, T.entfernen, true)) return;
         await H.api('POST', `/lernraum/teilnehmer/${tn.id}/entfernen`);
         await auffrischen();
+        if (S.raum?.zustand !== 'offen') return;
+        if (!await H.frage(T.sperrenFrage, `<p>${H.esc(T.sperrenText(tn.name))}</p>`, T.absperren, false, T.offenLassen)) return;
+        await H.api('POST', '/lernraum/absperren', { an: true });
+        await auffrischen();
       }, 'klein leise gefahr');
       b.setAttribute('aria-label', T.entfernenName(tn.name));
       li.append(s, b);

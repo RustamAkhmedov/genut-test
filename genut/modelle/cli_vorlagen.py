@@ -64,6 +64,9 @@ class CliVorlage:
     training: tuple[str, str]                   # (Satz, Link)
     zeitlimit: int = 900
     runden_extra: int = 2                       # Rundengrenze = Fotos + runden_extra (wo es runden_flag gibt)
+    mit_fotos: tuple[str, ...] = ()             # Schalter nur bei Aufträgen mit Fotos (Lese-Werkzeug)
+    ohne_fotos: tuple[str, ...] = ()            # … und nur ohne Fotos (gar kein Werkzeug)
+    lesesperre_flag: str | None = None          # Grok: Verbotsregel je Ort (`cli_programm.lesesperren`)
     umgebung: dict[str, str] = field(default_factory=dict)
     features_aus: tuple[str, ...] = ()          # Codex: müssen in `codex features list` stehen, sonst „Abschottung“
     features_aus_wenn_da: tuple[str, ...] = ()  # Codex: nur abschalten, wenn die Version sie kennt
@@ -140,8 +143,12 @@ VORLAGEN: dict[str, CliVorlage] = {v.kennung: v for v in (
         # `--json-schema` verhindert das Lesen des Bildes (Handprobe): das Schema steht im Prompt.
         # Kein `-p`: es schließt sich mit `--prompt-file` aus (Exit 2).
         prompt_weg="datei", schema_weg="prompt", bild_weg="lesewerkzeug", ausgabe="grok_json",
-        argumente=("--output-format", "json", "--tools", "read_file", "--no-subagents", "--no-memory", "--no-plan",
-                   "--disable-web-search"),
+        argumente=("--output-format", "json", "--no-subagents", "--no-memory", "--no-plan", "--disable-web-search"),
+        # Ein `--tools`-Eintrag ohne echtes Werkzeug ließe alle anderen an: deshalb erlauben und verbieten (Verbot gewinnt).
+        # Lesen fragt Grok nie nach, auch außerhalb des Ordners: Verbote für Home, Projekte und Laufwerke. `--sandbox
+        # strict` wäre enger, startet aber nicht überall (bubblewrap, 18-sandbox.md in ~/.grok/docs).
+        mit_fotos=("--tools", "read_file"),
+        ohne_fotos=("--tools", "read_file", "--disallowed-tools", "read_file"), lesesperre_flag="--deny",
         ordner_flag="--cwd", prompt_datei_flag="--prompt-file", prompt_stdin_argument=None,
         schema_datei_flag=None, bild_flag=None, antwort_flag=None,
         runden_flag="--max-turns", modell_flag="-m",
@@ -184,7 +191,9 @@ VORLAGEN: dict[str, CliVorlage] = {v.kennung: v for v in (
         # `--enabled-tools read_file`: im Headless-Modus sind alle anderen Werkzeuge aus (verifiziert: ein bash-Versuch
         # wurde abgelehnt). `--trust` nur für den Temp-Ordner, damit keine Vertrauensfrage das Programm anhält.
         prompt_weg="datei", schema_weg="prompt", bild_weg="lesewerkzeug", ausgabe="vibe_json",
-        argumente=("-p", "--output", "json", "--enabled-tools", "read_file", "--trust"),
+        # `--approval-policy ask`: Lesen außerhalb des Ordners verlangt eine Freigabe, und ohne Fenster heißt das nein.
+        argumente=("-p", "--output", "json", "--trust", "--approval-policy", "ask"),
+        mit_fotos=("--enabled-tools", "read_file"), ohne_fotos=("--enabled-tools", "kein_werkzeug"),
         ordner_flag="--workdir", prompt_datei_flag="--prompt-file", prompt_stdin_argument=None,
         schema_datei_flag=None, bild_flag=None, antwort_flag="--output-dir",
         runden_flag="--max-turns", modell_flag="--model",

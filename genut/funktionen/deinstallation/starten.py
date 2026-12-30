@@ -104,10 +104,15 @@ def _starten_unix(wurzel: Path, schalter: list[str]) -> None:
 
 def _starten_windows(wurzel: Path, schalter: list[str]) -> None:
     temp = _temp_ordner()
-    kopie = temp / f"genut-deinstallieren-{_jetzt():%Y%m%d-%H%M%S}.ps1"
+    ordner = None
     try:
+        # neuer Ordner mit Zufallsnamen
+        ordner = Path(tempfile.mkdtemp(prefix="genut-deinstallieren-", dir=temp))
+        kopie = ordner / "deinstallieren.ps1"
         shutil.copy2(wurzel / "deinstallieren.ps1", kopie)
     except OSError as e:
+        if ordner:
+            shutil.rmtree(ordner, ignore_errors=True)
         raise _fehler(tx("deinstallieren.ps1 ließ sich nicht in den Temp-Ordner kopieren ({grund})",
                          grund=e.strerror or type(e).__name__)) from None
     cmd = ["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden",
@@ -115,19 +120,23 @@ def _starten_windows(wurzel: Path, schalter: list[str]) -> None:
     # Nie DETACHED_PROCESS: PowerShell bekommt damit gar keine Konsole und endet, ohne das Skript auszuführen
     # (Rustams Windows-Probe, 2026-12-23). CREATE_NO_WINDOW gibt ihm eine unsichtbare; es überlebt genUt auch so.
     flags = CREATE_NO_WINDOW | CREATE_NEW_PROCESS_GROUP | CREATE_BREAKAWAY_FROM_JOB
-    with _protokoll() as aus:
-        kw = dict(cwd=str(temp), close_fds=True, stdin=subprocess.DEVNULL, stdout=aus, stderr=subprocess.STDOUT,
-                  env=_umgebung())
-        try:
-            prozess = _popen(cmd, creationflags=flags, **kw)
-        except OSError:  # auch PermissionError: der Job verbietet das Ausbrechen → ohne BREAKAWAY nochmal
+    try:
+        with _protokoll() as aus:
+            kw = dict(cwd=str(temp), close_fds=True, stdin=subprocess.DEVNULL, stdout=aus, stderr=subprocess.STDOUT,
+                      env=_umgebung())
             try:
-                prozess = _popen(cmd, creationflags=flags & ~CREATE_BREAKAWAY_FROM_JOB, **kw)
-            except FileNotFoundError:
-                raise _fehler(tx("das Programm powershell.exe wurde nicht gefunden")) from None
-            except OSError as e:
-                raise _fehler(tx("PowerShell ließ sich nicht starten ({grund})", grund=e.strerror or type(e).__name__)) from None
-    _laeuft(prozess)
+                prozess = _popen(cmd, creationflags=flags, **kw)
+            except OSError:  # auch PermissionError: der Job verbietet das Ausbrechen → ohne BREAKAWAY nochmal
+                try:
+                    prozess = _popen(cmd, creationflags=flags & ~CREATE_BREAKAWAY_FROM_JOB, **kw)
+                except FileNotFoundError:
+                    raise _fehler(tx("das Programm powershell.exe wurde nicht gefunden")) from None
+                except OSError as e:
+                    raise _fehler(tx("PowerShell ließ sich nicht starten ({grund})", grund=e.strerror or type(e).__name__)) from None
+        _laeuft(prozess)
+    except StartFehler:
+        shutil.rmtree(ordner, ignore_errors=True)
+        raise
 
 
 def starten(projekte: str, zip_pfad: str | None, bericht: str, pid: int | None = None) -> None:

@@ -20,7 +20,7 @@ const ARBEIT = ["laden", "pruefen", "entpacken", "einrichten"];
 const ANTEIL = {laden: [0, 15], pruefen: [15, 18], entpacken: [18, 25], einrichten: [25, 100]};
 const ANTEIL_KOMPLETT = {entpacken: [0, 50], einrichten: [50, 100]};
 const TEILE = ["umgebung", "python", "pakete", "node", "config", "start", "verknuepfungen", "fertig"];
-const ORDNERFEHLER = ["E_ZIEL", "E_PFAD", "E_GIT", "E_SCHREIBEN", "E_PLATZ", "E_NEUER"];
+const ORDNERFEHLER = ["E_ZIEL", "E_PFAD", "E_GIT", "E_FREMD", "E_SCHREIBEN", "E_PLATZ", "E_NEUER"];
 
 let z = null, ansicht = "", beendet = false, dialogNr = 0, voll = 0;
 const STARTSEITEN = ["willkommen", "aktualisieren", "reparieren", "fortsetzen"];

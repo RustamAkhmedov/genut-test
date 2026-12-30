@@ -4,6 +4,7 @@
 import { LOKAL, SPRACHE, T } from './texte.js';
 
 const TAKT = 2000, TAKT_VERBORGEN = 10000, TAKT_HOECHSTENS = 15000, VERMUTLICH_ENDE = 60000, STAND_HOECHSTENS = 200000,
+  GEMERKT = 12 * 3600 * 1000,
   NACHRICHTEN = 300, ZEICHEN = 500;
 const $ = (id) => document.getElementById(id);
 const BASIS = location.pathname;                              // /r/<geheimnis>/
@@ -24,18 +25,18 @@ function vergiss(vorne) {
     try { Object.keys(s()).filter((k) => k.startsWith(vorne)).forEach((k) => s().removeItem(k)); } catch (e) { /* gesperrt */ }
   }
 }
-function geraet() {
-  let g = lies('genut-geraet');
+function geraet(neu = false) {
+  let g = neu ? null : lies('genut-geraet');
   if (!g) {
     g = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('');
     schreib('genut-geraet', g);
   }
   return g;
 }
-const GERAET = geraet();
+let kennung = geraet();
 
 /* ---------------- Zustand ---------------- */
-let ich = null;             // {id, name, sitzung, abruf}
+let ich = null;             // {id, name, sitzung, abruf, blick}
 let nr = 0;                 // Nummer der letzten Abfrage
 let freigaben = [];
 const gesehen = {};         // Freigabe → Stand, den es beim Betreten oder Öffnen gab
@@ -49,13 +50,29 @@ let frageGezeigt = '';      // was gerade gezeichnet ist: nicht bei jeder Abfrag
 let chatAn = true, stumm = false, ungelesen = 0, chatImBild = false;
 let wecker = null, fragt = false, fehlschlaege = 0, wegSeit = 0;
 
+/** Schulgeräte gehen durch viele Hände: Was ein Raum hier hinterlassen hat, gilt einen Tag lang, danach ist es weg. */
+function aufraeumen() {
+  for (const s of speicher) {
+    try {
+      for (const k of Object.keys(s()).filter((x) => /^genut-raum:[^:]+$/.test(x))) {
+        let bis = 0;
+        try { bis = JSON.parse(s().getItem(k)).bis; } catch (e) { /* unlesbar: weg damit */ }
+        if (!(bis > Date.now())) vergiss(k);
+      }
+    } catch (e) { /* gesperrt */ }
+  }
+}
+function merken(person) { ich = person; hier = true; schreib(RAUM, JSON.stringify({ ...ich, bis: Date.now() + GEMERKT })); }
+let hier = false;           // dieser Tab war schon im Raum, sonst fragt die Seite nach („Bist du …?“)
+aufraeumen();
+try { hier = sessionStorage.getItem(RAUM) !== null; } catch (e) { /* gesperrt */ }
 try { ich = JSON.parse(lies(RAUM)); } catch (e) { ich = null; }
 
 document.documentElement.lang = SPRACHE;
 document.querySelectorAll('[data-t]').forEach((e) => { e.textContent = T[e.dataset.t]; });
 
 function zeigen(name) {
-  for (const n of ['laden', 'beitritt', 'raum', 'schluss']) $(n).hidden = n !== name;
+  for (const n of ['laden', 'beitritt', 'wieder', 'raum', 'schluss']) $(n).hidden = n !== name;
 }
 function leiste(text, art = '') {
   $('leiste').hidden = !text;
@@ -108,10 +125,9 @@ $('formular').addEventListener('submit', async (ev) => {
   if (!name.trim()) { meldung(T.fehler.name); $('name').focus(); return; }
   knopf.disabled = true; knopf.textContent = T.beitrittLaeuft;
   try {
-    const { status, daten } = await anfrage('beitreten', { name, geraet: GERAET });
+    const { status, daten } = await anfrage('beitreten', { name, geraet: kennung });
     if (status === 200 && daten?.sitzung) {
-      ich = daten; nr = 0;
-      schreib(RAUM, JSON.stringify(ich));
+      merken(daten); nr = 0;
       await abfragen();
     } else if (daten?.fehler === 'entfernt') schluss('entfernt');
     else if (daten?.fehler === 'abgesperrt') { schluss('abgesperrt'); setTimeout(eingang, 4000); }
@@ -137,10 +153,9 @@ $('nameForm').addEventListener('submit', async (ev) => {
   if (!name.trim()) { nameMeldung(T.fehler.name); $('nameNeu').focus(); return; }
   knopf.disabled = true;
   try {
-    const { status, daten } = await anfrage('beitreten', { name, geraet: GERAET });
+    const { status, daten } = await anfrage('beitreten', { name, geraet: kennung });
     if (status === 200 && daten?.sitzung && ich) {
-      ich = daten;
-      schreib(RAUM, JSON.stringify(ich));
+      merken(daten);
       $('ich').textContent = ich.name;
       $('nameDialog').close();
       abfragen();
@@ -150,11 +165,32 @@ $('nameForm').addEventListener('submit', async (ev) => {
   knopf.disabled = false;
 });
 
+/* ---------------- Gemeinsam benutzte Geräte: wer war das? ---------------- */
+/** Vergisst die Person auf diesem Gerät. Mit neuer Kennung, sonst hielte der Raum die nächste für dieselbe. */
+function abmelden() { clearTimeout(wecker); vergiss(RAUM); ich = null; kennung = geraet(true); }
+
+$('verlassen').addEventListener('click', () => { abmelden(); schluss('verlassen'); });
+
+/** Neuer Tab, aber das Gerät kennt schon jemanden. Erst fragen, ob die Sitzung noch gilt: Wer entfernt wurde, bekommt hier
+ *  keine neue Kennung. */
+async function wiederkommen() {
+  let a = null;
+  try { a = await anfrage('stand?seit=0'); } catch (e) { /* gleich noch einmal */ }
+  if (a?.status === 403 || a?.daten?.beendet) { hier = true; abfragen(); return; }
+  if (a?.status !== 200) { leiste(T.unterbrochen, 'warn'); setTimeout(wiederkommen, 4000); return; }
+  leiste('');
+  $('wiederTitel').textContent = T.wieder(ich.name);
+  $('wiederWeiter').textContent = T.wiederWeiter(ich.name);
+  zeigen('wieder');
+}
+$('wiederWeiter').addEventListener('click', () => { merken(ich); abfragen(); });
+$('wiederAndere').addEventListener('click', () => { abmelden(); eingang(); });
+
 /* ---------------- Abfragen ---------------- */
 function planen(ms) { clearTimeout(wecker); wecker = setTimeout(abfragen, ms); }
 
 async function abfragen() {
-  if (fragt || !ich || ende) return;
+  if (fragt || !ich || !hier || ende) return;
   fragt = true; clearTimeout(wecker);
   let a = null;
   try { a = await anfrage(`stand?seit=${nr}`); } catch (e) { /* keine Verbindung */ }
@@ -187,7 +223,7 @@ function anwenden(d) {
   if (d.raum || d.ich) chatSperre();
   if (d.freigaben) { freigaben = d.freigaben; listeZeichnen(); blattPruefen(); }
   if (d.paket || d.antworten) fragenAnwenden(d);
-  if ($('raum').hidden) zeigen('raum');
+  if ($('raum').hidden) { zeigen('raum'); chatZahl(); }
   if (d.chat) chatAnwenden(d.chat);   // erst sichtbar, sonst lässt sich nicht nach unten rollen
 }
 
@@ -373,7 +409,7 @@ function chatZahl() {
     if ($(id).textContent !== T.zuChat(ungelesen)) $(id).textContent = T.zuChat(ungelesen);
     $(id).classList.toggle('neues', ungelesen > 0);
   }
-  $('zuChat').hidden = !!ende;
+  $('zuChat').hidden = !!ende || $('raum').hidden;
   $('zuChatBlatt').hidden = !ungelesen;
 }
 new IntersectionObserver((e) => { chatImBild = e[e.length - 1].isIntersecting; chatZahl(); }).observe($('nachrichten'));
@@ -479,7 +515,7 @@ function blattAuf(f) {
   r.setAttribute('sandbox', 'allow-scripts allow-downloads allow-modals allow-popups');
   r.title = f.titel;
   r.name = 'genut-stand:' + (lies(standSchluessel(f.id)) || '{}');
-  r.src = adresse('lernseite', f.id);
+  r.src = `/l/${encodeURIComponent(ich.blick)}/${encodeURIComponent(f.id)}`;   // eigene Adresse, ohne Geheimnis und Abruf
   const laedt = el('p', 'leise blatt-laedt', T.seiteLaedt);
   r.addEventListener('load', () => laedt.remove());
   $('rahmen').replaceChildren(laedt, r);
@@ -515,7 +551,9 @@ function blattPruefen() {
 function ort() {
   const treffer = /^#seite\/(.+)$/.exec(location.hash);
   if (!treffer) { blattZu(); return; }
-  const f = freigaben.find((x) => x.id === decodeURIComponent(treffer[1]) && x.art === 'lernseite');
+  let id = null;
+  try { id = decodeURIComponent(treffer[1]); } catch (e) { /* kaputter Anhang am Link: wie eine Lernseite, die es nicht gibt */ }
+  const f = freigaben.find((x) => x.id === id && x.art === 'lernseite');
   if (f && offen?.id !== f.id) blattAuf(f);
 }
 window.addEventListener('hashchange', ort);
@@ -532,4 +570,4 @@ window.addEventListener('message', (ev) => {
 });
 
 /* ---------------- Start ---------------- */
-if (ich?.sitzung && ich?.abruf) abfragen(); else { ich = null; eingang(); }
+if (ich?.sitzung && ich?.abruf && ich?.blick) { if (hier) abfragen(); else wiederkommen(); } else { ich = null; eingang(); }

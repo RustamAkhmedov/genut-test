@@ -17,19 +17,20 @@ from markdown_it import MarkdownIt
 from markupsafe import Markup
 
 from .. import faecher, farbschemata, sprache
-from ..bilder import ausschnitt_base64
+from ..bilder import ausschnitt_base64, foto_pfad
 from ..config import PAKET, WURZEL, laden, node_befehl
 from ..prozess import ohne_fenster
 from ..schema import Dokument, FormelBlock, Frage, GraphBlock, SqlErgebnis
 from ..sprache import t
+from ..textstellen import ersetzen, klammern
 from .nachweis import nachweis
 
 HIER = Path(__file__).resolve().parent
 ASSETS = HIER / "assets"
 GROESSE_WARNUNG = 3 * 1024 * 1024
 
-_md = MarkdownIt("commonmark", {"html": False, "linkify": False, "typographer": False}).enable("table")
-_TEX = re.compile(r"\\\(.+?\\\)|\\\[.+?\\\]", re.S)
+# Ohne Bilder: Sie kämen nur aus dem Internet, und die Lernseite lädt nichts nach. Eigene Bilder sind bild-Blöcke
+_md = MarkdownIt("commonmark", {"html": False, "linkify": False, "typographer": False}).enable("table").disable("image")
 
 
 _FORMELN = re.compile(r"<p>((?:GENUTTEX\d+XETTUNEG[\s,;]*){2,})</p>")
@@ -43,20 +44,26 @@ def _formeln_untereinander(m: re.Match, stellen: list[str]) -> str:
     return "<p>" + "<br>".join(f"GENUTTEX{n}XETTUNEG" for n in nummern) + "</p>"
 
 
+def _tex_sicher(tex: str) -> str:
+    """Auch für Attribute (Link-Titel), markdown-it schreibt sie immer in doppelte Anführungszeichen. Ein `'` bleibt
+    stehen: Als `&#x27;` machte es Formeln mit Ableitungen länger, und `prerender.js` bräche sie anders um."""
+    return html.escape(tex, quote=False).replace('"', "&quot;")
+
+
 def md(text: str | None, inline: bool = False) -> Markup:
     """Markdown → HTML; TeX-Stellen werden vorher geschützt, damit Markdown sie nicht zerlegt."""
     if not text:
         return Markup("")
     stellen: list[str] = []
 
-    def weg(m):
-        stellen.append(m.group(0))
+    def weg(s):
+        stellen.append(text[s.von:s.bis])
         return f"GENUTTEX{len(stellen) - 1}XETTUNEG"
 
-    roh = _TEX.sub(weg, text)
+    roh = ersetzen(text, klammern(text), weg)
     out = _md.renderInline(roh) if inline else _md.render(roh)
     out = _FORMELN.sub(lambda m: _formeln_untereinander(m, stellen), out)
-    out = re.sub(r"GENUTTEX(\d+)XETTUNEG", lambda m: html.escape(stellen[int(m.group(1))], quote=False), out)
+    out = re.sub(r"GENUTTEX(\d+)XETTUNEG", lambda m: _tex_sicher(stellen[int(m.group(1))]), out)
     return Markup(out)
 
 
@@ -104,8 +111,9 @@ def _zahl(v: float) -> str:
 def klima(b) -> dict:
     """Klimadiagramm nach Walter/Lieth als SVG: 10 °C entsprechen 20 mm, 0 °C und 0 mm auf einer Linie.
     x-Koordinaten in Prozent, y in Pixeln: Das Diagramm wird nur breiter, die Schrift bleibt lesbar."""
-    T = (list(b.temperatur) + [0.0] * 12)[:12]
-    N = (list(b.niederschlag) + [0.0] * 12)[:12]
+    # Grenzen wie im Prüfer: Ein Wert von 1e9 ergäbe Millionen Rasterlinien
+    T = [min(50.0, max(-70.0, x)) for x in (list(b.temperatur) + [0.0] * 12)[:12]]
+    N = [min(3000.0, max(0.0, x)) for x in (list(b.niederschlag) + [0.0] * 12)[:12]]
     H, O, U, XL, XR = 260, 24, 24, 11.0, 89.0
     tmin = min(0, int((min(T) // 10) * 10))
     nmax = max(max(N), 2 * max(max(T), 10))
@@ -280,8 +288,8 @@ def medien(fotos: Path | None, diagramme: Path | None):
 
     def bild(b):
         if b.id not in bilder:
-            pfad = (fotos / b.foto) if fotos else None
-            bilder[b.id] = ausschnitt_base64(pfad, b.bbox) if pfad and pfad.exists() else ""
+            pfad = foto_pfad(fotos, b.foto)
+            bilder[b.id] = ausschnitt_base64(pfad, b.bbox) if pfad else ""
         return bilder[b.id]
 
     return bild, diagramm
@@ -334,10 +342,10 @@ def vorlagen_stand() -> str:
     return h.hexdigest()[:16]
 
 
-def _formeln_setzen(ein: Path, aus: Path) -> str:
+def _formeln_setzen(ein: Path, aus: Path, frist: float = 300) -> str:
     """TeX zwischen den Markierungen `MATH-START` und `MATH-END` in SVG umwandeln; liefert die Ausgabe von prerender.js."""
     r = subprocess.run([node_befehl(), str(WURZEL / "node" / "prerender.js"), str(ein), str(aus)],
-                       capture_output=True, text=True, encoding="utf-8", errors="replace", cwd=WURZEL, timeout=300,
+                       capture_output=True, text=True, encoding="utf-8", errors="replace", cwd=WURZEL, timeout=frist,
                        **ohne_fenster())
     if r.returncode != 0:
         raise RuntimeError(f"prerender.js fehlgeschlagen: {r.stderr[-1500:]}")
@@ -362,7 +370,7 @@ def formeln_setzen(roh: str) -> str:
         return aus.read_text(encoding="utf-8")
 
 
-def stuecke_rendern(stuecke: list[str]) -> tuple[list[str], str]:
+def stuecke_rendern(stuecke: list[str], frist: float = 300) -> tuple[list[str], str]:
     """Einzelne HTML-Stücke (aus `stueck`) mit TeX in **einem** Lauf umwandeln: (fertige Stücke, gemeinsamer Zeichenvorrat).
     Die Formeln verweisen nur auf den Vorrat, er muss auf derselben Seite stehen (Feature 016, research R9)."""
     marke = f"<!--{secrets.token_hex(12)}-->"   # zufällig: Kein Inhalt kann sie nachahmen
@@ -370,7 +378,7 @@ def stuecke_rendern(stuecke: list[str]) -> tuple[list[str], str]:
         ein, aus = Path(tmp) / "ein.html", Path(tmp) / "aus.html"
         ein.write_text("<!--MATH-STYLE--><!--MATH-START-->" + marke + marke.join(stuecke) + marke + "<!--MATH-END-->",
                        encoding="utf-8", newline="")
-        _formeln_setzen(ein, aus)
+        _formeln_setzen(ein, aus, frist)
         zeichen, *fertig, _ = aus.read_text(encoding="utf-8").split(marke)
     if len(fertig) != len(stuecke):
         raise RuntimeError("prerender.js hat die Stücke vermischt")

@@ -65,6 +65,22 @@ def _client(timeout: httpx.Timeout | float) -> httpx.Client:
     return httpx.Client(transport=transport, timeout=timeout)
 
 
+MAX_ANTWORT = 10 * 1024 * 1024
+ANTWORT_FRIST = 20     # Sekunden für die ganze Antwort, das Zeitlimit gilt nur je Lesevorgang
+
+
+def anfrage(zeit: httpx.Timeout | float, methode: str, url: str, **kw) -> httpx.Response:
+    """Kurze Abfrage (Modellliste, Ollama), liest höchstens 10 MB. `httpx.HTTPError`, wenn mehr kommt oder es zu lange dauert."""
+    ende, inhalt = time.monotonic() + ANTWORT_FRIST, bytearray()
+    with _client(zeit) as c, c.stream(methode, url, **kw) as r:
+        for stueck in r.iter_bytes():
+            inhalt += stueck
+            if len(inhalt) > MAX_ANTWORT or time.monotonic() > ende:
+                raise httpx.ReadError("response too big or too slow", request=r.request)
+        kopf = [(n, w) for n, w in r.headers.multi_items() if n.lower() not in ("content-encoding", "content-length", "transfer-encoding")]
+        return httpx.Response(r.status_code, headers=kopf, content=bytes(inhalt), request=r.request)
+
+
 def _zustand(name: str, zustand: str, ursache: str = "", aktion: str = "") -> KiZustand:
     return KiZustand(name=name, zustand=zustand, ursache=ursache, aktion=aktion, geprueft=datetime.now())
 
@@ -173,8 +189,7 @@ def gemini_schluessel_pruefen(schluessel: str, basis: str | None = None,
     Zeitüberschreitung und andere Antworten → `keine_verbindung`."""
     basis = (basis or GEMINI_BASIS).rstrip("/")
     try:
-        with _client(ZEITLIMIT) as c:
-            r = c.get(f"{basis}/models", params={"pageSize": 200}, headers={"x-goog-api-key": schluessel.strip()})
+        r = anfrage(ZEITLIMIT, "GET", f"{basis}/models", params={"pageSize": 200}, headers={"x-goog-api-key": schluessel.strip()})
     except (httpx.HTTPError, ValueError):  # ValueError: Schlüssel mit unzulässigen Zeichen für eine Kopfzeile
         return "keine_verbindung"
     if r.status_code in (400, 401, 403):
@@ -224,8 +239,7 @@ def ollama_modelle(url: str | None = None) -> list[dict] | None:
     url = (url or ollama_url()).rstrip("/")
     try:
         hier = httpx.URL(url).host in ("localhost", "127.0.0.1", "::1")
-        with _client(httpx.Timeout(ZEITLIMIT, connect=VERBINDUNGSZEIT_HIER if hier else VERBINDUNGSZEIT)) as c:
-            r = c.get(f"{url}/api/tags")
+        r = anfrage(httpx.Timeout(ZEITLIMIT, connect=VERBINDUNGSZEIT_HIER if hier else VERBINDUNGSZEIT), "GET", f"{url}/api/tags")
         r.raise_for_status()
         modelle = r.json().get("models", [])
     except (httpx.HTTPError, ValueError, AttributeError):

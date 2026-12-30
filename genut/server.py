@@ -1,6 +1,7 @@
 """Lokaler FastAPI-Server: Web-UI + API."""
 from __future__ import annotations
 
+import base64
 import asyncio
 import hashlib
 import html
@@ -15,7 +16,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Literal
 
-from fastapi import Depends, FastAPI, File, HTTPException, Request, UploadFile
+from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ValidationError
@@ -35,16 +36,18 @@ from . import markierung
 from . import projektliste
 from . import protokolle
 from . import sprache
+from . import svg_sicher
 from . import themen as themen_umfang
 from . import vorgang
 from .config import WURZEL, config_pfad, laden, projekte_ordner, wert_setzen
-from .schutz import NurEigeneOberflaeche, schreibschutz
+from .schutz import ABGESCHOTTET, RAHMEN_UND_BILDER, NurEigeneOberflaeche, cookie_erneuern, schreibschutz
 from .modelle import api_profile, cli_profile
 from .modelle.base import ModellFehler, waehlen
 from .modelle.lauf import Abgebrochen, Lauf, mit_lauf
 from .patch import finden, ids_vergeben, loeschen
+from .hochladen import dateien_lesen
 from .pipeline import Pipeline, fotos_hinzufuegen, seite_auffrischen
-from .projekt import NAME_MAX, Projekt, atomar_schreiben
+from .projekt import NAME_MAX, Projekt, atomar_schreiben, ordner_schuetzen
 from .pruefer import elemente
 from .render import renderer
 from .render.renderer import diagramm_hash
@@ -54,6 +57,7 @@ from .sprache import tx
 
 @asynccontextmanager
 async def _lebenslauf(_app: FastAPI):
+    ordner_schuetzen()
     protokolle.beim_start()   # Projekt-Protokolle älter als 30 Tage löschen, im Hintergrund (Feature 013)
     yield
     await asyncio.to_thread(funktionen.beenden_alle)   # z. B. einen laufenden Lernraum schließen (Feature 016)
@@ -66,7 +70,7 @@ class SprachJSON(JSONResponse):
         return super().render(sprache.uebersetzt(content))
 
 
-app = FastAPI(title="genUt", docs_url="/api/docs", redoc_url=None, lifespan=_lebenslauf, default_response_class=SprachJSON)
+app = FastAPI(title="genUt", docs_url=None, redoc_url=None, openapi_url=None, lifespan=_lebenslauf, default_response_class=SprachJSON)
 app.add_middleware(NurEigeneOberflaeche)   # vor allen Routen, auch denen der Module
 UI = WURZEL / "ui"
 VERSION_AKTIV = WURZEL / "versionen" / "AKTIV"  # Name der Version, fehlt auf master
@@ -471,7 +475,8 @@ def projekt_themen(slug: str):
     if not p.hat_inhalt():
         return []
     doc = p.inhalt()
-    return [{"id": t.id, "titel": t.titel, "kurz": t.kurz, "umfang": themen_umfang.last(t, doc)} for t in doc.themen]
+    lasten = themen_umfang.einheiten(doc)
+    return [{"id": t.id, "titel": t.titel, "kurz": t.kurz, "umfang": themen_umfang.last(lasten[t.id])} for t in doc.themen]
 
 
 class _Oberflaeche(StaticFiles):
@@ -516,7 +521,16 @@ def _mit_etag(request: Request, text: str, art: str) -> Response:
 def oberflaeche_index(request: Request):
     """Die Oberfläche; beim ersten Mal legt die Sprache des Browsers die Sprache der App fest (Feature 017)."""
     sprache.festlegen(request.headers.get("accept-language"))
-    return _mit_etag(request, _index_mit_aussehen(), "text/html")
+    text = _index_mit_aussehen()
+    antwort = _mit_etag(request, text, "text/html")
+    # Nur eigene Skripte.
+    # `unsafe-eval` brauchen nur die Browsertests (Playwright); ohne eigenes Skript kommt niemand dorthin
+    eigene = " ".join("'sha256-" + base64.b64encode(hashlib.sha256(s.encode("utf-8")).digest()).decode() + "'"
+                      for s in re.findall(r"<script>(.*?)</script>", text, re.S))
+    antwort.headers["Content-Security-Policy"] = (f"{RAHMEN_UND_BILDER}; script-src 'self' 'unsafe-eval' {eigene}; object-src 'none'; "
+                                                  "base-uri 'none'")
+    cookie_erneuern(request, antwort)
+    return antwort
 
 
 @app.get("/texte.js", include_in_schema=False)
@@ -570,14 +584,12 @@ def _diagramme(doc) -> dict[str, str]:
     return {diagramm_hash(b.mermaid): b.mermaid for b in bloecke if b.typ == "diagramm"}
 
 
-_SVG_BOESE = re.compile(r"<script\b.*?</script\s*>|\son\w+\s*=\s*(\"[^\"]*\"|'[^']*'|[^\s>]+)|javascript:", re.S | re.I)
-
-
 def svg_bereinigen(svg: str) -> str:
-    svg = svg.strip()
-    if not svg.startswith("<svg") or not svg.endswith("</svg>") or len(svg) > 2_000_000:
-        raise HTTPException(400, tx("kein gültiges SVG"))
-    return _SVG_BOESE.sub("", svg)
+    """Siehe `genut/svg_sicher.py`."""
+    try:
+        return svg_sicher.bereinigen(svg)
+    except ValueError:
+        raise HTTPException(400, tx("kein gültiges SVG")) from None
 
 
 @app.get("/api/projekte/{slug}/diagramme/offen")
@@ -897,10 +909,18 @@ def projekt_loeschen(slug: str):
 
 # ---------------------------------------------------------------- Fotos
 
+HOCH_ANZAHL = 200
+HOCH_GESAMT = 400 * 1024 * 1024
+
+
 @app.post("/api/projekte/{slug}/fotos")
-async def fotos_hoch(slug: str, dateien: list[UploadFile] = File(...)):
+async def fotos_hoch(slug: str, request: Request):   # ohne `UploadFile`-Parameter, siehe genut/hochladen.py
     p = projekt(slug)
-    daten = [(d.filename or "foto.jpg", await d.read()) for d in dateien]
+    dateien = await dateien_lesen(
+        request, "dateien", HOCH_ANZAHL, HOCH_GESAMT,
+        tx("Das ist zu viel auf einmal (höchstens {anzahl} Dateien und {mb} MB). Lade es in mehreren Schritten hoch.",
+           anzahl=HOCH_ANZAHL, mb=HOCH_GESAMT // (1024 * 1024)), tx("Es wurde keine Datei ausgewählt."))
+    daten = [(name or "foto.jpg", inhalt) for name, inhalt in dateien]
     try:
         neu = await asyncio.to_thread(fotos_hinzufuegen, p, daten)
     except ValueError as e:
@@ -1255,13 +1275,16 @@ def element(slug: str, id_: str):
 # ---------------------------------------------------------------- Seite / Export
 
 @app.get("/api/projekte/{slug}/seite")
-def seite(slug: str):
+def seite(slug: str, vorschau: bool = False):
+    """Die Lernseite. Sie kann aus einem Import stammen, ihr Skript soll also nicht an die App kommen: In der Vorschau hat
+    sie einen eigenen, leeren Ursprung, im eigenen Fenster trennt COOP sie von jedem Fenster der App, das sie öffnet."""
     p = projekt(slug)
     if not p.ausgabe.exists():
         return HTMLResponse(f"<p style='font:16px system-ui;padding:20px'>{sprache.t('Noch keine Seite gebaut.')}</p>")
     if not JOBS.laufend(slug):
         seite_auffrischen(p)
-    return HTMLResponse(p.ausgabe.read_text(encoding="utf-8"), headers={"Cache-Control": "no-store"})
+    schutz = {"Content-Security-Policy": f"{RAHMEN_UND_BILDER}; {ABGESCHOTTET}"} if vorschau else {"Cross-Origin-Opener-Policy": "same-origin"}
+    return HTMLResponse(p.ausgabe.read_text(encoding="utf-8"), headers={"Cache-Control": "no-store", **schutz})
 
 
 FORTSCHRITT_MAX = 500_000   # Zeichen; eine große Lernseite braucht wenige Tausend

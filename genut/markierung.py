@@ -10,16 +10,12 @@ from __future__ import annotations
 
 import re
 
+from .textstellen import geschuetzt
+
 _PLATZ = "\ue000"          # ersetzt geschützte Zeichen (Code, TeX); Zeilenumbrüche bleiben
 _TAG = re.compile(r"</?mark>", re.I)
 _BLOCK_AUF = re.compile(r"[ \t\r]*<mark>[ \t\r]*", re.I)
 _BLOCK_ZU = re.compile(r"[ \t\r]*</mark>[ \t\r]*", re.I)
-_INLINE = re.compile(r"<mark>([^\n]*?)</mark>", re.I)
-# Inline-TeX, abgesetztes TeX (nicht über eine Leerzeile hinweg), Inline-Code mit einem oder zwei Backticks
-_GESCHUETZT = re.compile(
-    r"\\\([^\n]*?\\\)"
-    r"|\\\[(?:(?!\n[ \t]*\n)[\s\S])*?\\\]"
-    r"|(?<!`)(`{1,2})(?!`)[^\n]*?(?<!`)\1(?!`)")
 
 
 def _platzhalter(text: str) -> str:
@@ -36,7 +32,23 @@ def _maske(md: str) -> str:
             zeilen[i] = _platzhalter(z)
         elif im_zaun:
             zeilen[i] = _platzhalter(z)
-    return _GESCHUETZT.sub(lambda m: _platzhalter(m.group(0)), "\n".join(zeilen))
+    text, teile, pos = "\n".join(zeilen), [], 0
+    for von, bis in geschuetzt(text):
+        teile += [text[pos:von], _platzhalter(text[von:bis])]
+        pos = bis
+    return "".join(teile) + text[pos:]
+
+
+def _inline(zeile: str) -> list[str]:
+    """Inhalt aller Paare `<mark>…</mark>` einer Zeile, vom ersten offenen Kennzeichen bis zum nächsten Ende."""
+    aus, offen = [], None
+    for m in _TAG.finditer(zeile):
+        if m.group(0)[1] != "/":
+            offen = m.end() if offen is None else offen
+        elif offen is not None:
+            aus.append(zeile[offen:m.start()])
+            offen = None
+    return aus
 
 
 def anzahl(md: str) -> int:
@@ -54,7 +66,7 @@ def anzahl(md: str) -> int:
                     n += 1
                 offen = None
         else:
-            n += sum(1 for m in _INLINE.finditer(z) if _TAG.sub("", m.group(1)).strip())
+            n += sum(1 for x in _inline(z) if _TAG.sub("", x).strip())
     return n
 
 

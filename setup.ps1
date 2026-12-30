@@ -4,7 +4,7 @@
 #   setup.bat -Nur lokal                      Schalter reicht setup.bat weiter (auch --nur lokal wie bei setup.sh)
 #   powershell -ExecutionPolicy Bypass -File setup.ps1 -Nur gemini
 #
-# Installiert nichts systemweit. Python und Node.js landen bei Bedarf im Benutzer- bzw. Projektordner (keine
+# Installiert nichts systemweit. Python und Node.js landen bei Bedarf im genUt-Ordner (keine
 # Admin-Rechte nötig). Die KI richtet man in genUt ein, danach fragt das Setup nicht. Nur auf ausdrücklichen Wunsch
 # (-Nur claude|gemini|lokal, -LokalModell, -Standard, GEMINI_API_KEY) richtet es eine ein und
 # setzt die Standard-KI für neue Projekte. Was sich in Python prüfen lässt (Zustand,
@@ -421,6 +421,26 @@ function InstallierenErlaubt([string]$text, [string]$teil, [string]$vorgabe = "j
 }
 
 function Laden([string]$url, [string]$ziel) { Invoke-WebRequest -Uri $url -OutFile $ziel -UseBasicParsing -ErrorAction Stop }
+$Arch = "x64"; if ($env:PROCESSOR_ARCHITECTURE -eq "ARM64") { $Arch = "arm64" }
+function Fassung([string]$name) {   # -> Version, Prüfsumme und Adresse aus installer\downloads.txt
+    foreach ($z in [IO.File]::ReadAllLines((Join-Path $Wurzel "installer\downloads.txt"))) {
+        $t = @($z.Split(" "))
+        if ($t[0] -eq $name -and $t[1] -eq "windows-$Arch") { return [pscustomobject]@{ Version = $t[2]; Summe = $t[3]; Url = $t[4] } }
+    }
+    return $null
+}
+function Pruefsumme([string]$datei) {
+    $strom = [IO.File]::OpenRead($datei)
+    try { $h = [Security.Cryptography.SHA256]::Create().ComputeHash($strom) } finally { $strom.Dispose() }
+    return ([BitConverter]::ToString($h)).Replace("-", "").ToLowerInvariant()
+}
+function LadenGeprueft($f, [string]$ziel) {   # -> $true; ohne passende Prüfsumme bleibt keine Datei liegen
+    try { Laden $f.Url $ziel } catch { Warn (L "Download fehlgeschlagen: $_" "Download failed: $_"); return $false }
+    if ((Pruefsumme $ziel) -eq $f.Summe) { return $true }
+    Remove-Item -LiteralPath $ziel -Force -ErrorAction SilentlyContinue
+    Warn (L "Die heruntergeladene Datei ist beschädigt oder verändert (Prüfsumme stimmt nicht): $($f.Url)" "The downloaded file is damaged or has been changed (checksum does not match): $($f.Url)")
+    return $false
+}
 function Befehl([string]$name) {
     $c = Get-Command $name -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
     if ($c) { return $c.Path }
@@ -709,16 +729,30 @@ if ($Nur -eq "verknuepfung") {
 # ---------------------------------------------------------------- Python
 Schritt "python" "Python"
 New-Item -ItemType Directory -Force -Path ".werkzeuge" | Out-Null
-$PyOk = "import sys; sys.exit(0 if sys.version_info >= (3, 11) else 1)"
-function VenvOk {
+function VenvOk {   # 3.11 oder neuer, und alle Pakete gibt es dafür fertig
     if (-not (Test-Path -LiteralPath $VenvPy)) { return $false }
-    & $VenvPy -c $PyOk 2>$null | Out-Null
+    & $VenvPy -I genut\pakete_stand.py taugt 2>$null | Out-Null
     return ($LASTEXITCODE -eq 0)
 }
+$EigenesUv = Join-Path $Wurzel ".werkzeuge\uv\uv.exe"
 function UvFinden {
+    if (Test-Path -LiteralPath $EigenesUv) { return $EigenesUv }
     $u = Befehl "uv"; if ($u) { return $u }
     foreach ($k in @("$env:USERPROFILE\.local\bin\uv.exe", "$env:USERPROFILE\.cargo\bin\uv.exe")) { if (Test-Path -LiteralPath $k) { return $k } }
     return $null
+}
+function UvHolen {   # -> $true; nach .werkzeuge\uv, auch das Python darüber bleibt im genUt-Ordner
+    $f = Fassung "uv"
+    if (-not $f) { return $false }
+    $zip = Join-Path $Wurzel ".werkzeuge\uv.zip"
+    if (-not (LadenGeprueft $f $zip)) { return $false }
+    OrdnerWeg ".werkzeuge\uv"
+    try { Expand-Archive -LiteralPath $zip -DestinationPath (Join-Path $Wurzel ".werkzeuge\uv") -Force -ErrorAction Stop } catch { Warn "$_"; return $false }
+    Remove-Item -LiteralPath $zip -Force -ErrorAction SilentlyContinue
+    return (Test-Path -LiteralPath $EigenesUv)
+}
+function UvUmgebung([string]$uv) {   # nur für das eigene uv: Python und Zwischenspeicher nicht in den Benutzerordner
+    if ($uv -eq $EigenesUv) { $env:UV_PYTHON_INSTALL_DIR = Join-Path $Wurzel ".werkzeuge\python"; $env:UV_NO_CACHE = "1" }
 }
 
 # Bei einem Update sind meist noch alle Pakete da (genut\pakete_stand.py): dann kein pip install
@@ -767,7 +801,7 @@ if ((VenvOk) -and (PaketePassen)) {
         $exe = Befehl $kandidat[0]
         if (-not $exe -or $exe -like "*WindowsApps*") { continue }
         $argumente = @(); if ($kandidat.Count -gt 1) { $argumente = $kandidat[1..($kandidat.Count - 1)] }
-        & $exe @argumente -c $PyOk 2>$null | Out-Null
+        & $exe @argumente -I genut\pakete_stand.py taugt 2>$null | Out-Null
         if ($LASTEXITCODE -eq 0) { $Py = @($exe) + $argumente; break }
     }
     $angelegt = $false
@@ -780,21 +814,19 @@ if ((VenvOk) -and (PaketePassen)) {
         Ok (L "Python-Umgebung mit $(& $VenvPy --version) angelegt" "Python environment created with $(& $VenvPy --version)")
     } else {
         if (Test-Path ".venv") { Remove-Item -Recurse -Force ".venv" }
-        Warn (L "Kein passendes Python 3.11 oder neuer gefunden." "No suitable Python 3.11 or later found.")
+        Warn (L "Kein passendes Python gefunden (3.11 bis 3.15)." "No suitable Python found (3.11 to 3.15).")
         $Uv = UvFinden
         if (-not $Uv) {
-            if (-not (Frage (L "Python über 'uv' in deinen Benutzerordner installieren (ohne Admin-Rechte, ca. 50 MB)?" "Install Python through 'uv' into your home folder (no administrator rights needed, about 50 MB)?") "j" "py_holen")) {
+            if (-not (Frage (L "Python in den genUt-Ordner herunterladen (ohne Admin-Rechte, ca. 50 MB)?" "Download Python into the genUt folder (no administrator rights needed, about 50 MB)?") "j" "py_holen")) {
                 Abbruch (L "Ohne Python geht es nicht. Installiere Python 3.11+ von https://www.python.org (Haken bei 'Add Python to PATH') und starte das Setup neu." "It does not work without Python. Install Python 3.11+ from https://www.python.org (tick 'Add Python to PATH') and start the setup again.")
             }
-            if (-not (InstallerAusfuehren "https://astral.sh/uv/install.ps1" "uv")) { Warn (L "Der uv-Installer meldet einen Fehler." "The uv installer reports an error.") }
-            $Uv = UvFinden
-            if (-not $Uv) { Abbruch (L "uv konnte nicht installiert werden." "uv could not be installed.") }
-            ManifestEintrag @("fremd", "nie", "uv", $Uv)
+            if (-not (UvHolen)) { Abbruch (L "Python ließ sich nicht herunterladen. Prüfe dein Internet und starte das Setup neu." "Python could not be downloaded. Check your internet and start the setup again.") }
+            $Uv = $EigenesUv
         }
         Info (L "Lade Python 3.12 und lege .venv an …" "Downloading Python 3.12 and creating .venv …")
         Fortschritt "-" (L "Python wird geladen" "Downloading Python")
-        & $Uv venv --python 3.12 .venv 2>&1 | Out-Null
-        & $Uv pip install --python $VenvPy pip 2>&1 | Out-Null
+        UvUmgebung $Uv
+        & $Uv venv --python cpython-3.12-windows-x86_64-none .venv 2>&1 | Out-Null   # auch auf ARM: Dort fehlen fertige Pakete
         if (-not (VenvOk)) { Abbruch (L "Die Python-Umgebung funktioniert nicht." "The Python environment does not work.") }
         Ok (L "Python-Umgebung mit $(& $VenvPy --version) angelegt" "Python environment created with $(& $VenvPy --version)")
     }
@@ -810,21 +842,28 @@ if ($genutDa) {
     Info (L "Installiere die Python-Pakete (beim ersten Mal ein paar Minuten) …" "Installing the Python packages (a few minutes the first time) …")
     Fortschritt "-" (L "Python-Pakete werden installiert (beim ersten Mal ein paar Minuten)" "Installing Python packages (a few minutes the first time)")
     function PipProtokoll { Get-Content ".werkzeuge\pip.log" -Tail 25 | ForEach-Object { if ($Gui) { LogZeile "$_" } else { $_ } } }
-    # uv ist beim ersten Mal rund 40 % schneller als pip (017 R8), wird dafür aber nicht eigens geladen
+    # Nur die festen Fassungen mit Prüfsumme. uv ist beim ersten Mal rund 40 % schneller als pip (017 R8), wird dafür aber nicht eigens geladen
     $Uv = UvFinden
     $mitUv = $false
     if ($Uv) {
-        & $Uv pip install --compile-bytecode --python $VenvPy -e . *> ".werkzeuge\pip.log"
+        UvUmgebung $Uv
+        & $Uv pip install --require-hashes --only-binary :all: --no-deps --compile-bytecode --python $VenvPy -r installer\pakete.txt *> ".werkzeuge\pip.log"
         $mitUv = ($LASTEXITCODE -eq 0)
-        if (-not $mitUv) { PipProtokoll }
+        if (-not $mitUv) {
+            PipProtokoll
+            & $VenvPy -m pip --version 2>$null | Out-Null
+            if ($LASTEXITCODE -ne 0) { & $VenvPy -m ensurepip 2>&1 | Out-Null }
+        }
     }
     if (-not $mitUv) {
-        & $VenvPy -m pip install --disable-pip-version-check -e . *> ".werkzeuge\pip.log"
+        & $VenvPy -m pip install --disable-pip-version-check --require-hashes --only-binary :all: --no-deps -r installer\pakete.txt *> ".werkzeuge\pip.log"
         if ($LASTEXITCODE -ne 0) {
             PipProtokoll
             Abbruch (L "pip install ist fehlgeschlagen (ganzes Protokoll: .werkzeuge\pip.log)." "pip install failed (full log: .werkzeuge\pip.log).")
         }
     }
+    & $VenvPy -m genut.pakete_stand eintragen
+    if ($LASTEXITCODE -ne 0) { Abbruch (L "genUt ließ sich nicht in die Python-Umgebung eintragen." "genUt could not be added to the Python environment.") }
     PaketeMerken
     Ok (L "Python-Pakete installiert" "Python packages installed")
 }
@@ -854,29 +893,27 @@ if (NodeLaeuft $NodeExe) {
         $NodeDir = Split-Path $sys
     } else {
         if ($sys) { Warn (L "Node.js $(& $sys --version) ist zu alt (mindestens 20)." "Node.js $(& $sys --version) is too old (at least 20 needed).") } else { Warn (L "Node.js fehlt." "Node.js is missing.") }
-        if (-not (Frage (L "Node.js (LTS) in den genUt-Ordner herunterladen (ohne Admin-Rechte, ca. 30 MB)?" "Download Node.js (LTS) into the genUt folder (no administrator rights needed, about 30 MB)?") "j" "node_holen")) {
+        if (-not (Frage (L "Node.js in den genUt-Ordner herunterladen (ohne Admin-Rechte, ca. 30 MB)?" "Download Node.js into the genUt folder (no administrator rights needed, about 30 MB)?") "j" "node_holen")) {
             Abbruch (L "Ohne Node.js geht es nicht. Installiere es von https://nodejs.org und starte das Setup neu." "It does not work without Node.js. Install it from https://nodejs.org and start the setup again.")
         }
-        $arch = "x64"; if ($env:PROCESSOR_ARCHITECTURE -eq "ARM64") { $arch = "arm64" }
-        try { $index = Invoke-RestMethod -Uri "https://nodejs.org/dist/index.json" -ErrorAction Stop } catch { Abbruch (L "Keine Verbindung zu nodejs.org: $_" "No connection to nodejs.org: $_") }
-        # neueste LTS je Hauptversion (ab 20), neueste zuerst
-        $versionen = @(); $gesehen = @{}
-        foreach ($r in $index) {
-            $major = [int]($r.version.TrimStart("v").Split(".")[0])
-            if ($r.lts -and $major -ge 20 -and -not $gesehen.ContainsKey($major)) { $gesehen[$major] = $true; $versionen += $r.version }
-        }
-        foreach ($nv in $versionen) {
-            Info (L "Lade Node.js $nv …" "Downloading Node.js $nv …")
+        # zwei feste Fassungen: Startet die neue hier nicht, kommt die ältere dran
+        $geladen = $false
+        foreach ($name in @("node", "node-alt")) {
+            $f = Fassung $name
+            if (-not $f) { continue }
+            Info (L "Lade Node.js $($f.Version) …" "Downloading Node.js $($f.Version) …")
             Fortschritt "-" (L "Node.js wird geladen" "Downloading Node.js")
-            $zip = ".werkzeuge\node.zip"
-            try { Laden "https://nodejs.org/dist/$nv/node-$nv-win-$arch.zip" $zip } catch { Warn (L "Download fehlgeschlagen." "Download failed."); continue }
+            $zip = Join-Path $Wurzel ".werkzeuge\node.zip"
+            if (-not (LadenGeprueft $f $zip)) { continue }
+            $geladen = $true
             if (Test-Path ".werkzeuge\node") { Remove-Item -Recurse -Force ".werkzeuge\node" }
-            Expand-Archive -Path $zip -DestinationPath ".werkzeuge" -Force
-            Remove-Item $zip
-            Rename-Item ".werkzeuge\node-$nv-win-$arch" "node"
+            Expand-Archive -LiteralPath $zip -DestinationPath ".werkzeuge" -Force
+            Remove-Item -LiteralPath $zip
+            Rename-Item ".werkzeuge\node-v$($f.Version)-win-$Arch" "node"
             if (NodeLaeuft $NodeExe) { $NodeDir = Split-Path $NodeExe; break }
-            Warn (L "Node.js $nv startet hier nicht – probiere eine ältere Version." "Node.js $nv does not start here – trying an older version.")
+            Warn (L "Node.js $($f.Version) startet hier nicht." "Node.js $($f.Version) does not start here.")
         }
+        if (-not $NodeDir -and -not $geladen) { Abbruch (L "Node.js ließ sich nicht herunterladen. Prüfe dein Internet und starte das Setup neu." "Node.js could not be downloaded. Check your internet and start the setup again.") }
         if (-not $NodeDir) { Abbruch (L "Keine Node.js-Version läuft hier. Bitte Node.js 20+ von https://nodejs.org installieren." "No Node.js version runs here. Please install Node.js 20+ from https://nodejs.org.") }
     }
 }
@@ -1151,6 +1188,13 @@ function OllamaInstallieren {   # -> $true, wenn Ollama danach da ist
     Info (L "Lade den Ollama-Installer (das kann eine Weile dauern) …" "Downloading the Ollama installer (this can take a while) …")
     Fortschritt "-" (L "Ollama wird geladen (über 1 GB)" "Downloading Ollama (over 1 GB)")
     try { Laden "https://ollama.com/download/OllamaSetup.exe" $setup } catch { Warn (L "Download fehlgeschlagen: $_" "Download failed: $_"); return $false }
+    # Zu groß und zu oft neu für eine feste Prüfsumme: Windows prüft die Signatur, der Herausgeber muss Ollama sein
+    $sig = Get-AuthenticodeSignature -LiteralPath $setup
+    if ($sig.Status -ne "Valid" -or $sig.SignerCertificate.Subject -notmatch 'O="?Ollama Inc\.') {
+        Remove-Item -LiteralPath $setup -Force -ErrorAction SilentlyContinue
+        Warn (L "Der Ollama-Installer ist nicht gültig von Ollama signiert und wurde gelöscht ($($sig.Status))." "The Ollama installer does not have a valid signature from Ollama and was deleted ($($sig.Status)).")
+        return $false
+    }
     Info (L "Installiere Ollama …" "Installing Ollama …")
     $still = "/SILENT"; if (-not $Interaktiv) { $still = "/VERYSILENT" }
     $code = Ausfuehren $setup @($still, "/NORESTART", "/SUPPRESSMSGBOXES")
@@ -1382,10 +1426,8 @@ $start = @(
 )
 if ($batPfade.Count -gt 0) { $start += 'set "PATH=' + ($batPfade -join ";") + ';%PATH%"' }
 $start += @(
-    'for /f %%p in (''.venv\Scripts\python.exe -c "from genut.config import laden; print(laden()[''server''][''port''])"'') do set PORT=%%p',
-    'start "" /b cmd /c "timeout /t 3 /nobreak >nul & start http://127.0.0.1:%PORT%"',
-    ('echo ' + (L 'genUt laeuft auf http://127.0.0.1:%PORT% - Fenster offen lassen, beenden mit Strg+C' 'genUt is running at http://127.0.0.1:%PORT% - keep this window open, quit with Ctrl+C')),
-    '.venv\Scripts\python.exe -m genut serve'
+    ('echo ' + (L 'genUt oeffnet sich im Browser. Fenster offen lassen, beenden mit Strg+C' 'genUt opens in your browser. Keep this window open, quit with Ctrl+C')),
+    '.venv\Scripts\python.exe -m genut serve --oeffnen'
 )
 [IO.File]::WriteAllText((Join-Path $Wurzel "start.bat"), (($start -join "`r`n") + "`r`n"), $Utf8)
 Ok (L "start.bat angelegt" "start.bat created")

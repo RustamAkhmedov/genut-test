@@ -16,14 +16,14 @@ from . import bilder as bildmod
 from . import markierung, vorgang
 from .config import PAKET
 from .modelle import lauf
-from .modelle.base import Modell, ModellFehler, waehlen
+from .modelle.base import PLATZHALTER, Modell, ModellFehler, waehlen
 from .patch import ersetzen, finden, patch_anwenden, patch_fehler
 from .projekt import Projekt, atomar_schreiben
 from .pruefer import elemente, pruefe
 from .render.nachweis import belegt
 from .render.renderer import rendern, vorlagen_stand
 from .schema import (Aufgabe, Dokument, FotoEintrag, Karte, Korrektur, NeuAufgabe, NeuBlock, NeuFrage,
-                     NeuKarte, Patch, ki_schema)
+                     NeuKarte, Patch, ki_schema, nur_server_leeren)
 
 from . import faecher
 from .sprache import roh, tx, von_projekt
@@ -32,10 +32,21 @@ Log = Callable[..., None]
 
 
 def prompt_laden(name: str, **werte) -> str:
+    """Setzt alle Platzhalter in einem Durchgang ein: Was in eingesetztem Text wie ein Platzhalter aussieht, bleibt Text.
+    `{{bild_hinweis}}` füllt erst der Adapter, in fremdem Text wird er deshalb gebrochen."""
     text = (PAKET / "prompts" / f"{name}.md").read_text(encoding="utf-8")
-    for k, v in werte.items():
-        text = text.replace("{{" + k + "}}", str(v))
-    return text
+
+    def einsetzen(m: re.Match) -> str:
+        if m[1] not in werte:
+            return m[0]
+        return str(werte[m[1]]).replace(PLATZHALTER, "{{ bild_hinweis }}")
+
+    return re.sub(r"\{\{([a-z_]+)\}\}", einsetzen, text)
+
+
+def als_daten(text: str, marke: str) -> str:
+    """Fremder Text für den Bereich `<marke>…</marke>` eines Auftrags: Er kann den Bereich nicht selbst schließen."""
+    return re.sub(rf"</\s*{marke}\s*>", f"&lt;/{marke}&gt;", text, flags=re.I)
 
 
 def sprache_regel(code: str | None, fach: str) -> str:
@@ -146,8 +157,12 @@ def fotos_hinzufuegen(p: Projekt, dateien: list[tuple[str, bytes]]) -> list[Foto
 
 
 def _code_zaun_weg(text: str) -> str:
-    m = re.fullmatch(r"\s*```(?:markdown|md)?\s*\n(.*?)\n```\s*", text, re.S)
-    return m.group(1) if m else text
+    innen = text.strip()
+    if not innen.endswith("\n```"):
+        return text
+    innen = innen[:-4]
+    m = re.match(r"```(?:markdown|md)?\s*\n", innen)
+    return innen[m.end():] if m else text
 
 
 # Wie die KI die Position einer Skizze angibt. Gemini ist auf box_2d trainiert ([ymin, xmin, ymax, xmax], 0–1000),
@@ -285,7 +300,7 @@ class Pipeline:
             roh, fehler = None, ""
             try:
                 roh = self.modell.json(p, schema, bilder)
-                obj = modell_cls.model_validate(roh)
+                obj = nur_server_leeren(modell_cls.model_validate(roh))
                 probleme = extra(obj) if extra else []
                 if not probleme:
                     self.p.log(schritt, {"modell": self.modell.name, **self._modell_info(), "versuch": versuch,
@@ -369,7 +384,7 @@ class Pipeline:
             md = abschnitte_filtern(roh, f.ausgeschlossen)
             if zustand == "ganz":
                 md = markierung.ohne_kennzeichen(md)
-            md = re.sub(r"</\s*transkript\s*>", "&lt;/transkript&gt;", md, flags=re.I)  # Tag nicht vorzeitig schließen
+            md = als_daten(md, "transkript")
             attribut = ' nur_markiert="ja"' if zustand == "nur_markiert" else ""   # nur der Server setzt es
             nur_markiert = nur_markiert or zustand == "nur_markiert"
             teile.append(f'<transkript datei="{f.datei}"{attribut}>\n{md}\n</transkript>')
@@ -419,7 +434,7 @@ class Pipeline:
         return prompt_laden(
             "anreichern", **fach_werte(meta.fach), transkripte=transkripte,
             markiert_regel=prompt_laden("nur_markiert").strip() if nur_markiert else "",
-            bestand=self._bestand(doc), probeaufgaben_pro_thema=e.probeaufgaben_pro_thema,
+            bestand=als_daten(self._bestand(doc), "bestand"), probeaufgaben_pro_thema=e.probeaufgaben_pro_thema,
             quiz_pro_thema=e.quiz_pro_thema, zusatz=zusatz,
             beispiel=beispiel_text(faecher.profil_von(meta.fach)) if getattr(self.modell, "beispiele", False) else "",
             karten="auto" if e.karten == "auto" else f"{e.karten} je Thema", erklaerstil=e.erklaerstil,
@@ -557,7 +572,7 @@ class Pipeline:
                          "\n\nMeldungen:\n" + "\n".join(f"- {m}" for m in el.pruefung.meldungen) +
                          f"\n\nAktuell:\n```json\n{js}\n```")
         meta = self.p.meta()
-        prompt = prompt_laden("korrigieren", **fach_werte(meta.fach), fehler="\n\n".join(teile),
+        prompt = prompt_laden("korrigieren", **fach_werte(meta.fach), fehler=als_daten("\n\n".join(teile), "material"),
                               sprache_regel=sprache_regel(doc.projekt.sprache, meta.fach))
         return self._ki_json("korrigieren", prompt, Korrektur, [])
 
@@ -575,8 +590,8 @@ class Pipeline:
         js = el.model_dump_json(indent=1, exclude={"pruefung", "gesperrt", "id", "thema_id"})
         self._plan("element_neu")
         self._schritt(0)
-        prompt = prompt_laden("block_neu", **fach_werte(meta.fach), element=js,
-                              kontext=kontext, hinweis=hinweis or "(kein besonderer Wunsch – einfach besser machen)",
+        prompt = prompt_laden("block_neu", **fach_werte(meta.fach), element=als_daten(js, "material"),
+                              kontext=als_daten(kontext, "material"), hinweis=hinweis or "(kein besonderer Wunsch – einfach besser machen)",
                               sprache_regel=sprache_regel(doc.projekt.sprache, meta.fach))
         cls, feld = {"block": (NeuBlock, "block"), "aufgabe": (NeuAufgabe, "aufgabe"), "karte": (NeuKarte, "karte"),
                      "frage": (NeuFrage, "frage")}[art]

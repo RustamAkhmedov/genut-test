@@ -6,14 +6,18 @@ direkt ins Dokument und gibt {id: Pruefung} zurück.
 """
 from __future__ import annotations
 
+from contextlib import contextmanager
+from contextvars import ContextVar
 from datetime import datetime
 from pathlib import Path
 
 import ipaddress
 import re
+import time
 
 from ..schema import (Aufgabe, BildBlock, CheckBuchung, CheckEinheit, CheckGleich, CheckLoesungen, CheckNumerisch, CheckReaktion,
                       CheckSql, CheckSubnetz, Dokument, FormelBlock, Frage, GraphBlock, Karte, Pruefung, SqlErgebnis)
+from ..bilder import foto_pfad
 from ..faecher import profil
 from . import tex as texmod
 from .sandbox import ARBEITER, Zeitueberschreitung
@@ -28,6 +32,27 @@ MERMAID_ARTEN = {"classDiagram", "erDiagram", "gantt", "flowchart", "graph", "se
                  "stateDiagram", "stateDiagram-v2", "pie", "timeline", "journey", "xychart-beta", "quadrantChart",
                  "block-beta", "gitGraph"}
 LUECKE = re.compile(r"\[\[([^\[\]]*)\]\]")
+
+
+_BIS: ContextVar[float | None] = ContextVar("genut_pruefzeit", default=None)
+
+
+@contextmanager
+def zeitbudget(sekunden: float):
+    """Zeitgrenze für alle Rechnungen einer Datei zusammen: Nach `sekunden` gilt jede
+    weitere als Zeitüberschreitung."""
+    marke = _BIS.set(time.monotonic() + sekunden)
+    try:
+        yield
+    finally:
+        _BIS.reset(marke)
+
+
+def _rechnen(name: str, *args):
+    bis = _BIS.get()
+    if bis is not None and time.monotonic() > bis:
+        raise Zeitueberschreitung(name)
+    return ARBEITER.ausfuehren(name, *args)
 
 
 def elemente(doc: Dokument) -> dict[str, object]:
@@ -108,21 +133,21 @@ def _check(c) -> tuple[bool | None, str]:
     """(True/False, meldung) oder (None, meldung) bei nicht prüfbar."""
     try:
         if isinstance(c, CheckGleich):
-            return ARBEITER.ausfuehren("check_gleich", c.ausdruck, c.erwartet)
+            return _rechnen("check_gleich", c.ausdruck, c.erwartet)
         if isinstance(c, CheckNumerisch):
-            return ARBEITER.ausfuehren("check_numerisch", c.ausdruck, c.erwartet, c.toleranz)
+            return _rechnen("check_numerisch", c.ausdruck, c.erwartet, c.toleranz)
         if isinstance(c, CheckLoesungen):
-            return ARBEITER.ausfuehren("check_loesungen", c.gleichungen, c.variablen, c.erwartet)
+            return _rechnen("check_loesungen", c.gleichungen, c.variablen, c.erwartet)
         if isinstance(c, CheckEinheit):
-            return ARBEITER.ausfuehren("check_einheit", c.ausdruck, c.erwartet, c.toleranz)
+            return _rechnen("check_einheit", c.ausdruck, c.erwartet, c.toleranz)
         if isinstance(c, CheckReaktion):
-            return ARBEITER.ausfuehren("check_reaktion", c.gleichung)
+            return _rechnen("check_reaktion", c.gleichung)
         if isinstance(c, CheckBuchung):
-            return ARBEITER.ausfuehren("check_buchung", [p.model_dump() for p in c.soll], [p.model_dump() for p in c.haben])
+            return _rechnen("check_buchung", [p.model_dump() for p in c.soll], [p.model_dump() for p in c.haben])
         if isinstance(c, CheckSql):
-            return ARBEITER.ausfuehren("check_sql", c.schema_sql, c.abfrage, c.erwartet, c.reihenfolge)
+            return _rechnen("check_sql", c.schema_sql, c.abfrage, c.erwartet, c.reihenfolge)
         if isinstance(c, CheckSubnetz):
-            return ARBEITER.ausfuehren("check_subnetz", c.netz, c.erwartet.model_dump(exclude_none=True))
+            return _rechnen("check_subnetz", c.netz, c.erwartet.model_dump(exclude_none=True))
     except Zeitueberschreitung:
         return None, tx("Zeitüberschreitung beim Nachrechnen (10 s)")
     except RuntimeError as e:
@@ -159,7 +184,7 @@ def _block_pruefen(b) -> tuple[list[str], bool]:
         return ([] if ok else [tx("Buchungssatz: {meldung}", meldung=m)]), bool(ok)
     if t == "struktur":
         try:
-            ok, m = ARBEITER.ausfuehren("check_struktur", b.smiles, b.summenformel, b.halbstruktur)
+            ok, m = _rechnen("check_struktur", b.smiles, b.summenformel, b.halbstruktur)
         except Zeitueberschreitung:
             return [tx("Strukturformel: Zeitüberschreitung beim Prüfen")], False
         except RuntimeError as e:
@@ -167,7 +192,7 @@ def _block_pruefen(b) -> tuple[list[str], bool]:
         return ([] if ok else [m]), bool(ok)
     if t == "sql":
         try:
-            r = ARBEITER.ausfuehren("sql_ausfuehren", b.schema_sql, b.abfrage)
+            r = _rechnen("sql_ausfuehren", b.schema_sql, b.abfrage)
         except Zeitueberschreitung:
             r = {"spalten": [], "zeilen": [], "fehler": tx("Zeitüberschreitung (10 s) beim Ausführen")}
         b.ergebnis = SqlErgebnis(**r)
@@ -229,7 +254,7 @@ def _pruefe(doc: Dokument, ids: set[str], fotos: Path | None, runde: int) -> dic
 
         for g in _graphen(el):
             try:
-                gf, js = ARBEITER.ausfuehren("graph_pruefen", g.model_dump())
+                gf, js = _rechnen("graph_pruefen", g.model_dump())
             except Zeitueberschreitung:
                 gf, js = [tx("Graph: Zeitüberschreitung beim Auswerten")], [None] * len(g.funktionen)
             for f, j in zip(g.funktionen, js):
@@ -245,7 +270,7 @@ def _pruefe(doc: Dokument, ids: set[str], fotos: Path | None, runde: int) -> dic
                 x, y, w, h = (b.bbox + [0, 0, 0, 0])[:4]
                 if len(b.bbox) != 4 or x < 0 or y < 0 or x + w > 1.0001 or y + h > 1.0001 or w < 0.03 or h < 0.03:
                     fehler.append(tx("bbox {bbox} ungültig (4 Werte, 0–1, Breite/Höhe ≥ 0.03)", bbox=b.bbox))
-                if fotos is not None and not (fotos / b.foto).exists():
+                if fotos is not None and foto_pfad(fotos, b.foto) is None:
                     fehler.append(tx("Foto {foto} existiert nicht", foto=b.foto))
 
         if isinstance(el, Frage):

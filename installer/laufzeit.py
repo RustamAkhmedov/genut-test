@@ -2,6 +2,7 @@
 
     python installer/laufzeit.py windows|macos|linux --programm <genut-vX.zip> --aus <paket.zip> [--cache <ordner>]
     python installer/laufzeit.py --pakete-neu        installer/pakete.txt aus pyproject.toml neu festlegen
+    python installer/laufzeit.py --downloads-neu     installer/downloads.txt (uv und Node.js für das Setup) neu festlegen
 
 Läuft auf einem Rechner mit `uv` für alle drei Systeme. Grundlage ist immer das Programm-Zip des Releases; dazu kommt
 `.werkzeuge/mitgebracht/` mit `umgebung/` (ein ganzes Python samt Paketen, wird zu `.venv`), `node/` und `stand.txt`.
@@ -21,12 +22,17 @@ import tempfile
 import tomllib
 import urllib.request
 import zipfile
+from concurrent.futures import ThreadPoolExecutor
 from email.parser import HeaderParser
 from pathlib import Path, PurePosixPath
 
 INSTALLER = Path(__file__).resolve().parent
 WURZEL = INSTALLER.parent
 PAKETE = INSTALLER / "pakete.txt"
+DOWNLOADS = INSTALLER / "downloads.txt"
+sys.path.insert(0, str(WURZEL))
+from genut import pakete_stand  # noqa: E402
+
 MITGEBRACHT = ".werkzeuge/mitgebracht"
 SYSTEME = ("windows", "macos", "linux")
 
@@ -67,9 +73,41 @@ def python_pakete() -> list[str]:
     return tomllib.loads((WURZEL / "pyproject.toml").read_text(encoding="utf-8"))["project"]["dependencies"]
 
 
+# 2025.9.3 ist die letzte Fassung von RDKit, die es für Macs mit Intel-Prozessor fertig gibt (30.12.2026)
+INTEL_MAC = 'sys_platform == "darwin" and platform_machine == "x86_64"'
+NUR_HIER = f"rdkit==2025.9.3 ; {INTEL_MAC}\nrdkit>=2026 ; {INTEL_MAC.replace('==', '!=').replace(' and ', ' or ')}\n"
+
+
 def pakete_neu() -> None:
-    subprocess.run(["uv", "pip", "compile", "pyproject.toml", "--universal", "--python-version", "3.12", "--generate-hashes", "--no-header",
-                    "--upgrade", "-q", "-o", str(PAKETE)], cwd=WURZEL, check=True)
+    """Gilt für jedes Python, das `pakete_stand.taugt` annimmt: Das Setup installiert daraus, der Komplett-Installer auch.
+    Eine Woche Abstand: Untergeschobene Fassungen fallen meist in den ersten Tagen auf."""
+    with tempfile.TemporaryDirectory() as tmp:
+        (Path(tmp) / "nur-hier.in").write_text(NUR_HIER, encoding="utf-8")
+        subprocess.run(["uv", "pip", "compile", "pyproject.toml", str(Path(tmp) / "nur-hier.in"), "--universal", "--python-version", "3.11", "--generate-hashes",
+                        "--no-header", "--no-annotate", "--upgrade", "--exclude-newer", "7 days", "-q", "-o", str(PAKETE)], cwd=WURZEL, check=True)
+
+
+def downloads_neu(cache: Path) -> None:
+    """Prüfsummen aus den Listen der Hersteller; jede Datei wird einmal geladen und nachgerechnet."""
+    def lesen(url: str) -> dict[str, str]:
+        with urllib.request.urlopen(url, timeout=60) as r:
+            return {name.lstrip("*"): summe for summe, name in (z.split() for z in r.read().decode().splitlines() if z.strip())}
+
+    k = konfig()
+    quellen = [("uv", k["uv"], f"https://github.com/astral-sh/uv/releases/download/{k['uv']}/", "sha256.sum", {
+        "windows-x64": "uv-x86_64-pc-windows-msvc.zip", "windows-arm64": "uv-aarch64-pc-windows-msvc.zip", "macos-arm64": "uv-aarch64-apple-darwin.tar.gz",
+        "macos-x64": "uv-x86_64-apple-darwin.tar.gz", "linux-x64": "uv-x86_64-unknown-linux-gnu.tar.gz", "linux-arm64": "uv-aarch64-unknown-linux-gnu.tar.gz"})]
+    for name, nummer in (("node", k["node"]), ("node-alt", k["node_alt"])):
+        quellen.append((name, nummer, f"https://nodejs.org/dist/v{nummer}/", "SHASUMS256.txt", {
+            f"{s}-{a}": f"node-v{nummer}-{ {'windows': 'win', 'macos': 'darwin'}.get(s, s)}-{a}.{'zip' if s == 'windows' else 'tar.gz'}" for s in SYSTEME for a in ("x64", "arm64")}))
+    zeilen = ["# Was setup.sh und setup.ps1 laden: Name, System, Version, Prüfsumme (SHA-256), Adresse. Erzeugt von installer/laufzeit.py --downloads-neu"]
+    for name, nummer, basis, liste, dateien in quellen:
+        summen = lesen(basis + liste)
+        with ThreadPoolExecutor(4) as pool:
+            list(pool.map(lambda d: holen(basis + d, summen[d], cache), dateien.values()))
+        for system, datei in dateien.items():
+            zeilen.append(f"{name} {system} {nummer} {summen[datei]} {basis}{datei}")
+    DOWNLOADS.write_text("\n".join(zeilen) + "\n", encoding="utf-8", newline="\n")
 
 
 def kuerzen(umgebung: Path, pakete: Path) -> None:
@@ -104,17 +142,6 @@ def umgebung_bauen(system: str, python: Path, ziel: Path) -> Path:
     for ordner in (ziel / "lib" / lib.name).glob("config-*"):
         shutil.rmtree(ordner)
     return ziel / "lib" / lib.name / "site-packages"
-
-
-def genut_eintragen(pakete: Path, nummer: str, wurzel_relativ: str) -> None:
-    """Wie `pip install -e .`: ein Pfad auf den genUt-Ordner (relativ, darum verschiebbar) und die Angaben dazu. Mit RECORD
-    kann ein späteres `pip install -e .` den Eintrag ersetzen."""
-    angaben = pakete / f"genut-{nummer}.dist-info"
-    angaben.mkdir()
-    (pakete / "genut.pth").write_text(wurzel_relativ + "\n", encoding="utf-8", newline="\n")
-    (angaben / "METADATA").write_text(f"Metadata-Version: 2.1\nName: genut\nVersion: {nummer}\n", encoding="utf-8", newline="\n")
-    (angaben / "INSTALLER").write_text("genut\n", encoding="utf-8", newline="\n")
-    (angaben / "RECORD").write_text("genut.pth,,\n" + "".join(f"{angaben.name}/{n},,\n" for n in ("METADATA", "INSTALLER", "RECORD")), encoding="utf-8", newline="\n")
 
 
 def lizenzen(pakete: Path) -> tuple[str, list[str]]:
@@ -168,8 +195,7 @@ def node_holen(archiv: Path, ziel: Path, windows: bool) -> None:
 
 def stand(system: str, arch: str) -> str:
     """Liest genut/pakete_stand.py: passt das Mitgebrachte zu diesem Rechner und zu dieser Version?"""
-    pakete = hashlib.sha256("\0".join(sorted(python_pakete())).encode()).hexdigest()
-    return f"system={system}\narch={arch}\npakete={pakete}\n"
+    return f"system={system}\narch={arch}\npakete={pakete_stand.summe(WURZEL)}\n"
 
 
 def zusammenstellen(system: str, cache: Path, ziel: Path, nummer: str) -> None:
@@ -183,7 +209,7 @@ def zusammenstellen(system: str, cache: Path, ziel: Path, nummer: str) -> None:
     subprocess.run(["uv", "pip", "install", "-q", "--target", str(pakete), "--python-version", "3.12", "--python-platform", s["plattform"],
                     "--only-binary", ":all:", "--no-deps", "--require-hashes", "-r", str(PAKETE)], check=True)
     kuerzen(umgebung, pakete)
-    genut_eintragen(pakete, nummer, "..\\..\\.." if system == "windows" else "../../../..")
+    pakete_stand.eintragen(pakete, nummer, "..\\..\\.." if system == "windows" else "../../../..")
     (pakete / ".lock").unlink(missing_ok=True)
     liste, fehler = lizenzen(pakete)
     if fehler:
@@ -220,9 +246,13 @@ def main(argv: list[str] | None = None) -> int:
     a.add_argument("--aus", type=Path)
     a.add_argument("--cache", type=Path, default=WURZEL / "_out" / "laufzeit")
     a.add_argument("--pakete-neu", action="store_true")
+    a.add_argument("--downloads-neu", action="store_true")
     o = a.parse_args(argv)
     if o.pakete_neu:
         pakete_neu()
+        return 0
+    if o.downloads_neu:
+        downloads_neu(o.cache)
         return 0
     if not (o.system and o.programm and o.aus):
         a.error("nötig sind das System, --programm und --aus")

@@ -1,6 +1,6 @@
-"""Eine Datei aus einer Multipart-Anfrage lesen, ohne mehr anzunehmen als erlaubt (Feature 007, research R4).
+"""Dateien aus einer Multipart-Anfrage lesen, ohne mehr anzunehmen als erlaubt (Feature 007, research R4).
 
-Gemeinsamer Code der Module `austausch` und `lernraum`. Routen dafür bewusst ohne `UploadFile`-Parameter und ohne
+Gemeinsamer Code der Fotos und der Module `austausch` und `lernraum`. Routen dafür bewusst ohne `UploadFile`-Parameter und ohne
 `Depends`: FastAPI würde den Körper sonst schon vor Schutz und Größenprüfung ganz auf die Platte spoolen. Zuerst
 `schreibschutz(request)` aufrufen, dann `datei_lesen`.
 """
@@ -56,6 +56,28 @@ async def datei_lesen(request: Request, max_datei: int, zu_gross: str, keine_dat
             if len(roh) > max_datei:
                 raise HTTPException(413, zu_gross)
         return bytes(roh), datei.filename or ""
+    finally:
+        await form.close()
+
+
+async def dateien_lesen(request: Request, feld: str, max_anzahl: int, max_gesamt: int, zu_gross: str,
+                        keine_datei: str) -> list[tuple[str, bytes]]:
+    """Alle Dateien des Felds `feld` als (roher Dateiname, Inhalt); 413 mit `zu_gross`, 400 mit `keine_datei`."""
+    rahmen = RAHMEN + 1024 * max_anzahl
+    laenge = request.headers.get("content-length", "")
+    if laenge.isdecimal() and int(laenge) > max_gesamt + rahmen:
+        raise HTTPException(413, zu_gross)
+    try:
+        form = await _begrenzt(request, max_gesamt + rahmen).form(max_files=max_anzahl, max_fields=5)
+    except _ZuGross:
+        raise HTTPException(413, zu_gross) from None
+    except Exception as e:
+        raise HTTPException(*(413, zu_gross) if "Too many files" in str(getattr(e, "detail", e)) else (400, keine_datei)) from None
+    try:
+        dateien = [d for d in form.getlist(feld) if isinstance(d, UploadFile)]
+        if not dateien:
+            raise HTTPException(400, keine_datei)
+        return [(d.filename or "", await d.read()) for d in dateien]
     finally:
         await form.close()
 

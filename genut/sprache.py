@@ -51,6 +51,14 @@ def _eingestellt() -> str | None:
     return wert if wert in SPRACHEN else None
 
 
+def vom_browser(accept_language: str | None) -> str:
+    """Sprache des Browsers, solange in genUt noch keine festgelegt ist."""
+    if os.environ.get("GENUT_SPRACHE") or _eingestellt():
+        return aktuell()
+    erste = (accept_language or "").split(",")[0].split(";")[0].strip().lower()
+    return "de" if not erste or erste.split("-")[0] == "de" else "en"
+
+
 def von_projekt(code: str | None) -> str:
     """Sprache eines Projekts oder Dokuments: alles außer `en` gilt als Deutsch."""
     return "en" if code == "en" else "de"
@@ -78,8 +86,7 @@ def festlegen(accept_language: str | None) -> None:
     if Projekt.alle() or hinweise.start_bekannt():
         code = "de"
     else:
-        erste = (accept_language or "").split(",")[0].split(";")[0].strip().lower()
-        code = "de" if not erste or erste.split("-")[0] == "de" else "en"
+        code = vom_browser(accept_language)
     _vorlaeufig = code
     try:
         wert_setzen("app", "sprache", code)
@@ -159,34 +166,66 @@ def uebersetzt(wert):
 
 
 @lru_cache(maxsize=1)
-def _vorlagen() -> list[tuple[re.Pattern, str]]:
-    """Vorlagen mit Platzhaltern als Suchmuster, die mit dem meisten festen Text zuerst."""
+def _vorlagen() -> list[str]:
+    """Vorlagen mit Platzhaltern, die mit dem meisten festen Text zuerst."""
     aus = []
     for schluessel in _texte():
         text = schluessel.split(TRENNER)[0]
         fest = _PLATZHALTER.sub("", text)
         if fest != text and len(re.findall(r"\w", fest)) >= 6:   # „{name}: {grund}“ passt auf alles
-            muster, gesehen = "", set()
-            for i, stueck in enumerate(_PLATZHALTER.split(text)):   # Text, Name, Text, Name, …
-                if i % 2 == 0:
-                    muster += re.escape(stueck)
-                else:
-                    muster += f"(?P={stueck})" if stueck in gesehen else f"(?P<{stueck}>.*?)"
-                    gesehen.add(stueck)
-            aus.append((len(fest), re.compile(muster, re.S), text))
-    return [(m, v) for _, m, v in sorted(aus, key=lambda x: -x[0])]
+            aus.append((len(fest), text))
+    return [v for _, v in sorted(aus, key=lambda x: -x[0])]
 
 
-def gespeichert(text: str) -> str:
+@lru_cache(maxsize=None)
+def _muster(vorlage: str) -> re.Pattern:
+    muster, gesehen = "", set()
+    for i, stueck in enumerate(_PLATZHALTER.split(vorlage)):   # Text, Name, Text, Name, …
+        if i % 2 == 0:
+            muster += re.escape(stueck)
+        else:
+            muster += f"(?P={stueck})" if stueck in gesehen else f"(?P<{stueck}>.*?)"
+            gesehen.add(stueck)
+    return re.compile(muster, re.S)
+
+
+def _werte(vorlage: str, text: str) -> dict[str, str] | None:
+    """Werte der Platzhalter, wenn `text` aus `vorlage` entstanden sein kann, sonst None: jedes feste Stück an der ersten
+    möglichen Stelle, das letzte am Ende. Dasselbe Ergebnis wie das Muster, aber ohne dessen Rückschritte."""
+    fest, *paare = _PLATZHALTER.split(vorlage)
+    if not text.startswith(fest):
+        return None
+    pos, werte = len(fest), {}
+    for i in range(0, len(paare), 2):
+        name, stueck = paare[i], paare[i + 1]
+        if i + 2 == len(paare):
+            ende = len(text) - len(stueck)
+            if ende < pos or not text.endswith(stueck):
+                return None
+        else:
+            ende = text.find(stueck, pos)
+            if ende < 0:
+                return None
+        if name in werte:       # derselbe Wert zweimal: nur für kurze Sätze mit dem Muster
+            m = _muster(vorlage).fullmatch(text) if len(text) <= 1000 else None
+            return m.groupdict() if m else None
+        werte[name] = text[pos:ende]
+        pos = ende + len(stueck)
+    return werte
+
+
+def gespeichert(text: str, _tiefe: int = 0) -> str:
     """Eigener deutscher Satz aus einer Datei (Prüfmeldung, Hinweis zum Dokument): als Datei hat er seine Vorlage vergessen.
     Auf Englisch wird sie in der Textsammlung gesucht. Nur für Sätze, die genUt geschrieben hat."""
     if isinstance(text, Text) or not text or aktuell() == "de":
         return text
     if aktuell() == PROBE or text in _texte():
         return Text(text)
-    for muster, vorlage in _vorlagen():
-        if m := muster.fullmatch(text):
-            return Text(vorlage, {k: gespeichert(w) for k, w in m.groupdict().items()})
+    if _tiefe > 8:      # ineinander steckende Sätze: So tief schreibt genUt keine
+        return text
+    for vorlage in _vorlagen():
+        if (werte := _werte(vorlage, text)) is not None:
+            return Text(vorlage, {k: gespeichert(w, _tiefe + 1) for k, w in werte.items()})
     return text
 
 

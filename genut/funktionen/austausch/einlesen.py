@@ -27,6 +27,9 @@ KENNUNG = "genutQuelle"
 MAX_BILDER = 500
 MAX_BILD_BYTES = 5 * 1024 * 1024
 MAX_PIXEL = 25_000_000
+MAX_PIXEL_GESAMT = 400_000_000   # jedes Bild wird dekodiert und neu gespeichert, das sind rund 40 s
+MAX_ELEMENTE = 5000              # Blöcke, Aufgaben, Fragen und Karten; ehrliche Projekte haben ein paar Hundert
+MAX_MARKE = 2000                 # Zeichen in einem `<script …>`
 MAX_TIEFE = 64        # ehrliche Pakete sind etwa 12 Ebenen tief
 MAX_ZAHL = 100        # Zeichen je Zahl im JSON (ehrlich: höchstens etwa 40)
 MAX_MELDUNG = 200
@@ -92,51 +95,64 @@ def _stelle(pfad) -> str:
 
 # ---------------------------------------------------------------- Block herauslösen
 
-class _Sucher(HTMLParser):
-    """Sammelt den Rohtext aller <script id="genutQuelle"> (Skriptinhalt ist für den Parser Rohtext)."""
+def _attribute(marke: str) -> dict[str, str | None]:
+    werte: dict[str, str | None] = {}
 
-    def __init__(self):
-        super().__init__(convert_charrefs=True)
-        self.bloecke: list[tuple[str | None, list[str]]] = []  # (type, Textstücke)
-        self._aktiv: list[str] | None = None
+    class Marke(HTMLParser):
+        def handle_starttag(self, _tag, attrs):
+            for k, v in attrs:
+                werte.setdefault(k, v)  # wie im Browser zählt das erste Vorkommen
 
-    def handle_starttag(self, tag, attrs):
-        if tag != "script":
+    Marke().feed(marke)
+    return werte
+
+
+_KOMMENTAR_ODER_SKRIPT = re.compile(r"<!--|<script(?=[\s/>])", re.I)
+_SKRIPT_MARKE = re.compile(r"""<script(?:[^>"']|"[^"]*"|'[^']*')*>""", re.I)
+_SKRIPT_ENDE = re.compile(r"</script(?=[\s/>])", re.I)
+
+
+def _skripte(html: str):
+    """Nur die Skripte, in einem Durchgang."""
+    stelle = 0
+    while m := _KOMMENTAR_ODER_SKRIPT.search(html, stelle):
+        if m.group() == "<!--":
+            ende = html.find("-->", m.end())
+            if ende < 0:
+                return
+            stelle = ende + 3
+            continue
+        marke = _SKRIPT_MARKE.match(html[m.start():m.start() + MAX_MARKE])
+        if marke is None:
+            raise ValueError(KEIN_HTML)
+        inhalt = m.start() + marke.end()
+        zu = _SKRIPT_ENDE.search(html, inhalt)
+        yield marke.group(), html[inhalt:zu.start() if zu else len(html)]
+        if zu is None:
             return
-        werte: dict[str, str | None] = {}
-        for k, v in attrs:
-            werte.setdefault(k, v)  # wie im Browser zählt das erste Vorkommen
-        if werte.get("id") == KENNUNG:
-            self._aktiv = []
-            self.bloecke.append((werte.get("type"), self._aktiv))
-
-    def handle_endtag(self, tag):
-        if tag == "script":
-            self._aktiv = None
-
-    def handle_data(self, data):
-        if self._aktiv is not None:
-            self._aktiv.append(data)
+        stelle = zu.end()
 
 
 def block_finden(html: str) -> str:
     """Text des einen Datenblocks `genutQuelle`; sonst `Abgelehnt`."""
     if KENNUNG not in html:  # schneller Weg für Seiten ohne Projektdaten
         raise Abgelehnt(KEINE_DATEN)
-    sucher = _Sucher()
+    bloecke = []
     try:
-        sucher.feed(html)
-        sucher.close()
-    except Exception:  # der Parser wirft praktisch nie; dann ist es jedenfalls keine lesbare Seite
+        for marke, inhalt in _skripte(html):
+            werte = _attribute(marke) if KENNUNG in marke else {}
+            if werte.get("id") == KENNUNG:
+                bloecke.append((werte.get("type"), inhalt))
+    except Exception:  # keine lesbare Seite
         raise Abgelehnt(KEIN_HTML) from None
-    if not sucher.bloecke:
+    if not bloecke:
         raise Abgelehnt(KEINE_DATEN)
-    if len(sucher.bloecke) > 1:
+    if len(bloecke) > 1:
         raise Abgelehnt(MEHRERE)
-    typ, teile = sucher.bloecke[0]
+    typ, inhalt = bloecke[0]
     if (typ or "").strip().lower() != "application/json":
         raise _ungueltig(tx("Datenblock"), tx("type ist nicht application/json"))
-    return "".join(teile)
+    return inhalt
 
 
 # ---------------------------------------------------------------- JSON
@@ -264,8 +280,8 @@ def _neu_kodieren(im: Image.Image, art: str) -> bytes:
     return buf.getvalue()
 
 
-def _bild(kennung: str, art: str, daten: str) -> bytes:
-    """Data-URI prüfen, vollständig dekodieren und neu kodieren (R6)."""
+def _bild(kennung: str, art: str, daten: str, pixel: list[int]) -> bytes:
+    """Data-URI prüfen, vollständig dekodieren und neu kodieren (R6). `pixel` zählt über alle Bilder mit."""
     def fehler(grund: str) -> Abgelehnt:
         return Abgelehnt(tx("Bild zu {kennung} ist ungültig: {grund}", kennung=_kurz(kennung), grund=grund))
 
@@ -294,6 +310,9 @@ def _bild(kennung: str, art: str, daten: str) -> bytes:
                     raise fehler(tx("mehr als 25 Megapixel"))
                 if getattr(im, "n_frames", 1) != 1:
                     raise fehler(tx("animierte Bilder sind nicht erlaubt"))
+                pixel[0] += breite * hoehe
+                if pixel[0] > MAX_PIXEL_GESAMT:
+                    raise Abgelehnt(tx("Die Bilder in der Datei sind zusammen zu groß."))
                 im.load()
                 return _neu_kodieren(im, art)
     except Abgelehnt:
@@ -331,6 +350,8 @@ def pruefen(roh: bytes) -> Geprueft:
     paket = _schema(obj)
 
     doc = paket.inhalt
+    if sum(len(t.bloecke) for t in doc.themen) + len(doc.themen) + len(doc.aufgaben) + len(doc.quiz) + len(doc.karten) > MAX_ELEMENTE:
+        raise Abgelehnt(tx("Das Projekt in der Datei ist zu groß (höchstens {max} Blöcke, Aufgaben, Fragen und Karten).", max=MAX_ELEMENTE))
     bloecke = bild_bloecke(doc)
     if len(paket.bilder) > MAX_BILDER or len(bloecke) > MAX_BILDER:
         raise Abgelehnt(ZU_VIELE)
@@ -346,13 +367,14 @@ def pruefen(roh: bytes) -> Geprueft:
             raise Abgelehnt(tx("Bild {kennung} gehört zu keinem Bild-Block.", kennung=_kurz(k)))
 
     bilder: list[tuple[str, str, bytes]] = []
+    pixel = [0]
     for nr, b in enumerate(bloecke, 1):
         bild = paket.bilder[b.id]
         if not bild.daten:
             name = f"fehlt-{nr:03d}.webp"
         else:
             name = f"import-{nr:03d}.webp" if bild.art == "foto" else f"import-{nr:03d}-b1.jpg"
-            bilder.append((b.id, name, _bild(b.id, bild.art, bild.daten)))
+            bilder.append((b.id, name, _bild(b.id, bild.art, bild.daten, pixel)))
         b.foto = name  # Name aus der Datei wird nie als Pfad benutzt
         b.bbox = [0.0, 0.0, 1.0, 1.0]
     _server_felder_leeren(doc)

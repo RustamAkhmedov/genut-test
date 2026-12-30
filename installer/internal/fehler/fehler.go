@@ -38,6 +38,7 @@ var tabelle = map[string]eintrag{
 	"E_ZIEL":      {"In diesem Ordner liegt schon etwas anderes. Wähle einen leeren oder neuen Ordner.", true},
 	"E_PFAD":      {"Das ist kein gültiger Ordner. Gib den ganzen Pfad an, zum Beispiel den vorgeschlagenen.", true},
 	"E_GIT":       {"Das ist ein Git-Arbeitsordner. Dort installiert genUt nichts.", true},
+	"E_FREMD":     {"Dieser Ordner gehört einem anderen Konto an diesem Computer, oder andere Konten dürfen ihn ändern. Wähle einen anderen Ordner.", true},
 	"E_SCHREIBEN": {"In diesen Ordner darf der Installer nicht schreiben. Wähle einen Ordner in deinem Benutzerkonto.", true},
 	"E_PLATZ":     {"Zu wenig freier Speicher (mindestens 1 GB).", true},
 	"E_ROOT":      {"Bitte nicht als Administrator ausführen.", false},

@@ -2,6 +2,7 @@
 <html lang="en" data-profil="datenbanken" data-schema="fach">
 <head>
 <meta charset="utf-8"><meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src data: blob:; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="generator" content="gen_Ut">
 <meta name="theme-color" content="#f5efe4" media="(prefers-color-scheme: light)">
@@ -1550,7 +1551,9 @@ window.GENUT_SQL_WASM='AGFzbQEAAAABnwRFYAJ/fwF/YAF/AX9gA39/fwBgA39/fwF/YAF/AGACf
   const TAB_OF = (name) => name.startsWith('thema-') ? 'lernen' : name;
   let current = null;
   function route() {
-    let h = decodeURIComponent(location.hash.slice(1)) || 'start';
+    let h = '';
+    try { h = decodeURIComponent(location.hash.slice(1)); } catch (e) { /* kaputte Adresse: Anfang */ }
+    h = h || 'start';
     let param = null;
     if (h.startsWith('aufgaben/')) { param = h.slice(9); h = 'aufgaben'; }
     if (h === 'lernen') {

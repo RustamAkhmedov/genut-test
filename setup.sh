@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # genUt – Einrichtung für macOS und Linux
 #
-# Installiert nichts systemweit ohne Rückfrage. Python und Node.js landen bei Bedarf im Projektordner
-# bzw. im Benutzerordner (keine Admin-Rechte nötig). Die KI richtet man in genUt ein, danach
+# Installiert nichts systemweit ohne Rückfrage. Python und Node.js landen bei Bedarf im genUt-Ordner
+# (keine Admin-Rechte nötig), Fassung und Prüfsumme stehen in installer/downloads.txt und installer/pakete.txt. Die KI richtet man in genUt ein, danach
 # fragt das Setup nicht. Nur auf ausdrücklichen Wunsch (--nur claude|gemini|lokal, --lokal-modell, --standard, GEMINI_API_KEY)
 # richtet es eine ein und setzt die Standard-KI für neue Projekte.
 # Was sich in Python prüfen lässt (Zustand, Modellvorschläge, Schlüssel), fragt es über
@@ -309,8 +309,8 @@ installieren_erlaubt() {  # installieren_erlaubt "Frage" teil [j|n] [kennung]
   return 1
 }
 
-laden() {  # laden URL → stdout
-  if command -v curl >/dev/null 2>&1; then curl -fsSL "$1"
+laden() {  # laden URL → stdout, auch bei Umleitungen nur über https
+  if command -v curl >/dev/null 2>&1; then curl -fsSL --proto '=https' --proto-redir '=https' "$1"
   elif command -v wget >/dev/null 2>&1; then wget -qO- "$1"
   else abbruch "$(L "Weder curl noch wget gefunden – bitte eines davon installieren." "Found neither curl nor wget – please install one of them.")"; fi
 }
@@ -324,6 +324,38 @@ browser_oeffnen() {
 OS="$(uname -s)"
 case "$OS" in Darwin) OSNAME="macOS" ;; Linux) OSNAME="Linux" ;; *) abbruch "$(L "Dieses Skript ist für macOS und Linux. Unter Windows: setup.bat" "This script is for macOS and Linux. On Windows: setup.bat")" ;; esac
 case "$(uname -m)" in x86_64|amd64) ARCH="x64" ;; arm64|aarch64) ARCH="arm64" ;; *) ARCH="" ;; esac
+
+# laden_geprueft NAME DATEI: die feste Fassung aus installer/downloads.txt. Ohne passende Prüfsumme bleibt keine Datei liegen.
+FASSUNG=""; F_SUMME=""; F_URL=""
+fassung() {  # fassung NAME → FASSUNG, F_SUMME, F_URL
+  local system=linux n s
+  if [ "$OS" = Darwin ]; then system=macos; fi
+  while read -r n s FASSUNG F_SUMME F_URL; do
+    if [ "$n $s" = "$1 $system-$ARCH" ]; then return 0; fi
+  done < installer/downloads.txt
+  FASSUNG=""; return 1
+}
+sha256() {
+  if command -v sha256sum >/dev/null 2>&1; then sha256sum < "$1"
+  elif command -v shasum >/dev/null 2>&1; then shasum -a 256 < "$1"
+  else openssl dgst -sha256 -r < "$1"; fi | cut -d ' ' -f 1
+}
+laden_geprueft() {
+  fassung "$1" || return 1
+  rm -f "$2"
+  if ! laden "$F_URL" > "$2"; then rm -f "$2"; warn "$(L "Download fehlgeschlagen." "Download failed.")"; return 1; fi
+  if [ "$(sha256 "$2")" = "$F_SUMME" ]; then return 0; fi
+  rm -f "$2"
+  warn "$(L "Die heruntergeladene Datei ist beschädigt oder verändert (Prüfsumme stimmt nicht): $F_URL" "The downloaded file is damaged or has been changed (checksum does not match): $F_URL")"
+  return 1
+}
+skript_ausfuehren() {  # skript_ausfuehren URL SHELL: Installer der Anbieter erst ganz laden, dann starten
+  local skript code=0
+  skript="$(mktemp)" || return 1
+  if laden "$1" > "$skript"; then "$2" "$skript" </dev/null || code=$?; else code=1; fi
+  rm -f "$skript"
+  return "$code"
+}
 
 if [ "$GUI" = 1 ]; then proto SCHRITT umgebung "$(L "Umgebung prüfen" "Checking the system")"; else printf '%s%s%s\n' "$B" "$(L "genUt – Einrichtung (${OSNAME})" "genUt – setup (${OSNAME})")" "$N"; fi
 
@@ -592,13 +624,22 @@ fi
 
 # ---------------------------------------------------------------- Python
 schritt python "Python"
-PY_OK='import sys; sys.exit(0 if sys.version_info >= (3, 11) else 1)'
-venv_ok() { [ -x .venv/bin/python ] && .venv/bin/python -c "$PY_OK" 2>/dev/null; }
+py_taugt() { "$1" -I genut/pakete_stand.py taugt >/dev/null 2>&1; }   # 3.11 oder neuer, und alle Pakete gibt es dafür fertig
+venv_ok() { [ -x .venv/bin/python ] && py_taugt .venv/bin/python; }
 
+EIGENES_UV="$WURZEL/.werkzeuge/uv/uv"
 uv_finden() {
+  if [ -x "$EIGENES_UV" ]; then echo "$EIGENES_UV"; return; fi
   if command -v uv >/dev/null 2>&1; then command -v uv; return; fi
   for k in "$HOME/.local/bin/uv" "$HOME/.cargo/bin/uv"; do [ -x "$k" ] && { echo "$k"; return; }; done
   return 1
+}
+uv_holen() {  # nach .werkzeuge/uv; auch das Python darüber bleibt im genUt-Ordner
+  rm -rf .werkzeuge/uv; mkdir -p .werkzeuge/uv
+  laden_geprueft uv .werkzeuge/uv/uv.tar.gz && tar -xzf .werkzeuge/uv/uv.tar.gz -C .werkzeuge/uv --strip-components 1 && rm -f .werkzeuge/uv/uv.tar.gz && [ -x "$EIGENES_UV" ]
+}
+uv_starten() {
+  if [ "$UV" = "$EIGENES_UV" ]; then UV_PYTHON_INSTALL_DIR="$WURZEL/.werkzeuge/python" UV_NO_CACHE=1 "$UV" "$@"; else "$UV" "$@"; fi
 }
 
 mkdir -p .werkzeuge
@@ -637,28 +678,25 @@ elif venv_ok; then
 else
   rm -rf .venv
   PY=""
-  for k in python3 python3.14 python3.13 python3.12 python3.11; do
-    if command -v "$k" >/dev/null 2>&1 && "$k" -c "$PY_OK" 2>/dev/null; then PY="$(command -v "$k")"; break; fi
+  for k in python3 python3.15 python3.14 python3.13 python3.12 python3.11; do
+    if command -v "$k" >/dev/null 2>&1 && py_taugt "$k"; then PY="$(command -v "$k")"; break; fi
   done
   if [ -n "$PY" ] && "$PY" -m venv .venv >/dev/null 2>&1 && venv_ok; then
     ok "$(L "Python-Umgebung mit $("$PY" --version) angelegt" "Python environment created with $("$PY" --version)")"
   else
     rm -rf .venv
     if [ -n "$PY" ]; then warn "$(L "$PY kann keine Umgebung anlegen (unter Debian/Ubuntu fehlt oft python3-venv)." "$PY cannot create an environment (on Debian/Ubuntu python3-venv is often missing).")"
-    else warn "$(L "Kein Python 3.11 oder neuer gefunden." "No Python 3.11 or later found.")"; fi
+    else warn "$(L "Kein passendes Python gefunden (3.11 bis 3.15)." "No suitable Python found (3.11 to 3.15).")"; fi
     UV="$(uv_finden || true)"
     if [ -z "$UV" ]; then
-      frage "$(L "Python über „uv“ in deinen Benutzerordner installieren (ohne Admin-Rechte, ca. 50 MB)?" "Install Python through “uv” into your home folder (no administrator rights needed, about 50 MB)?")" j py_holen \
+      frage "$(L "Python in den genUt-Ordner herunterladen (ohne Admin-Rechte, ca. 50 MB)?" "Download Python into the genUt folder (no administrator rights needed, about 50 MB)?")" j py_holen \
         || abbruch "$(L "Ohne Python geht es nicht. Installiere Python 3.11+ von https://www.python.org und starte das Setup neu." "It does not work without Python. Install Python 3.11+ from https://www.python.org and start the setup again.")"
-      if [ "$GUI" = 1 ]; then laden https://astral.sh/uv/install.sh | sh 2>&1 | mitschreiben
-      else laden https://astral.sh/uv/install.sh | sh >/dev/null; fi
-      UV="$(uv_finden)" || abbruch "$(L "uv konnte nicht installiert werden." "uv could not be installed.")"
-      manifest_eintrag fremd nie uv "$UV"
+      uv_holen || abbruch "$(L "Python ließ sich nicht herunterladen. Prüfe dein Internet und starte das Setup neu." "Python could not be downloaded. Check your internet and start the setup again.")"
+      UV="$EIGENES_UV"
     fi
     info "$(L "Lade Python 3.12 und lege .venv an …" "Downloading Python 3.12 and creating .venv …")"
     fortschritt - "$(L "Python wird geladen" "Downloading Python")"
-    "$UV" venv --python 3.12 .venv >/dev/null 2>&1 || abbruch "$(L "uv konnte keine Python-Umgebung anlegen." "uv could not create a Python environment.")"
-    "$UV" pip install --python .venv/bin/python pip >/dev/null 2>&1 || true
+    uv_starten venv --python 3.12 .venv >/dev/null 2>&1 || abbruch "$(L "uv konnte keine Python-Umgebung anlegen." "uv could not create a Python environment.")"
     venv_ok || abbruch "$(L "Die Python-Umgebung funktioniert nicht." "The Python environment does not work.")"
     ok "$(L "Python-Umgebung mit $(.venv/bin/python --version) angelegt" "Python environment created with $(.venv/bin/python --version)")"
   fi
@@ -670,14 +708,18 @@ else
   if [ "$GUI" = 1 ]; then schritt pakete "$(L "Pakete installieren" "Installing packages")"; fi
   info "$(L "Installiere die Python-Pakete (beim ersten Mal ein paar Minuten) …" "Installing the Python packages (a few minutes the first time) …")"
   fortschritt - "$(L "Python-Pakete werden installiert (beim ersten Mal ein paar Minuten)" "Installing Python packages (a few minutes the first time)")"
-  # uv ist beim ersten Mal rund 40 % schneller als pip (017 R8), wird dafür aber nicht eigens geladen
+  # Nur die festen Fassungen mit Prüfsumme. uv ist beim ersten Mal rund 40 % schneller als pip (017 R8), wird dafür aber nicht eigens geladen
   UV="$(uv_finden || true)"
-  if [ -n "$UV" ] && "$UV" pip install --compile-bytecode --python .venv/bin/python -e . > .werkzeuge/pip.log 2>&1; then :
+  if [ -n "$UV" ] && uv_starten pip install --require-hashes --only-binary :all: --no-deps --compile-bytecode --python .venv/bin/python -r installer/pakete.txt > .werkzeuge/pip.log 2>&1; then :
   else
-    if [ -n "$UV" ]; then tail -n 25 .werkzeuge/pip.log | mitschreiben; fi
-    .venv/bin/python -m pip install --disable-pip-version-check -e . > .werkzeuge/pip.log 2>&1 \
+    if [ -n "$UV" ]; then
+      tail -n 25 .werkzeuge/pip.log | mitschreiben
+      .venv/bin/python -m pip --version >/dev/null 2>&1 || .venv/bin/python -m ensurepip >/dev/null 2>&1 || true
+    fi
+    .venv/bin/python -m pip install --disable-pip-version-check --require-hashes --only-binary :all: --no-deps -r installer/pakete.txt > .werkzeuge/pip.log 2>&1 \
       || { tail -n 25 .werkzeuge/pip.log | mitschreiben; abbruch "$(L "pip install ist fehlgeschlagen (ganzes Protokoll: .werkzeuge/pip.log)." "pip install failed (full log: .werkzeuge/pip.log).")"; }
   fi
+  .venv/bin/python -m genut.pakete_stand eintragen || abbruch "$(L "genUt ließ sich nicht in die Python-Umgebung eintragen." "genUt could not be added to the Python environment.")"
   pakete_merken
   ok "$(L "Python-Pakete installiert" "Python packages installed")"
 fi
@@ -695,29 +737,24 @@ elif command -v node >/dev/null 2>&1 && node -e "$NODE_OK" 2>/dev/null; then
 else
   if command -v node >/dev/null 2>&1; then warn "$(L "Node.js $(node --version) ist zu alt (mindestens 20)." "Node.js $(node --version) is too old (at least 20 needed).")"; else warn "$(L "Node.js fehlt." "Node.js is missing.")"; fi
   [ -n "$ARCH" ] || abbruch "$(L "Unbekannte Prozessorarchitektur – bitte Node.js 20+ von https://nodejs.org installieren." "Unknown processor architecture – please install Node.js 20+ from https://nodejs.org.")"
-  frage "$(L "Node.js (LTS) in den genUt-Ordner herunterladen (ohne Admin-Rechte, ca. 50 MB)?" "Download Node.js (LTS) into the genUt folder (no administrator rights needed, about 50 MB)?")" j node_holen \
+  frage "$(L "Node.js in den genUt-Ordner herunterladen (ohne Admin-Rechte, ca. 50 MB)?" "Download Node.js into the genUt folder (no administrator rights needed, about 50 MB)?")" j node_holen \
     || abbruch "$(L "Ohne Node.js geht es nicht. Installiere es von https://nodejs.org und starte das Setup neu." "It does not work without Node.js. Install it from https://nodejs.org and start the setup again.")"
-  # neueste LTS je Hauptversion (ab 20), neueste zuerst – falls eine auf diesem System nicht startet
-  # (z. B. fehlende libatomic), wird die nächstältere probiert
-  LTS="$(laden https://nodejs.org/dist/index.json | .venv/bin/python -c '
-import json, sys
-gesehen = {}
-for r in json.load(sys.stdin):
-    major = int(r["version"].lstrip("v").split(".")[0])
-    if r["lts"] and major >= 20 and major not in gesehen:
-        gesehen[major] = r["version"]
-print(" ".join(gesehen[m] for m in sorted(gesehen, reverse=True)))')"
-  [ "$OS" = Darwin ] && NOS=darwin || NOS=linux
-  for NV in $LTS; do
-    info "$(L "Lade Node.js $NV …" "Downloading Node.js $NV …")"
+  # zwei feste Fassungen: Startet die neue auf diesem System nicht (z. B. fehlende libatomic), kommt die ältere dran
+  GELADEN=0
+  for NODE_NAME in node node-alt; do
+    fassung "$NODE_NAME" || continue
+    info "$(L "Lade Node.js $FASSUNG …" "Downloading Node.js $FASSUNG …")"
     fortschritt - "$(L "Node.js wird geladen" "Downloading Node.js")"
-    rm -rf .werkzeuge/node ".werkzeuge/node-$NV-$NOS-$ARCH"
-    laden "https://nodejs.org/dist/$NV/node-$NV-$NOS-$ARCH.tar.gz" | tar -xz -C .werkzeuge || continue
-    mv ".werkzeuge/node-$NV-$NOS-$ARCH" .werkzeuge/node
+    laden_geprueft "$NODE_NAME" .werkzeuge/node.tar.gz || continue
+    GELADEN=1
+    rm -rf .werkzeuge/node; mkdir -p .werkzeuge/node
+    tar -xzf .werkzeuge/node.tar.gz -C .werkzeuge/node --strip-components 1 || true
+    rm -f .werkzeuge/node.tar.gz
     if .werkzeuge/node/bin/node --version >/dev/null 2>&1; then NODE_BIN="$WURZEL/.werkzeuge/node/bin"; break; fi
-    warn "$(L "Node.js $NV startet auf diesem System nicht – probiere eine ältere Version." "Node.js $NV does not start on this system – trying an older version.")"
+    warn "$(L "Node.js $FASSUNG startet auf diesem System nicht." "Node.js $FASSUNG does not start on this system.")"
     rm -rf .werkzeuge/node
   done
+  [ -n "$NODE_BIN" ] || [ "$GELADEN" = 1 ] || abbruch "$(L "Node.js ließ sich nicht herunterladen. Prüfe dein Internet und starte das Setup neu." "Node.js could not be downloaded. Check your internet and start the setup again.")"
   [ -n "$NODE_BIN" ] || abbruch "$(L "Keine Node.js-Version läuft hier. Bitte Node.js 20+ über die Paketverwaltung installieren (z. B. sudo apt install nodejs)." "No Node.js version runs here. Please install Node.js 20+ with your package manager (e.g. sudo apt install nodejs).")"
 fi
 ok "Node.js $("$NODE_BIN/node" --version)"
@@ -848,7 +885,7 @@ schritt_claude() {
       if installieren_erlaubt "$(L "Claude einrichten (offizieller Installer von claude.ai, ohne Admin-Rechte)?" "Set up Claude (official installer from claude.ai, no administrator rights needed)?")" claude j claude_installieren; then
         info "$(L "Installiere Claude Code …" "Installing Claude Code …")"
         fortschritt - "$(L "Claude wird installiert" "Installing Claude")"
-        if laden https://claude.ai/install.sh | bash 2>&1 | mitschreiben; then :; else warn "$(L "Die Installation meldet einen Fehler." "The installation reports an error.")"; fi
+        if skript_ausfuehren https://claude.ai/install.sh bash 2>&1 | mitschreiben; then :; else warn "$(L "Die Installation meldet einen Fehler." "The installation reports an error.")"; fi
         ki_zustand claude_code
         if [ "$ZU" = nicht_eingerichtet ]; then
           warn "$(L "Claude Code wurde nicht gefunden. Anleitung: https://claude.com/claude-code" "Claude Code was not found. Instructions: https://claude.com/claude-code")"
@@ -949,7 +986,7 @@ ollama_installieren() {
     fi
   else
     if installieren_erlaubt "$(L "Ollama fehlt. Installieren (offizieller Installer von ollama.com, fragt nach dem Admin-Passwort)?" "Ollama is missing. Install it (official installer from ollama.com, asks for the administrator password)?")" lokal; then
-      if laden https://ollama.com/install.sh | sh; then :; else warn "$(L "Der Ollama-Installer meldet einen Fehler." "The Ollama installer reports an error.")"; fi
+      if skript_ausfuehren https://ollama.com/install.sh sh; then :; else warn "$(L "Der Ollama-Installer meldet einen Fehler." "The Ollama installer reports an error.")"; fi
     else
       warn "$(L "Ollama fehlt: https://ollama.com/download (ohne Admin-Rechte: manuelle Installation laut https://docs.ollama.com/linux), danach ./setup.sh --nur lokal" "Ollama is missing: https://ollama.com/download (without administrator rights: manual installation, see https://docs.ollama.com/linux), then ./setup.sh --nur lokal")"
       return 1
@@ -1159,11 +1196,8 @@ pfad_extra_bestimmen
     # beim Setup gefundenes Node.js/Ollama (z. B. Homebrew) – per Doppelklick im Finder ist der PATH nicht immer derselbe
     echo "export PATH=\"$PFAD_EXTRA:\$PATH\""
   fi
-  echo 'PORT="$(.venv/bin/python -c '"'"'from genut.config import laden; print(laden()["server"]["port"])'"'"')"'
-  echo 'URL="http://127.0.0.1:$PORT"'
-  echo '( sleep 3; if [ "$(uname -s)" = Darwin ]; then open "$URL"; elif command -v xdg-open >/dev/null 2>&1; then xdg-open "$URL"; fi ) >/dev/null 2>&1 &'
-  echo "echo \"$(L 'genUt läuft auf $URL – Fenster offen lassen, beenden mit Strg+C' 'genUt is running at $URL – keep this window open, quit with Ctrl+C')\""
-  echo 'exec .venv/bin/python -m genut serve'
+  echo "echo \"$(L 'genUt öffnet sich im Browser. Lass dieses Fenster offen, beenden mit Strg+C.' 'genUt opens in your browser. Keep this window open, quit with Ctrl+C.')\""
+  echo 'exec .venv/bin/python -m genut serve --oeffnen'
 } > start.sh
 chmod +x start.sh
 if [ "$OS" = Darwin ]; then cp start.sh start.command && chmod +x start.command; fi

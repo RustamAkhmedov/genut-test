@@ -20,8 +20,14 @@ MAX_SEITE = 2000
 ENDUNGEN = {".jpg", ".jpeg", ".png", ".webp", ".heic", ".heif"}
 
 
+def oeffnen(quelle, *weitere: str) -> Image.Image:
+    """Nur die Bildarten, die genUt annimmt, egal wie die Datei heißt."""
+    Image.init()
+    return Image.open(quelle, formats=[f for f in ("JPEG", "PNG", "WEBP", "HEIF", *weitere) if f in Image.OPEN])
+
+
 def vorbereiten(quelle: Path, ziel: Path) -> None:
-    with Image.open(quelle) as im:
+    with oeffnen(quelle) as im:
         im = ImageOps.exif_transpose(im)
         if im.mode in ("RGBA", "LA") or (im.mode == "P" and "transparency" in im.info):  # Screenshots mit Transparenz
             im = im.convert("RGBA")
@@ -32,6 +38,15 @@ def vorbereiten(quelle: Path, ziel: Path) -> None:
         im.thumbnail((MAX_SEITE, MAX_SEITE))
         ziel.parent.mkdir(parents=True, exist_ok=True)
         im.save(ziel, "JPEG", quality=88)
+
+
+def foto_pfad(fotos: Path | None, name: str) -> Path | None:
+    """Die Datei `name` direkt im Fotoordner, sonst `None`. Der Name kommt von der KI oder aus fremden Dateien und darf
+    nie als Pfad wirken."""
+    if fotos is None or not name or name in (".", "..") or any(z in name for z in "/\\:\0"):
+        return None
+    pfad = fotos / name
+    return pfad if pfad.is_file() and not pfad.is_symlink() else None
 
 
 def ausschnitt_base64(foto: Path, bbox: list[float], max_breite: int = 1200) -> str:

@@ -250,7 +250,8 @@ def sichern(quelle, ziel, melden=None, abbruch=None, hinweis=None, schritt=None,
     try:
         schritt("packen")
         reihenfolge = [n for n in sorted(oben) if n not in projekte] + projekte
-        with zipfile.ZipFile(str(teil), "x", zipfile.ZIP_DEFLATED, allowZip64=True, strict_timestamps=False) as z:
+        with open(str(teil), "xb", opener=_nur_ich) as f, \
+                zipfile.ZipFile(f, "w", zipfile.ZIP_DEFLATED, allowZip64=True, strict_timestamps=False) as z:
             for oberster in reihenfolge:
                 if oberster in projekte:
                     melden(projekte.index(oberster) + 1, len(projekte), oberster)
@@ -279,6 +280,11 @@ def sichern(quelle, ziel, melden=None, abbruch=None, hinweis=None, schritt=None,
         _weg(teil)
         raise
     return endgueltig
+
+
+def _nur_ich(pfad: str, flags: int) -> int:
+    """Für `open`: Andere Konten am Computer lesen die Datei nicht (unter Windows gelten die Rechte des Ordners)."""
+    return os.open(pfad, flags, 0o600)
 
 
 def _weg(teil: Path) -> None:

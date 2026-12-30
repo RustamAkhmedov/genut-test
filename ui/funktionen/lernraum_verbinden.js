@@ -79,10 +79,11 @@ async function nachricht(ev) {
   if (!rahmen?.isConnected || !adresse || ev.source !== rahmen.contentWindow || ev.origin !== new URL(adresse).origin) return;
   const d = ev.data;
   if (d?.art !== 'genut-uebernehmen' || typeof d.id !== 'string' || typeof d.abruf !== 'string') return;
-  // Nur nach einem Klick: Sonst könnte ein fremder Raum von selbst Projekte anlegen
-  if (uebernimmt || navigator.userActivation?.isActive === false) return;
+  // Der Raum ist fremd: Ein Klick irgendwo darin reicht nicht, um ein Projekt anzulegen. Gefragt wird in genUt selbst
+  if (uebernimmt || document.querySelector('dialog[open]') || navigator.userActivation?.isActive === false) return;
   uebernimmt = true;
   const hier = meldung;
+  if (!await H.frage(T.uebernehmenFrage, `<p>${H.esc(T.uebernehmenText(new URL(adresse).host))}</p>`, T.uebernehmen)) { uebernimmt = false; return; }
   hier.className = 'lr-raum-meldung hinweis-box';
   hier.textContent = T.uebernimmt;
   try {

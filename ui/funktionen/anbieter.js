@@ -68,16 +68,18 @@ async function zielStart(profil) {
   z.url = profil.url || ''; z.modell = profil.modell || '';
   if (!z.vorlage) { z.fehler = t('Der Anbieter dieses Profils ist unbekannt.'); return zeichnen(); }
   if (z.zielArt === 'schluessel') return weiter(3);
-  try { await modelleLaden(); weiter(z.warnung ? '3a' : 4); } catch (e) { if (z) { z.fehler = e.message; zeichnen(); } }
+  try { const r = await modelleLaden(); if (z) weiter(r.bestaetigen ? '3a' : 4); } catch (e) { if (z) { z.fehler = e.message; zeichnen(); } }
 }
 
 /** Modellliste holen; bei `ziel` nimmt der Server den gespeicherten Schlüssel. */
 async function modelleLaden() {
   const v = z.vorlage;
   const r = await H.api('POST', '/anbieter/modelle', { vorlage: v.kennung, url: v.url === null ? z.url.trim() : undefined,
-    schluessel: z.schluessel || undefined, ziel: z.ziel || undefined });
+    schluessel: z.schluessel || undefined, ziel: z.ziel || undefined, unverschluesselt: z.bestaetigt || undefined });
   if (!z) return r;
-  z.modelle = r.modelle; z.frei = r.frei_eingeben || !r.modelle.length; z.warnung = r.warnung; z.bestaetigt = false;
+  z.warnung = r.warnung;
+  if (r.bestaetigen) return r;   // http ins Internet: der Server hat noch nichts geschickt, zuerst Schritt 3a
+  z.modelle = r.modelle; z.frei = r.frei_eingeben || !r.modelle.length;
   const empf = r.modelle.find((m) => m.empfohlen);
   if (!z.modell || !r.modelle.some((m) => m.id === z.modell)) z.modell = z.modell && z.frei ? z.modell : (empf ? empf.id : '');
   return r;
@@ -258,11 +260,15 @@ function schritt3() {
     feld.value = '';
     if (!z.schluessel && !optional) { fehlerStelle.replaceChildren(fehlerBox(t('Bitte gib einen Schlüssel ein'))); feld.focus(); return; }
     weiterKnopf.disabled = true; fehlerStelle.replaceChildren(el('p', { class: 'muted' }, t('Modelle werden geladen …')));
-    if (z.ziel) { testStarten(); return; }   // Schlüssel tauschen: gleiches Modell, gleich testen
+    z.bestaetigt = false;
+    if (z.ziel && !/^http:/i.test(z.url)) { testStarten(); return; }   // Schlüssel tauschen: gleiches Modell, gleich testen
+    const modell = z.modell;
     try {
       const r = await modelleLaden();
       if (!z) return;
-      weiter(r.warnung ? '3a' : 4);
+      if (r.bestaetigen) weiter('3a');
+      else if (z.ziel) { z.modell = modell; testStarten(); }
+      else weiter(4);
     } catch (e) {
       if (!z) return;
       weiterKnopf.disabled = false; fehlerStelle.replaceChildren(fehlerBox(e.message)); feld.focus();
@@ -281,11 +287,20 @@ function schritt3() {
 function schritt3a() {
   const haken = el('input', { type: 'checkbox', id: 'anTrotzdem', 'data-fokus': true, onchange: (ev) => { z.bestaetigt = ev.target.checked; weiterKnopf.disabled = !z.bestaetigt; } });
   haken.checked = z.bestaetigt;
-  const weiterKnopf = knopf(t('Weiter'), () => weiter(4), { primaer: true, aus: !z.bestaetigt });
+  const fehlerStelle = el('div', {}, fehlerBox(z.fehler));
+  const los = async () => {
+    if (z.zielArt === 'schluessel') { testStarten(); return; }
+    weiterKnopf.disabled = true; fehlerStelle.replaceChildren(el('p', { class: 'muted' }, t('Modelle werden geladen …')));
+    try { await modelleLaden(); if (z) weiter(4); } catch (e) {
+      if (!z) return;
+      weiterKnopf.disabled = false; fehlerStelle.replaceChildren(fehlerBox(e.message));
+    }
+  };
+  const weiterKnopf = knopf(t('Weiter'), los, { primaer: true, aus: !z.bestaetigt });
   rahmen(t('Adresse ist nicht verschlüsselt'), [
     el('p', { class: 'an-warnung' }, t('Diese Adresse ist nicht verschlüsselt (http). Dein Schlüssel könnte unterwegs mitgelesen werden.')),
-    el('label', { class: 'an-haken' }, haken, ' ', t('Trotzdem verwenden'))],
-  [knopf(t('Zurück'), () => weiter(3)), weiterKnopf]);
+    el('label', { class: 'an-haken' }, haken, ' ', t('Trotzdem verwenden')), fehlerStelle],
+  [z.ziel ? abbrechenKnopf() : knopf(t('Zurück'), () => weiter(3)), weiterKnopf]);
 }
 
 /* ---------------- 4 Modell ---------------- */
@@ -335,7 +350,7 @@ async function testStarten() {
   try {
     const r = await H.api('POST', '/anbieter/test', z.programm
       ? { art: 'cli', vorlage: z.programm.vorlage, modell: z.cliModell.trim(), ziel: z.ziel || undefined }
-      : { vorlage: v.kennung, url: v.url === null ? z.url.trim() : undefined, modell: z.modell.trim(), schluessel: z.schluessel || undefined, ziel: z.ziel || undefined });
+      : { vorlage: v.kennung, url: v.url === null ? z.url.trim() : undefined, modell: z.modell.trim(), schluessel: z.schluessel || undefined, ziel: z.ziel || undefined, unverschluesselt: z.bestaetigt || undefined });
     if (!z) return;
     z.test = r.test; z.start = Date.now();
     z.timer = setInterval(abfragen, 1000);

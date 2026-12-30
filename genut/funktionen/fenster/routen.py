@@ -7,7 +7,7 @@ import time
 
 from fastapi import APIRouter, Depends, HTTPException
 
-from ... import funktionen, hinweise, installation
+from ... import funktionen, hinweise, installation, zugang
 from ...schutz import schreibschutz
 from . import start
 from ...sprache import tx
@@ -21,11 +21,13 @@ _exit = os._exit   # Tests
 
 
 @router.get("/instanz")
-def instanz():
-    """Ohne Schutz: Damit erkennt ein zweiter Start diese Installation. Kein Pfad, keine Version, keine Projekte."""
+def instanz(frage: str = ""):
+    """Ohne Zugang erreichbar: Damit erkennt ein zweiter Start diese Installation, `beweis` zeigt ihm, dass hier kein anderes
+    Programm antwortet (`zugang.py`). Kein Pfad, keine Version, keine Projekte."""
     if start.zustand.ende.is_set():
         raise HTTPException(503, tx("genUt wird gerade beendet"))
-    return {"app": "genut", "kennung": start.kennung(), "modus": start.zustand.modus}
+    return {"app": "genut", "kennung": start.kennung(), "modus": start.zustand.modus,
+            **({"beweis": zugang.aktueller().beweis(frage)} if 0 < len(frage) <= 100 else {})}
 
 
 @router.post("/puls", dependencies=_SCHUTZ)
@@ -50,6 +52,7 @@ def _serve_beenden() -> None:
     server.JOBS.alle_abbrechen(start.ABBRUCHFRIST_S)
     funktionen.beenden_alle()   # `_exit` überspringt das Herunterfahren des Servers
     installation.pid_datei_loeschen()
+    zugang.loeschen()
     _exit(0)
 
 

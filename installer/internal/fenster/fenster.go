@@ -3,6 +3,7 @@
 package fenster
 
 import (
+	"html"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -83,8 +84,21 @@ type Fenster struct {
 	App    bool          // eigenes Fenster (sonst ein Tab im Standardbrowser)
 	Zu     chan struct{} // App: der Browser-Prozess ist zu Ende
 	cmd    *exec.Cmd
-	profil string
+	profil string // macOS: darin liegt auch die Startdatei
+	start  string // Ordner der Startdatei für den Standardbrowser
 	einmal sync.Once
+}
+
+// mitStartdatei: Unter macOS sieht jedes Konto die Aufrufzeilen aller Programme. Der Browser bekommt deshalb eine private Datei,
+// die ihn weiterschickt. Unter Linux prüft der Server stattdessen das Konto (system.AusFremdemKonto): Ein Browser aus Snap oder
+// Flatpak könnte die Datei nicht lesen.
+var mitStartdatei = runtime.GOOS == "darwin"
+
+// startdatei legt die Weiterleitung in einen Ordner, den nur dieses Konto lesen kann.
+func startdatei(ordner, adresse string) (string, error) {
+	datei := filepath.Join(ordner, "start.html")
+	return datei, os.WriteFile(datei, []byte(`<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=`+
+		html.EscapeString(adresse)+`"><title>genUt</title>`), 0o600)
 }
 
 // Oeffnen startet das Fenster; ohne Chrome/Edge oder wenn der Start scheitert, den Standardbrowser.
@@ -92,8 +106,15 @@ func Oeffnen(url string) (*Fenster, error) {
 	f := &Fenster{Zu: make(chan struct{})}
 	if pfad := Finden(); pfad != "" {
 		profil, err := os.MkdirTemp("", "genut-installer-")
+		ziel := url
+		if err == nil && mitStartdatei {
+			if ziel, err = startdatei(profil, url); err != nil {
+				os.RemoveAll(profil)
+			}
+			ziel = "file://" + ziel
+		}
 		if err == nil {
-			f.cmd, f.profil = exec.Command(pfad, schalter(url, profil)...), profil
+			f.cmd, f.profil = exec.Command(pfad, schalter(ziel, profil)...), profil
 			system.EigeneGruppe(f.cmd)
 			if err = f.cmd.Start(); err == nil {
 				f.App = true
@@ -104,12 +125,34 @@ func Oeffnen(url string) (*Fenster, error) {
 			f.cmd, f.profil = nil, ""
 		}
 	}
-	return f, system.AdresseOeffnen(url)
+	return f, f.Standardbrowser(url)
+}
+
+// Standardbrowser öffnet die Oberfläche als Tab.
+func (f *Fenster) Standardbrowser(url string) error {
+	if !mitStartdatei {
+		return system.AdresseOeffnen(url)
+	}
+	if f.start == "" {
+		ordner, err := os.MkdirTemp("", "genut-installer-")
+		if err != nil {
+			return err
+		}
+		f.start = ordner
+	}
+	datei, err := startdatei(f.start, url)
+	if err != nil {
+		return err
+	}
+	return system.SeiteOeffnen(datei)
 }
 
 // Schliessen beendet das eigene Fenster und löscht das Wegwerf-Profil.
 func (f *Fenster) Schliessen() {
 	f.einmal.Do(func() {
+		if f.start != "" {
+			os.RemoveAll(f.start)
+		}
 		if f.cmd == nil {
 			return
 		}

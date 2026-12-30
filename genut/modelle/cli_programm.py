@@ -10,6 +10,7 @@ Die Anmeldedaten der Programme liest genUt nie: nur ein Statusbefehl oder `exist
 """
 from __future__ import annotations
 
+import glob
 import json
 import os
 import shutil
@@ -20,6 +21,7 @@ from pathlib import Path
 from . import lauf, prozess
 from .base import ModellFehler, anhang_hinweis, bild_hinweis_einsetzen, json_aus_text, schema_im_prompt
 from .cli_vorlagen import UMGEBUNG_ENTFERNEN, CliVorlage
+from ..config import projekte_ordner
 from ..sprache import tx
 
 ZEITLIMIT: int | None = None        # Tests: überschreibt das Zeitlimit der Vorlage (Sekunden)
@@ -88,6 +90,21 @@ def anmeldung(vorlage: CliVorlage, befehl_pfad: str | None) -> str:
         return "unbekannt"
     home = home_ordner(vorlage)
     return "unbekannt" if any((home / name).exists() for name in vorlage.anmeldung_dateien) else "nein"
+
+
+# Liegt der Temp-Ordner im Home (Windows), geht ein Verbot für das ganze Home nicht: dann die üblichen Orte.
+_PRIVATE_ORTE = ("Documents", "Dokumente", "Desktop", "Schreibtisch", "Downloads", "Pictures", "Bilder", "OneDrive", ".ssh",
+                 ".aws", ".config", ".gnupg", ".claude", ".codex", ".grok", ".vibe", "AppData/Roaming", "genut", "genUt")
+
+
+def lesesperren(ordner: Path) -> list[str]:
+    """Verbotsregeln `Read(<Ort>/**)` für alles, wo Dateien der Person liegen, nie für den Arbeitsordner selbst."""
+    ordner = ordner.resolve()
+    regeln = ["Read(~/**)"] if not ordner.is_relative_to(Path.home().resolve()) else [f"Read(~/{o}/**)" for o in _PRIVATE_ORTE]
+    orte = [projekte_ordner().resolve()]
+    if os.name != "nt":
+        orte += [Path(o) for o in ("/proc", "/mnt", "/media", "/run/media", "/srv", "/Volumes", "/etc")]
+    return regeln + [f"Read({glob.escape(o.as_posix())}/**)" for o in orte if not ordner.is_relative_to(o)]
 
 
 def _ordner_loeschen(ordner: Path) -> None:
@@ -317,7 +334,10 @@ class CliProgramm:
 
     def _befehlszeile(self, ordner: Path, kopien: list[Path], mit_flag: bool) -> list[str]:
         v = self.vorlage
-        cmd = [self._befehl or v.befehl, *v.argumente]
+        cmd = [self._befehl or v.befehl, *v.argumente, *(v.mit_fotos if kopien else v.ohne_fotos)]
+        if v.lesesperre_flag:
+            for regel in lesesperren(ordner):
+                cmd += [v.lesesperre_flag, regel]
         for f in self._features:
             cmd += ["--disable", f]
         if self.modell and v.modell_flag:

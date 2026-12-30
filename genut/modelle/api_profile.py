@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
+from urllib.parse import urlsplit
 
 from .. import config, env_datei
 from .anbieter_vorlagen import vorlage as _vorlage
@@ -76,6 +77,19 @@ def env_name(kennung: str) -> str:
 def schluessel(kennung: str) -> str | None:
     """Schlüssel des API-Profils: Umgebung, dann `.env` (None, wenn keiner gesetzt ist)."""
     return env_datei.lesen(env_name(kennung))
+
+
+def gleiche_adresse(a: str, b: str) -> bool:
+    """Dieselbe Basis-Adresse, egal wie Schema und Rechner geschrieben sind und ob am Ende ein `/` steht?"""
+    def teile(url: str) -> tuple:
+        t = urlsplit(url.strip())
+        schema = t.scheme.lower()
+        return schema, (t.hostname or "").rstrip("."), t.port or {"http": 80, "https": 443}.get(schema), \
+            t.path.rstrip("/"), t.query, t.username, t.password
+    try:
+        return teile(a) == teile(b)
+    except ValueError:
+        return False
 
 
 def maske(schluessel: str | None) -> str | None:

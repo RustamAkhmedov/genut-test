@@ -187,7 +187,7 @@ func ohneFenster(a *ablauf.Ablauf, signale chan os.Signal, aus io.Writer) int {
 		fmt.Fprintf(aus, "FEHLER %s %s\n", z.Fehler.Code, z.Fehler.Text)
 		fmt.Fprint(aus, a.Verlauf.Text())
 		switch z.Fehler.Code {
-		case "E_ZIEL", "E_GIT", "E_ROOT", "E_PFAD", "E_SCHREIBEN", "E_NEUER":
+		case "E_ZIEL", "E_GIT", "E_FREMD", "E_ROOT", "E_PFAD", "E_SCHREIBEN", "E_NEUER":
 			return 3
 		}
 		return 1
@@ -219,7 +219,7 @@ func mitFenster(a *ablauf.Ablauf, signale chan os.Signal) int {
 		return 1
 	}
 	defer s.Schliessen()
-	sperre, err := fenster.Sperren(s.Adresse)
+	sperre, err := fenster.Sperren(s.Zugang)
 	if err != nil {
 		a.Verlauf.Zeile(texte.T("Sperrdatei: %s", err.Error()))
 	}
@@ -228,9 +228,9 @@ func mitFenster(a *ablauf.Ablauf, signale chan os.Signal) int {
 		<-s.Offen
 		_ = a.Pruefen("")
 	}()
-	f, err := fenster.Oeffnen(s.Adresse)
+	f, err := fenster.Oeffnen(s.Zugang.Adresse())
 	if err != nil {
-		system.Melden("genUt-Installer", texte.T("Es ließ sich kein Browser öffnen. Öffne diese Adresse selbst:\n%s", s.Adresse))
+		system.Melden("genUt-Installer", texte.T("Es ließ sich kein Browser öffnen. Öffne diese Adresse selbst:\n%s", s.Zugang.Adresse()))
 	}
 	defer f.Schliessen()
 	warten(a, s, f, signale)
@@ -267,8 +267,8 @@ func warten(a *ablauf.Ablauf, s *server.Server, f *fenster.Fenster, signale chan
 			// Der Browser ging sofort wieder zu, ohne die Seite zu laden: normaler Browser als Ersatz
 			a.Verlauf.Zeile(texte.T("Das App-Fenster ließ sich nicht öffnen, nehme den Standardbrowser"))
 			frist = 10 * time.Minute
-			if err := system.AdresseOeffnen(s.Adresse); err != nil {
-				system.Melden("genUt-Installer", texte.T("Es ließ sich kein Browser öffnen. Öffne diese Adresse selbst:\n%s", s.Adresse))
+			if err := f.Standardbrowser(s.Zugang.Adresse()); err != nil {
+				system.Melden("genUt-Installer", texte.T("Es ließ sich kein Browser öffnen. Öffne diese Adresse selbst:\n%s", s.Zugang.Adresse()))
 			}
 		case <-takt.C:
 			gesehen, verbunden, seit := s.Leben()

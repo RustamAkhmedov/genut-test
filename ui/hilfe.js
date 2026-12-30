@@ -26,7 +26,7 @@ export const HILFE = {
   'einst.funktionen.pruefung': t('Bei der mündlichen Prüfung stellt dir die KI Fragen zu deinem Thema. „Automatisch“ schaltet sie ein, sobald eine KI bereit ist.'),
   'einst.vorgaenge.geduld': t('Dauert etwas länger als üblich, fragt genUt, ob du weiter warten willst. Hier bestimmst du, wie früh diese Frage kommt.'),
   'einst.aktualisierung.pruefen': t('genUt fragt einmal am Tag bei GitHub nach, ob es eine neue Version gibt, und zeigt dir dann den Weg zur Download-Seite. Von selbst installiert wird nichts.'),
-  'einst.server.port': t('Die Nummer in der Adresse, unter der genUt im Browser läuft. Ändere sie nur, wenn ein anderes Programm sie schon benutzt. Sie gilt erst nach einem Neustart.'),
+  'einst.server.port': t('Die Nummer in der Adresse, unter der genUt im Browser läuft. Ändere sie nur, wenn ein anderes Programm sie schon benutzt. Sie gilt erst nach einem Neustart. Öffne genUt immer über das Symbol, ein Lesezeichen auf die Adresse geht nicht.'),
   'einst.pages.aktiv': t('Veröffentlicht fertige Lernseiten auf GitHub Pages. Gibt es nur in der privaten Version.'),
   'einst.pages.repo_pfad': t('Der Ordner auf deinem Rechner, in dem das GitHub-Repository für die Seiten liegt.'),
   'einst.pages.basis_url': t('Die Internetadresse, unter der die veröffentlichten Seiten erreichbar sind. Sie beginnt mit https://.'),

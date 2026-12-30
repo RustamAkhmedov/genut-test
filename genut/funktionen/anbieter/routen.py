@@ -11,7 +11,7 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse
 
 from ... import env_datei, funktionen
-from ...modelle import anbieter_vorlagen, api_profile, cli_profile, cli_vorlagen
+from ...modelle import anbieter_vorlagen, cli_profile, cli_vorlagen
 from ...schutz import schreibschutz
 from . import cli_erkennung, modellliste, speichern, verbindungstest
 from .fehler import Fehler
@@ -42,7 +42,7 @@ def _http(e: Fehler) -> HTTPException:
 
 def _angaben(body: dict) -> tuple[anbieter_vorlagen.Vorlage, str, str | None]:
     """Vorlage, Adresse und Schlüssel aus dem Body prüfen. Ohne neuen Schlüssel gilt der gespeicherte des API-Profils
-    `ziel` (Modell wechseln ohne Neueingabe)."""
+    `ziel`, aber nur für dessen Adresse (Modell wechseln ohne Neueingabe)."""
     kennung = body.get("vorlage")
     if not isinstance(kennung, str) or kennung not in anbieter_vorlagen.VORLAGEN:
         raise Fehler(400, tx("Bitte wähle einen Anbieter"))
@@ -55,12 +55,17 @@ def _angaben(body: dict) -> tuple[anbieter_vorlagen.Vorlage, str, str | None]:
     if schluessel is None:
         ziel = body.get("ziel")
         if isinstance(ziel, str) and ziel:
-            schluessel = api_profile.schluessel(ziel)
+            schluessel = verbindungstest.gespeicherter_schluessel(ziel, vorlage.kennung, url)
         if schluessel is None and vorlage.schluessel == "pflicht":
             raise Fehler(400, tx("Bitte gib einen Schlüssel ein"))
     elif not env_datei.gueltig(schluessel):
         raise Fehler(400, tx("Schlüssel hat eine unzulässige Form"))
     return vorlage, url, schluessel
+
+
+def _unbestaetigt(body: dict, url: str) -> bool:
+    """Unverschlüsselt ins Internet, und die Person hat dem noch nicht zugestimmt? Dann geht nichts hinaus."""
+    return modellliste.warnung_unverschluesselt(url) and body.get("unverschluesselt") is not True
 
 
 @router.get("/vorlagen")
@@ -79,6 +84,8 @@ async def modelle(request: Request):
     body = await _body(request)
     try:
         vorlage, url, schluessel = _angaben(body)
+        if _unbestaetigt(body, url):
+            return {"modelle": [], "frei_eingeben": True, "warnung": "unverschluesselt", "bestaetigen": True}
         ergebnis = await run_in_threadpool(modellliste.laden, vorlage, url, schluessel)
     except Fehler as e:
         raise _http(e) from None
@@ -100,6 +107,8 @@ async def test_starten(request: Request):
             raise Fehler(400, tx("Bitte wähle ein Modell"))
         if len(modell.strip()) > 200:
             raise Fehler(400, tx("Der Modellname ist zu lang"))
+        if _unbestaetigt(body, url):
+            raise Fehler(400, tx("Diese Adresse ist nicht verschlüsselt (http). Bestätige zuerst, dass du sie trotzdem verwenden willst"))
         ziel = body.get("ziel") if isinstance(body.get("ziel"), str) else None
         kennung = await run_in_threadpool(verbindungstest.starten, vorlage.kennung, url, modell.strip(), schluessel, ziel)
     except Fehler as e:

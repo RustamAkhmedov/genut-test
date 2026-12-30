@@ -27,7 +27,7 @@ from pydantic import ValidationError
 from ...config import projekte_ordner
 from ...projekt import Projekt, atomar_schreiben
 from ...schema import Dokument
-from ...themen import einheiten as _thema_einheiten
+from ...themen import einheiten as _einheiten_je_thema
 from .schema import Erledigt, Lernplan, Themenverweis, Zuordnung
 from ... import sprache
 from ...sprache import tx
@@ -350,8 +350,8 @@ class Projektdaten(TypedDict):
 
 def projektdaten(name: str, doc: Dokument) -> Projektdaten:
     """Was `plan_antwort` und `lasten_aus` von einem Projekt brauchen (Themen in Projektreihenfolge)."""
-    return {"name": name,
-            "themen": [{"id": t.id, "titel": t.titel, "einheiten": _thema_einheiten(t, doc)} for t in doc.themen]}
+    einheiten = _einheiten_je_thema(doc)
+    return {"name": name, "themen": [{"id": t.id, "titel": t.titel, "einheiten": einheiten[t.id]} for t in doc.themen]}
 
 
 def _verweis(a) -> Schluessel:

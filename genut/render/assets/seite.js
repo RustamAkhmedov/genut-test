@@ -110,7 +110,9 @@
   const TAB_OF = (name) => name.startsWith('thema-') ? 'lernen' : name;
   let current = null;
   function route() {
-    let h = decodeURIComponent(location.hash.slice(1)) || 'start';
+    let h = '';
+    try { h = decodeURIComponent(location.hash.slice(1)); } catch (e) { /* kaputte Adresse: Anfang */ }
+    h = h || 'start';
     let param = null;
     if (h.startsWith('aufgaben/')) { param = h.slice(9); h = 'aufgaben'; }
     if (h === 'lernen') {

@@ -88,6 +88,9 @@ func Pruefen(ziel string) (Stand, error) {
 	case !info.IsDir():
 		return s, fehler.Neu("E_ZIEL", errors.New("ist eine Datei"))
 	default:
+		if err := nurMeins(ziel); err != nil {
+			return s, err
+		}
 		if _, err := os.Lstat(filepath.Join(ziel, ".git")); err == nil {
 			return s, fehler.Neu("E_GIT", nil)
 		}
@@ -99,11 +102,17 @@ func Pruefen(ziel string) (Stand, error) {
 		} else if leer, err := istLeer(ziel); err != nil {
 			return s, fehler.Neu("E_SCHREIBEN", err)
 		} else if !leer {
-			if !nurProjekte(ziel) {
+			hinweis := ""
+			switch {
+			case nurProjekte(ziel):
+				s.Projekte = true
+				hinweis = texte.T("Hier liegen noch deine Projekte von früher. Sie bleiben und sind nach der Installation wieder da.")
+			case liesmichVonUns(ziel):
+				hinweis = texte.T("Hier liegen noch eigene Dateien von dir. Sie bleiben, genUt kommt dazu.")
+			default:
 				return s, fehler.Neu("E_ZIEL", nil)
 			}
-			s.Projekte = true
-			s.Warnung = strings.TrimSpace(texte.T("Hier liegen noch deine Projekte von früher. Sie bleiben und sind nach der Installation wieder da.") + " " + s.Warnung)
+			s.Warnung = strings.TrimSpace(hinweis + " " + s.Warnung)
 		}
 	}
 	umzugPruefen(&s)
@@ -116,6 +125,27 @@ func Pruefen(ziel string) (Stand, error) {
 		}
 	}
 	return s, nil
+}
+
+// nurMeins lehnt einen vorhandenen Ordner ab, den ein anderes Konto angelegt hat oder ändern darf (E_FREMD): Der Installer führt
+// daraus Programme aus, zum Beispiel die Python-Umgebung beim Aktualisieren.
+func nurMeins(ziel string) error {
+	orte := []string{ziel}
+	if echt, err := filepath.EvalSymlinks(ziel); err == nil {
+		orte = append(orte, echt)
+	}
+	if p := Paket(ziel); p != "" {
+		orte = append(orte, p, filepath.Join(p, "Contents"), filepath.Join(p, "Contents", "Resources"), filepath.Join(p, "Contents", "MacOS"))
+	}
+	for _, n := range []string{"genut", "setup.sh", "setup.ps1", ".venv", ".venv/bin", ".venv/bin/python", ".venv/Scripts", ".werkzeuge", ".werkzeuge/node", mitgebracht} {
+		orte = append(orte, filepath.Join(ziel, filepath.FromSlash(n)))
+	}
+	for _, o := range orte {
+		if err := system.NurMeins(o); err != nil {
+			return fehler.Neu("E_FREMD", err)
+		}
+	}
+	return nil
 }
 
 // istUnfertig: Der Vermerk des Installers liegt noch da und das Setup kam nie bis zum Startbefehl. Hat jemand das Setup danach
@@ -176,23 +206,23 @@ func liesmichVonUns(ordner string) bool {
 }
 
 // nurProjekte: Vom letzten genUt sind nur die behaltenen Projekte übrig. Dann gehört der Ordner genUt, auch ohne Programm.
+// Mit dem LIESMICH der Deinstallation dürfen eigene Dateien daneben liegen, die sie übrig gelassen hat.
 func nurProjekte(ordner string) bool {
 	eintraege, err := os.ReadDir(ordner)
 	if err != nil {
 		return false
 	}
-	da := false
+	da, vonUns := false, liesmichVonUns(ordner)
 	for _, e := range eintraege {
 		switch {
 		case belanglos[strings.ToLower(e.Name())]:
-		case e.Name() == Liesmich && liesmichVonUns(ordner):
 		case e.Name() == "projekte" && e.IsDir():
 			da = true
-		default:
+		case !vonUns:
 			return false
 		}
 	}
-	if !da || liesmichVonUns(ordner) {
+	if !da || vonUns {
 		return da
 	}
 	treffer, _ := os.ReadDir(filepath.Join(ordner, "projekte"))

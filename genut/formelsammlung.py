@@ -20,6 +20,7 @@ from .prozess import ohne_fenster
 from .schema import Dokument, _M
 from . import sprache
 from .sprache import tx
+from .textstellen import Stelle, Suche, ersetzen
 
 
 class AuswahlEintrag(_M):
@@ -141,7 +142,8 @@ def pdf_info(projekt: Projekt) -> dict | None:
 
 _md = MarkdownIt("commonmark", {"html": False, "linkify": False, "typographer": False}).enable("table")
 # abgesetzt: \[…\] und $$…$$; im Text: \(…\) und $…$ (nicht an Leerraum grenzend, damit „5 $ und 6 $“ Text bleibt)
-_TEX = re.compile(r"\\\[(.+?)\\\]|\$\$(.+?)\$\$|\\\((.+?)\\\)|\$(?=\S)([^$\n]*?\S)\$", re.S)
+_PAARE = (("\\[", "\\]"), ("$$", "$$"), ("\\(", "\\)"))
+_DOLLAR = re.compile(r"\$(?=\S)([^$\n]*?\S)\$")
 _STELLE = re.compile(r"\ue000(\d+)\ue001")
 
 
@@ -157,6 +159,24 @@ def _zusammenfassen(stuecke: list[dict]) -> list[dict]:
     return out
 
 
+def _formeln(text: str) -> list[Stelle]:
+    """Formeln von links nach rechts, `art` 0 und 1 sind abgesetzt. In einem Durchgang (siehe `textstellen`)."""
+    suche, aus, pos = Suche(text), [], 0
+    while True:
+        anfang = [(p, i) for i, (auf, _) in enumerate(_PAARE) if (p := suche.ab(auf, pos)) >= 0]
+        if (p := suche.ab("$", pos)) >= 0:
+            anfang.append((p, 3))
+        if not anfang:
+            return aus
+        von, art = min(anfang)
+        ende = suche.ab(_PAARE[art][1], von + 3) if art < 3 else -1
+        if ende >= 0:
+            aus.append(Stelle(von, ende + 2, art, text[von + 2:ende]))
+        elif art in (1, 3) and (m := _DOLLAR.match(text, von)):
+            aus.append(Stelle(von, m.end(), 3, m.group(1)))
+        pos = aus[-1].bis if aus and aus[-1].von == von else von + 1
+
+
 def erklaerung_stuecke(md_text: str | None) -> list[list[dict]]:
     """Markdown des Erklärtexts → Absätze aus Textstücken {"t": text|fett|kursiv|code|formel|formel_block, "s": …}.
 
@@ -166,13 +186,8 @@ def erklaerung_stuecke(md_text: str | None) -> list[list[dict]]:
         return []
     stellen: list[tuple[str, str]] = []
 
-    def weg(m):
-        if m.group(1) is not None:
-            stellen.append(("formel_block", m.group(1).strip()))
-        elif m.group(2) is not None:
-            stellen.append(("formel_block", m.group(2).strip()))
-        else:
-            stellen.append(("formel", (m.group(3) if m.group(3) is not None else m.group(4)).strip()))
+    def weg(s: Stelle) -> str:
+        stellen.append(("formel_block" if s.art < 2 else "formel", s.inhalt.strip()))
         return f"\ue000{len(stellen) - 1}\ue001"
 
     def zurueck(text: str) -> str:
@@ -225,7 +240,7 @@ def erklaerung_stuecke(md_text: str | None) -> list[list[dict]]:
             punkt_offen = False
         absaetze.append(stuecke)
 
-    for tok in _md.parse(_TEX.sub(weg, md_text)):
+    for tok in _md.parse(ersetzen(md_text, _formeln(md_text), weg)):
         if tok.type == "list_item_open":
             punkt_offen = True
         elif tok.type == "tr_open":

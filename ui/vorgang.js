@@ -307,7 +307,7 @@ function gemeldetMerken(id) {
 }
 const aktuellerSlug = () => {
   const teile = location.hash.replace(/^#\/?/, '').split('/');
-  return teile[0] === 'p' && teile[1] ? decodeURIComponent(teile[1]) : null;
+  try { return teile[0] === 'p' && teile[1] ? decodeURIComponent(teile[1]) : null; } catch (e) { return null; }
 };
 
 let letzteListe = [];

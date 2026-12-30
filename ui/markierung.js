@@ -8,8 +8,114 @@ const PLATZ = "\ue000";   // ersetzt geschützte Zeichen (Code, TeX); Zeilenumbr
 const TAG = /<\/?mark>/gi;
 const BLOCK_AUF = /^[ \t\r]*<mark>[ \t\r]*$/i;
 const BLOCK_ZU = /^[ \t\r]*<\/mark>[ \t\r]*$/i;
-const INLINE = /<mark>([^\n]*?)<\/mark>/gi;
-const GESCHUETZT = /\\\([^\n]*?\\\)|\\\[(?:(?!\n[ \t]*\n)[\s\S])*?\\\]|(?<!`)(`{1,2})(?!`)[^\n]*?(?<!`)\1(?!`)/g;
+
+// ---- Anfang und Ende in einem Durchgang finden (Zwilling von genut/textstellen.py).
+
+// Nächstes Vorkommen ab einer Position oder -1. Die Positionen je Suchtext dürfen nur wachsen.
+function suche(text) {
+  const stand = new Map();
+  return (was, pos) => {
+    let p = stand.get(was);
+    if (p === -1 || p >= pos) return p;
+    if (typeof was === "string") p = text.indexOf(was, pos);
+    else { was.lastIndex = pos; const m = was.exec(text); p = m ? m.index : -1; }
+    stand.set(was, p);
+    return p;
+  };
+}
+
+// TeX-Stellen als [von, bis]: \(…\) und \[…\] mit mindestens `min` Zeichen Inhalt, auch über Zeilen hinweg.
+export function texStellen(text, min = 1) {
+  const ab = suche(text), aus = [];
+  for (let pos = 0; ;) {
+    const a = ab("\\(", pos), b = ab("\\[", pos);
+    if (a < 0 && b < 0) return aus;
+    const rund = a >= 0 && (b < 0 || a < b), von = rund ? a : b;
+    const ende = ab(rund ? "\\)" : "\\]", von + 2 + min);
+    if (ende < 0) pos = von + 1;
+    else { aus.push([von, ende + 2]); pos = ende + 2; }
+  }
+}
+
+// text mit neu(stück) statt jeder Stelle [von, bis]
+export function ersetzeStellen(text, stellen, neu) {
+  const teile = [];
+  let pos = 0;
+  for (const [von, bis] of stellen) { teile.push(text.slice(pos, von), neu(text.slice(von, bis))); pos = bis; }
+  teile.push(text.slice(pos));
+  return teile.join("");
+}
+
+// Bereiche, in denen <mark> normaler Text ist: TeX in einer Zeile, abgesetztes TeX bis zur nächsten Leerzeile, Inline-Code
+export function geschuetzt(text) {
+  const ab = suche(text), aus = [], leerzeile = /\n[ \t]*\n/g;
+  const laeufe = [...text.matchAll(/`+/g)].map((m) => [m.index, m[0].length]);
+  const naechster = [], letzter = new Map();   // der nächste gleich lange Lauf
+  for (let i = laeufe.length - 1; i >= 0; i--) { naechster[i] = letzter.get(laeufe[i][1]) ?? -1; letzter.set(laeufe[i][1], i); }
+  let lauf = 0;
+  for (let pos = 0; ;) {
+    while (lauf < laeufe.length && (laeufe[lauf][0] < pos || laeufe[lauf][1] > 2)) lauf++;
+    const a = ab("\\(", pos), b = ab("\\[", pos), c = lauf < laeufe.length ? laeufe[lauf][0] : -1;
+    const da = [a, b, c].filter((x) => x >= 0);
+    if (!da.length) return aus;
+    const von = Math.min(...da);
+    let bis = -1;
+    if (von === c) {
+      if (naechster[lauf] >= 0) {
+        const [start, laenge] = laeufe[naechster[lauf]], zeile = ab("\n", von + laenge);
+        if (zeile < 0 || zeile > start) bis = start + laenge;
+      }
+    } else {
+      const ende = ab(von === a ? "\\)" : "\\]", von + 2), halt = ab(von === a ? "\n" : leerzeile, von + 2);
+      if (ende >= 0 && (halt < 0 || halt > ende)) bis = ende + 2;
+    }
+    if (bis < 0) pos = von + 1;
+    else { aus.push([von, bis]); pos = bis; }
+  }
+}
+
+// Paare <mark>…</mark> einer Zeile als [von, bis, Inhalt], vom ersten offenen Kennzeichen bis zum nächsten Ende
+function inlinePaare(zeile) {
+  const aus = [];
+  let offen = null;
+  for (const m of zeile.matchAll(TAG)) {
+    if (m[0][1] !== "/") offen ??= m.index;
+    else if (offen !== null) { aus.push([offen, m.index + 7, zeile.slice(offen + 6, m.index)]); offen = null; }
+  }
+  return aus;
+}
+
+// `## Titel ##` → [2, "Titel"] oder null, wie genut/einlesen.py `ueberschrift`
+export function ueberschrift(zeile) {
+  const m = /^(#{1,6})\s/.exec(zeile);
+  if (!m) return null;
+  const text = zeile.slice(m[0].length).trimStart();
+  if (!text) return zeile.length > m[0].length ? [m[1].length, zeile[zeile.length - 1]] : null;
+  let ohne = text.trimEnd(), n = ohne.length;
+  while (n && ohne[n - 1] === "#") n--;
+  ohne = ohne.slice(0, n).trimEnd();
+  return [m[1].length, ohne || text[0]];
+}
+
+// Alle Überschriften außerhalb von Code-Zäunen mit Ebene, Zeilenbereich und Textlänge des Abschnitts
+export function ueberschriften(md) {
+  const zeilen = md.split("\n"), aus = [], summe = [0];
+  let code = false;
+  zeilen.forEach((z, i) => {
+    summe.push(summe[i] + z.length);
+    if (z.trim().startsWith("```")) { code = !code; return; }
+    const u = code ? null : ueberschrift(z);
+    if (u) aus.push({ zeile: i, ebene: u[0], text: ohneKennzeichenZeile(u[1]) });   // ohne <mark> (012, R6)
+  });
+  const ende = Array(7).fill(zeilen.length);   // je Ebene: Zeile der nächsten gleich hohen oder höheren Überschrift
+  for (let i = aus.length - 1; i >= 0; i--) {
+    const u = aus[i];
+    u.ende = ende[u.ebene];
+    u.zeichen = summe[u.ende] - summe[u.zeile + 1];
+    ende.fill(u.zeile, u.ebene);
+  }
+  return aus;
+}
 
 const platzhalter = (s) => s.replace(/[^\r\n]/g, PLATZ);
 const ohneTags = (s) => s.replace(TAG, "");
@@ -34,7 +140,8 @@ function maske(md) {
   const zeilen = md.split("\n");
   const zust = zaunZustaende(zeilen);
   for (let i = 0; i < zeilen.length; i++) if (zust[i]) zeilen[i] = platzhalter(zeilen[i]);
-  return zeilen.join("\n").replace(GESCHUETZT, (m) => platzhalter(m));
+  const text = zeilen.join("\n");
+  return ersetzeStellen(text, geschuetzt(text), platzhalter);
 }
 
 // Zählende Markierungen mit ihrer Lage: { art: "inline"|"block", von, bis, ... } (Offsets in md)
@@ -57,10 +164,8 @@ function finde(md) {
         offen = null;
       }
     } else {
-      for (const t of z.matchAll(INLINE)) {
-        if (ohneTags(t[1]).trim()) {
-          out.push({ art: "inline", zeile: i, von: starts[i] + t.index, bis: starts[i] + t.index + t[0].length });
-        }
+      for (const [von, bis, inhalt] of inlinePaare(z)) {
+        if (ohneTags(inhalt).trim()) out.push({ art: "inline", zeile: i, von: starts[i] + von, bis: starts[i] + bis });
       }
     }
   }

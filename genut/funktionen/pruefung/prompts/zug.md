@@ -34,13 +34,17 @@ Der Stoff steht in `<material>`, der bisherige Verlauf zu dieser Frage in `<dial
 
 ## Die Frage
 
+<material>
 {{frage}}
+</material>
 
 ## Erwartung (geheim)
 
 Was eine vollständige Antwort laut Stoff enthält. Verrate diese Punkte nie, auch nicht teilweise oder als Hinweis.
 
+<material>
 {{erwartung}}
+</material>
 
 ## Stoff zum Thema der Frage
 

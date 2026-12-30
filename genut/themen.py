@@ -5,7 +5,9 @@ Themas als eine Einheit, alle Karten des Themas als eine Einheit (specs/004-lern
 """
 from __future__ import annotations
 
-from .schema import Dokument, Thema
+from collections import Counter
+
+from .schema import Dokument
 
 GEWICHT_BLOCK = 1
 GEWICHT_AUFGABE = 2
@@ -13,22 +15,20 @@ GEWICHT_QUIZ = 0.5
 GEWICHT_KARTE = 0.25
 
 
-def einheiten(thema: Thema, doc: Dokument) -> list[float]:
-    """Lasten der Einheiten des Themas in fester Reihenfolge: Blöcke, Aufgaben, Quiz gesamt, Karten gesamt.
+def einheiten(doc: Dokument) -> dict[str, list[float]]:
+    """Je Thema die Lasten seiner Einheiten in fester Reihenfolge: Blöcke, Aufgaben, Quiz gesamt, Karten gesamt. Ein Durchgang
+    für alle Themen, sonst wächst die Rechenzeit mit Themen mal Karten.
 
     Ein Thema ohne jeden Inhalt ergibt eine leere Liste (der Lernplaner zählt es als eine Einheit der Last 1).
     """
-    lasten: list[float] = [float(GEWICHT_BLOCK)] * len(thema.bloecke)
-    lasten += [float(GEWICHT_AUFGABE) for a in doc.aufgaben if a.thema_id == thema.id]
-    quiz = sum(1 for f in doc.quiz if f.thema_id == thema.id)
-    if quiz:
-        lasten.append(quiz * GEWICHT_QUIZ)
-    karten = sum(1 for k in doc.karten if k.thema_id == thema.id)
-    if karten:
-        lasten.append(karten * GEWICHT_KARTE)
+    aufgaben, quiz, karten = (Counter(e.thema_id for e in liste) for liste in (doc.aufgaben, doc.quiz, doc.karten))
+    lasten = {}
+    for t in doc.themen:
+        lasten[t.id] = [float(GEWICHT_BLOCK)] * len(t.bloecke) + [float(GEWICHT_AUFGABE)] * aufgaben[t.id]
+        lasten[t.id] += [n * g for n, g in ((quiz[t.id], GEWICHT_QUIZ), (karten[t.id], GEWICHT_KARTE)) if n]
     return lasten
 
 
-def last(thema: Thema, doc: Dokument) -> float:
+def last(lasten: list[float]) -> float:
     """Last = Blöcke × 1 + Aufgaben × 2 + Quizfragen × 0,5 + Karten × 0,25, mindestens 1."""
-    return max(1.0, sum(einheiten(thema, doc)))
+    return max(1.0, sum(lasten))

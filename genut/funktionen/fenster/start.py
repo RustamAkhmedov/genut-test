@@ -14,10 +14,12 @@ Keine Ausgabe auf stdout/stderr: unter `pythonw.exe` gibt es sie nicht. Alles st
 from __future__ import annotations
 
 import hashlib
+import hmac
 import http.client
 import json
 import logging
 import os
+import secrets
 import signal
 import socket
 import subprocess
@@ -26,12 +28,14 @@ import threading
 import time
 import webbrowser
 from dataclasses import dataclass, field
+from functools import partial
 from pathlib import Path
 
-from ... import config, installation
+from ... import config, installation, zugang
 from ...prozess import ohne_fenster
 from ...schutz import KOPFZEILE
 from ...sprache import tx
+from ...zugang import binden as _binden, feste_adresse as _adresse
 from . import browser, meldung, version
 
 OK, PORT_FREMD, STARTET_NICHT, HOST_FALSCH = 0, 2, 3, 4   # Exit-Codes (contracts/cli.md)
@@ -85,12 +89,20 @@ class _Format(logging.Formatter):
         return super().format(record)
 
 
+def _nur_fuer_mich(pfad, flags) -> int:
+    """Im Log stehen Projektnamen und Adressen: nur für dieses Konto lesbar, auch wenn die Datei schon da ist."""
+    fd = os.open(pfad, flags, 0o600)
+    if hasattr(os, "fchmod"):
+        os.fchmod(fd, 0o600)
+    return fd
+
+
 def _ausgabe_ins_log():
     """stdout, stderr und Logging nach `server.log`. Angehängt, nicht überschrieben: Vielleicht läuft genUt schon und
     schreibt gerade hinein. Geleert wird sie erst, wenn dieser Start den Server übernimmt (`_log_leeren`)."""
     try:
         ordner().mkdir(parents=True, exist_ok=True)
-        datei = open(log_datei(), "a", encoding="utf-8", errors="backslashreplace", buffering=1)  # noqa: SIM115
+        datei = open(log_datei(), "a", encoding="utf-8", errors="backslashreplace", buffering=1, opener=_nur_fuer_mich)  # noqa: SIM115
     except OSError:   # ohne Log läuft genut trotzdem
         datei = open(os.devnull, "w", encoding="utf-8")  # noqa: SIM115
     sys.stdout = sys.stderr = datei
@@ -124,33 +136,13 @@ def _pfad_setzen() -> None:
 
 # ---------------------------------------------------------------- Port und laufende Instanz
 
-def _adresse(host: str) -> str:
-    """Zieladresse für bind und Abfragen; `localhost` wird fest zu 127.0.0.1 (sonst träfe es je nach System ::1)."""
-    return "::1" if host == "::1" else "127.0.0.1"
-
-
-def _binden(adresse: str, port: int) -> socket.socket | None:
-    """Belegt den Port für diesen Start; `None`, wenn er vergeben ist. Wer den Socket hat, ist Eigentümer: Bei zwei
-    gleichzeitigen Starts gewinnt genau einer."""
-    s = socket.socket(socket.AF_INET6 if ":" in adresse else socket.AF_INET, socket.SOCK_STREAM)
-    try:
-        if os.name == "nt":
-            s.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
-        else:   # sonst sperrt der eben beendete Server den Port noch eine Minute
-            s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-        s.bind((adresse, port))
-        s.listen(128)   # sofort: Linux lässt mehrere Sockets mit SO_REUSEADDR binden, solange keiner lauscht
-    except OSError:
-        s.close()
-        return None
-    return s
-
-
-def _anfrage(adresse: str, port: int, methode: str, pfad: str, timeout: float = 1) -> tuple[int | None, dict]:
+def _anfrage(adresse: str, port: int, methode: str, pfad: str, timeout: float = 1,
+             ausweis: str = "") -> tuple[int | None, dict]:
     """(Status, JSON-Objekt) von genUt auf diesem Rechner, ohne Proxy; (None, {}) ohne HTTP-Antwort."""
     v = http.client.HTTPConnection(adresse, port, timeout=timeout)
+    keks = {"Cookie": f"{zugang.cookie_name(port)}={ausweis}"} if ausweis else {}
     try:
-        v.request(methode, pfad, headers={"Host": f"localhost:{port}", KOPFZEILE: "1"})
+        v.request(methode, pfad, headers={"Host": f"localhost:{port}", KOPFZEILE: "1", **keks})
         r = v.getresponse()
         roh = r.read(10_000)
         try:
@@ -165,12 +157,15 @@ def _anfrage(adresse: str, port: int, methode: str, pfad: str, timeout: float = 
 
 
 def _instanz(adresse: str, port: int) -> str:
-    """Wer antwortet am Port? `eigen`, `fremd`, `endet` (genUt beendet sich gerade) oder `keine` Antwort."""
-    status, daten = _anfrage(adresse, port, "GET", "/api/fenster/instanz")
+    """Wer antwortet am Port? `eigen`, `fremd`, `endet` (genUt beendet sich gerade) oder `keine` Antwort. Die Kennung kann jedes
+    Programm nachmachen, den Beweis nur, wer den Schlüssel dieses Kontos hat."""
+    frage = secrets.token_hex(16)
+    status, daten = _anfrage(adresse, port, "GET", f"/api/fenster/instanz?frage={frage}")
     if status is None:
         return "keine"
     if status == 200 and daten.get("app") == "genut" and daten.get("kennung") == kennung():
-        return "eigen"
+        z = zugang.lesen() or zugang.aktueller()   # die Datei ließ sich vielleicht nicht schreiben
+        return "eigen" if hmac.compare_digest(str(daten.get("beweis")).encode(), z.beweis(frage).encode()) else "fremd"
     return "endet" if status == 503 else "fremd"
 
 
@@ -271,13 +266,14 @@ def _fenster_oeffnen(fund: browser.BrowserFund, url: str) -> subprocess.Popen | 
         return None
 
 
-def _tab_oeffnen(url: str) -> None:
+def _tab_oeffnen(adresse) -> None:
+    """`adresse(**parameter)` liefert jedes Mal eine frische Adresse: Der Code darin gilt nur einmal."""
     try:
-        offen = webbrowser.open(url + "?modus=tab")
+        offen = webbrowser.open(adresse(modus="tab"))
     except (webbrowser.Error, OSError):
         offen = False
     if not offen:
-        meldung.zeigen(meldung.TITEL, tx(meldung.KEIN_BROWSER, url=url))
+        meldung.zeigen(meldung.TITEL, tx(meldung.KEIN_BROWSER, url=adresse()))
 
 
 def _auf_fenster_warten(proc: subprocess.Popen) -> bool:
@@ -336,7 +332,7 @@ def starten() -> int:
         meldung.zeigen(meldung.TITEL, meldung.HOST_NICHT_LOKAL)
         return HOST_FALSCH
     adresse = _adresse(host)
-    url = f"http://{'localhost' if adresse == '::1' else adresse}:{port}/"
+    rechner = "localhost" if adresse == "::1" else adresse
 
     lage = _port_uebernehmen(adresse, port)
     if lage == "fremd":
@@ -345,17 +341,19 @@ def starten() -> int:
     fund = browser.finden()
     if lage == "eigen":
         _log.info("genUt läuft schon, es öffnet sich nur ein weiteres Fenster")
-        if fund is None or _fenster_oeffnen(fund, url) is None:
+        url = partial((zugang.lesen() or zugang.aktueller()).adresse, port, rechner)
+        if fund is None or _fenster_oeffnen(fund, url()) is None:
             _tab_oeffnen(url)
         return OK
 
     _log_leeren(datei)
-    _log.info("Start auf %s, Browser: %s", url, f"{fund.art} ({fund.quelle}: {fund.pfad})" if fund else "keiner")
+    _log.info("Start auf %s:%s, Browser: %s", rechner, port, f"{fund.art} ({fund.quelle}: {fund.pfad})" if fund else "keiner")
     for name in ("SIGTERM", "SIGINT"):
         signal.signal(getattr(signal, name), _bei_signal)
     zustand.modus, zustand.browser = ("fenster" if fund else "tab"), fund
     server = _Server(lage, adresse, port)
     installation.pid_datei_schreiben(port)
+    url = partial(zugang.aktivieren(port).adresse, port, rechner)
     proc = None
     try:
         if not server.starten():
@@ -365,7 +363,7 @@ def starten() -> int:
             server.beenden()
             meldung.zeigen(meldung.TITEL, tx(meldung.STARTET_NICHT, log=log_datei()))
             return STARTET_NICHT
-        proc = _fenster_oeffnen(fund, url) if fund else None
+        proc = _fenster_oeffnen(fund, url()) if fund else None
         if proc is None:
             zustand.modus, zustand.browser = "tab", None
             _tab_oeffnen(url)
@@ -382,6 +380,7 @@ def starten() -> int:
             _jobs().alle_abbrechen(ABBRUCHFRIST_S)
         server.beenden()
         installation.pid_datei_loeschen()
+        zugang.loeschen()
 
 
 def verlassen(code: int) -> None:
@@ -404,7 +403,7 @@ def beenden() -> int:
     if adresse is None:   # nichts, etwas Fremdes (PID wiederverwendet) oder schon am Beenden
         _log.info("beenden: genUt dieser Installation lief nicht")
         return 0
-    _anfrage(adresse, port, "POST", "/api/fenster/beenden", timeout=5)
+    _anfrage(adresse, port, "POST", "/api/fenster/beenden", timeout=5, ausweis=zugang.lesen().ausweis)
     frist = time.monotonic() + 10
     while time.monotonic() < frist:
         if s := _binden(adresse, port):

@@ -1,11 +1,9 @@
 // Package server bietet die Oberfläche des Installers auf 127.0.0.1 an (Feature 015 T013, FR-010, contracts/installer.md):
-// zufälliger Port, Token, geprüfter Host und Ursprung.
+// zufälliger Port, Code für genau einen Aufruf, danach Cookie, geprüfter Host und Ursprung.
 package server
 
 import (
-	"crypto/rand"
 	"crypto/subtle"
-	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -18,19 +16,22 @@ import (
 
 	"genut/installer/internal/ablauf"
 	"genut/installer/internal/setup"
+	"genut/installer/internal/system"
 	"genut/installer/internal/texte"
+	"genut/installer/internal/zugang"
 )
 
 // Server hält die Verbindung zwischen Fenster und Ablauf.
 type Server struct {
-	Adresse string        // mit Token, für den ersten Aufruf
-	Offen   chan struct{} // das Fenster hat die Seite zum ersten Mal geholt, die Sprache steht fest
-	Ende    chan struct{} // genUt ist geöffnet, der Installer darf gehen
+	Zugang zugang.Zugang // erzeugt die Adressen für das Fenster
+	Offen  chan struct{} // das Fenster hat die Seite zum ersten Mal geholt, die Sprache steht fest
+	Ende   chan struct{} // genUt ist geöffnet, der Installer darf gehen
 
 	a          *ablauf.Ablauf
 	host       string
-	token      string
-	cookie     string
+	cookie     string // Name
+	ausweis    string // Wert, ein eigener Zufallswert
+	benutzt    map[string]bool
 	http       *http.Server
 	mu         sync.Mutex
 	zuletzt    time.Time
@@ -46,13 +47,9 @@ func Starten(a *ablauf.Ablauf, ui fs.FS) (*Server, error) {
 	if err != nil {
 		return nil, err
 	}
-	roh := make([]byte, 24)
-	if _, err := rand.Read(roh); err != nil {
-		return nil, err
-	}
-	s := &Server{a: a, host: l.Addr().String(), token: hex.EncodeToString(roh), Offen: make(chan struct{}), Ende: make(chan struct{}), zuletzt: time.Now()}
+	host := l.Addr().String()
+	s := &Server{Zugang: zugang.Neu(host), a: a, host: host, ausweis: zugang.Zufall(), benutzt: map[string]bool{}, Offen: make(chan struct{}), Ende: make(chan struct{}), zuletzt: time.Now()}
 	s.cookie = "genut_installer_" + strings.TrimPrefix(s.host, "127.0.0.1:") // Cookies gelten sonst für alle Ports
-	s.Adresse = "http://" + s.host + "/?t=" + s.token
 	s.http = &http.Server{Handler: s.schutz(s.routen(ui)), ReadHeaderTimeout: 10 * time.Second}
 	go func() { _ = s.http.Serve(l) }()
 	return s, nil
@@ -78,8 +75,20 @@ func (s *Server) zeichen(verbindung int) {
 	s.verbunden += verbindung
 }
 
-func (s *Server) gleich(wert string) bool {
-	return subtle.ConstantTimeCompare([]byte(wert), []byte(s.token)) == 1
+// einlass verbraucht einen Code. Ein fremdes Konto verbraucht ihn nicht, sonst käme das eigene Fenster nicht mehr hinein.
+func (s *Server) einlass(r *http.Request) bool {
+	nummer, ok := s.Zugang.Pruefen(r.URL.Query().Get("t"))
+	an, _ := r.Context().Value(http.LocalAddrContextKey).(net.Addr)
+	if !ok || an == nil || system.AusFremdemKonto(r.RemoteAddr, an.String()) {
+		return false
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.benutzt[nummer] {
+		return false
+	}
+	s.benutzt[nummer] = true
+	return true
 }
 
 func (s *Server) schutz(weiter http.Handler) http.Handler {
@@ -96,20 +105,26 @@ func (s *Server) schutz(weiter http.Handler) http.Handler {
 			return
 		}
 		if r.Method == http.MethodGet && r.URL.Path == "/" && r.URL.Query().Has("t") {
-			if !s.gleich(r.URL.Query().Get("t")) {
-				http.Error(w, "Token falsch", http.StatusForbidden)
+			if !s.einlass(r) {
+				http.Error(w, texte.T("Kein Zugriff. Starte den Installer neu."), http.StatusForbidden)
 				return
 			}
 			s.aufEinmal.Do(func() {
 				texte.AusBrowser(r.Header.Get("Accept-Language"))
 				close(s.Offen)
 			})
-			http.SetCookie(w, &http.Cookie{Name: s.cookie, Value: s.token, Path: "/", HttpOnly: true, SameSite: http.SameSiteStrictMode})
-			http.Redirect(w, r, "/", http.StatusSeeOther) // der Token bleibt nicht in der Adresszeile
+			http.SetCookie(w, &http.Cookie{Name: s.cookie, Value: s.ausweis, Path: "/", HttpOnly: true, SameSite: http.SameSiteStrictMode})
+			// Eine kleine Seite statt 303: Kommt der Aufruf aus der Startdatei, schickt der Browser das Cookie bei einer Umleitung nicht mit
+			h.Set("Content-Type", "text/html; charset=utf-8")
+			_, _ = w.Write([]byte(`<!doctype html><meta http-equiv="refresh" content="0;url=/"><link rel="icon" href="genut.svg"><title>genUt</title>`))
+			return
+		}
+		if frage := r.URL.Query().Get("frage"); r.Method == http.MethodGet && r.URL.Path == "/beweis" && frage != "" && len(frage) <= 100 {
+			_, _ = w.Write([]byte(s.Zugang.Beweis(frage))) // für einen zweiten Start (fenster.Laufender)
 			return
 		}
 		c, err := r.Cookie(s.cookie)
-		if err != nil || !s.gleich(c.Value) {
+		if err != nil || subtle.ConstantTimeCompare([]byte(c.Value), []byte(s.ausweis)) != 1 {
 			http.Error(w, texte.T("Kein Zugriff. Starte den Installer neu."), http.StatusForbidden)
 			return
 		}

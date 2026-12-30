@@ -22,7 +22,7 @@ function gerendert(klasse, html) {
 function vorrat(html) {
   const z = gerendert(null, html);
   z.hidden = true;
-  z.querySelector('#MJX-SVG-global-cache')?.removeAttribute('id');
+  z.querySelectorAll('#MJX-SVG-global-cache').forEach((e) => e.removeAttribute('id'));   // je Lauf im Server einer
   return z;
 }
 const zuProjekten = () => ({ text: t('Zu den Projekten'), klick: () => { location.hash = '#/'; } });
@@ -39,7 +39,8 @@ async function seite(ziel, nochmal = []) {
   const alte = nochmal.length ? [...ziel.querySelectorAll('.wh-vorrat')] : [];
   const neu = vorrat(d.zeichen); neu.classList.add('wh-vorrat');
   const buehne = el('section', 'wh-buehne');
-  ziel.replaceChildren(...alte, neu, kopf, buehne);
+  const ohne = d.ohne.length ? [el('p', 'hinweis-box', t('Von diesen Projekten fehlen die Karten, eine Formel darin lässt sich nicht umwandeln: {namen}', { namen: d.ohne.join(', ') }))] : [];
+  ziel.replaceChildren(...alte, neu, kopf, ...ohne, buehne);
   runde = { ziel, karten, geschafft: 0, gesamt: karten.length, offen: false, sendet: false, buehne };
   if (d.projekte.length) ziel.append(projektWahl(d.projekte));
   if (karten.length) karteZeigen(false); else fertigZeigen(d);
