@@ -1,9 +1,9 @@
 """Adapter für die Abo-Programme Codex, Grok Build und Mistral Vibe (009-Nachtrag CLI, nachtrag-cli-plan.md R-C1–R-C4).
 
 Ein Adapter für alle drei: Aufruf, Abschottung und Auswertung kommen aus der Vorlage (`cli_vorlagen.py`). Je Aufruf
-ein neuer, leerer Temp-Ordner mit Kopien der Fotos (`bild-01.jpg` …); Prompt und Schema gehen über stdin oder Dateien,
-nie als Argument; der Ordner wird danach gelöscht, auch bei Fehler und Abbruch (FR-063). Vor dem ersten Aufruf prüft
-`vorab()` einmal je Instanz lokal und ohne Kontingent: Programm da, keine Sperrdatei, angemeldet, bei Codex die
+ein neuer, leerer Temp-Ordner mit Kopien der Fotos (`bild-01.jpg` …, bei Grok mit Zufallsteil im Namen); Prompt und
+Schema gehen über stdin oder Dateien, nie als Argument; der Ordner wird danach gelöscht, auch bei Fehler und Abbruch
+(FR-063). Vor dem ersten Aufruf prüft `vorab()` einmal je Instanz lokal und ohne Kontingent: Programm da, keine Sperrdatei, angemeldet, bei Codex die
 Abschalt-Features, bei Grok `grok inspect` (FR-064, FR-068).
 
 Die Anmeldedaten der Programme liest genUt nie: nur ein Statusbefehl oder `exists()` (Constitution VI).
@@ -13,6 +13,8 @@ from __future__ import annotations
 import glob
 import json
 import os
+import re
+import secrets
 import shutil
 import tempfile
 from dataclasses import dataclass
@@ -21,7 +23,7 @@ from pathlib import Path
 from . import lauf, prozess
 from .base import ModellFehler, anhang_hinweis, bild_hinweis_einsetzen, json_aus_text, schema_im_prompt
 from .cli_vorlagen import UMGEBUNG_ENTFERNEN, CliVorlage
-from ..config import projekte_ordner
+from ..config import WURZEL, config_pfad, daten_ordner, projekte_ordner
 from ..sprache import tx
 
 ZEITLIMIT: int | None = None        # Tests: überschreibt das Zeitlimit der Vorlage (Sekunden)
@@ -97,14 +99,50 @@ _PRIVATE_ORTE = ("Documents", "Dokumente", "Desktop", "Schreibtisch", "Downloads
                  ".aws", ".config", ".gnupg", ".claude", ".codex", ".grok", ".vibe", "AppData/Roaming", "genut", "genUt")
 
 
-def lesesperren(ordner: Path) -> list[str]:
-    """Verbotsregeln `Read(<Ort>/**)` für alles, wo Dateien der Person liegen, nie für den Arbeitsordner selbst."""
+def _nur_namen_mit(anfang: str) -> list[str]:
+    """Verbotsregeln für jede Datei, deren Name nicht mit `anfang` beginnt (nur Kleinbuchstaben, Ziffern, `-`).
+
+    Grok liest überall ohne Rückfrage, Verbote gewinnen immer und kennen keine Ausnahmen (22-permissions-and-safety.md in
+    ~/.grok/docs). „Alles außer den Fotos“ geht darum nur als Gegenteil des Namens, Zeichen für Zeichen: `[!b]*`,
+    `b[!i]*`, … und die zu kurzen Namen `b`, `bi`, …. `**/` gilt an jedem Ort: andere Laufwerke, Netzpfade, Kurznamen,
+    andere Schreibweisen und `~/…` sind mit gesperrt, ohne dass genUt einen Ort kennen muss."""
+    return [f"Read(**/{anfang[:i]}[!{zeichen}]*)" for i, zeichen in enumerate(anfang)] + \
+           [f"Read(**/{anfang[:i]})" for i in range(1, len(anfang))]
+
+
+def _neben_dem_weg(oben: Path, ziel: Path) -> list[Path]:
+    """Alles in `oben` außer dem, was auf dem Weg zu `ziel` liegt, eine Ebene tief: Verbote kennen keine Ausnahmen."""
+    try:
+        erster = ziel.relative_to(oben).parts[0]
+        return sorted(p for p in oben.iterdir() if p.name != erster)
+    except (ValueError, IndexError, OSError):
+        return []
+
+
+def lesesperren(ordner: Path, anfang: str, einheitlich: bool = False) -> list[str]:
+    """Verbotsregeln für das Lesewerkzeug: lesbar sind nur Dateien, deren Name mit `anfang` beginnt (die Fotokopien).
+
+    `einheitlich` (Grok ab 2.0, „unified“): Dort verweigert das Lesewerkzeug bei Regeln mit `[…]` auch erlaubte Dateien, deshalb
+    gelten Ortsregeln, unter Windows dazu für alles in `AppData/Local` neben dem Temp-Ordner.
+
+    Dazu als zweite Schranke mit einfachen Mustern `Read(<Ort>/**)` für Orte, wo Dateien der Person und genUts Schlüssel
+    liegen, nie für den Arbeitsordner selbst."""
     ordner = ordner.resolve()
-    regeln = ["Read(~/**)"] if not ordner.is_relative_to(Path.home().resolve()) else [f"Read(~/{o}/**)" for o in _PRIVATE_ORTE]
-    orte = [projekte_ordner().resolve()]
+    regeln = [] if einheitlich else _nur_namen_mit(anfang)
+    regeln += ["Read(~/**)"] if not ordner.is_relative_to(Path.home().resolve()) else [f"Read(~/{o}/**)" for o in _PRIVATE_ORTE]
+    orte = [o.resolve() for o in (projekte_ordner(), WURZEL, daten_ordner(), config_pfad().parent)]   # `.env` im Datenordner
     if os.name != "nt":
-        orte += [Path(o) for o in ("/proc", "/mnt", "/media", "/run/media", "/srv", "/Volumes", "/etc")]
-    return regeln + [f"Read({glob.escape(o.as_posix())}/**)" for o in orte if not ordner.is_relative_to(o)]
+        # Aufgelöst (macOS: /var und /tmp sind Verweise nach /private): Was den Arbeitsordner enthält, fällt unten weg
+        orte += [Path(o).resolve() for o in ("/proc", "/mnt", "/media", "/run/media", "/srv", "/Volumes", "/etc", "/opt", "/var", "/tmp")]
+    # `)` beendet bei Grok die Regel, wenn kein `\` davor steht
+    pfade = [glob.escape(o.as_posix()).replace(")", "\\)") for o in dict.fromkeys(orte) if not ordner.is_relative_to(o)]
+    regeln += [f"Read({p}/**)" for p in pfade]
+    lokal = Path.home().resolve() / "AppData" / "Local"
+    if einheitlich and ordner.is_relative_to(lokal):
+        for nachbar in _neben_dem_weg(lokal, ordner):
+            p = glob.escape(nachbar.as_posix()).replace(")", "\\)")
+            regeln += [f"Read({p})", f"Read({p}/**)"]
+    return regeln
 
 
 def _ordner_loeschen(ordner: Path) -> None:
@@ -243,6 +281,7 @@ class CliProgramm:
         self._befehl: str | None = None
         self._features: list[str] = []
         self._vorab_ok = False
+        self._einheitlich: bool | None = None     # Grok ab 2.0, erst beim ersten Bedarf gefragt
         self._schema_im_prompt = False     # nach einer Ablehnung des Schema-Flags für die Lebensdauer der Instanz
 
     # ------------------------------------------------------------ Prüfung vor dem ersten Aufruf
@@ -280,6 +319,18 @@ class CliProgramm:
         if v.inspect:
             self._inspect_pruefen(pfad)
         self._befehl, self._features, self._vorab_ok = pfad, features, True
+
+    def _ist_einheitlich(self) -> bool:
+        """Grok gibt es zweimal: bis 1.x und ab 2.0 („unified“, ein anderes Programm mit dem Werkzeug `Read`). Lässt sich
+        die Version nicht lesen, gilt die strengere alte Fassung: Dann scheitert höchstens das Lesen der Fotos."""
+        if self._einheitlich is None:
+            try:
+                stdout, stderr, _ = self._lokal([self._befehl or self.vorlage.befehl, "--version"])
+            except ModellFehler:
+                stdout, stderr = "", ""
+            text = (stdout + stderr).lower()
+            self._einheitlich = "[unified]" in text or re.match(r"grok ([2-9]|\d\d)\.", text) is not None
+        return self._einheitlich
 
     def _features_pruefen(self, pfad: str) -> list[str]:
         """Codex: alle Pflicht-Features muss die Version kennen (ein unbekanntes bei `--disable` wäre ein Fehler);
@@ -329,14 +380,19 @@ class CliProgramm:
         if self.vorlage.bild_weg == "flag":
             return anhang_hinweis(kopien)
         zeilen = "\n".join(f"- {k.name}" for k in kopien)
-        return ("Lies zuerst diese Fotos (in dieser Reihenfolge) mit dem Lese-Werkzeug read_file. "
+        werkzeug = "Read" if self.vorlage.lesesperre_flag and self._ist_einheitlich() else "read_file"
+        return (f"Lies zuerst diese Fotos (in dieser Reihenfolge) mit dem Lese-Werkzeug {werkzeug}. "
                 "Benutze sonst keine Werkzeuge.\n" + zeilen)
 
-    def _befehlszeile(self, ordner: Path, kopien: list[Path], mit_flag: bool) -> list[str]:
+    def _befehlszeile(self, ordner: Path, kopien: list[Path], mit_flag: bool, anfang: str) -> list[str]:
         v = self.vorlage
         cmd = [self._befehl or v.befehl, *v.argumente, *(v.mit_fotos if kopien else v.ohne_fotos)]
         if v.lesesperre_flag:
-            for regel in lesesperren(ordner):
+            einheitlich = self._ist_einheitlich()
+            regeln = lesesperren(ordner, anfang, einheitlich)
+            if einheitlich:     # MCP-Werkzeuge bleiben trotz `--tools` an; ohne Fotos auch kein `Read`
+                regeln += ["MCPTool(*)"] + ([] if kopien else ["Read"])
+            for regel in regeln:
                 cmd += [v.lesesperre_flag, regel]
         for f in self._features:
             cmd += ["--disable", f]
@@ -369,11 +425,13 @@ class CliProgramm:
 
     def _einmal(self, prompt: str, bilder: list[Path], schema: dict | None, mit_flag: bool) -> str:
         v = self.vorlage
-        ordner = Path(tempfile.mkdtemp(prefix="genut-cli-"))
+        ordner = Path(tempfile.mkdtemp(prefix="genut-cli-")).resolve()   # derselbe Pfad wie in den Verboten
         try:
+            # Grok darf nur Dateien mit diesem Namensanfang lesen: zufällig, damit es sonst nirgends eine gibt
+            anfang = f"bild-{secrets.token_hex(4)}-" if v.lesesperre_flag else "bild-"
             kopien = []
             for i, bild in enumerate(bilder, 1):
-                kopie = ordner / f"bild-{i:02d}{Path(bild).suffix.lower()}"
+                kopie = ordner / f"{anfang}{i:02d}{Path(bild).suffix.lower()}"
                 shutil.copyfile(bild, kopie)
                 kopien.append(kopie)
             text = bild_hinweis_einsetzen(prompt, self._bild_hinweis(kopien))
@@ -387,7 +445,7 @@ class CliProgramm:
                 eingabe = ""
             else:
                 eingabe = text
-            cmd = self._befehlszeile(ordner, kopien, mit_flag)
+            cmd = self._befehlszeile(ordner, kopien, mit_flag, anfang)
             zeitlimit = ZEITLIMIT if ZEITLIMIT is not None else v.zeitlimit
             stdout, stderr, code = prozess.ausfuehren(
                 cmd, eingabe, ordner, umgebung(v), zeitlimit, f"{self.anzeige} arbeitet", self.programm,

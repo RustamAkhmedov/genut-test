@@ -153,6 +153,7 @@ def uebersicht(p: Projekt, meta: ProjektMeta) -> list[dict]:
 def anlegen(p: Projekt, name: str, daten: bytes) -> tuple[Unterlage, bool]:
     """Speichert die PDF; gibt sie und „neu?“ zurück. Dieselbe lange PDF noch einmal hochgeladen ist die gespeicherte (A7)."""
     seiten, kapitel, gekuerzt = pdf.uebersicht(daten)
+    pdf.vorpruefen(daten)
     summe = hashlib.sha256(daten).hexdigest()
     with _SPERREN[p.ordner]:
         alle = liste(p)

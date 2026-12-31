@@ -66,7 +66,7 @@ class CliVorlage:
     runden_extra: int = 2                       # Rundengrenze = Fotos + runden_extra (wo es runden_flag gibt)
     mit_fotos: tuple[str, ...] = ()             # Schalter nur bei Aufträgen mit Fotos (Lese-Werkzeug)
     ohne_fotos: tuple[str, ...] = ()            # … und nur ohne Fotos (gar kein Werkzeug)
-    lesesperre_flag: str | None = None          # Grok: Verbotsregel je Ort (`cli_programm.lesesperren`)
+    lesesperre_flag: str | None = None          # Grok: Verbotsregeln (`cli_programm.lesesperren`)
     umgebung: dict[str, str] = field(default_factory=dict)
     features_aus: tuple[str, ...] = ()          # Codex: müssen in `codex features list` stehen, sonst „Abschottung“
     features_aus_wenn_da: tuple[str, ...] = ()  # Codex: nur abschalten, wenn die Version sie kennt
@@ -145,8 +145,9 @@ VORLAGEN: dict[str, CliVorlage] = {v.kennung: v for v in (
         prompt_weg="datei", schema_weg="prompt", bild_weg="lesewerkzeug", ausgabe="grok_json",
         argumente=("--output-format", "json", "--no-subagents", "--no-memory", "--no-plan", "--disable-web-search"),
         # Ein `--tools`-Eintrag ohne echtes Werkzeug ließe alle anderen an: deshalb erlauben und verbieten (Verbot gewinnt).
-        # Lesen fragt Grok nie nach, auch außerhalb des Ordners: Verbote für Home, Projekte und Laufwerke. `--sandbox
-        # strict` wäre enger, startet aber nicht überall (bubblewrap, 18-sandbox.md in ~/.grok/docs).
+        # Lesen fragt Grok nie nach, auch außerhalb des Ordners: verboten ist jeder Dateiname außer den Fotokopien.
+        # `--sandbox strict` startet nicht überall, lässt /tmp und /var lesbar und wirkt unter Windows nicht (18-sandbox.md
+        # in ~/.grok/docs).
         mit_fotos=("--tools", "read_file"),
         ohne_fotos=("--tools", "read_file", "--disallowed-tools", "read_file"), lesesperre_flag="--deny",
         ordner_flag="--cwd", prompt_datei_flag="--prompt-file", prompt_stdin_argument=None,

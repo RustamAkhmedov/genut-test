@@ -357,6 +357,7 @@ def _pdf(daten: bytes, sammler: _Sammler) -> tuple[str, list[Image.Image], int]:
     from . import pdf
 
     teile, scans, fehlen = [], [], 0
+    pdf.vorpruefen(daten)
     for seite in pdf.lesen(daten, sammler=sammler, leere_als_scan=True):
         if seite.md:
             teile.append(seite.md)

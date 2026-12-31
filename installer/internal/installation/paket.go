@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"genut/installer/internal/fehler"
+	"genut/installer/internal/system"
 	"genut/installer/internal/texte"
 )
 
@@ -61,6 +62,10 @@ func umzugPruefen(s *Stand) {
 	if _, err := os.Lstat(filepath.Join(alt, ".git")); err == nil {
 		return
 	}
+	if !umzugSicher(alt) {
+		s.Warnung = strings.TrimSpace(s.Warnung + " " + texte.T("Neben der App liegt ein Ordner genUt, den auch andere Konten ändern können oder der nur ein Verweis ist. Er wird nicht übernommen und bleibt, wie er ist."))
+		return
+	}
 	switch {
 	case istGenut(alt) && !schulversion(alt):
 		s.Umzug = alt
@@ -75,6 +80,24 @@ func umzugPruefen(s *Stand) {
 		s.Projekte = true
 		s.Warnung = texte.T("Deine Projekte von früher sind noch da. Nach der Installation findest du sie wieder in genUt.")
 	}
+}
+
+// umzugSicher: Übernommen wird nur ein echter Ordner (kein Verweis), der samt Schlüsseln, Einstellungen und Node allein dem
+// eigenen Konto gehört.
+func umzugSicher(alt string) bool {
+	info, err := os.Lstat(alt)
+	if errors.Is(err, os.ErrNotExist) {
+		return true
+	}
+	if err != nil || !info.IsDir() || nurMeins(alt) != nil {
+		return false
+	}
+	for _, n := range append([]string{".werkzeuge/node/bin", ".werkzeuge/node/bin/node", "versionen/AKTIV"}, einstellungen...) {
+		if system.NurMeins(filepath.Join(alt, filepath.FromSlash(n))) != nil {
+			return false
+		}
+	}
+	return true
 }
 
 // einstellungen liegen bei einem Paket außerhalb der App.

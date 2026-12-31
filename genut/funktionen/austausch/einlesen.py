@@ -338,6 +338,20 @@ def _server_felder_leeren(doc: Dokument) -> None:
             b.ergebnis = None
 
 
+# Kennungen stehen später in Adressen (`…/elemente/<id>`), erlaubt ist darum nur dieser Zeichensatz. Selbst vergibt genUt `b-1a2b3c4d`.
+ID_MUSTER = re.compile(r"[A-Za-z0-9_-]*")
+
+
+def _kennungen_pruefen(doc: Dokument) -> None:
+    elemente = [*doc.themen, *doc.aufgaben, *doc.karten, *doc.quiz]
+    elemente += [b for t in doc.themen for b in t.bloecke]
+    elemente += [b for a in doc.aufgaben for s in a.schritte for b in s.bloecke]
+    for e in elemente:
+        for kennung in (e.id, getattr(e, "thema_id", "")):
+            if not ID_MUSTER.fullmatch(kennung):
+                raise _ungueltig(tx("Kennung {kennung}", kennung=_kurz(kennung)), tx("nicht erlaubte Zeichen"))
+
+
 def pruefen(roh: bytes) -> Geprueft:
     """Die hochgeladene Datei vollständig prüfen; Ergebnis nur im Speicher, sonst `Abgelehnt`."""
     try:
@@ -350,6 +364,7 @@ def pruefen(roh: bytes) -> Geprueft:
     paket = _schema(obj)
 
     doc = paket.inhalt
+    _kennungen_pruefen(doc)
     if sum(len(t.bloecke) for t in doc.themen) + len(doc.themen) + len(doc.aufgaben) + len(doc.quiz) + len(doc.karten) > MAX_ELEMENTE:
         raise Abgelehnt(tx("Das Projekt in der Datei ist zu groß (höchstens {max} Blöcke, Aufgaben, Fragen und Karten).", max=MAX_ELEMENTE))
     bloecke = bild_bloecke(doc)

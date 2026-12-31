@@ -16,6 +16,8 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 
 /* ---------------- API ---------------- */
 async function api(method, path, body, roh = false) {
+  // Kein Abschnitt darf `.` oder `..` sein (auch als %2e): Der Browser löst sie vor dem Senden auf.
+  if (/(^|[\/\\])(\.|%2e){1,2}([\/\\?#]|$)/i.test(path.split(/[?#]/)[0])) throw new Error(t('Ungültige Kennung'));
   const opt = { method, headers: { 'X-Genut': '1' } };  // Schreibschutz (genut/schutz.py)
   if (body instanceof FormData) opt.body = body;
   else if (body !== undefined) { opt.body = roh ? body : JSON.stringify(body); opt.headers['Content-Type'] = 'application/json'; }
@@ -1504,7 +1506,7 @@ async function tabVorschau(p, ziel, extra) {
     const del = $('[data-loesch]', k);
     if (del) del.onclick = async () => {
       if (!await frage(t('Element löschen?'), `<p>${esc(kurztext({ titel: $('.txt', k).textContent }))}</p>`, t('Löschen'), true)) return;
-      try { await api('DELETE', `/projekte/${p.slug}/elemente/${k.dataset.id}`); toast(t('Gelöscht')); route(); } catch (e) { toast(e.message, true); }
+      try { await api('DELETE', `/projekte/${p.slug}/elemente/${encodeURIComponent(k.dataset.id)}`); toast(t('Gelöscht')); route(); } catch (e) { toast(e.message, true); }
     };
     const neu = $('[data-neu]', k);
     if (neu) neu.onclick = async () => {

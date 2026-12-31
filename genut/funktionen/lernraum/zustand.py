@@ -20,7 +20,8 @@ from pathlib import Path
 from typing import Callable
 from urllib.parse import urlsplit
 
-MAX_TEILNEHMER = 60
+MAX_TEILNEHMER = 60     # Plätze je Quelle (Adresse), für eine ganze Klasse reichlich
+MAX_GESAMT = 180        # Plätze im Raum
 MAX_NAME = 30
 DA_S = 30             # „da“ heißt: Abfrage in den letzten 30 s
 NIE_DA_S = 10         # wer nach dem Beitreten nie etwas abgefragt hat, verliert in einem vollen Raum so schnell den Platz
@@ -99,6 +100,7 @@ class Teilnehmer:
     stumm: bool = False
     nr: int = 0             # letzte Änderung des Abschnitts „ich“
     nr_antworten: int = 0   # … und des Abschnitts „antworten“
+    quelle: str = ""        # Adresse beim Beitritt, nur im Speicher (FR-024)
     chat_zeiten: deque[float] = field(default_factory=lambda: deque(maxlen=CHAT_ANZAHL))
     name_zeiten: deque[float] = field(default_factory=lambda: deque(maxlen=NAME_ANZAHL))
 
@@ -291,13 +293,19 @@ class Raum:
         if sum(q == quelle for _, q in self._versuche) >= MAX_VERSUCHE:
             raise Abgelehnt("zu_viele")
 
-    def _platz(self) -> None:
-        """Ist der Raum voll, macht Platz, wer am längsten nichts mehr abgefragt hat, zuerst wer nie da war. Wer da war,
-        bekommt den Platz samt Antworten und Stummschaltung wieder, sobald seine Seite sich meldet (`person`)."""
-        if len(self.teilnehmer) < MAX_TEILNEHMER:
+    def _platz(self, quelle: str) -> None:
+        """Hat die Quelle oder der Raum alle Plätze belegt, macht Platz, wer am längsten nichts mehr abgefragt hat, zuerst wer
+        nie da war (bei voller Quelle nur aus ihr). Wer da war, bekommt den Platz samt Antworten und Stummschaltung wieder, sobald
+        seine Seite sich meldet (`person`). Eine ganze Klasse teilt sich im Schulnetz eine Adresse, ihr steht alles Übliche offen."""
+        eigene = [t for t in self.teilnehmer.values() if t.quelle == quelle]
+        if len(eigene) >= MAX_TEILNEHMER:
+            leute = eigene
+        elif len(self.teilnehmer) >= MAX_GESAMT:
+            leute = list(self.teilnehmer.values())
+        else:
             return
         jetzt = self.uhr()
-        weg = [t for t in self.teilnehmer.values() if jetzt - t.zuletzt_da > (DA_S if t.war_da else NIE_DA_S)]
+        weg = [t for t in leute if jetzt - t.zuletzt_da > (DA_S if t.war_da else NIE_DA_S)]
         if not weg:
             raise Abgelehnt("voll")
         t = min(weg, key=lambda t: (t.war_da, t.zuletzt_da))
@@ -308,7 +316,7 @@ class Raum:
                 self._verdraengt.popitem(last=False)
 
     def _zurueckholen(self, t: Teilnehmer) -> Teilnehmer:
-        self._platz()
+        self._platz(t.quelle)
         del self._verdraengt[t.sitzung]
         t.name = self._freier_name(t.name)
         t.zuletzt_da = self.uhr()
@@ -346,10 +354,10 @@ class Raum:
                     self._umbenennen(da, name)
                 return da
             self._versuche_pruefen(quelle)
-            self._platz()
+            self._platz(quelle)
             self._versuche.append((self.uhr(), quelle))
             t = Teilnehmer(secrets.token_hex(8), name, secrets.token_urlsafe(24), secrets.token_urlsafe(24), secrets.token_urlsafe(24), geraet,
-                           self.uhr())
+                           self.uhr(), quelle=quelle)
             t.nr = self._geaendert("teilnehmer")
             self.teilnehmer[t.id] = t
             return t

@@ -81,6 +81,7 @@
   "Kopieren hat nicht geklappt": "Copying didn’t work",
   "Kopiert": "Copied",
   "Lizenzen": "Licences",
+  "Neben der App liegt ein Ordner genUt, den auch andere Konten ändern können oder der nur ein Verweis ist. Er wird nicht übernommen und bleibt, wie er ist.": "Next to the app there is a folder genUt that other accounts can also change, or that is only a link. It is not taken over and stays as it is.",
   "Nein": "No",
   "Neueste Version: %s": "Latest version: %s",
   "Nicht alle Projekte konnten umziehen. Der Rest liegt unverändert in %s (%s).": "Not all projects could be moved. The rest is unchanged in %s (%s).",

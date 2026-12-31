@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import itertools
 import math
+import multiprocessing as mp
 import re
 import threading
 import unicodedata
@@ -17,7 +18,7 @@ from typing import Callable, Iterable, Iterator, NamedTuple
 
 from PIL import Image
 
-from . import einlesen, sprache
+from . import einlesen, speichergrenze, sprache
 from .bilder import MAX_SEITE
 from .sprache import tx
 
@@ -27,6 +28,13 @@ MAX_EBENEN = 3
 MAX_TITEL = 200
 OBEN = 0.3                # beginnt ein Kapitel tiefer als dieser Anteil der Seite, steht darüber noch das vorige
 SCAN, KAPUTT = -1, -2     # statt der Zeichenzahl
+# Grenzen der Vorprüfung (`vorpruefen`), weit über echten Skripten
+SPEICHER = 2 * 1024 ** 3
+MAX_ZEICHEN_SEITE = 200_000
+MAX_ZEICHEN = 20_000_000
+MAX_OBJEKTE_SEITE = 500_000
+MAX_OBJEKTE = 20_000_000
+SEITE_S = 90              # so lange darf eine Seite brauchen, die erste samt Start des Prozesses
 _SPERRE = threading.RLock()
 
 
@@ -144,11 +152,68 @@ def _markdown(seite, nr: int, text: str, sammler) -> str:
     return "\n\n".join(teile)
 
 
+def _pruefkind(ltg, quelle, max_zeichen_seite, max_zeichen, max_objekte_seite, max_objekte) -> None:
+    """Läuft im gedeckelten Prozess: lädt jede Seite samt Text so wie später `lesen()`. Je Seite ein Lebenszeichen."""
+    import pypdfium2 as pdfium
+    import pypdfium2.raw as pdfium_c
+    try:
+        try:
+            datei = pdfium.PdfDocument(quelle)
+        except pdfium.PdfiumError:
+            ltg.send("gut")          # keine PDF: Das sagt das Einlesen selbst
+            return
+        zeichen_alle = objekte_alle = 0
+        for i in range(min(len(datei), MAX_SEITEN)):
+            ltg.send("weiter")
+            try:
+                seite = datei[i]
+                objekte = pdfium_c.FPDFPage_CountObjects(seite.raw)
+                textseite = seite.get_textpage()
+                zeichen = textseite.count_chars()
+                textseite.close()
+                seite.close()
+            except pdfium.PdfiumError:
+                continue             # kaputte Seite, die überspringt auch `lesen()`
+            zeichen_alle += zeichen
+            objekte_alle += objekte
+            if zeichen > max_zeichen_seite or objekte > max_objekte_seite or zeichen_alle > max_zeichen or objekte_alle > max_objekte:
+                ltg.send("zuviel")
+                return
+        ltg.send("gut")
+    except MemoryError:
+        ltg.send("zuviel")
+
+
+def vorpruefen(quelle: bytes | Path) -> None:
+    """Für jede PDF, bevor genUt selbst eine Seite lädt: zuerst alle Seiten in einem eigenen Prozess mit Speichergrenze, weil
+    sich der Bedarf einer Seite erst beim Laden zeigt. `EinleseFehler`."""
+    hier, dort = mp.get_context("spawn").Pipe()
+    kind = speichergrenze.starten(_pruefkind, (dort, quelle, MAX_ZEICHEN_SEITE, MAX_ZEICHEN, MAX_OBJEKTE_SEITE, MAX_OBJEKTE),
+                                  grenze=SPEICHER)
+    dort.close()
+    meldung = "weiter"
+    try:
+        while meldung == "weiter":
+            meldung = hier.recv() if hier.poll(SEITE_S) else "zuviel"
+    except (EOFError, OSError):      # gestorben oder von der Überwachung beendet
+        meldung = "zuviel"
+    finally:
+        hier.close()
+        kind.prozess.kill()
+        kind.prozess.join(5)
+    if meldung != "gut":
+        raise einlesen.EinleseFehler(tx("PDF nicht lesbar: Ein Teil davon ist viel zu umfangreich. Drucke sie neu als PDF („Als PDF "
+                                        "speichern“) und versuch es noch einmal."))
+
+
 def lesen(quelle: bytes | Path, seiten: Iterable[int] | None = None, sammler=None, leere_als_scan: bool = False) -> Iterator[Seite]:
     """Liest Seite für Seite. Ohne `sammler` bleibt `md` leer (nur zählen). Scans rendert erst `bild()`, so liegt nie mehr als
     eine Seite im Speicher."""
     with _offen(quelle) as datei:
-        for nr in range(1, len(datei) + 1) if seiten is None else seiten:
+        if seiten is None:
+            with _SPERRE:
+                seiten = range(1, len(datei) + 1)
+        for nr in seiten:
             seite, md = None, ""
             try:
                 with _SPERRE:

@@ -10,6 +10,7 @@ import multiprocessing as mp
 import re
 import threading
 
+from .. import speichergrenze
 from ..sprache import tx
 
 FUNKTIONEN = {
@@ -71,23 +72,11 @@ def parsen(text: str, erlaubt: set[str], variablen: set[str] | None = None):
 
 # ---------------------------------------------------------------- Arbeiterprozess
 
-MAX_SPEICHER = 4 * 1024 ** 3   # Adressraum; SymPy und RDKit belegen davon rund 1 GB
-
-
-def _speicher_begrenzen() -> None:
-    """Eine zu große Rechnung soll am Prozess scheitern, nicht am Rechner. Unter Windows und
-    macOS gibt es diese Grenze nicht, dort bleiben die Zeitgrenze und die Grenzen in `_sql_verbindung`."""
-    try:
-        import resource
-        hart = resource.getrlimit(resource.RLIMIT_AS)[1]
-        grenze = MAX_SPEICHER if hart == resource.RLIM_INFINITY else min(MAX_SPEICHER, hart)
-        resource.setrlimit(resource.RLIMIT_AS, (grenze, hart))
-    except (ImportError, OSError, ValueError):
-        pass
+# Eine zu große Rechnung soll am Prozess scheitern, nicht am Rechner (`speichergrenze.py`).
+MAX_SPEICHER = 4 * 1024 ** 3   # unter Linux Adressraum; SymPy und RDKit belegen davon rund 1 GB
 
 
 def _arbeiter(verbindung):
-    _speicher_begrenzen()
     from . import aufgaben  # in diesem Prozess importiert (SymPy-lastig)
     while True:
         auftrag = verbindung.recv()
@@ -96,6 +85,8 @@ def _arbeiter(verbindung):
         name, args = auftrag
         try:
             verbindung.send(("ok", getattr(aufgaben, name)(*args)))
+        except MemoryError:
+            verbindung.send(("speicher", None))
         except Exception as e:  # noqa: BLE001 – jede Ausnahme ist ein Prüfergebnis
             verbindung.send(("fehler", f"{type(e).__name__}: {e}"))
 
@@ -112,28 +103,32 @@ class Absturz(Zeitueberschreitung):
 class Arbeiter:
     """Ein dauerhafter SymPy-Prozess; bei Zeitüberschreitung wird er ersetzt."""
 
-    def __init__(self):
+    def __init__(self, grenze: int = MAX_SPEICHER, hart: bool = True):
         self._sperre = threading.Lock()
+        self._grenze, self._hart = grenze, hart   # hart=False: siehe speichergrenze.starten
+        self._kind = None
         self._proz = None
         self._ltg = None
 
     def _starten(self):
-        ktx = mp.get_context("spawn")
-        self._ltg, kind = ktx.Pipe()
-        self._proz = ktx.Process(target=_arbeiter, args=(kind,), daemon=True)
-        self._proz.start()
+        self._ltg, dort = mp.get_context("spawn").Pipe()
+        self._kind = speichergrenze.starten(_arbeiter, (dort,), grenze=self._grenze, hart=self._hart)
+        self._proz = self._kind.prozess
+        dort.close()
 
     def _beenden(self):
         if self._proz is not None:
             self._proz.kill()
             self._proz.join(2)
-        self._proz = None
+        self._proz = self._kind = None
 
     def ausfuehren(self, name: str, *args, timeout: float = 10.0):
         with self._sperre:
             for versuch in (1, 2):
                 if self._proz is None or not self._proz.is_alive():
                     self._starten()
+                if self._kind is not None:
+                    self._kind.weiter()
                 try:
                     self._ltg.send((name, args))
                     # Der erste Auftrag zahlt den SymPy-Import mit, daher großzügiger.
@@ -143,12 +138,19 @@ class Arbeiter:
                         raise Zeitueberschreitung(name)
                     status, wert = self._ltg.recv()
                 except (EOFError, OSError):   # Prozess gestorben (Verbindung zu/zurückgesetzt): neu starten
+                    zu_gross = self._kind is not None and self._kind.gestoppt
                     self._beenden()
                     self._warm = False
-                    if versuch == 2:
+                    if zu_gross or versuch == 2:   # zu viel Speicher bräuchte es beim zweiten Mal wieder
                         raise Absturz(name) from None
                     continue
+                if status == "speicher":
+                    self._beenden()
+                    self._warm = False
+                    raise Absturz(name)
                 self._warm = True
+                if self._kind is not None:
+                    self._kind.ruhen()
                 if status == "fehler":
                     raise RuntimeError(wert)
                 return wert
