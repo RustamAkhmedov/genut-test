@@ -140,7 +140,7 @@ function blattZeichnen() {
 function fertigZeichnen() {
   $("ergebnis").replaceChildren(...(z.ergebnis || []).map((m) => el("li", {className: m.art, textContent: gross(m.text)})));
   const eintrag = z.eintrag || ""; // leer: Der Eintrag im System gehört einem anderen genUt oder ließ sich nicht anlegen
-  $("wo").textContent = !eintrag ? t("Zum Starten öffnest du {datei} im genUt-Ordner.", {datei: {windows: "start.bat", darwin: "start.command"}[z.plattform] || "start.sh"})
+  $("wo").textContent = !eintrag ? t("Dieses genUt hat kein Symbol. Zum Starten öffnest du {datei} im genUt-Ordner.", {datei: {windows: "start.bat", darwin: "start.command"}[z.plattform] || "start.sh"})
     : z.plattform === "darwin" ? t("Du findest genUt ab jetzt im Ordner Programme und in Spotlight.")
     : z.plattform !== "windows" ? t("Du findest genUt ab jetzt in der App-Suche.")
     : !/Startmenü|Start menu/.test(eintrag) ? t("Du findest genUt ab jetzt auf dem Desktop.")

@@ -10,6 +10,7 @@ auch für Apps ohne den Türsteher:
 from __future__ import annotations
 
 import html
+import re
 
 from fastapi import HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
@@ -94,7 +95,11 @@ def _erklaerung(request: Request) -> HTMLResponse:
                       "deine Projekte."),
                     t("Starte genUt über das Symbol am Desktop, im Startmenü oder in den Programmen. Läuft es schon, öffnet sich nur "
                       "ein weiteres Fenster."))
+        ohne = html.escape(t("Kein Symbol? Öffne im genUt-Ordner die Datei {windows} (Windows), {mac} (Mac) oder {linux} (Linux). Das geht auch, "
+                             "wenn genUt schon läuft.", windows="start.bat", mac="start.command", linux="start.sh"))
+        ohne = re.sub(r"start\.\w+", r"<code>\g<0></code>", ohne)
         inhalt = (f"<h1>{html.escape(t('Bitte öffne genUt über das Symbol'))}</h1>" + "".join(f"<p>{html.escape(a)}</p>" for a in absaetze)
+                  + f"<p>{ohne}</p>"
                   + f'<p class="klein">{html.escape(t("Startest du genUt im Terminal, steht dort ein Link, der einmal gilt."))}</p>')
     return HTMLResponse(_SEITE.format(sprache=code, inhalt=inhalt), status_code=403, headers={"Cache-Control": "no-store"})
 

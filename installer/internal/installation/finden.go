@@ -8,10 +8,14 @@ import (
 	"runtime"
 	"strings"
 	"unicode/utf16"
+
+	"genut/installer/internal/release"
+	"genut/installer/internal/system"
 )
 
 // Finden schlägt den Ordner vor: die schon installierte genUt-Version, sonst den Standardordner. Ohne das entstünde
-// eine zweite Installation, wenn genUt woanders liegt (Bot-Test Runde 2). Der Eintrag im System nennt den Ordner.
+// eine zweite Installation, wenn genUt woanders liegt (Bot-Test Runde 2). Liegen mehrere da, zählt das laufende, sonst das
+// neueste, das fertig eingerichtet ist, sonst der Eintrag im System: Der zeigt nach „Nein“ im Setup weiter auf ein altes genUt.
 func Finden(standard string) string {
 	heim, err := os.UserHomeDir()
 	if err != nil {
@@ -21,15 +25,36 @@ func Finden(standard string) string {
 	if runtime.GOOS == "darwin" { // die App lässt sich verschieben
 		orte = append(orte, "/Applications/genUt.app")
 	}
+	orte = append(orte, system.GenutOrdner()...)
+	var beste *Stand
 	for _, o := range orte {
 		if o == "" || !filepath.IsAbs(o) {
 			continue
 		}
-		if s, err := Pruefen(o); err == nil && (s.Installation || s.Zieht) {
+		s, err := Pruefen(o)
+		if err != nil || !(s.Installation || s.Zieht) {
+			continue
+		}
+		if Laeuft(s.Ordner) || (s.Umzug != "" && Laeuft(s.Umzug)) {
 			return Anzeige(s.Ordner)
 		}
+		if beste == nil || besser(s, *beste) {
+			beste = &s
+		}
+	}
+	if beste != nil {
+		return Anzeige(beste.Ordner)
 	}
 	return standard
+}
+
+// besser: a statt b vorschlagen? Bei Gleichstand bleibt b, es kam zuerst.
+func besser(a, b Stand) bool {
+	if a.Unfertig != b.Unfertig {
+		return b.Unfertig
+	}
+	n, ok := release.Vergleich(a.Version, b.Version)
+	return ok && n > 0
 }
 
 var (

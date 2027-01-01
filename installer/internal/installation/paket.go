@@ -272,6 +272,9 @@ func altesProgrammEntfernen(alt, neu string) {
 	if liesmichVonUns(alt) {
 		namen[Liesmich] = true
 	}
+	if datei(alt, "tests", "conftest.py") && istGenut(alt) { // früher dabei, heute nicht mehr in jeder Ausgabe
+		namen["tests"] = true
+	}
 	eintraege, _ := os.ReadDir(alt)
 	for _, e := range eintraege {
 		if namen[e.Name()] && e.Name() != "projekte" {

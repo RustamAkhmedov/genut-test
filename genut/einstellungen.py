@@ -35,7 +35,7 @@ class Konflikt(EinstellungFehler):
 
 @dataclass(frozen=True)
 class Einstellung:
-    bereich: str                      # ki | aussehen | standards | daten
+    bereich: str                      # ki | aussehen | standards | unterricht | daten
     abschnitt: str
     schluessel: str
     typ: str                          # int | bool | wahl | text | liste | wahl_oder_int
@@ -81,7 +81,7 @@ EINSTELLUNGEN: tuple[Einstellung, ...] = (
     _e("standards", "standards", "erklaerstil", "wahl", tx("Erklärstil"), werte=("knapp", "ausfuehrlich")),
     _e("standards", "standards", "max_korrekturrunden", "int", tx("Korrekturrunden"), min=0, max=5),
     _e("standards", "standards", "farbschema", "wahl", tx("Farbschema der Lernseite"), werte=("standard", *_SCHEMEN)),
-    _e("daten", "app", "rolle", "wahl", tx("Ich benutze genUt zum"), werte=("lernen", "unterrichten"), modul="lernraum"),
+    _e("unterricht", "app", "rolle", "wahl", tx("Ich benutze genUt zum"), werte=("lernen", "unterrichten"), modul="lernraum"),
     _e("daten", "funktionen", "lernplan", "bool", tx("Lernplan"), modul="lernplan"),
     _e("daten", "funktionen", "wiederholung", "bool", tx("Heute fällig"), modul="wiederholung"),
     _e("daten", "funktionen", "arbeitsblatt", "bool", tx("Arbeitsblatt"), modul="arbeitsblatt"),

@@ -65,6 +65,31 @@ def _neu(args):
     print(p.slug)
 
 
+def _laufende_oeffnen(host: str, port: int, oeffnen: bool):
+    """Der Port ist belegt. Läuft dort dieses genUt, öffnet sich ein weiteres Fenster wie beim Symbol: Ohne Eintrag im System sind
+    start.sh, start.bat und start.command der einzige Weg hinein. Endet es gerade, kommt der freie Port zurück, sonst `None`."""
+    from . import zugang
+    from .sprache import t
+
+    adresse, rechner, lage = zugang.feste_adresse(host), "localhost" if host == "::1" else "127.0.0.1", "fremd"
+    try:
+        from .funktionen.fenster import start
+        lage = start.port_uebernehmen(adresse, port)
+    except ImportError:   # Version ohne App-Fenster
+        pass
+    if lage == "fremd":
+        sys.exit(t("Port {port} ist belegt, vielleicht von einem anderen genUt. Beende es und versuch es noch einmal.", port=port))
+    if lage != "eigen":
+        return lage
+    if oeffnen:
+        print(t("genUt läuft schon. Es öffnet sich ein weiteres Fenster."), flush=True)
+        start.weiteres_fenster(port, rechner)
+    else:
+        url = (zugang.lesen() or zugang.aktueller()).adresse(port, rechner)
+        print(t("genUt läuft schon. Öffnen (der Link gilt einmal): {url}", url=url), flush=True)
+    return None
+
+
 def _serve(args):
     import uvicorn
 
@@ -78,7 +103,9 @@ def _serve(args):
         sys.exit("server.host muss lokal sein (127.0.0.1)")
     sock = zugang.binden(zugang.feste_adresse(host), port)   # zuerst der Port: Schlüssel und PID gehören dem, der ihn hat
     if sock is None:
-        sys.exit(t("Port {port} ist belegt. Läuft genUt schon? Dann öffne es über das Symbol.", port=port))
+        sock = _laufende_oeffnen(host, port, args.oeffnen)
+    if sock is None:
+        return
     pid_datei_schreiben(port)
     atexit.register(pid_datei_loeschen)
     adresse = partial(zugang.aktivieren(port).adresse, port, "localhost" if host == "::1" else "127.0.0.1")

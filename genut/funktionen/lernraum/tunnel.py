@@ -1,8 +1,8 @@
 """Cloudflare-Tunnel zum Port des Raums (specs/016-lernraum/research.md R1, R7).
 
 Ablauf: Programm über den Wächter starten → Adresse aus der Ausgabe → „Registered“ (erst das heißt verbunden) → über
-DNS-over-HTTPS auf den Eintrag warten → `/da` muss die Kennung des Raums liefern → erst dann den Link zeigen. Zuerst quic,
-nach 10 s ohne Verbindung http2. Bricht der Tunnel in der Stunde ab, entsteht ein neuer mit neuer Adresse.
+DNS-over-HTTPS auf den Eintrag warten → `/da` muss die Kennung des Raums liefern, über mehrere Verbindungen → erst dann den
+Link zeigen. Zuerst quic, nach 10 s ohne Verbindung http2. Bricht der Tunnel in der Stunde ab, entsteht ein neuer mit neuer Adresse.
 
 Mit eigener Adresse (specs/019-fester-tunnel/spec.md) steht die Adresse schon vorher fest, `cloudflared` bekommt den Schlüssel der
 Lehrperson über die Umgebung, und geprüft wird nur, ob dort wirklich dieser Raum antwortet.
@@ -19,6 +19,7 @@ import subprocess
 import sys
 import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import httpx
@@ -42,6 +43,9 @@ FRIST_S = 45           # bis der Tunnel verbunden ist
 ADRESSE_S = 15 * 60    # bis die neue Adresse im DNS steht: bei Cloudflare zeitweise Minuten (cloudflared-Issue 1835)
 LANGE_S = 60           # danach bietet die Oberfläche das WLAN an
 PRUEFEN_S = 120        # steht sie im DNS, muss der Raum so bald antworten; sonst sperrt das Netz den Weg
+PROBEN = 6             # so viele neue Verbindungen zugleich: Cloudflares Server lernen eine neue Adresse nicht gleichzeitig …
+RUHIG_S = 6            # … darum so lange ohne Fehler, wenn schon einer „Error 1016“ gemeldet hat (gemessen: 7 s im Wechsel)
+UEBERALL_S = 60        # danach kommt der Link auch, wenn noch nicht alle antworten
 DNS_PAUSE_S = 5        # Abstand der Fragen, sobald es länger dauert
 QUIC_S = 10
 OHNE_DNS_S = 12        # kein DNS-Dienst erreichbar: so lange warten, dann direkt versuchen
@@ -97,13 +101,16 @@ def im_dns(host: str) -> list[str] | None:
     return None
 
 
-def _antwort(adresse: str, geheimnis: str, ips: list[str]) -> tuple[int | None, str | None]:
+def _antwort(adresse: str, geheimnis: str, ips: list[str], direkt: bool = False) -> tuple[int | None, str | None]:
     """Status und Kennung, die der Raum über seine Adresse meldet, `None` ohne Antwort. Kennt der eigene Rechner den
-    Namen (noch) nicht, geht es direkt zur Adresse aus dem DNS-Dienst, geprüft wird das Zertifikat trotzdem auf den Namen."""
+    Namen (noch) nicht, geht es direkt zur Adresse aus dem DNS-Dienst, geprüft wird das Zertifikat trotzdem auf den Namen. `direkt`: zuerst
+    dorthin, damit jede Adresse aus der Liste drankommt."""
     url = httpx.URL(f"{adresse}/r/{geheimnis}/da")
     wege = [(url, {})]
     if url.scheme == "https" and ips:
         wege.append((url.copy_with(host=ips[0]), {"headers": {"Host": url.host}, "extensions": {"sni_hostname": url.host}}))
+    if direkt:
+        wege.reverse()
     for ziel, zusatz in wege:
         try:
             with httpx.Client(timeout=8, transport=_transport()) as c:
@@ -121,6 +128,14 @@ def _antwort(adresse: str, geheimnis: str, ips: list[str]) -> tuple[int | None, 
 
 def _da(adresse: str, geheimnis: str, ips: list[str]) -> str | None:
     return _antwort(adresse, geheimnis, ips)[1]
+
+
+def _ueberall(adresse: str, geheimnis: str, kennung: str, ips: list[str]) -> bool:
+    """Antwortet der Raum auf mehreren neuen Verbindungen zugleich? Jede landet bei irgendeinem Server von Cloudflare."""
+    def probe(i: int) -> bool:
+        return _antwort(adresse, geheimnis, [ips[i % len(ips)]] if ips else [], direkt=True)[1] == kennung
+    with ThreadPoolExecutor(PROBEN) as ex:
+        return all(ex.map(probe, range(PROBEN)))
 
 
 # ---------------------------------------------------------------- Ein Prozess
@@ -304,7 +319,7 @@ class Tunnel:
         self.raum.melden("dns")
         self.raum.probe_adresse(lauf.adresse)
         host, ips, gefunden, beginn = httpx.URL(lauf.adresse).host, [], [], time.monotonic()
-        frist = beginn + ADRESSE_S
+        frist, zu_frueh = beginn + ADRESSE_S, False
         while time.monotonic() < frist and lauf.lebt() and not lauf.verloren:
             self._pruefen()
             if not ips:
@@ -315,9 +330,11 @@ class Tunnel:
             if ips or (gefunden is None and dauer > OHNE_DNS_S):
                 self.raum.melden("pruefen" if dauer < LANGE_S else "dns_lange")
                 if _da(lauf.adresse, self.raum.geheimnis, ips) == self.raum.kennung:
+                    self._ueberall_abwarten(lauf, ips, RUHIG_S if zu_frueh else 1)
                     if dauer > LANGE_S:
                         _log.warning("Tunnel: Die Adresse kam erst nach %d s", dauer)
                     return lauf.adresse
+                zu_frueh = True
             elif dauer > LANGE_S:
                 self.raum.melden("dns_lange")
             self._warten(1 if ips or dauer < LANGE_S else DNS_PAUSE_S)
@@ -327,6 +344,19 @@ class Tunnel:
             raise TunnelFehler("adresse", tx("nach {sekunden} s nicht im DNS", sekunden=ADRESSE_S))
         raise TunnelFehler("unerreichbar", tx("im DNS") if ips else tx("DNS-Dienste nicht erreichbar"))
 
+    def _ueberall_abwarten(self, lauf: _Lauf, ips: list[str], ruhig: float) -> None:
+        """Eine gute Antwort reicht nicht: Wurde ein Server von Cloudflare zu früh gefragt, merkt er sich „gibt es nicht“ und zeigt den
+        ersten Schülern „Error 1016“, während ein anderer schon antwortet (2026-12-31 gemessen)."""
+        beginn = gut_seit = time.monotonic()
+        while (jetzt := time.monotonic()) - gut_seit < ruhig:
+            if jetzt - beginn > UEBERALL_S:
+                _log.warning("Tunnel: Die Adresse antwortet noch nicht überall")
+                return
+            if not _ueberall(lauf.adresse, self.raum.geheimnis, self.raum.kennung, ips):
+                gut_seit, ruhig = time.monotonic(), RUHIG_S
+            if not lauf.lebt() or lauf.verloren:
+                raise lauf.fehler()
+            self._warten(0.5)
 
     def _eigene_erreichbar(self, lauf: _Lauf) -> str:
         """Die Adresse gibt es schon länger. Antwortet dort nicht dieser Raum, stimmt bei Cloudflare etwas nicht."""

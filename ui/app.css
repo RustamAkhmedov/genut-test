@@ -206,6 +206,7 @@ label.feld span.feld-hinweis{font-weight:400;color:var(--muted);font-size:.8rem}
 .drop strong{color:var(--ink)}
 .drop:hover{border-color:var(--ink)}
 .drop.ueber{border-color:var(--accent);background:var(--accent-soft)}
+.drop.liest{cursor:default;gap:12px;overflow-wrap:anywhere}
 .fotos{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));margin-top:20px}
 @media (max-width:480px){.fotos{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}}
 .foto{background:var(--surface);border:1px solid var(--border);border-radius:10px;overflow:hidden;display:flex;flex-direction:column}
@@ -390,9 +391,9 @@ code{font-family:var(--mono);font-size:.9em;background:var(--surface-2);padding:
 /* ---------------- Fortschrittsanzeige laufender Vorgänge (008) ---------------- */
 .vorgang{display:flex;flex-direction:column;gap:10px;padding:14px;border:1px solid var(--border);border-radius:var(--r);background:var(--surface);color:var(--text);min-width:0;max-width:100%;overflow-wrap:anywhere}
 .vg-balken{height:8px;border-radius:99px;background:var(--surface-2);overflow:hidden}
-.vorgang[data-zustand="laeuft"] .vg-balken.unbestimmt>span{width:30%!important;animation:vg-laeuft 1.6s ease-in-out infinite alternate}
+.vorgang[data-zustand="laeuft"] .vg-balken.unbestimmt>span,.drop.liest .vg-balken>span{width:30%!important;animation:vg-laeuft 1.6s ease-in-out infinite alternate}
 @keyframes vg-laeuft{to{transform:translateX(233%)}}
-@media (prefers-reduced-motion:reduce){.vorgang[data-zustand="laeuft"] .vg-balken.unbestimmt>span{animation:none;width:100%!important;opacity:.4}}
+@media (prefers-reduced-motion:reduce){.vorgang[data-zustand="laeuft"] .vg-balken.unbestimmt>span,.drop.liest .vg-balken>span{animation:none;width:100%!important;opacity:.4}}
 .vg-balken>span{display:block;height:100%;background:var(--accent);border-radius:99px;transition:width .4s ease}
 .vorgang[data-zustand="fertig"] .vg-balken>span{background:var(--ok)}
 .vorgang[data-zustand="fehler"] .vg-balken>span{background:var(--err)}

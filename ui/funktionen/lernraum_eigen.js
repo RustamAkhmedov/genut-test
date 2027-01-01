@@ -1,4 +1,4 @@
-// Eigene Adresse für den Unterricht (Feature 019, Beta): Karte unter Einstellungen → Daten, Module und Info,
+// Eigene Adresse für den Unterricht (Feature 019, Beta): Karte unter Einstellungen → Unterricht,
 // nur für Unterrichtende (Rolle) oder wenn schon etwas eingetragen ist: Sonst ließe es sich nicht mehr entfernen.
 // Der Schlüssel geht nur hinein: Der Server sagt bloß, ob einer gespeichert ist.
 import { website } from '../sprache.js?v=20';
@@ -12,14 +12,14 @@ let offen = false;           // das Formular ist aufgeklappt
 
 export function eigenStart(helfer) {
   ({ H, el, knopf } = helfer);
-  H.bereich('einstellungen-daten', async (ziel) => {
+  H.bereich('einstellungen-unterricht', async (ziel) => {
     const [{ rolle }] = await Promise.all([H.api('GET', '/lernraum/rolle'), eigenLaden()]);
     if (!stand || !ziel.isConnected) return;
     offen = false;
     const karte = el('section', 'karte einst-karte lr-eigen');
     karte.setAttribute('aria-labelledby', 'lr-eigen-t');
     const zeigen = (wer) => {
-      if (wer === 'unterrichten' || stand?.adresse || stand?.schluessel) { if (!karte.isConnected) ziel.prepend(karte); }   // „genUt entfernen“ bleibt ganz unten
+      if (wer === 'unterrichten' || stand?.adresse || stand?.schluessel) { if (!karte.isConnected) ziel.append(karte); }
       else karte.remove();
     };
     zeigen(rolle);

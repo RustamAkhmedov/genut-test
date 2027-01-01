@@ -984,11 +984,17 @@ async function tabFotos(p, ziel) {
   const drop = $('#drop'), input = $('#datei');
   const leerFotos = $('[data-leer="fotos"]', ziel);
   if (leerFotos) leerFotos.replaceWith(leereAnsicht('fotos', { text: t('Fotos auswählen'), klick: () => input.click() }));
+  let liest = false;
   const hoch = async (files) => {
-    if (!files.length) return;
+    if (!files.length || liest) return;
+    liest = true;
     const fd = new FormData();
     for (const f of files) fd.append('dateien', f);
-    drop.innerHTML = `<strong>${t('Lade hoch …')}</strong>`;
+    $('.leer', ziel)?.remove();   // sonst stünde weiter „Noch keine Fotos“ da
+    drop.classList.add('liest');
+    drop.innerHTML = `<div role="status"><strong>${files.length === 1 ? t('„{name}“ wird eingelesen …', { name: esc(files[0].name) }) : t('{anzahl} Dateien werden eingelesen …', { anzahl: files.length })}</strong></div>
+      <div class="vg-balken unbestimmt" role="progressbar" aria-label="${t('Einlesen')}"><span></span></div>
+      <span class="klein">${t('Bei einer langen PDF dauert das etwas länger.')}</span>`;
     try {
       const r = await api('POST', `/projekte/${p.slug}/fotos`, fd);
       let dok = r.neu.filter(f => f.art === 'dokument').length, foto = r.neu.length - dok;

@@ -16,6 +16,7 @@ const BEREICHE = [
   ['faecher', t('Meine Fächer')],
   ['aussehen', t('Aussehen')],
   ['standards', t('Standards')],
+  ['unterricht', t('Unterricht', {}, 'bereich')],
   ['daten', t('Daten, Module und Info')],
 ];
 
@@ -461,6 +462,7 @@ const BEREICH_TEXT = {
   faecher: '',
   aussehen: '',
   standards: t('Gilt nur für neue Projekte. Bestehende Projekte änderst du in ihren Einstellungen.'),
+  unterricht: '',
   daten: '',
 };
 
@@ -472,7 +474,7 @@ const GRUPPEN = {
     [t('Aussehen'), id => id === 'standards.farbschema'],
   ],
   daten: [
-    [t('Funktionen'), id => id.startsWith('app.') || id.startsWith('funktionen.')],
+    [t('Funktionen'), id => id.startsWith('funktionen.')],
     [t('Verhalten'), id => id.startsWith('vorgaenge.') || id.startsWith('aktualisierung.') || id.startsWith('server.')],
     [t('GitHub Pages'), id => id.startsWith('pages.')],
   ],
@@ -487,22 +489,24 @@ function felderBauen(bereich, felder) {
   return teile.filter(([, liste]) => liste.length).map(([titel, liste]) => karte(titel, liste)).join('') || karte('', []);
 }
 
-/** Zeichnet die Einstellungsseite in `app`; `bereich` ist `ki`, `faecher`, `aussehen`, `standards` oder `daten`. */
+/** Zeichnet die Einstellungsseite in `app`; `bereich` ist `ki`, `faecher`, `aussehen`, `standards`, `unterricht` oder `daten`. */
 export async function seiteEinstellungen(bereich, app) {
-  if (!BEREICHE.some(([k]) => k === bereich)) bereich = 'ki';
   await kiNamenLaden();
   stand = await H.api('GET', '/einstellungen');
+  const bereiche = BEREICHE.filter(([k]) => k !== 'unterricht' || stand.register.some(r => r.bereich === k));   // Version ohne Lernraum
+  if (!bereiche.some(([k]) => k === bereich)) bereich = 'ki';
   // „KIs im Schalter“ gibt es als Schalter an den Karten (Claude, Gemini, Lokal) und an den Profilen
   const felder = stand.register.filter(r => r.bereich === bereich && r.id !== 'modell.auswahl');
   app.innerHTML = `<div class="eng einst"><h1>${t('Einstellungen')}</h1>
-    <nav class="einst-nav" aria-label="${t('Bereiche der Einstellungen')}">${BEREICHE.map(([k, name]) =>
+    <nav class="einst-nav" aria-label="${t('Bereiche der Einstellungen')}">${bereiche.map(([k, name]) =>
       `<a href="#/einstellungen/${k}" data-bereich="${k}"${k === bereich ? ' aria-current="page"' : ''}>${H.esc(name)}</a>`).join('')}</nav>
     ${stand.lesefehler ? `<div class="einst-fehler karte" role="alert"><strong>${t('Die Konfigurationsdatei ist fehlerhaft.')}</strong>
       <p>${H.esc(stand.lesefehler)}</p><p class="klein">${t('Behebe den Fehler in <code>{config_pfad}</code>. Bis dahin gelten die zuletzt gültigen Werte und die Felder sind gesperrt.', { config_pfad: H.esc(stand.info.config_pfad) })}</p></div>` : ''}
     ${BEREICH_TEXT[bereich] ? `<p class="muted">${H.esc(BEREICH_TEXT[bereich])}</p>` : ''}
     ${bereich === 'faecher' ? '<div data-bereich="einstellungen-faecher"></div>' : bereich === 'aussehen' ? aussehenBauen() : felderBauen(bereich, felder)}
     ${bereich === 'ki' ? `<section class="block einst-kis"><h2 class="einst-titel">${t('Deine KIs')}</h2>${kartenBauen()}</section><div data-bereich="einstellungen-ki"></div>` : ''}
-    ${bereich === 'daten' ? `${datenBlock()}<div data-bereich="einstellungen-daten"></div>` : ''}</div>`;
+    ${bereich === 'daten' ? `${datenBlock()}<div data-bereich="einstellungen-daten"></div>` : ''}
+    ${bereich === 'unterricht' ? '<div data-bereich="einstellungen-unterricht"></div>' : ''}</div>`;
 
   feldVerdrahten(app);
   radioVerdrahten(app);

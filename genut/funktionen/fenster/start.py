@@ -169,7 +169,7 @@ def _instanz(adresse: str, port: int) -> str:
     return "endet" if status == 503 else "fremd"
 
 
-def _port_uebernehmen(adresse: str, port: int) -> socket.socket | str:
+def port_uebernehmen(adresse: str, port: int) -> socket.socket | str:
     """Socket (Port frei), `eigen` oder `fremd`. Startet oder endet am Port gerade etwas, wird kurz gewartet."""
     beginn = time.monotonic()
     while True:
@@ -276,6 +276,13 @@ def _tab_oeffnen(adresse) -> None:
         meldung.zeigen(meldung.TITEL, tx(meldung.KEIN_BROWSER, url=adresse()))
 
 
+def weiteres_fenster(port: int, rechner: str) -> None:
+    """Noch ein Fenster der laufenden Instanz, für das Symbol und für `serve` (start.sh)."""
+    url, fund = partial((zugang.lesen() or zugang.aktueller()).adresse, port, rechner), browser.finden()
+    if fund is None or _fenster_oeffnen(fund, url()) is None:
+        _tab_oeffnen(url)
+
+
 def _auf_fenster_warten(proc: subprocess.Popen) -> bool:
     """Wartet auf das Ende des Browsers. `False`: er hat sofort an einen laufenden Prozess übergeben."""
     beginn = time.monotonic()
@@ -334,18 +341,16 @@ def starten() -> int:
     adresse = _adresse(host)
     rechner = "localhost" if adresse == "::1" else adresse
 
-    lage = _port_uebernehmen(adresse, port)
+    lage = port_uebernehmen(adresse, port)
     if lage == "fremd":
         meldung.zeigen(meldung.TITEL, tx(meldung.PORT_BELEGT, port=port))
         return PORT_FREMD
-    fund = browser.finden()
     if lage == "eigen":
         _log.info("genUt läuft schon, es öffnet sich nur ein weiteres Fenster")
-        url = partial((zugang.lesen() or zugang.aktueller()).adresse, port, rechner)
-        if fund is None or _fenster_oeffnen(fund, url()) is None:
-            _tab_oeffnen(url)
+        weiteres_fenster(port, rechner)
         return OK
 
+    fund = browser.finden()
     _log_leeren(datei)
     _log.info("Start auf %s:%s, Browser: %s", rechner, port, f"{fund.art} ({fund.quelle}: {fund.pfad})" if fund else "keiner")
     for name in ("SIGTERM", "SIGINT"):

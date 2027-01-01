@@ -265,7 +265,7 @@ Die Datei funktioniert auch ohne genUt als normale Lernseite, du kannst sie also
 
 ### Unterricht mit der Klasse (Lernraum)
 
-Als Lehrperson machst du deinen Laptop für eine Stunde zum Lernraum. Stelle unter **Einstellungen → Daten, Module und Info** auf „Unterrichten“ (genUt fragt beim ersten Start danach) und klicke auf der Startseite auf **Unterricht starten**.
+Als Lehrperson machst du deinen Laptop für eine Stunde zum Lernraum. Stelle unter **Einstellungen → Unterricht** auf „Unterrichten“ (genUt fragt beim ersten Start danach) und klicke auf der Startseite auf **Unterricht starten**.
 
 - **Beitreten:** Die Klasse kommt mit Link oder QR-Code herein, nur mit Browser und einem Namen. Du kannst den Raum absperren und Personen entfernen.
 - **Freigeben:** Lernseiten und Dateien erscheinen live bei allen. Sichtbar ist nur, was du freigibst.
@@ -381,6 +381,7 @@ Oben rechts im Menü steht **Einstellungen**. Es gibt vier Bereiche:
 - **KI:** Welche KIs bereit sind, ein Test pro KI, welche im KI-Schalter als Knopf erscheinen (anheften) und deine API- und Abo-Profile.
 - **Aussehen:** Farbschema und Modus (hell, dunkel oder automatisch) der App, Schriftgröße und das Standard-Farbschema neuer Lernseiten.
 - **Standards:** Die Werte, mit denen neue Projekte starten (Probeaufgaben, Karteikarten, Quizfragen, Erklärstil, Korrekturrunden, Farbschema der Lernseite). Bestehende Projekte änderst du in ihren eigenen Einstellungen.
+- **Unterricht:** Ob du genUt zum Lernen oder zum Unterrichten benutzt, dazu die eigene Adresse für den Lernraum.
 - **Daten, Module und Info:** Wo deine Projekte liegen, welche Zusatzmodule (Lernplan, Projekt-Austausch, mündliche Prüfung) eingeschaltet sind, wie früh genut bei langen Vorgängen nachfragt, Version und Pfad der Konfigurationsdatei.
 
 **Jede Änderung gilt sofort** und wird gespeichert, ohne Neustart (nur der **Port** braucht einen Neustart von genut). Die Datei `config.toml` kannst du weiterhin von Hand bearbeiten; genut liest sie bei einer Änderung neu und behält bei einem Tippfehler den letzten gültigen Stand.
